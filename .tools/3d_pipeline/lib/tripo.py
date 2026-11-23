@@ -127,7 +127,10 @@ def resolve_clip_name(wanted: str, names) -> str:
     if len(found) == 1:
         return found[0]
     problem = "matches several clips" if found else "matches no clip"
-    raise ValueError(f"The clip name {wanted!r} {problem}. The file has these clips: {names}")
+    cut = [name.strip() for name in names if len(name.strip()) > 20 and wanted.startswith(name.strip())]
+    hint = (f" Tripo cuts a made clip's name in the file at about 60 characters: write the role as {cut[0]!r} or shorter."
+            if not found and len(cut) == 1 else "")
+    raise ValueError(f"The clip name {wanted!r} {problem}.{hint} The file has these clips: {names}")
 
 
 def safe_animation_name(name: str, limit: int = 60) -> str:

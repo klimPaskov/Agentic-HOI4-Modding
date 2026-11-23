@@ -374,6 +374,16 @@ class ClipNames(unittest.TestCase):
         self.assertEqual(safe_animation_name("walk"), "walk")
 
 
+class CutClipNames(unittest.TestCase):
+    def test_a_role_longer_than_the_cut_name_is_told_the_name_to_write(self) -> None:
+        from lib import tripo
+
+        cut = "A huge shaggy bear-like giant rears up and rakes both clawed ha"
+        with self.assertRaisesRegex(ValueError, "cuts a made clip's name.*rakes both clawed ha"):
+            tripo.resolve_clip_name(cut + "nds down in front of it in a wide swipe", [cut, "idle"])
+        self.assertEqual(tripo.resolve_clip_name(cut[:40], [cut, "idle"]), cut)
+
+
 class PartTriangleBudget(unittest.TestCase):
     def test_budgets_parse_and_a_bad_one_is_refused(self) -> None:
         from lib.tripo import parse_part_triangles
