@@ -3848,7 +3848,8 @@ def hunch_staged_idle(staged: Path, stem: str, spec: Dict[str, Any], roles: Any,
     from lib import map_read, pdx_deform, tripo_hunch
 
     mesh = staged / f"{stem}.mesh"
-    records[f"{stem}_idle.anim"]["hunch"] = tripo_hunch.hunch_idle(mesh, staged / f"{stem}_idle.anim", map_read.front_of(pdx_deform.load_mesh(mesh)))
+    target = float((spec.get("tripo") or {}).get("hunch_target") or tripo_hunch.TARGET)  # a bulky body needs a deeper lean to read hunched
+    records[f"{stem}_idle.anim"]["hunch"] = tripo_hunch.hunch_idle(mesh, staged / f"{stem}_idle.anim", map_read.front_of(pdx_deform.load_mesh(mesh)), target)
 
 
 def grab_staged_attack(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
