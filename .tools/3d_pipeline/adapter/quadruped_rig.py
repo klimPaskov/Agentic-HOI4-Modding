@@ -236,9 +236,14 @@ def author_rig(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
             landmarks["neck"] = neck
     load_report = _seat_on_load(points, triangles, load, landmarks, options) if load is not None else {}
     ear_masks = _find_ears(points, triangles, landmarks, load, wing_any if wing_any.any() else None)
+    ears_dropped = 0
+    if not ql.ears_fit(landmarks):
+        # no room for ear bones beside the wings: the ears stay on the Head's weights
+        ears_dropped = len(landmarks.pop("ears"))
+        ear_masks = {}
     layout = ql.build_layout(landmarks)
-    if len(layout.bones) > 50:
-        raise RuntimeError(f"The quadruped rig has {len(layout.bones)} bones; the engine skins at most 50.")
+    if len(layout.bones) > ql.MAX_BONES:
+        raise RuntimeError(f"The quadruped rig has {len(layout.bones)} bones; the engine skins at most {ql.MAX_BONES}.")
 
     data = bpy.data.armatures.new(rig_name)
     rig = bpy.data.objects.new(rig_name, data)
@@ -296,6 +301,7 @@ def author_rig(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
         + ("; the load bound wholly to the Spine, fading into the body over a ring" if load is not None else "")
         + ("; each ear on its own two bones, blending into the head at its root" if ear_masks else ""),
         "ears": {side: {"vertices": int(mask.sum())} for side, mask in ear_masks.items()},
+        "ears_left_on_the_head": ears_dropped,
         "wings": {side: {"vertices": int(mask.sum()), "root": _jsonable(wing_plans[side]["root"]), "length": round(float(wing_plans[side]["length"]), 5),
                          "chains": int(np.asarray(wing_plans[side]["joints"]).shape[0]), "bones_per_chain": int(np.asarray(wing_plans[side]["joints"]).shape[1] - 1)}
                   for side, mask in wing_masks.items()},

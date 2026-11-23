@@ -139,6 +139,20 @@ class FindWings(unittest.TestCase):
         self.assertTrue((on_wing[points[:, 2] < 1.0] < 1e-6).all(), "the legs carry no wing weight")
 
 
+class BoneBudget(unittest.TestCase):
+    def test_a_winged_rig_leaves_an_ear_on_the_head_rather_than_pass_fifty_bones(self) -> None:
+        _points, _triangles, landmarks, _plans, _masks = _found()
+        self.assertEqual(len(ql.build_layout(landmarks).bones), ql.MAX_BONES, "four legs, a tail and two wings of 4 by 3 fill the budget")
+        self.assertTrue(ql.ears_fit(landmarks), "no ears: nothing to leave out")
+        poll = np.asarray(landmarks["poll"], dtype=float)
+        # a head spike read as an ear, as on the remade Tripo dragon (52 bones before)
+        ear = {"root": poll, "middle": poll + [0.02, 0.0, 0.02], "tip": poll + [0.04, 0.0, 0.04], "parent": "Head"}
+        landmarks["ears"] = {"Left": ear}
+        self.assertFalse(ql.ears_fit(landmarks))
+        plain = {key: value for key, value in landmarks.items() if key != "wings"}
+        self.assertTrue(ql.ears_fit(plain), "a wingless quadruped keeps its ear bones")
+
+
 class Poses(unittest.TestCase):
     def test_the_rest_frame_round_trips(self) -> None:
         _points, _triangles, _landmarks, plans, _masks = _found()

@@ -10,7 +10,8 @@ ground, Pelvis, Spine, Chest, two neck bones, Head, three tail bones when the
 model has a tail, four bones per leg (upper, lower, cannon, hoof) and the
 non-deforming Saddle_Node a rider entity attaches to, as vanilla
 `cavalry_horse.mesh` does. A load adds its `Load` bone, and ears that stand
-out beside the head (`quadruped_ears.py`) two bones each, children of the Head.
+out beside the head (`quadruped_ears.py`) two bones each, children of the Head,
+while the rig stays within 50 bones (`ears_fit`).
 """
 
 from __future__ import annotations
@@ -457,6 +458,19 @@ def _neck_from_the_chest(p: np.ndarray, landmarks: Dict[str, object], neck: Dict
 
 def _t(vector: np.ndarray, ground: float) -> Tuple[float, float, float]:
     return (float(vector[0]), float(vector[1]), float(vector[2] + ground))
+
+
+# The engine skins at most this many bones per mesh.
+MAX_BONES = 50
+
+
+def ears_fit(landmarks: Dict[str, object]) -> bool:
+    """Whether the ears in `landmarks` fit the bone budget beside the rest of the rig. A winged rig's 24 wing bones fill it to 50, so a
+    winged dragon's horn or head spike read as an ear rides the Head rigidly instead (the remade Tripo dragon found one: 52 bones)."""
+
+    if not landmarks.get("ears"):
+        return True
+    return len(build_layout(landmarks).bones) <= MAX_BONES
 
 
 def build_layout(landmarks: Dict[str, object]) -> Layout:
