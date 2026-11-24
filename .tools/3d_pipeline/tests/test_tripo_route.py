@@ -346,6 +346,17 @@ class ClipNames(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "matches no clip.*walk"):
             resolve_clip_name("run", self.CLIPS)
 
+    def test_a_role_longer_than_the_glb_name_limit_matches_the_cut_clip_name(self) -> None:
+        # Blender keeps 63 characters of a prompt name, so the export holds the cut name and the role gives the whole first words.
+        from lib.tripo import resolve_clip_name
+
+        role = "A robed necromancer is struck in the chest and staggers back one step"
+        cut = role[:63]
+        self.assertEqual(resolve_clip_name(role, [cut, "idle"]), cut)
+        self.assertEqual(resolve_clip_name(role, [cut, "idle", "walk"]), cut)
+        with self.assertRaisesRegex(ValueError, "matches no clip"):
+            resolve_clip_name("A robed necromancer is struck in the chest and lies down flat", [cut, "idle"])
+
     def test_a_prompt_length_name_becomes_a_name_the_blender_stage_accepts(self) -> None:
         from lib.tripo import safe_animation_name
 
@@ -522,6 +533,11 @@ class DefaultRepairs(unittest.TestCase):
     def test_tripo_unit_jobs_repair_winding_holes_and_normals_and_meshy_jobs_none(self) -> None:
         self.assertEqual(run_pilot.default_repairs(tripo_spec()), ["winding", "holes", "normals"])
         self.assertEqual(run_pilot.default_repairs({"unit_type": "infantry_melee"}), [])
+
+    def test_a_job_with_wings_also_repairs_bridges_and_weights(self) -> None:
+        spec = tripo_spec()
+        spec["tripo"] = dict(spec["tripo"], chains=[{"region": "wings"}])
+        self.assertEqual(run_pilot.default_repairs(spec), ["winding", "bridges", "holes", "weights", "normals"])
 
     def test_the_repair_replaces_the_staged_mesh_and_records_the_counts(self) -> None:
         import repair_unit
