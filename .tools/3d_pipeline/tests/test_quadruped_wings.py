@@ -23,9 +23,10 @@ import quadruped_wings as qw
 from test_quadruped_ears import _box
 
 
-def _dragon(wing_reach: float = 1.6):
+def _dragon(wing_reach: float = 1.6, forward: float = 0.0):
     """A blocky dragon facing -Y: four legs, a torso 0.35 wide each side, a neck and head, a tail lying on the ground behind it and a wing
-    plate each side of the shoulders reaching `wing_reach` from the mid-plane (0.02 thick, overlapping the torso so it is one skin there)."""
+    plate each side of the shoulders reaching `wing_reach` from the mid-plane (0.02 thick, overlapping the torso so it is one skin there).
+    `forward` sweeps the left wing forward: its points move ahead by that much per unit of height above the shoulder (1.3)."""
 
     parts = [((x - 0.08, y - 0.08, 0.0), (x + 0.08, y + 0.08, 1.0), 8) for x in (-0.22, 0.22) for y in (0.0, 1.6)]
     parts.append(((-0.35, -0.2, 1.0), (0.35, 1.8, 1.6), 8))
@@ -38,6 +39,8 @@ def _dragon(wing_reach: float = 1.6):
     points, triangles = [], []
     for lo, hi, steps in parts:
         p, t = _box(lo, hi, steps)
+        if forward and lo[0] == 0.25:
+            p[:, 1] -= forward * (p[:, 2] - 1.3)
         triangles.append(t + sum(len(x) for x in points))
         points.append(p)
     return np.vstack(points), np.vstack(triangles)
@@ -116,6 +119,15 @@ class FindWings(unittest.TestCase):
             self.assertGreater(plan["length"], 1.0)
         self.assertEqual(len(ql.build_layout(landmarks).bones), 26 + 2 * qw.WING_CHAINS * qw.WING_BONES)
         self.assertLessEqual(len(ql.build_layout(landmarks).bones), 50)
+
+    def test_a_wing_swept_forward_turns_at_the_shoulder_not_beside_the_neck(self) -> None:
+        points, triangles = _dragon(forward=1.0)
+        first = ql.detect_landmarks(points)
+        feet, _dragged = ql.ground_contacts(points)
+        plans, _masks = qw.detect_wings(points, triangles, first, feet)
+        left, right = plans["Left"]["root"], plans["Right"]["root"]
+        self.assertLess(left[2], 1.6, "the root of the line's front, high on the leading edge, would be near 2.1")
+        self.assertLess(abs(left[2] - right[2]), 0.25, "both wings turn at the shoulders")
 
     def test_no_wing_on_a_plain_quadruped(self) -> None:
         points, triangles = _dragon(0.3)

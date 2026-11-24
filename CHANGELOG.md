@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Winged quadrupeds: a wing turns about the quarter of its root line nearest the chest, not the line's front quarter (`quadruped_wings.detect_wings`). A wing swept forward, as on the remade Tripo dragon, had its root on the leading edge beside the neck.
 - Winged quadrupeds: the rig leaves ears on the Head bone when their bones would take it past 50 (`quadruped_layout.ears_fit`). A wing pair's 24 bones fill the budget, and the remade Tripo dragon's head spike, read as an ear, stopped its rig at 52 bones.
 - `docs/3d-units.md`: reset every Tripo setting to the card and read the price on **Generate** before each paid press. Studio keeps the last settings saved on the account. Settings found saved there (Ultra Mesh on, 4K, 2,000,000 polygons) priced the model at 55 instead of 30.
 - Winged quadrupeds: `quadruped_layout.detect_neck` starts the neck where it leaves the chest, seen from the side, not at the top of its thin column. A neck that rises from the breast through a ruff of shoulder spikes lost its lower part to the Chest bone, and `tripo/proportion_check.py` read it short: the remade Tripo dragon's long S neck read 0.12 of its height and now reads 0.23, its neck bones starting at the withers. The first dragon model keeps its joints, and its short neck still reads 0.12 and fails.

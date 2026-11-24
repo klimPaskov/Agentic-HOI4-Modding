@@ -12,8 +12,9 @@ A dragon from Tripo is one skin: four legs, a long neck and tail, and two membra
    wider than the legs stand.
 3. Wing. Surface farther from the mid-plane than `WING_REACH` times that width, joined along the mesh to such surface above the
    belly, on each side. The tail curls sideways on the ground and joins none of it, the horns and claws do not reach that far.
-4. Root. Where the wing meets the body: the wing's vertices joined to skin that is not wing. The wing turns about the front of that line
-   (`ROOT_FRONT_SHARE` of it, the shoulder), and the rest of it blends into the body.
+4. Root. Where the wing meets the body: the wing's vertices joined to skin that is not wing. The wing turns about the part of that line
+   nearest the chest (`ROOT_FRONT_SHARE` of it, the shoulder), and the rest of it blends into the body. Nearest the chest, not the front
+   of the line: a wing swept forward meets the cut along its leading edge, and the line's front is then beside the neck.
 5. Chains. A fan round the root in the wing's own plane (its two longest principal axes): the angle `u` from the plane's first axis and
    the distance `s` from the root. `chains` chains of `bones` bones each, at even angles over the wing's spread, the top chain moved
    onto the leading edge (the arm). Each chain's bones run from the root out along the fan, through the median of their band of the
@@ -39,7 +40,10 @@ WING_PREFIX = "Wing"  # lib/tripo_chains.REGION_PREFIX["wings"]: the weight smoo
 # the forelegs, is 0.93 of the feet's reach, and the wing root 1.0 to 1.3 of it).
 WING_REACH = 1.15
 WING_MIN_SHARE = 0.02  # of the model's vertices: a smaller piece is a spike or a claw, not a wing
-ROOT_FRONT_SHARE = 0.25  # the wing turns about the front quarter of its root line, the shoulder
+# The wing turns about this share of its root line nearest the chest, the shoulder. The front quarter served while every wing swept back.
+# The remade Tripo dragon's left wing sweeps forward, and the front quarter of its line lay on the leading edge at 0.76 of the height,
+# beside the neck: every clip stretched 12% to 29% of its root (run 22). Nearest the chest it sits at 0.45, mirroring the right wing.
+ROOT_FRONT_SHARE = 0.25
 ROOT_BLEND_SHARE = 0.20  # of the wing's length: the wing's weights rise from the body's over this surface distance
 LEAD_PERCENTILE = 92.0  # the leading edge's angle in the fan, over the wing's outer half (lib/tripo_chains.LEADING_EDGE_PERCENTILE is 90)
 WING_CHAINS = 4
@@ -169,6 +173,8 @@ def detect_wings(points: np.ndarray, triangles: np.ndarray, landmarks: Dict[str,
     height = float(landmarks["height"])
     points = np.asarray(points, float)
     masks = wing_masks(points, triangles, landmarks, contacts)
+    chest = np.array([float(landmarks["centre_x"]), float(landmarks["front_y"]),
+                      float(landmarks["ground_offset"]) + (float(landmarks["belly_z"]) + float(landmarks["back_z"])) / 2])
     plans: Dict[str, Dict[str, object]] = {}
     for side, sign in SIDES:
         mask = masks.get(side)
@@ -180,8 +186,8 @@ def detect_wings(points: np.ndarray, triangles: np.ndarray, landmarks: Dict[str,
             line_points = wing[np.argsort(np.abs(wing[:, 0] - float(landmarks["centre_x"])))[: max(3, len(wing) // 20)]]
         else:
             line_points = points[line]
-        front = line_points[line_points[:, 1] <= np.quantile(line_points[:, 1], ROOT_FRONT_SHARE)]
-        root = front.mean(axis=0)
+        to_chest = np.linalg.norm(line_points - chest, axis=1)
+        root = line_points[to_chest <= np.quantile(to_chest, ROOT_FRONT_SHARE)].mean(axis=0)
         u, s, plane = fan(wing, root, sign)
         angles = chain_angles(u, s, chains)
         joints, stations = chain_joints(wing, u, s, root, angles, bones)
