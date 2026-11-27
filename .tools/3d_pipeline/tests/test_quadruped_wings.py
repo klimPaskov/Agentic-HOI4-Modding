@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -294,6 +295,10 @@ class Round5(unittest.TestCase):
         self.assertTrue(0.0 <= qw.LYING_LOWER[0] <= 45.0)
 
     def test_the_falling_body_tucks_its_lower_legs_and_lays_its_neck_forward(self) -> None:
+        with mock.patch.object(ql, "WINGED_HIPS", False):  # the side-lying death of a winged body without hips
+            self._side_the_falling_body_tucks_its_lower_legs_and_lays_its_neck_forward()
+
+    def _side_the_falling_body_tucks_its_lower_legs_and_lays_its_neck_forward(self) -> None:
         _points, _triangles, landmarks, _plans, _masks = _found()
         landmarks["death"] = {"roll": -82.0, "leg_drop": 0.0}
         layout = ql.build_layout(landmarks)
@@ -391,6 +396,10 @@ class Round8(unittest.TestCase):
         self.assertEqual(qw.role_pose("winged_collapse", qw.DEAD_WINGS_END, qw.WING_BONES, frame, upper=True)["frame_share"], qw.LYING_UPPER_SHARE)
 
     def test_the_side_search_holds_the_wings_in_the_idle_fold_and_a_tie_lays_the_body_on_its_right_side(self) -> None:
+        with mock.patch.object(ql, "WINGED_HIPS", False):  # the side-lying death of a winged body without hips
+            self._side_the_side_search_holds_the_wings_in_the_idle_fold_and_a_tie_lays_the_body_on_its_right_side()
+
+    def _side_the_side_search_holds_the_wings_in_the_idle_fold_and_a_tie_lays_the_body_on_its_right_side(self) -> None:
         _points, _triangles, landmarks, plans, _masks = _found()
         layout = ql.build_layout(landmarks)
         landmarks["death"] = {"roll": -82.0, "side_search": True}
@@ -421,6 +430,10 @@ class Round8(unittest.TestCase):
             qw.LYING_UPPER_SHARE, qw.LYING_UPPER = saved_share, saved_upper
 
     def test_the_neck_lowering_turn_follows_the_side_the_body_lies_on(self) -> None:
+        with mock.patch.object(ql, "WINGED_HIPS", False):  # the side-lying death of a winged body without hips
+            self._side_the_neck_lowering_turn_follows_the_side_the_body_lies_on()
+
+    def _side_the_neck_lowering_turn_follows_the_side_the_body_lies_on(self) -> None:
         _points, _triangles, landmarks, _plans, _masks = _found()
         layout = ql.build_layout(landmarks)
         last = ql.frame_count("winged_collapse") - 1
@@ -916,6 +929,60 @@ class HipJoint(unittest.TestCase):
                 own = sum(d for _axis, d in rows["Front_Left_Cannon"])
                 self.assertNotAlmostEqual(cannon, own * ql.leg_stance(landmarks)["flex"], places=3, msg="the hoof's turn rides the cannon")
         self.assertEqual(ql.leg_segments(plain), ql.LEG_SEGMENTS)
+
+
+class BellyCrash(unittest.TestCase):
+    """D-137: a winged body with hip bones dies on its chest and chin, legs splayed and wings flat along its sides."""
+
+    def _end_pose(self, **death):
+        _points, _triangles, landmarks, _plans, _masks = _found()
+        landmarks["death"] = {"roll": 0.0, "neck_lift": 0.0, **death}
+        layout = ql.build_layout(landmarks)
+        last = ql.frame_count("winged_collapse") - 1
+        return layout, ql.pose_at("winged_collapse", last, layout, ears=False)
+
+    def test_a_belly_crash_does_not_roll_and_splays_the_legs_at_the_hips(self) -> None:
+        layout, pose = self._end_pose()
+        self.assertTrue(ql.belly_death(layout.landmarks))
+        self.assertEqual(ql.roll_limits(layout.landmarks), (0.0,))
+        roll = sum(d for axis, d in pose.get("__root_roll__", []) if tuple(axis) == ql.Y_AXIS)
+        self.assertAlmostEqual(roll, 0.0, places=6)
+        for end in ("Front", "Rear"):
+            left = sum(d for axis, d in pose[ql.leg_name(end, "Left", "Hip")] if tuple(axis) == ql.Y_AXIS)
+            right = sum(d for axis, d in pose[ql.leg_name(end, "Right", "Hip")] if tuple(axis) == ql.Y_AXIS)
+            self.assertAlmostEqual(left, -ql.BELLY_SPLAY, places=6)
+            self.assertAlmostEqual(right, ql.BELLY_SPLAY, places=6, msg="mirrored: each leg out to its own side")
+        neck = sum(d for axis, d in pose["Neck_01"] if tuple(axis) == ql.X_AXIS)
+        self.assertGreater(neck, ql.BELLY_DEAD_NECK["Neck_01"] - 30.0, "the neck lies forward")
+
+    def test_the_rest_scales_the_splay_and_drops_the_neck_forward_not_sideways(self) -> None:
+        _layout, half = self._end_pose(leg_drop=0.5, neck_drop=20.0)
+        hip = sum(d for axis, d in half[ql.leg_name("Front", "Right", "Hip")] if tuple(axis) == ql.Y_AXIS)
+        self.assertAlmostEqual(hip, 0.5 * ql.BELLY_SPLAY, places=6)
+        self.assertAlmostEqual(sum(d for axis, d in half["Neck_01"] if tuple(axis) == ql.Y_AXIS), 0.0, places=6, msg="no turn toward a side")
+
+    def test_both_wings_lie_alike_along_their_own_flanks(self) -> None:
+        layout, _pose = self._end_pose()
+        frames = {side: qw.lying_pose(plan, layout.landmarks, None) for side, plan in layout.landmarks["wings"].items()}
+        left, right = frames["Left"][:, 0], frames["Right"][:, 0]
+        self.assertGreater(left[0], 0.0, "the left wing's span points out to the left")
+        self.assertLess(right[0], 0.0)
+        self.assertAlmostEqual(left[0], -right[0], places=6)
+        self.assertAlmostEqual(left[1], right[1], places=6, msg="both swept toward the tail alike")
+        self.assertGreater(left[1], 0.0)
+
+    def test_a_side_death_is_unchanged_without_hips(self) -> None:
+        points, _triangles = _dragon(0.3)
+        landmarks = ql.detect_landmarks(points)
+        self.assertFalse(ql.belly_death(landmarks))
+        self.assertEqual(len(ql.roll_limits(landmarks)), 2)
+
+    def test_the_check_knows_a_belly_crash_by_its_hips(self) -> None:
+        from lib import quadruped_checks as qc
+
+        hips = [f"{end}_{side}_Hip" for end in ("Front", "Rear") for side in ("Left", "Right")]
+        self.assertTrue(qc.has_hips(SimpleNamespace(bones=hips + ["Chest"])))
+        self.assertFalse(qc.has_hips(SimpleNamespace(bones=hips[:3] + ["Chest"])))
 
 
 class MergedFeet(unittest.TestCase):

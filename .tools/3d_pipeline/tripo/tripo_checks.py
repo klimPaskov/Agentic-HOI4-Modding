@@ -365,6 +365,9 @@ WINGS_OPEN_SHARE = 1.1
 # TRIPO-DEATH-SIDE: a winged quadruped's death ends with the torso (the Chest bone's up axis) rolled DEATH_ROLL_RANGE degrees from upright:
 # on its side, not on its belly or its back. Run 15 ended at 82 degrees.
 DEATH_ROLL_RANGE = (60.0, 120.0)
+# TRIPO-DEATH-BELLY: a winged quadruped whose legs have hip bones dies in a belly crash (D-137) and ends with the torso rolled at most
+# DEATH_BELLY_ROLL degrees from upright: on its chest, not tipped onto a side.
+DEATH_BELLY_ROLL = 25.0
 MIN_WING_BEAT_SHARE = 0.5
 WING_MIRROR_SKIP = ("death",)
 SILHOUETTE_CELL_SHARE = 0.02
@@ -1131,7 +1134,10 @@ def _held_pose_findings(mesh, clip: str, role: str, matrices, c: dict, row: dict
         roll = torso_roll(matrices[-1], c["chest"])
         row["end_roll"] = round(roll, 1)
         low, high = DEATH_ROLL_RANGE
-        if not low <= roll <= high:
+        if quadruped_checks.has_hips(mesh):
+            if roll > DEATH_BELLY_ROLL:
+                out.append(finding("TRIPO-DEATH-BELLY", clip, f"the dead torso ends rolled {roll:.0f} degrees from upright (at most {DEATH_BELLY_ROLL:.0f}): a belly crash ends on the chest, not on a side", degrees=round(roll, 1)))
+        elif not low <= roll <= high:
             out.append(finding("TRIPO-DEATH-SIDE", clip, f"the dead torso ends rolled {roll:.0f} degrees from upright ({low:.0f} to {high:.0f}): it does not lie on its side", degrees=round(roll, 1)))
     return out
 

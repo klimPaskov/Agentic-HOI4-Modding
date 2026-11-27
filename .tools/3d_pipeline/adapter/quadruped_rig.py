@@ -420,10 +420,12 @@ def tune_collapse(rig, meshes, layout: ql.Layout, last: int, pose_frame, ground:
             def gap(prefixes) -> float:
                 return (min((z for name, z in lowest.items() if name.startswith(prefixes)), default=torso) - torso) / height
 
-            outer = tuple(name for name in lowest if name.startswith(WING_PREFIX + qwings.lower_side(chosen["roll"])) and name.endswith(f"_{qwings.WING_BONES}"))
+            # a belly crash lifts both wings by the rest's wing_lift, a side death only the one underneath
+            under = WING_PREFIX if ql.belly_death(layout.landmarks) else WING_PREFIX + qwings.lower_side(chosen["roll"])
+            outer = tuple(name for name in lowest if name.startswith(under) and name.endswith(f"_{qwings.WING_BONES}"))
             return {"legs": gap(("Front_", "Rear_")), "wings": gap(outer) if outer else 0.0, "tail": gap(TAIL_PREFIX), "head": gap("Head")}
 
-        laid = ql.choose_winged_rest(rest)
+        laid = ql.choose_winged_rest(rest, belly=ql.belly_death(layout.landmarks))
         layout.landmarks["death"].update(laid)
         chosen = {**chosen, **laid}
     return chosen

@@ -282,10 +282,12 @@ class Stage:
                 def gap(prefixes) -> float:
                     return (min((z for name, z in lowest.items() if name.startswith(prefixes)), default=torso) - torso) / self.height
 
-                outer = tuple(name for name in lowest if name.startswith(qw.WING_PREFIX + qw.lower_side(chosen["roll"])) and name.endswith(f"_{qw.WING_BONES}"))
+                # as quadruped_rig.tune_collapse: a belly crash lifts both wings, a side death the one underneath
+                under = qw.WING_PREFIX if ql.belly_death(landmarks) else qw.WING_PREFIX + qw.lower_side(chosen["roll"])
+                outer = tuple(name for name in lowest if name.startswith(under) and name.endswith(f"_{qw.WING_BONES}"))
                 return {"legs": gap(("Front_", "Rear_")), "wings": gap(outer) if outer else 0.0, "tail": gap("Tail_"), "head": gap("Head")}
 
-            laid = ql.choose_winged_rest(rest)
+            laid = ql.choose_winged_rest(rest, belly=ql.belly_death(landmarks))
             landmarks["death"].update(laid)
             chosen = {**chosen, **laid}
         return chosen

@@ -31,6 +31,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 import quadruped_ears as qears
+from quadruped_layout import belly_death as ql_belly
 from quadruped_layout import wing_name as ql_wing_name
 
 SIDES = (("Left", 1.0), ("Right", -1.0))
@@ -519,6 +520,12 @@ FLEE = held_back(sweep=85.0, rise=20.0)
 DEAD_UPPER = {**FOLDED, "curl": 40.0}
 DEAD_LOWER = {**FOLDED, "curl": 50.0}
 LYING_UPPER = (60.0, -32.0)
+# A belly crash (quadruped_layout.belly_death) lays both wings the same way: folded flat along their own flanks, swept LYING_BELLY[0] degrees
+# toward the tail from straight out and tipped LYING_BELLY[1] down from level, bent DEAD_BELLY's curl past the root. The rest's `wing_lift`
+# tips both up until their far bones are off the ground.
+LYING_BELLY = (70.0, -10.0)
+DEAD_BELLY = {**FOLDED, "curl": 30.0}
+LYING_BELLY_SHARE = 0.8
 LYING_LOWER = (20.0, -45.0)
 # Round 13: the wings turn to their lying frames between 0.1 and 0.45 of the clip (0.2 and 0.65 before), mostly before the body rolls
 # far. Turning later, one wing stood upright while the body rolled (both fresh reviews of run 19, frames 16 to 31): TRIPO-DEATH-WING-TENT
@@ -623,10 +630,13 @@ def role_pose(style: str, t: float, bones: int, lying: Optional[np.ndarray] = No
         return _beat(_blend(FOLDED, FLEE, envelope), t, FLEE_BEAT, bones, envelope)
     if style == "winged_collapse":
         # both wings stay in the idle's fold while the body sinks and rolls, and turn only as far as DEAD_UPPER and DEAD_LOWER ask
+        # (DEAD_BELLY for both wings in a belly crash, `upper` None)
         settle = float(_smooth(np.array(max(0.0, min(1.0, (t - DEAD_WINGS_START) / (DEAD_WINGS_END - DEAD_WINGS_START))))))
-        out = _blend(FOLDED, DEAD_UPPER if upper else DEAD_LOWER, settle)
+        belly = upper is None
+        out = _blend(FOLDED, DEAD_BELLY if belly else DEAD_UPPER if upper else DEAD_LOWER, settle)
         if lying is not None:
-            out.update(frame=lying, frame_share=settle * (LYING_UPPER_SHARE if upper else LYING_LOWER_SHARE))
+            share = LYING_BELLY_SHARE if belly else LYING_UPPER_SHARE if upper else LYING_LOWER_SHARE
+            out.update(frame=lying, frame_share=settle * share)
         return out
     return dict(FOLDED)
 
@@ -643,7 +653,8 @@ def role_rows(style: str, t: float, layout, yaw: float = 0.0) -> Dict[str, List[
         style, t = "winged_idle", 0.0
     for side, plan in (layout.landmarks.get("wings") or {}).items():
         bones = np.asarray(plan["joints"]).shape[1] - 1
-        upper = style == "winged_collapse" and not lies_under(plan, layout.landmarks)
+        belly = style == "winged_collapse" and ql_belly(layout.landmarks)
+        upper = None if belly else (style == "winged_collapse" and not lies_under(plan, layout.landmarks))
         lying = lying_pose(plan, layout.landmarks, upper) if style == "winged_collapse" else None
         pose = role_pose(style, t, bones, lying, upper)
         rows.update(wing_rows(plan, pose, side))
@@ -664,18 +675,23 @@ def lies_under(plan: Dict[str, object], landmarks: Dict[str, object]) -> bool:
     return (float((landmarks.get("death") or {}).get("roll", 82.0)) > 0) == (float(plan["side_sign"]) > 0)
 
 
-def lying_pose(plan: Dict[str, object], landmarks: Dict[str, object], upper: bool) -> np.ndarray:
+def lying_pose(plan: Dict[str, object], landmarks: Dict[str, object], upper: Optional[bool]) -> np.ndarray:
     """The frame (columns span, chord, normal, in the body's frame) of a dead body's wing once the body has rolled `landmarks["death"]["roll"]`
     degrees onto its side: the wing's plane level with the ground, the fold's ridge up, its span out beyond the back, turned toward the
     tail and tipped from its root as LYING_UPPER or LYING_LOWER says. The wing underneath tips up by the death's `wing_lift` more."""
 
     death = landmarks.get("death") or {}
-    roll = float(death.get("roll", 82.0))
     sign = float(plan["side_sign"])
-    body = rotation(Y, roll)
-    back = body @ Z
-    out = unit(back - (back @ Z) * Z)
-    sweep, tip, *more = (LYING_UPPER if upper else LYING_LOWER)
+    if upper is None:
+        # a belly crash: the body does not roll, and each wing lies out to its own side (LYING_BELLY)
+        roll, body, out = 0.0, np.eye(3), sign * X
+        sweep, tip, *more = LYING_BELLY
+    else:
+        roll = float(death.get("roll", 82.0))
+        body = rotation(Y, roll)
+        back = body @ Z
+        out = unit(back - (back @ Z) * Z)
+        sweep, tip, *more = (LYING_UPPER if upper else LYING_LOWER)
     stand = float(more[0]) if more else 0.0
     tip += 0.0 if upper else float(death.get("wing_lift", 0.0))
     # turn the outward direction toward the tail (+Y) by the sweep, whichever side it points to

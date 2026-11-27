@@ -30,6 +30,9 @@ WINGED_LEG_SEGMENTS = ("Hip", "Upper", "Lower", "Cannon")
 # Where a winged leg's Hip bone turns: this share of the way from the mid-plane out to the leg's top joint, at the top joint's height. The
 # leg splays about that line, so the thigh swings out of the flank instead of shearing across it.
 HIP_INSET = 0.35
+# Winged bodies take the hip layout and its belly crash (D-137, opt-in per unit type): False keeps a winged body on LEG_SEGMENTS and the
+# side-lying death.
+WINGED_HIPS = True
 SADDLE_NODE = "Saddle_Node"
 LOAD_BONE = "Load"
 X_AXIS = (1.0, 0.0, 0.0)
@@ -69,7 +72,7 @@ def leg_name(end: str, side: str, segment: str) -> str:
 def leg_segments(landmarks: Dict[str, object]) -> Tuple[str, ...]:
     """A leg's bones top down: a winged body's legs have a hip and no hoof bone (WINGED_LEG_SEGMENTS), every other quadruped's LEG_SEGMENTS."""
 
-    return WINGED_LEG_SEGMENTS if landmarks.get("wings") else LEG_SEGMENTS
+    return WINGED_LEG_SEGMENTS if landmarks.get("wings") and WINGED_HIPS else LEG_SEGMENTS
 
 
 def hip_pivot(landmarks: Dict[str, object], joints: Dict[str, np.ndarray]) -> np.ndarray:
@@ -1031,6 +1034,16 @@ WINGED_DEATH_ROLL = 82.0
 # changed (offline on run 18's files), and run 17's body laid on its left side failed five checks.
 WINGED_DEATH_SIDE = -1.0
 WINGED_DEATH_SPLAY = 0.0
+# The belly crash (D-137): a winged body with hip bones (WINGED_LEG_SEGMENTS) dies on its chest and chin instead of on its side. It does not
+# roll. Each leg's Hip turns BELLY_SPLAY degrees about the long axis, so the legs splay sideways out of the body and the torso comes down
+# between them, while the legs fold as the side death's do. The neck lies stretched forward (BELLY_DEAD_NECK, X turns at full fall) and
+# drops toward the ground by the rest's `neck_drop`, so the chin rests on it ahead of the chest, where the map camera sees the head.
+BELLY_SPLAY = 90.0
+# A belly crash's rest (`choose_winged_rest`, belly) splays the legs by the least of these shares of BELLY_SPLAY that brings the torso down
+# to them, so the legs lie out to the sides with the chest on the ground between them. The side death's rule (the most drop that keeps the
+# legs no lower than the torso) would keep the legs straight under the body: splayed less, they still prop it up.
+BELLY_SPLAY_SHARES = (0.25, 0.5, 0.75, 1.0)
+BELLY_DEAD_NECK = {"Neck_01": 70.0, "Neck_02": 10.0}
 LEG_PREFIX_NAMES = ("Front_", "Rear_")
 # The defend is a braced recoil (round 7). Degrees at Neck_01, Neck_02 and Head, positive forward and down: the neck's root draws back, its
 # upper half bends forward and the head turns up again, so the neck makes an S and the head ends low and level, facing the enemy. Round 6
@@ -1074,12 +1087,14 @@ NECK_DROPS = tuple(float(value) for value in range(0, 70, 10))
 HEAD_REST = 0.04
 
 
-def choose_winged_rest(evaluate) -> Dict[str, float]:
+def choose_winged_rest(evaluate, belly: bool = False) -> Dict[str, float]:
     """The dead body's rest. `evaluate(**chosen)` poses the final frame with the death's `leg_drop`, `wing_lift`, `tail_lift` and `neck_drop`
-    and returns the lowest point over the torso's lowest of the `legs`, `wings`, `tail` and `head` (shares of the height)."""
+    and returns the lowest point over the torso's lowest of the `legs`, `wings`, `tail` and `head` (shares of the height). In a belly crash
+    `leg_drop` is the share of BELLY_SPLAY the hips splay the legs by (BELLY_SPLAY_SHARES, the least that lays the torso down to the legs)."""
 
-    chosen = {"leg_drop": LEG_DROP_SHARES[-1], "wing_lift": WING_LIFTS[-1], "tail_lift": 0.0, "neck_drop": 0.0}
-    for share in LEG_DROP_SHARES:
+    shares = BELLY_SPLAY_SHARES if belly else LEG_DROP_SHARES
+    chosen = {"leg_drop": shares[-1], "wing_lift": WING_LIFTS[-1], "tail_lift": 0.0, "neck_drop": 0.0}
+    for share in shares:
         if evaluate(**{**chosen, "leg_drop": share, "wing_lift": WING_LIFTS[-1]})["legs"] >= -DOWN_TOLERANCE:
             chosen["leg_drop"] = share
             break
@@ -1167,7 +1182,8 @@ def _winged_death(pose: Dict[str, List[Rotation]], t: float, names: set, tails: 
     lay, turned at its root by `tail_lift`, the legs underneath drop `leg_drop` of the death's full drop, and the neck turns toward the
     ground by `neck_drop` so the head lies on it (all from `choose_winged_rest`)."""
 
-    roll = float(death.get("roll", COLLAPSE_ROLL))
+    belly = any(name.endswith("_Hip") for name in names)
+    roll = 0.0 if belly else float(death.get("roll", COLLAPSE_ROLL))
     fall = _collapse_fall(t)
     # the legs fold WINGED_DEATH_FOLD as they buckle, and once the body lies they relax WINGED_LYING_RELAX of that fold as the elephant's
     # lying legs do: held at the full fold they read as legs curled up in a tangled mass (both fresh reviews of run 4)
@@ -1179,6 +1195,9 @@ def _winged_death(pose: Dict[str, List[Rotation]], t: float, names: set, tails: 
         pose[tails[0]] = [(X_AXIS, float(death.get("tail_lift", 0.0)) * fall), (Y_AXIS, -roll * fall)]
         for name in tails[1:]:
             pose[name] = [(X_AXIS, -0.5 * float(death.get("tail_lift", 0.0)) * fall)]
+    if belly:
+        _belly_crash(pose, names, death, fall)
+        return
     lower = "Right" if roll < 0 else "Left"
     # the legs underneath swing in under the body while it falls (WINGED_FALL_TUCK of the drop's turn, the other way, at mid-fall) and back
     # to `leg_drop` as it lies: held out they carried the tipping body on their hooves, and it hung above the ground with the forelegs
@@ -1195,6 +1214,24 @@ def _winged_death(pose: Dict[str, List[Rotation]], t: float, names: set, tails: 
             name = leg_name(end, side, "Upper")
             if name in pose:
                 pose[name] = pose[name] + [(Y_AXIS, outward * WINGED_DEATH_SPLAY * fall)]
+
+
+def _belly_crash(pose: Dict[str, List[Rotation]], names: set, death: Dict[str, float], fall: float) -> None:
+    """The rest of a belly crash's pose (BELLY_SPLAY, BELLY_DEAD_NECK): each Hip splays its leg outward by the rest's `leg_drop` share, and the
+    neck lies forward and drops by the rest's `neck_drop` (X turns, so the head goes down ahead of the chest, not toward a side)."""
+
+    share = float(death.get("leg_drop", 1.0))
+    for end in ("Front", "Rear"):
+        for side, outward in (("Left", -1.0), ("Right", 1.0)):
+            name = leg_name(end, side, "Hip")
+            if name in names:
+                pose[name] = [(Y_AXIS, outward * BELLY_SPLAY * share * fall)]
+    drop = float(death.get("neck_drop", 0.0)) * fall
+    for name, degrees in BELLY_DEAD_NECK.items():
+        if name in names:
+            pose[name] = pose.get(name, []) + [(X_AXIS, degrees * fall + (0.6 if name == "Neck_01" else 0.4) * drop)]
+    if WINGED_DEAD_HEAD is not None:
+        aim_head(pose, names, WINGED_DEAD_HEAD * fall)
 
 
 def _lay_dead_neck(pose: Dict[str, List[Rotation]], names: set, neck_drop: float, roll: float, fall: float) -> None:
@@ -1758,10 +1795,18 @@ def _ear_pose(pose: Dict[str, List[Rotation]], style: str, frame: int, t: float,
     return pose
 
 
-def roll_limits(landmarks: Dict[str, object]) -> Tuple[float, float]:
-    """The largest roll toward each side (positive, then negative degrees about the body's long axis): COLLAPSE_ROLL, or less with a
-    load (quadruped_load.roll_limit, `roll_limit` and `roll_limit_other_side` in the landmarks' `load`)."""
+def belly_death(landmarks: Dict[str, object]) -> bool:
+    """Whether the body dies in a belly crash: a winged body whose legs have hip bones (D-137)."""
 
+    return leg_segments(landmarks) == WINGED_LEG_SEGMENTS
+
+
+def roll_limits(landmarks: Dict[str, object]) -> Tuple[float, ...]:
+    """The largest roll toward each side (positive, then negative degrees about the body's long axis): COLLAPSE_ROLL, or less with a
+    load (quadruped_load.roll_limit, `roll_limit` and `roll_limit_other_side` in the landmarks' `load`). A belly crash does not roll."""
+
+    if belly_death(landmarks):
+        return (0.0,)
     load = landmarks.get("load") or {}
     if landmarks.get("wings"):
         # the tie rule: a winged body's side is searched with its wings in the idle's fold (`quadruped_wings.role_rows`), where the Tripo

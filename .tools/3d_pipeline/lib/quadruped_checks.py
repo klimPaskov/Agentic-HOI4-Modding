@@ -129,6 +129,12 @@ def foot_mask(mesh: pdx_deform.SkinnedMesh, dominant: np.ndarray, ends=("Front",
     return out
 
 
+def has_hips(mesh) -> bool:
+    """A winged leg layout with hip bones (quadruped_layout.WINGED_LEG_SEGMENTS): its death is a belly crash (D-137)."""
+
+    return all(f"{end}_{side}_Hip" in mesh.bones for end in ("Front", "Rear") for side in ("Left", "Right"))
+
+
 def is_quadruped(mesh: pdx_deform.SkinnedMesh) -> bool:
     suffix = foot_suffix(mesh.bones)
     return sum(name.endswith(suffix) and name.startswith(LEG_PREFIXES) for name in mesh.bones) == 4
