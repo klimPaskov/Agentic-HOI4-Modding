@@ -69,6 +69,11 @@ def _finding(rule: str, subject: str, message: str, **numbers) -> dict:
     return {"rule": rule, "subject": subject, "message": message, **numbers}
 
 HOOF_SUFFIX = "_Hoof"
+CANNON_SUFFIX = "_Cannon"
+# A winged leg has no Hoof bone: its Cannon carries the foot too (D-149, quadruped_layout.WINGED_LEG_SEGMENTS). Its foot is the Cannon's skin
+# within this share of that skin's height from its lowest point: the hoof bone began at 0.13 of the belly's height and the cannon at about
+# 0.5, so the hoof was the lowest quarter of the two.
+FOOT_SHARE = 0.3
 LEG_PREFIXES = ("Front_", "Rear_")
 TORSO = ("Pelvis", "Spine", "Chest")
 LOAD_BONE = "Load"
@@ -97,8 +102,36 @@ DEATH_LEG_BEND = 25.0  # degrees
 DEATH_LEG_REST = 0.06  # of the height: how far above the ground the two lowest legs of a dead body may end
 
 
+def foot_suffix(names) -> str:
+    """The suffix of the bones that carry the feet: `_Hoof`, or `_Cannon` on a leg whose hoof is one bone with its cannon."""
+
+    return HOOF_SUFFIX if any(str(name).endswith(HOOF_SUFFIX) and str(name).startswith(LEG_PREFIXES) for name in names) else CANNON_SUFFIX
+
+
+def foot_bones(names, ends=("Front", "Rear")) -> List[str]:
+    suffix = foot_suffix(names)
+    return [f"{end}_{side}{suffix}" for end in ends for side in ("Left", "Right")]
+
+
+def foot_mask(mesh: pdx_deform.SkinnedMesh, dominant: np.ndarray, ends=("Front", "Rear")) -> np.ndarray:
+    """The feet's vertices at rest: those the hoof bones carry most, or the lowest FOOT_SHARE of each merged Cannon's skin."""
+
+    dominant = np.asarray(dominant).astype(str)
+    names = foot_bones(mesh.bones, ends)
+    out = np.zeros(len(dominant), bool)
+    for name in names:
+        mine = dominant == name
+        if name.endswith(CANNON_SUFFIX) and mine.any():
+            heights = mesh.positions[mine, 1]
+            low = float(heights.min())
+            mine &= mesh.positions[:, 1] <= low + FOOT_SHARE * (float(heights.max()) - low)
+        out |= mine
+    return out
+
+
 def is_quadruped(mesh: pdx_deform.SkinnedMesh) -> bool:
-    return sum(name.endswith(HOOF_SUFFIX) and name.startswith(LEG_PREFIXES) for name in mesh.bones) == 4
+    suffix = foot_suffix(mesh.bones)
+    return sum(name.endswith(suffix) and name.startswith(LEG_PREFIXES) for name in mesh.bones) == 4
 
 
 def _dominant(mesh: pdx_deform.SkinnedMesh) -> np.ndarray:
@@ -164,10 +197,12 @@ def seam_share(mesh: pdx_deform.SkinnedMesh, posed: np.ndarray, picked: np.ndarr
 
 def leg_bend(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> float:
     """The largest over the frames of the mean over the four legs of the turn (degrees, from the rest pose) between the leg's upper segment
-    (Upper to Lower joint) and its foot (Cannon to Hoof joint)."""
+    (Upper to Lower joint) and its foot (Cannon to Hoof joint). A leg whose hoof is one bone with its cannon has no foot joint: its lower
+    segment (Lower to Cannon joint) stands for the foot."""
 
     index = {name: i for i, name in enumerate(mesh.bones)}
-    parts = ("Upper", "Lower", "Cannon", "Hoof")
+    merged = foot_suffix(mesh.bones) == CANNON_SUFFIX
+    parts = ("Upper", "Lower", "Cannon") if merged else ("Upper", "Lower", "Cannon", "Hoof")
     legs = [leg for leg in ("Front_Left", "Front_Right", "Rear_Left", "Rear_Right") if all(f"{leg}_{part}" in index for part in parts)]
     if not legs:
         return 0.0
@@ -176,7 +211,8 @@ def leg_bend(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> float:
 
     def angles(joints: np.ndarray, leg: str) -> np.ndarray:
         top = joints[:, index[f"{leg}_Lower"]] - joints[:, index[f"{leg}_Upper"]]
-        foot = joints[:, index[f"{leg}_Hoof"]] - joints[:, index[f"{leg}_Cannon"]]
+        foot = (joints[:, index[f"{leg}_Cannon"]] - joints[:, index[f"{leg}_Lower"]] if merged
+                else joints[:, index[f"{leg}_Hoof"]] - joints[:, index[f"{leg}_Cannon"]])
         cosine = (top * foot).sum(axis=1) / np.maximum(np.linalg.norm(top, axis=1) * np.linalg.norm(foot, axis=1), 1e-12)
         return np.degrees(np.arccos(np.clip(cosine, -1.0, 1.0)))
 
@@ -221,9 +257,11 @@ def leg_roots(mesh: pdx_deform.SkinnedMesh, edges: np.ndarray) -> Dict[str, np.n
     torso = dense[:, [index[name] for name in TORSO if name in index]].sum(axis=1)
     out = {}
     for prefix in ("Front_Left", "Front_Right", "Rear_Left", "Rear_Right"):
-        if f"{prefix}_Upper" not in index:
+        # a winged leg's top bone is its Hip (quadruped_layout.WINGED_LEG_SEGMENTS)
+        top = f"{prefix}_Hip" if f"{prefix}_Hip" in index else f"{prefix}_Upper"
+        if top not in index:
             continue
-        root = (torso >= LEG_ROOT_SHARE) & (dense[:, index[f"{prefix}_Upper"]] >= LEG_ROOT_SHARE)
+        root = (torso >= LEG_ROOT_SHARE) & (dense[:, index[top]] >= LEG_ROOT_SHARE)
         picked = edges[root[edges[:, 0]] | root[edges[:, 1]]]
         if len(picked):
             out[prefix] = picked
@@ -331,7 +369,7 @@ def quadruped_findings(mesh: pdx_deform.SkinnedMesh, anims: Dict[str, pdx_deform
     height = max(mesh.height, 1e-6)
     floor = float(mesh.positions[:, 1].min())
     dominant = _dominant(mesh)
-    hooves = np.array([name.endswith(HOOF_SUFFIX) for name in dominant])
+    hooves = foot_mask(mesh, dominant)
     torso = np.isin(dominant, TORSO)
     load = load_mask(mesh)
     edges = pdx_deform.mesh_edges(mesh)

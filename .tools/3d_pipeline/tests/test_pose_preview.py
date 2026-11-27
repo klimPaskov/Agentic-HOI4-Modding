@@ -140,7 +140,9 @@ class Clips(unittest.TestCase):
         middle = len(posed) // 2
         height = float(np.ptp(self.mesh.positions[:, 1]))
         self.assertLess(float(posed[middle][torso, 1].mean()), float(posed[0][torso, 1].mean()) - 0.002 * height, "the torso sinks")
-        hooves = np.char.endswith(names.astype(str), "_Hoof")
+        from lib import quadruped_checks
+
+        hooves = quadruped_checks.foot_mask(self.mesh, names.astype(str))
         self.assertLess(float(posed[middle][hooves, 1].min() - self.mesh.positions[:, 1].min()), 0.01 * height, "on its hooves, not on its tail")
         # the rig faces -Y, which TO_FILE carries to -Z: back is +Z in the file
         self.assertGreater(float(posed[middle][torso, 2].mean()), float(posed[0][torso, 2].mean()) + 0.01 * height, "and shifts back")

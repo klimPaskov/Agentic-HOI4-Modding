@@ -863,5 +863,77 @@ class Neck(unittest.TestCase):
         self.assertGreater(float(on_head[skull].mean()), 0.9, "the skull turns whole with the head bone")
 
 
+class HipJoint(unittest.TestCase):
+    """D-137 and D-149: a winged leg has a Hip bone inside the body and no Hoof bone, so the rig stays within the engine's 50 bones."""
+
+    def test_a_winged_leg_turns_at_a_hip_inside_the_body_and_its_hoof_is_one_bone_with_the_cannon(self) -> None:
+        _points, _triangles, landmarks, _plans, _masks = _found()
+        layout = ql.build_layout(landmarks)
+        bones = {bone.name: bone for bone in layout.bones}
+        self.assertLessEqual(len(layout.bones), 50)
+        cx = float(landmarks["centre_x"])
+        for end, side in ql.LEGS:
+            self.assertNotIn(ql.leg_name(end, side, "Hoof"), bones)
+            hip, upper, cannon = (bones[ql.leg_name(end, side, part)] for part in ("Hip", "Upper", "Cannon"))
+            self.assertEqual(hip.parent, "Chest" if end == "Front" else "Pelvis")
+            self.assertEqual(upper.parent, hip.name)
+            self.assertLess(abs(hip.head[0] - cx), abs(hip.tail[0] - cx), "the hip turns inside the body, nearer the mid-plane than the leg")
+            self.assertAlmostEqual(hip.head[2], hip.tail[2], places=6, msg="it turns about the long axis at the top joint's height")
+            self.assertAlmostEqual(cannon.tail[2], float(landmarks["ground_offset"]), places=6, msg="the cannon reaches the ground")
+
+    def test_a_wingless_leg_keeps_its_hoof_and_has_no_hip(self) -> None:
+        points, _triangles = _dragon(0.3)
+        landmarks = ql.detect_landmarks(points)
+        names = ql.build_layout(landmarks).names()
+        for end, side in ql.LEGS:
+            self.assertIn(ql.leg_name(end, side, "Hoof"), names)
+            self.assertNotIn(ql.leg_name(end, side, "Hip"), names)
+
+    def test_the_hip_takes_the_thigh_above_the_belly_and_the_upper_bone_the_leg_below(self) -> None:
+        points, _triangles, landmarks, _plans, masks = _found()
+        layout = ql.build_layout(landmarks)
+        names = np.asarray(layout.names())
+        order, weights = ql.skin_weights(points, layout)
+        dominant = names[order[:, 0]]
+        thigh = dominant == "Front_Left_Hip"
+        self.assertTrue(thigh.any(), "some flank skin over the foreleg follows the hip")
+        self.assertTrue((points[thigh, 2] > float(landmarks["belly_z"]) - 1e-6).all(), "only above the belly line")
+        self.assertFalse((thigh & (masks["Left"] | masks["Right"])).any(), "no wing skin")
+        hip_any = np.isin(names[order], [n for n in names if n.endswith("_Hip")]) & (weights > 0)
+        self.assertFalse((hip_any.any(axis=1) & (points[:, 2] < float(landmarks["belly_z"]) * 0.9)).any(), "the leg below is the Upper bone's")
+
+    def test_the_gait_turns_the_merged_cannon_by_the_hoof_turn_too(self) -> None:
+        _points, _triangles, landmarks, _plans, _masks = _found()
+        layout = ql.build_layout(landmarks)
+        plain = {"wings": None}
+        for frame in range(0, ql.frame_count("quadruped_walk"), 4):
+            winged = ql.pose_at("quadruped_walk", frame, layout, ears=False)
+            self.assertFalse(any(name.endswith("_Hoof") for name in winged))
+            rows = {**ql._leg_rotations(ql.GAITS["quadruped_walk"], (frame % 32) / 32, "Front", "Left")}
+            hoof = sum(d for _axis, d in rows["Front_Left_Hoof"])
+            if abs(hoof) > 1e-6:
+                cannon = sum(d for axis, d in winged.get("Front_Left_Cannon", []) if tuple(axis) == ql.X_AXIS)
+                own = sum(d for _axis, d in rows["Front_Left_Cannon"])
+                self.assertNotAlmostEqual(cannon, own * ql.leg_stance(landmarks)["flex"], places=3, msg="the hoof's turn rides the cannon")
+        self.assertEqual(ql.leg_segments(plain), ql.LEG_SEGMENTS)
+
+
+class MergedFeet(unittest.TestCase):
+    """The checks find a winged leg's foot on its Cannon when it has no Hoof bone."""
+
+    def test_the_foot_is_the_merged_cannons_lowest_part(self) -> None:
+        from lib import quadruped_checks as qc
+
+        bones = [f"{end}_{side}_{part}" for end in ("Front", "Rear") for side in ("Left", "Right") for part in ("Hip", "Upper", "Lower", "Cannon")]
+        self.assertEqual(qc.foot_suffix(bones), qc.CANNON_SUFFIX)
+        self.assertEqual(qc.foot_suffix(bones + ["Front_Left_Hoof"]), qc.HOOF_SUFFIX)
+        heights = np.linspace(0.0, 1.0, 11)
+        mesh = SimpleNamespace(bones=bones, positions=np.c_[np.zeros(11), heights, np.zeros(11)])
+        dominant = np.array(["Front_Left_Cannon"] * 11)
+        foot = qc.foot_mask(mesh, dominant)
+        self.assertTrue(foot[heights < 0.29].all() and not foot[heights > 0.31].any(), "the lowest FOOT_SHARE (0.3) of the cannon's skin")
+        self.assertTrue(qc.is_quadruped(SimpleNamespace(bones=bones)))
+
+
 if __name__ == "__main__":
     unittest.main()

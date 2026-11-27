@@ -414,8 +414,8 @@ def front_direction(mesh) -> np.ndarray:
     if not vectors and quadruped_checks.is_quadruped(mesh):
         # the kit's quadruped rig has hooves, not toes: it faces from its hind hooves toward its fore hooves. From its joints' middle
         # toward its head the Tripo dragon faced 21 degrees off, the curled tail and the wing chains pulling the middle aside.
-        fore = np.mean([joints[names[f"Front_{side}_Hoof"]] for side in ("Left", "Right")], axis=0)
-        hind = np.mean([joints[names[f"Rear_{side}_Hoof"]] for side in ("Left", "Right")], axis=0)
+        fore = np.mean([joints[names[name]] for name in quadruped_checks.foot_bones(mesh.bones, ("Front",))], axis=0)
+        hind = np.mean([joints[names[name]] for name in quadruped_checks.foot_bones(mesh.bones, ("Rear",))], axis=0)
         vectors.append(fore - hind)
     if not vectors:
         return np.array([0.0, 0.0, 1.0])
@@ -782,7 +782,7 @@ def wing_flank_shares(mesh, anim, sides, step: int = 2) -> List[float]:
 
     names = np.array(mesh.bones).astype(str)
     dominant = pdx_deform.dominant_bones(mesh)
-    hooves = np.isin(dominant, np.flatnonzero(np.char.endswith(names, "_Hoof")))
+    hooves = quadruped_checks.foot_mask(mesh, np.array(mesh.bones + [""]).astype(str)[dominant])
     if not hooves.any():
         return []
     centre = float(np.median(mesh.positions[hooves, 0]))
@@ -1276,12 +1276,12 @@ def quadruped_view_findings(mesh, anims: Dict[str, object], sides) -> (List[dict
     names = np.array(mesh.bones).astype(str)
     named = names[np.clip(pdx_deform.dominant_bones(mesh), 0, None)]
     torso_only = np.isin(named, ["Pelvis", "Spine", "Chest"]) & ~wings
-    hooves = np.char.endswith(named, "_Hoof")
+    hooves = quadruped_checks.foot_mask(mesh, named)
     chest = mesh.bones.index("Chest") if "Chest" in mesh.bones else None
     head_bone = mesh.bones.index("Head") if "Head" in mesh.bones and head.any() else None
     snout = int(np.flatnonzero(head)[np.argmax(mesh.positions[head] @ front)]) if head_bone is not None else None
     shoulder = float(np.linalg.inv(mesh.inverse_bind[mesh.bones.index("Neck_01")])[1, 3]) if "Neck_01" in mesh.bones else None
-    fore_hooves = np.isin(named, ["Front_Left_Hoof", "Front_Right_Hoof"])
+    fore_hooves = quadruped_checks.foot_mask(mesh, named, ("Front",))
     context = dict(all_edges=pdx_deform.mesh_edges(mesh), wings=wings, head=head, head_neck=head_neck, front=front, length=length, cell=cell, flat=flat, edges=edges, rest=rest,
                    torso=torso_only, hooves=hooves, sides=sides, chest=chest, head_bone=head_bone, snout=snout, shoulder=shoulder,
                    fore_hooves=fore_hooves, chest_skin=(named == "Chest") & ~wings,

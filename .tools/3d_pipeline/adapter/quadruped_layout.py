@@ -23,6 +23,13 @@ import numpy as np
 
 LEGS = (("Front", "Left"), ("Front", "Right"), ("Rear", "Left"), ("Rear", "Right"))
 LEG_SEGMENTS = ("Upper", "Lower", "Cannon", "Hoof")
+# A winged quadruped's legs (D-137, D-149): a Hip bone inside the body turns about the long axis so the leg splays sideways out of the body,
+# and the hoof is one bone with the cannon. The wing chains take 24 of the 50 bones the engine skins, so the four hip bones are paid for by
+# the four hoof bones: the claws lose their own bend, and the gait's flat-foot turn rides the lower leg (`_merge_hooves`).
+WINGED_LEG_SEGMENTS = ("Hip", "Upper", "Lower", "Cannon")
+# Where a winged leg's Hip bone turns: this share of the way from the mid-plane out to the leg's top joint, at the top joint's height. The
+# leg splays about that line, so the thigh swings out of the flank instead of shearing across it.
+HIP_INSET = 0.35
 SADDLE_NODE = "Saddle_Node"
 LOAD_BONE = "Load"
 X_AXIS = (1.0, 0.0, 0.0)
@@ -57,6 +64,20 @@ class Layout:
 
 def leg_name(end: str, side: str, segment: str) -> str:
     return f"{end}_{side}_{segment}"
+
+
+def leg_segments(landmarks: Dict[str, object]) -> Tuple[str, ...]:
+    """A leg's bones top down: a winged body's legs have a hip and no hoof bone (WINGED_LEG_SEGMENTS), every other quadruped's LEG_SEGMENTS."""
+
+    return WINGED_LEG_SEGMENTS if landmarks.get("wings") else LEG_SEGMENTS
+
+
+def hip_pivot(landmarks: Dict[str, object], joints: Dict[str, np.ndarray]) -> np.ndarray:
+    """Where a winged leg's Hip bone turns (HIP_INSET), in the landmarks' frame."""
+
+    top = np.asarray(joints["top"], dtype=float)
+    cx = float(landmarks["centre_x"])
+    return np.array([cx + HIP_INSET * (top[0] - cx), top[1], top[2]])
 
 
 def ear_name(side: str, segment: int) -> str:
@@ -549,9 +570,13 @@ def build_layout(landmarks: Dict[str, object]) -> Layout:
                 parent = name
     for end, side in LEGS:
         joints = landmarks["legs"][f"{end}_{side}"]
-        chain = [joints["top"], joints["upper"], joints["middle"], joints["lower"], joints["ground"]]
+        segments = leg_segments(landmarks)
+        if segments == WINGED_LEG_SEGMENTS:
+            chain = [hip_pivot(landmarks, joints), joints["top"], joints["upper"], joints["middle"], joints["ground"]]
+        else:
+            chain = [joints["top"], joints["upper"], joints["middle"], joints["lower"], joints["ground"]]
         parent = "Chest" if end == "Front" else "Pelvis"
-        for index, segment in enumerate(LEG_SEGMENTS):
+        for index, segment in enumerate(segments):
             name = leg_name(end, side, segment)
             add(Bone(name, _t(chain[index], g), _t(chain[index + 1], g), parent))
             parent = name
@@ -672,6 +697,20 @@ def _runner_band(allowed: np.ndarray, bones, thigh: Dict[str, np.ndarray]) -> np
     return power
 
 
+def _hip_band(allowed: np.ndarray, power: np.ndarray, bones, thigh: Dict[str, np.ndarray], q_z: np.ndarray, ground: float,
+              belly_z: float) -> None:
+    """Give each winged leg's Hip bone its thigh mass (`thigh`, the band `_runner_thighs` measures, from the belly line up to the hip's height)
+    and blend it into the flank with the runner band's softer falloff. Its Upper bone keeps the leg below the belly line, so the whole leg
+    turns with the hip. The flank above the hip and the shoulder, where the wing roots blend into the body, stay the torso's."""
+
+    for index, bone in enumerate(bones):
+        key = next((key for key in thigh if bone.deform and bone.name == f"{key}_Hip"), None)
+        if key is not None:
+            band = thigh[key] & (q_z >= belly_z) & (q_z < float(bone.head[2]) - ground)
+            allowed[:, index] = band
+            power[band] = RUNNER_ROOT_POWER
+
+
 def skin_weights(points: np.ndarray, layout: Layout, max_influences: int = 4) -> Tuple[np.ndarray, np.ndarray]:
     """Return (bone indices, weights) per vertex, each row normalized, at most `max_influences` bones.
 
@@ -714,6 +753,8 @@ def skin_weights(points: np.ndarray, layout: Layout, max_influences: int = 4) ->
         if not bone.deform:
             continue
         name = bone.name
+        if name.startswith(("Front_", "Rear_")) and name.endswith("_Hip"):
+            continue  # its thigh band (_hip_band)
         if name.startswith(("Front_", "Rear_")):
             key = "_".join(name.split("_")[:2])
             mask = in_leg & (nearest_leg == leg_keys.index(key))
@@ -736,6 +777,8 @@ def skin_weights(points: np.ndarray, layout: Layout, max_influences: int = 4) ->
         elif name == "Spine":
             allowed[:, index] = in_body
     power = _runner_band(allowed, bones, _runner_thighs(q, lm, columns, leg_keys, nearest_leg, belly_z, length) if is_runner(lm) else {})
+    if leg_segments(lm) == WINGED_LEG_SEGMENTS:
+        _hip_band(allowed, power, bones, _runner_thighs(q, lm, columns, leg_keys, nearest_leg, belly_z, length), q[:, 2], g, belly_z)
     _claim_leftovers(allowed, leg_base, q, distance, bones, rear_y + 0.06 * length, 0.2 * h)
     falloff = 0.02 * h
     raw = np.where(allowed, 1.0 / np.power(distance + falloff, power[:, None]), 0.0)
@@ -1473,6 +1516,18 @@ def _runner_pose(pose: Dict[str, List[Rotation]], style: str, t: float) -> None:
         _hip_to_knee(pose, hip_share)
 
 
+def _merge_hooves(pose: Dict[str, List[Rotation]], names: set) -> Dict[str, List[Rotation]]:
+    """A leg with no Hoof bone (WINGED_LEG_SEGMENTS) carries its hoof's turns on the Cannon, after the Cannon's own: the gait's flat-foot
+    turn then rides the lower leg."""
+
+    out = dict(pose)
+    for end, side in LEGS:
+        hoof, cannon = leg_name(end, side, "Hoof"), leg_name(end, side, "Cannon")
+        if hoof in out and hoof not in names and cannon in names:
+            out[cannon] = list(out.get(cannon, [])) + list(out.pop(hoof))
+    return out
+
+
 def pose_at(style: str, frame: int, layout: Layout, ears: bool = True) -> Dict[str, List[Rotation]]:
     """Each bone's armature-space rotations (axis, degrees) at `frame`; the keys `__root_pitch__`, `__root_yaw__` and `__root_roll__` turn
     the whole body and `__root_shift__` moves it ((axis, distance) rows in the model's units). `ears` adds the ear bones' turns (`_ear_pose`).
@@ -1562,6 +1617,7 @@ def pose_at(style: str, frame: int, layout: Layout, ears: bool = True) -> Dict[s
     # whole share of the neck's bend, not LOADED_NECK of it (TRIPO-LOAD-SEAM judges the result).
     display = stance["graviportal"] and style in DISPLAY_STYLES
     neck = stance["neck"] * (LOADED_NECK if load and not display else 1.0)
+    pose = _merge_hooves(pose, names)
     out = _held_back(_bent({name: rows for name, rows in pose.items() if name in names or name.startswith("__")}, flex, neck, load, free), load)
     return _ear_pose(out, style, frame, t, layout) if ears and layout.landmarks.get("ears") else out
 
