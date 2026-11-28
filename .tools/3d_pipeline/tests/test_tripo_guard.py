@@ -15,7 +15,7 @@ sys.path.insert(0, str(PIPELINE / "tests"))
 
 import test_deformation_checks as TD
 from lib import map_read, pdx_deform, pdx_motion, tripo_guard as G, tripo_look_back as L
-from test_tripo_chain_lift import WingedBiped, local
+from test_tripo_chain_lift import BONES, NAMES, WingedBiped, local
 from test_tripo_pose_upper import turn
 
 
@@ -66,6 +66,50 @@ class LookBack(WingedBiped):
 
     def test_a_rig_without_a_head_is_left_alone(self) -> None:
         self.assertEqual(L.TURN[-1][0], "Head")
+
+    def with_high_wing(self, side: str) -> None:
+        """The fixture again, with a dense patch of one wing's skin beside the face, placed so that the chest's share of a look over that
+        wing's shoulder carries it between the designer camera and the head: the turn comes after the wings are baked, and the ZIN devil's
+        near wing hid his whole head that way (2026-11-28)."""
+
+        positions, triangles, owner = [], [], []
+        points = [(index, position) for index, (_n, _p, position) in enumerate(BONES)]
+        towards = L.designer_direction()
+        lateral = np.cross([0.0, 1.0, 0.0], towards)
+        lateral /= np.linalg.norm(lateral)
+        ahead = np.array([towards[0], 0.0, towards[2]]) / np.linalg.norm([towards[0], towards[2]])
+        chest = dict(L.TURN)["Spine02"] * L.LOOK_BACK * (1.0 if side == "L" else -1.0)
+        back = np.radians(-chest)  # the patch's rest place: its place after the turn, turned back about the chest's up axis
+        c, s = np.cos(back), np.sin(back)
+        root = NAMES.index(f"Wing{side}1_1")
+        for a in np.linspace(-0.015, 0.015, 7):
+            for y in np.linspace(0.92, 1.0, 9):
+                x, z = (a * lateral + 0.12 * ahead)[[0, 2]]
+                points.append((root, (x * c + z * s, float(y), -x * s + z * c)))
+        for index, position in points:
+            corners, tris = TD.tetrahedron(position, 0.01)
+            triangles += [tuple(len(positions) + i for i in tri) for tri in tris]
+            positions += corners
+            owner += [index] * 4
+        TD.write_mesh(self.mesh_path, positions, triangles, owner)
+
+    def test_a_winged_unit_looks_back_over_the_shoulder_whose_wing_leaves_the_head_clear(self) -> None:
+        for high, expected in (("L", "right"), ("R", "left")):
+            with self.subTest(high_wing=high):
+                self.with_high_wing(high)
+                retreat = self.folder / f"unit_retreat_{high}.anim"
+                TD.write_anim(retreat, 21, lambda frame: {})
+                result = L.look_back(self.mesh_path, retreat)
+                covers = result["designer_head_cover"]
+                self.assertEqual(result["shoulder"], expected, covers)
+                self.assertGreater(max(covers.values()), 0.0)  # the other shoulder would hide the head
+                self.assertEqual(covers[expected], 0.0)
+
+    def test_the_designer_camera_is_mirrored_into_the_mesh_frame(self) -> None:
+        direction = L.designer_direction()
+        self.assertLess(float(direction[0]), 0.0)  # Blender's azimuth +30 is -x in a .mesh file
+        self.assertGreater(float(direction[1]), 0.0)
+        self.assertGreater(float(direction[2]), 0.0)
 
 
 class Alike(WingedBiped):
