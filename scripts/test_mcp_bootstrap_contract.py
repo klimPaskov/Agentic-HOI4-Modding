@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import json
+import os
+import shutil
 import sys
+import types
 from pathlib import Path
 import tempfile
 import unittest
 from unittest import mock
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -435,6 +440,163 @@ class McpBootstrapContractTests(unittest.TestCase):
             after = bootstrap.package_tree_sha256(root)
             self.assertNotEqual(before, after)
 
+
+
+class WindowsNodeInstallTests(unittest.TestCase):
+    """A public install stopped with winget's 0x8A150010 (APPINSTALLER_CLI_ERROR_NO_APPLICABLE_INSTALLER): winget has
+    no current-user Node.js package, so a missing Node.js is installed from the pinned official zip instead."""
+
+    TOP = f"node-v{bootstrap.WINDOWS_NODE_VERSION}-win-x64/"
+    NODE = b"MZ fake node executable"
+
+    def setUp(self) -> None:
+        patch = mock.patch.object(bootstrap, "platform_name", return_value="windows")
+        patch.start()
+        self.addCleanup(patch.stop)
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        build = {
+            "archive_sha256": "unused",
+            "binary_sha256": hashlib.sha256(self.NODE).hexdigest(),
+            "binary_size": len(self.NODE),
+        }
+        patch = mock.patch.dict(bootstrap.WINDOWS_NODE_BUILD, build)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def make_zip(self, entries: dict[str, bytes], *, link: str | None = None) -> Path:
+        path = self.root / f"archive-{len(list(self.root.iterdir()))}.zip"
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr(self.TOP, b"")
+            for name, data in entries.items():
+                archive.writestr(name, data)
+            if link:
+                info = zipfile.ZipInfo(link)
+                info.external_attr = (0o120777 << 16)
+                archive.writestr(info, b"node.exe")
+        return path
+
+    def official_like_zip(self) -> Path:
+        return self.make_zip({
+            self.TOP + "node.exe": self.NODE,
+            self.TOP + "npm.cmd": b"@echo off",
+            self.TOP + "node_modules/npm/package.json": b"{}",
+        })
+
+    def test_the_installer_never_uses_winget(self) -> None:
+        self.assertNotIn("winget", SCRIPT.read_text(encoding="utf-8").split("def ensure_node", 1)[1].split("\nclass ", 1)[0])
+
+    def test_missing_node_installs_the_official_zip_for_the_current_user(self) -> None:
+        archive = self.official_like_zip()
+        local = self.root / "local"
+        local.mkdir()
+        resolved = (Path("node.exe"), Path("npm.cmd"))
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.dict(bootstrap.os.environ, {"LOCALAPPDATA": str(local)}))
+            stack.enter_context(
+                mock.patch.object(bootstrap, "resolve_node_and_npm", side_effect=[bootstrap.BootstrapError("none"), resolved])
+            )
+            stack.enter_context(mock.patch.object(bootstrap, "candidate_node_roots", return_value=[]))
+            download = stack.enter_context(
+                mock.patch.object(bootstrap, "download_node_archive", side_effect=lambda _v, _n, _b, target: shutil.copy(archive, target))
+            )
+            verify = stack.enter_context(mock.patch.object(bootstrap, "verify_node_runtime"))
+            add_path = stack.enter_context(mock.patch.object(bootstrap, "add_to_user_path"))
+            run = stack.enter_context(mock.patch.object(bootstrap, "run"))
+            self.assertEqual(bootstrap.ensure_node(), resolved)
+        installed = local / "Programs" / "nodejs"
+        self.assertEqual((installed / "node.exe").read_bytes(), self.NODE)
+        self.assertTrue((installed / "npm.cmd").is_file())
+        self.assertTrue((installed / "node_modules/npm/package.json").is_file())
+        self.assertEqual(download.call_args.args[1], f"node-v{bootstrap.WINDOWS_NODE_VERSION}-win-x64.zip")
+        verify.assert_called_once_with(installed / "node.exe")
+        add_path.assert_called_once_with(installed)
+        run.assert_not_called()
+        # The staging folder is gone.
+        self.assertEqual(sorted(path.name for path in (local / "Programs").iterdir()), ["nodejs"])
+
+    def test_an_unsupported_installed_node_stops_with_its_version_and_the_next_step(self) -> None:
+        node_root = self.root / "nodejs"
+        node_root.mkdir()
+        (node_root / "node.exe").write_bytes(b"node")
+        answers = {"--version": "v26.13.1\n", "-p": "x64\n"}
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(bootstrap, "resolve_node_and_npm", side_effect=bootstrap.BootstrapError("none")))
+            stack.enter_context(mock.patch.object(bootstrap, "candidate_node_roots", return_value=[node_root]))
+            stack.enter_context(mock.patch.object(bootstrap, "run", side_effect=lambda arguments, **_: answers[arguments[1]]))
+            install = stack.enter_context(mock.patch.object(bootstrap, "install_windows_node"))
+            with self.assertRaises(bootstrap.BootstrapError) as raised:
+                bootstrap.ensure_node()
+        message = str(raised.exception)
+        self.assertIn("Node.js v26.13.1 (x64)", message)
+        self.assertIn("Node.js 24 LTS from https://nodejs.org/en/download", message)
+        self.assertNotIn("exit code", message)
+        install.assert_not_called()
+
+    def test_an_existing_install_folder_is_never_overwritten(self) -> None:
+        local = self.root / "local"
+        (local / "Programs" / "nodejs").mkdir(parents=True)
+        with mock.patch.dict(bootstrap.os.environ, {"LOCALAPPDATA": str(local)}), mock.patch.object(
+            bootstrap, "download_node_archive"
+        ) as download:
+            with self.assertRaisesRegex(bootstrap.BootstrapError, "already exists but holds no supported Node.js"):
+                bootstrap.install_windows_node()
+        download.assert_not_called()
+
+    def test_extraction_refuses_unexpected_archives(self) -> None:
+        cases = {
+            "traversal": self.make_zip({self.TOP + "node.exe": self.NODE, self.TOP + "../evil.txt": b"x"}),
+            "foreign top folder": self.make_zip({"other/node.exe": self.NODE}),
+            "link": self.make_zip({self.TOP + "node.exe": self.NODE}, link=self.TOP + "linked"),
+            "changed node.exe": self.make_zip({self.TOP + "node.exe": b"MZ tampered"}),
+            "missing node.exe": self.make_zip({self.TOP + "npm.cmd": b"x"}),
+        }
+        for name, archive in cases.items():
+            with self.subTest(name), self.assertRaises(bootstrap.BootstrapError):
+                bootstrap.extract_windows_node_archive(archive, self.root / f"out-{name}")
+        with mock.patch.object(bootstrap, "MAX_NODE_ZIP_FILES", 2), self.assertRaisesRegex(bootstrap.BootstrapError, "too many"):
+            bootstrap.extract_windows_node_archive(self.official_like_zip(), self.root / "out-count")
+
+    def test_the_user_path_gains_the_folder_once_with_its_registry_type_kept(self) -> None:
+        class Key:
+            def __init__(self, value: str | None, kind: int) -> None:
+                self.value, self.kind, self.writes = value, kind, []
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+        def fake_winreg(key: Key) -> types.SimpleNamespace:
+            def query(_key, _name):
+                if key.value is None:
+                    raise FileNotFoundError
+                return key.value, key.kind
+
+            return types.SimpleNamespace(
+                HKEY_CURRENT_USER=1, KEY_READ=2, KEY_WRITE=4, REG_SZ=1, REG_EXPAND_SZ=2,
+                OpenKey=lambda *_args: key,
+                QueryValueEx=query,
+                SetValueEx=lambda _key, name, _reserved, kind, value: key.writes.append((name, kind, value)),
+            )
+
+        folder = self.root / "Programs" / "nodejs"
+        quiet = types.SimpleNamespace(windll=types.SimpleNamespace(user32=types.SimpleNamespace(SendMessageTimeoutW=lambda *_: 1)))
+        for current, kind, expected in (
+            ("%USERPROFILE%\\bin;C:\\Tools", 2, [("Path", 2, f"%USERPROFILE%\\bin;C:\\Tools;{folder}")]),
+            (None, 2, [("Path", 2, str(folder))]),
+            # Windows paths compare without case.
+            (f"C:\\Tools;{str(folder).upper() if os.name == 'nt' else folder}", 1, []),
+        ):
+            key = Key(current, kind)
+            with self.subTest(current=current), mock.patch.dict(
+                sys.modules, {"winreg": fake_winreg(key), "ctypes": quiet}
+            ), mock.patch.dict(bootstrap.os.environ, {"PATH": "C:\\Windows"}):
+                bootstrap.add_to_user_path(folder)
+                self.assertEqual(key.writes, expected)
+                self.assertEqual(bootstrap.os.environ["PATH"], f"C:\\Windows;{folder}")
 
 if __name__ == "__main__":
     unittest.main()

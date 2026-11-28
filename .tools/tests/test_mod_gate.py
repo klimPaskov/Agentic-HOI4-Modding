@@ -118,6 +118,7 @@ class GateTest(unittest.TestCase):
 		count = {"kind": "count", "path": "common/national_focus/*.txt", "regex": r"^focus\s*=", "min": 3}
 		self.ledger([feature("focus-tree", passes=True, evidence=["docs/evidence.md"], checks=[count])])
 		self.assertTrue(any("occurs 2 time(s)" in problem for problem in self.problems()))
+		(self.root / "docs/mod/ledger.lock.json").unlink()  # a fresh agreement: lowering a check later would need the user
 		count["min"] = 2
 		self.ledger([feature("focus-tree", passes=True, evidence=["docs/evidence.md"], checks=[count,
 			{"kind": "exists", "path": "common/national_focus/t.txt"}, {"kind": "contains", "path": "common/national_focus/t.txt", "text": "id = b"}])])
@@ -325,6 +326,73 @@ class GateTest(unittest.TestCase):
 		self.assertIn("Kit routing:", prompt())
 		with unittest.mock.patch.dict("os.environ", {"HOI4_MOD_GATE": "off"}):
 			self.assertEqual(prompt(), "")
+
+	def test_the_agreed_plan_is_locked_and_weakening_it_fails_until_the_user_agrees(self):
+		self.ledger([feature("country", acceptance=["it works", "the flag exists"]), feature("focus-tree", surfaces=["country"])])
+		first = mod_gate.evaluate(self.root, {})
+		self.assertTrue(any("agreed" in note for note in first.notes), first.notes)
+		self.assertTrue((self.root / "docs/mod/ledger.lock.json").is_file())
+		self.assertFalse([problem for problem in first.problems if "agreed" in problem])
+		# stricter is fine: a new feature, a new acceptance line
+		self.ledger([feature("country", acceptance=["it works", "the flag exists", "the capital is set"]), feature("focus-tree"), feature("events")])
+		self.assertFalse([problem for problem in self.problems() if "agreed" in problem])
+		# a count check may be raised but never lowered
+		(self.root / "docs/mod/ledger.lock.json").unlink()
+		self.ledger([feature("country", acceptance=["it works", "the flag exists"], checks=[{"kind": "count", "path": "x/*.txt", "regex": "a", "min": 2}]), feature("focus-tree")])
+		self.problems()
+		self.ledger([feature("country", acceptance=["it works", "the flag exists"], checks=[{"kind": "count", "path": "x/*.txt", "regex": "a", "min": 5}]), feature("focus-tree")])
+		self.assertFalse([problem for problem in self.problems() if "agreed" in problem])
+		self.ledger([feature("country", acceptance=["it works", "the flag exists"], checks=[{"kind": "count", "path": "x/*.txt", "regex": "a", "min": 1}]), feature("focus-tree")])
+		self.assertTrue([problem for problem in self.problems() if "machine check no longer present" in problem])
+		# a reworded line, a removed feature
+		self.ledger([feature("country", acceptance=["it works", "a flag is drawn"])])
+		problems = [problem for problem in self.problems() if "departs from the plan the user agreed" in problem]
+		self.assertEqual(len(problems), 2, problems)
+		self.assertTrue(any("the flag exists" in problem for problem in problems))
+		self.assertTrue(any("focus-tree" in problem and "removed" in problem for problem in problems))
+		# the stop is blocked while the departure stands
+		self.assertEqual(self.stop().get("decision"), "block")
+
+	def test_an_amendment_needs_the_question_and_the_users_own_answer(self):
+		self.ledger([feature("country", acceptance=["it works", "the flag exists"])])
+		self.problems()
+		self.ledger([feature("country", acceptance=["it works", "a flag is drawn"])])
+		code, out = self.run_main("--amend", "country", "--approve", "--user-said", "yes")
+		self.assertEqual(code, 2, "no proposal yet")
+		self.assertEqual(self.run_main("--amend", "country")[0], 2, "a reason is needed")
+		code, out = self.run_main("--amend", "country", "--reason", "the flag is drawn, not a file")
+		self.assertEqual(code, 0, out)
+		self.assertIn("May I change the agreed plan for `country`?", out)
+		ledger = json.loads((self.root / "docs/mod/ledger.json").read_text(encoding="utf-8"))
+		self.assertIn("awaiting_user", ledger, "the stop is allowed while the user decides")
+		self.assertEqual(self.stop(), {})
+		# nothing from the user yet: a made-up quote is refused once user messages are recorded
+		self.run_main("--hook", "prompt", stdin=json.dumps({"prompt": "Continue building."}))
+		code, out = self.run_main("--amend", "country", "--approve", "--user-said", "yes, change it")
+		self.assertEqual(code, 1, out)
+		self.assertTrue(any("departs" in problem for problem in self.problems()))
+		# the user's real answer, sent after the question
+		self.run_main("--hook", "prompt", stdin=json.dumps({"prompt": "Yes, change it - the flag can be drawn."}))
+		code, out = self.run_main("--amend", "country", "--approve", "--user-said", "yes, change it")
+		self.assertEqual(code, 0, out)
+		self.assertFalse([problem for problem in self.problems() if "agreed" in problem])
+		lock = json.loads((self.root / "docs/mod/ledger.lock.json").read_text(encoding="utf-8"))
+		self.assertEqual(lock["amendments"][0]["user_said"], "yes, change it")
+		self.assertTrue(lock["amendments"][0]["verified"])
+		self.assertEqual(lock["pending"], {})
+
+	def test_the_lock_cannot_be_deleted_once_committed_and_archive_moves_it(self):
+		self.ledger([feature("country")])
+		self.problems()
+		subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", "-A"], cwd=self.root, check=True)
+		subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "plan"], cwd=self.root, check=True)
+		(self.root / "docs/mod/ledger.lock.json").unlink()
+		self.assertTrue(any("was deleted but is committed" in problem for problem in self.problems()))
+		subprocess.run(["git", "checkout", "--", "docs/mod/ledger.lock.json"], cwd=self.root, check=True)
+		self.ledger([feature("country", passes=True)], state="complete")
+		self.assertEqual(self.run_main("--archive")[0], 0)
+		self.assertFalse((self.root / "docs/mod/ledger.lock.json").exists())
+		self.assertEqual(len(list((self.root / "docs/mod/history").glob("*/ledger.lock.json"))), 1)
 
 	def test_archive_moves_only_a_complete_ledger_and_its_progress_log(self):
 		self.write("docs/mod/progress.md", "log")

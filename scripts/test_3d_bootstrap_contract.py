@@ -311,28 +311,26 @@ class DependencyBoundaryTests(unittest.TestCase):
                 BOOTSTRAP.ensure_io_pdx_mesh(root, Path("C:/Blender/blender.exe"), resolution)
             self.assertFalse(cache.exists())
 
-    def test_node_install_is_current_user_scoped(self) -> None:
-        installed = False
+    def test_npx_is_found_where_the_agent_tools_bootstrap_installs_node(self) -> None:
+        # winget cannot install Node.js for the current user (0x8A150010), so npx is never installed with it.
+        with tempfile.TemporaryDirectory() as temporary:
+            npx = Path(temporary) / "Programs/nodejs/npx.cmd"
+            npx.parent.mkdir(parents=True)
+            npx.write_text("", encoding="utf-8")
+            with mock.patch.object(BOOTSTRAP.shutil, "which", return_value=None), mock.patch.object(
+                BOOTSTRAP, "run"
+            ) as run, mock.patch.dict(os.environ, {"LOCALAPPDATA": temporary, "ProgramFiles": ""}, clear=False):
+                self.assertEqual(BOOTSTRAP.ensure_npx(), npx.resolve())
+            run.assert_not_called()
 
-        def which(name: str) -> str | None:
-            if name in ("npx.cmd", "npx"):
-                return "C:/Users/test/AppData/Local/nodejs/npx.cmd" if installed else None
-            if name == "winget":
-                return "C:/Windows/System32/winget.exe"
-            return None
-
-        def run(command: list[str], **_kwargs: object) -> str:
-            nonlocal installed
-            installed = True
-            self.assertIn("--scope", command)
-            self.assertEqual(command[command.index("--scope") + 1], "user")
-            self.assertIn("--disable-interactivity", command)
-            return ""
-
-        with mock.patch.object(BOOTSTRAP.shutil, "which", side_effect=which), mock.patch.object(
-            BOOTSTRAP, "run", side_effect=run
-        ):
-            self.assertTrue(str(BOOTSTRAP.ensure_npx()).lower().endswith("npx.cmd"))
+    def test_missing_node_stops_with_an_actionable_message_and_no_winget(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            with mock.patch.object(BOOTSTRAP.shutil, "which", return_value=None), mock.patch.object(
+                BOOTSTRAP, "run"
+            ) as run, mock.patch.dict(os.environ, {"LOCALAPPDATA": temporary, "ProgramFiles": temporary}, clear=False):
+                with self.assertRaisesRegex(BOOTSTRAP.SetupError, "Install Node.js 24 LTS from https://nodejs.org"):
+                    BOOTSTRAP.ensure_npx()
+            run.assert_not_called()
 
     def test_unapproved_download_hosts_and_ports_are_rejected(self) -> None:
         for url in (

@@ -7,6 +7,7 @@ import math
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import numpy as np
@@ -202,6 +203,25 @@ class DeathFeet(Unit):
         self.assertEqual(P.LEG_SETTLE_GROUPS[0], ("knees",))
         result = P.settle_death_legs(self.mesh_path, self.hanging(), self.folder / "settled.anim")
         self.assertEqual(set(result.joints), {"LeftLeg", "RightLeg"})
+
+    def test_a_share_that_makes_a_boot_kick_up_is_stepped_down_and_none_is_taken_when_every_share_kicks(self) -> None:
+        # The goblin's made death (2026-11-28): the turn toward rest raised the left boot 0.070 against the kick limit 0.034 once the hips were down.
+        path = self.hanging()
+        calls = []
+
+        def kicks(mesh, anim, exclude_bones=(), legs=None):
+            calls.append(1)
+            return {"legs": {"left": {"rise": 0.0 if len(calls) == 1 else 0.07}}}  # the clip as it was, then every turned clip
+
+        out = self.folder / "settled.anim"
+        with mock.patch("lib.tripo_kick.kick_numbers", side_effect=kicks):
+            result = P.settle_death_legs(self.mesh_path, path, out)
+        self.assertFalse(result.changed)
+        self.assertIn("kick up", result.note)
+        self.assertEqual(path.read_bytes(), out.read_bytes())
+        calls.clear()
+        with mock.patch("lib.tripo_kick.kick_numbers", side_effect=lambda *a, **k: {"legs": {"left": {"rise": 0.0}}}):
+            self.assertTrue(P.settle_death_legs(self.mesh_path, path, out).changed)
 
     def test_a_death_with_its_boots_on_the_ground_is_left_alone(self) -> None:
         path = self.clip("death", 70, lying_death(0.0))

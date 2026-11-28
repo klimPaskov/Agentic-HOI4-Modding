@@ -173,6 +173,15 @@ class Splay(Biped):
         self.assertTrue(S._frame_within(two_more, before).all())
         self.assertFalse(S._frame_within(a_third_more, before)[1])
 
+    def test_a_frame_far_under_the_worst_may_grow_by_half_the_way_up_to_it(self) -> None:
+        # The goblin's made death (2026-11-28): frames 27 to 46 gained 120 to 180 squashed edges while the clip's worst frame was 625.
+        before = np.array([[66.0, 87.0, 0.03], [558.0, 625.0, 0.035]])
+        grew = np.array([[74.0, 208.0, 0.03], [558.0, 625.0, 0.035]])
+        too_far = np.array([[74.0, 400.0, 0.03], [558.0, 625.0, 0.035]])
+        self.assertTrue(S._frame_within(grew, before).all())
+        self.assertFalse(S._frame_within(too_far, before)[0])
+        self.assertFalse(S._frame_within(np.array([[66.0, 87.0, 0.03], [558.0, 700.0, 0.035]]), before)[1])  # the worst frame itself gets only the slack
+
     def test_a_body_bound_with_its_thighs_apart_is_judged_against_its_own_split(self) -> None:
         self.assertEqual(S.rest_split(self.mesh), 0.0)
         self.assertEqual(S.split_limit(self.mesh), S.SPLIT_LIMIT)  # a narrow body keeps vanilla's limit

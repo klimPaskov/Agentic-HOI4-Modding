@@ -149,8 +149,10 @@ def kick_numbers(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, exclu
     return out
 
 
-def kick_findings(mesh: pdx_deform.SkinnedMesh, anims: Dict[str, pdx_deform.Animation]) -> Tuple[List[dict], dict]:
-    """TRIPO-DEATH-LEG-KICK on each death clip of a body with two legs."""
+def kick_findings(mesh: pdx_deform.SkinnedMesh, anims: Dict[str, pdx_deform.Animation], exclude_bones: Sequence[str] = ()) -> Tuple[List[dict], dict]:
+    """TRIPO-DEATH-LEG-KICK on each death clip of a body with two legs. `exclude_bones` are bones that never decide where the body is
+    (a weapon the unit has let go of, which the route drops on the ground): the pick before a run passes them, the checks on the exported files
+    do not need to."""
 
     out, numbers = [], {}
     legs = _legs(mesh)
@@ -159,7 +161,7 @@ def kick_findings(mesh: pdx_deform.SkinnedMesh, anims: Dict[str, pdx_deform.Anim
     for clip, anim in anims.items():
         if tripo_pose.role_of(clip) != "death":
             continue
-        row = kick_numbers(mesh, anim, legs=legs)
+        row = kick_numbers(mesh, anim, exclude_bones, legs=legs)
         numbers[clip] = row
         for key, leg in row["legs"].items():
             if leg["rise"] > BOOT_RISE_LIMIT:

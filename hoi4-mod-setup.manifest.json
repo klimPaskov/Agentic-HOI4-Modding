@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "5a696479da55d24f585d01deb2e30c3e14eb171c",
+  "generated_for_revision": "20e93ca0b7fca3ca845f4619a2ba7be396f9d1a6",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -197,8 +197,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "82a2ab833d1e6391723728abc0b1644ae3f67ae7146dfeca3efbd9312c8a52a9",
-          "size": 19573
+          "sha256": "5d985051ae08f6fb80df0620c44250a10e5885c91f5109ad7989f939a20f2205",
+          "size": 20138
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -227,8 +227,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "4592683a510622f450d992aaee2b3583761074ee224f131aa54288d32ad5b1d5",
-          "size": 34982
+          "sha256": "81b6c08ae8f844e33bf1a7a00668a83153109cedb29f42fcbe21d65fccbb21be",
+          "size": 44967
         },
         {
           "path": ".tools/audits/model_ceiling.py",
@@ -522,8 +522,8 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "20c7f1d4ed009385c18ff0a9dd535250120a4375a6402cb9d8358b8c2395de62",
-          "size": 17766
+          "sha256": "fec6cd80f28c2f1a19109deaf23e679647232ba37a9390adcdf02e870229529a",
+          "size": 22878
         },
         {
           "path": ".tools/tests/test_model_ceiling.py",
@@ -6627,8 +6627,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "8794617d8f47bcd15e955aae2db7493654a3740dae968fbf16d7b1d2a3a9c4fd",
-          "size": 11411
+          "sha256": "7fc251a0e71fa37887e38aef8b61747092e38edcd700c48539c29852d80d675a",
+          "size": 12043
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -6642,8 +6642,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "61bb50cdbf5a2a90e3d644eb44c31f94cc2cfda8377df0874f21d78b22122ea1",
-          "size": 10119
+          "sha256": "ca0b2b11ed219fe5d0a449ce9adee8ec7d4e6b0e7b7419468bc554816eb4a988",
+          "size": 10780
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -6697,8 +6697,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "76716c67a770ae4001f28b71e1b84221ffb10c76f7e1c2e88f84ae2773d90d1b",
-          "size": 6104
+          "sha256": "50cfff9b5aa0548d526df38c2d966d8a94991bd3444f4f3f0611b9ded8cdb520",
+          "size": 7488
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -12111,8 +12111,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "8794617d8f47bcd15e955aae2db7493654a3740dae968fbf16d7b1d2a3a9c4fd",
-          "size": 11411
+          "sha256": "7fc251a0e71fa37887e38aef8b61747092e38edcd700c48539c29852d80d675a",
+          "size": 12043
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -12126,8 +12126,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "61bb50cdbf5a2a90e3d644eb44c31f94cc2cfda8377df0874f21d78b22122ea1",
-          "size": 10119
+          "sha256": "ca0b2b11ed219fe5d0a449ce9adee8ec7d4e6b0e7b7419468bc554816eb4a988",
+          "size": 10780
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -12181,8 +12181,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "76716c67a770ae4001f28b71e1b84221ffb10c76f7e1c2e88f84ae2773d90d1b",
-          "size": 6104
+          "sha256": "50cfff9b5aa0548d526df38c2d966d8a94991bd3444f4f3f0611b9ded8cdb520",
+          "size": 7488
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -12980,10 +12980,10 @@
             "arguments": [
               "--quiet"
             ],
-            "network_access": "Downloads the SHA-512-pinned private npm 11.19.0 (Windows) or npm 10.9.9 (Linux and macOS) archive, then the exact hoi4-agent-tools package from https://registry.npmjs.org. On macOS it also downloads the SHA-256-pinned official Node.js 24.22.0 darwin-arm64 archive from https://nodejs.org/dist and keeps only its Node.js Foundation-signed node executable. Windows and Linux require native x64 Node.js 22.19+ in major 22 or major 24; Windows may install current-user Node.js LTS when missing.",
+            "network_access": "Downloads the SHA-512-pinned private npm 11.19.0 (Windows) or npm 10.9.9 (Linux and macOS) archive, then the exact hoi4-agent-tools package from https://registry.npmjs.org. On macOS it also downloads the SHA-256-pinned official Node.js 24.22.0 darwin-arm64 archive from https://nodejs.org/dist and keeps only its Node.js Foundation-signed node executable. Windows and Linux require native x64 Node.js 22.19+ in major 22 or major 24. On Windows with no Node.js installed it also downloads the SHA-256-pinned official Node.js 24.22.0 win-x64 zip from https://nodejs.org/dist and installs it for the current user; an installed but unsupported Node.js stops the setup with the version it found and the next step.",
             "expected_writes": [
               "%APPDATA%/npm/** on Windows",
-              "Current-user winget-managed Node.js LTS distribution, including bundled npm, when a compatible runtime is missing on Windows",
+              "%LOCALAPPDATA%/Programs/nodejs/** (the official Node.js 24.22.0 zip, including its bundled npm) and that folder appended to the current user's Path, only when no Node.js is installed on Windows",
               "$XDG_DATA_HOME/hoi4-mod-setup/npm/** on Linux (fallback ~/.local/share/hoi4-mod-setup/npm)",
               "~/Library/Application Support/hoi4-mod-setup/npm/** on macOS, including the private Node.js runtime at node/bin/node",
               "Fresh system-temporary hoi4-setup-npm-* directory (and on macOS a hoi4-setup-node-* staging directory inside the private prefix) for verified npm files, isolated config and cache; removed on ordinary completion"
@@ -13006,8 +13006,8 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_agent_tools.py",
-          "sha256": "b9370a26bf4551e4d1524a85ba638e0f025e8e0e9a82077dcbe6b49fe8ca6e4a",
-          "size": 36990
+          "sha256": "8079de7d264d8beeeec3c54e99f9c0cd6e88ffffec95da364377bc38ee5bb9da",
+          "size": 44645
         }
       ]
     },
@@ -14875,7 +14875,7 @@
               "--verify-reviewed-config",
               "--quiet"
             ],
-            "network_access": "Required to install user-scoped Node.js LTS or uv when missing, resolve Blender MCP to an exact commit, and download pinned io_pdx_mesh 0.91 from approved HTTPS hosts. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
+            "network_access": "Required to install uv when missing (the optional Meshy route uses an installed Node.js, which the HOI4 Agent Tools setup installs when none is present), resolve Blender MCP to an exact commit, and download pinned io_pdx_mesh 0.91 from approved HTTPS hosts. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
             "expected_writes": [
               ".tools/3d_pipeline/adapter/.venv/**",
               ".tools/3d_pipeline/adapter/uv.lock",
@@ -15124,8 +15124,8 @@
         },
         {
           "path": ".tools/3d_pipeline/bootstrap_3d_workflow.py",
-          "sha256": "7fcfbf3dd255e8c9e7984e8657487a3fab0091c1032eaf79b3ab473fb35fecfd",
-          "size": 78650
+          "sha256": "3d1b7d3d9ab90da1e1a36241bf1eb6f527c40c88b9d6c3dde67320f867170a20",
+          "size": 78927
         },
         {
           "path": ".tools/3d_pipeline/build_io_pdx_py313_compat.py",
@@ -15349,8 +15349,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/pdx_motion.py",
-          "sha256": "f8767fc5281e2b2807637e2cdd99b2b8657b60f1f646e1373793635bfabefe83",
-          "size": 34506
+          "sha256": "79c5745e257bb51c856928e9cb3fb1899b3d52280c2b4acd8d6d519d4e1a1ffc",
+          "size": 35187
         },
         {
           "path": ".tools/3d_pipeline/lib/pdx_script.py",
@@ -15524,8 +15524,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_kick.py",
-          "sha256": "4969056760a005d87b958a1578ec7f35e7af2befd80740573eb65bb369fd0c73",
-          "size": 22894
+          "sha256": "a9cbe6f62141471b8d6b9b2896f8f899327a3c1de1318138179c9e37a6d9ff33",
+          "size": 23170
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_look_back.py",
@@ -15549,8 +15549,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_pose.py",
-          "sha256": "dfda6ed135d362677c94d883f463bb6999751d7333ee4fb8858f98213d08d9d3",
-          "size": 57029
+          "sha256": "fc2c173d08527499ea4e12da299fbf0d3c7819846c02bbfd195560c0758efa54",
+          "size": 58363
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_presets.py",
@@ -15584,8 +15584,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_splay.py",
-          "sha256": "9605a04a230f4ed036ce0df4f0cc8d619ef612f5d67ed7d2aab862057b7e3554",
-          "size": 37160
+          "sha256": "66f340b6ff611eb528a547e08021ee400387ff64537465226fd4f307223a3757",
+          "size": 37943
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_strike.py",
@@ -15669,8 +15669,8 @@
         },
         {
           "path": ".tools/3d_pipeline/run_pilot.py",
-          "sha256": "daaf6b234c2cc8c9a91ab126bf272389ecfa066a808270be3d1ec3456630f143",
-          "size": 207496
+          "sha256": "d24b7ecf07de6839638d59dc0f42badeed76a09760fe28d991284d1334491c4c",
+          "size": 208584
         },
         {
           "path": ".tools/3d_pipeline/tests/blender_export_clip_integration.py",
@@ -16393,6 +16393,11 @@
           "size": 7933
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_find_legs_squat.py",
+          "sha256": "6e6789c11ded9750b7fa80544e663108c310e0893e9a7d29b962a985efa9040c",
+          "size": 2651
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_fit_prop.py",
           "sha256": "1140fc93962e32b5ccff616bf0b5e4db836517bf69ebeb73047f9c40a4b8802a",
           "size": 10276
@@ -16421,6 +16426,11 @@
           "path": ".tools/3d_pipeline/tests/test_ground_repair.py",
           "sha256": "2d1f73907399910fd5298b60df83db858cf38e4c665e8f03369a03d267bfa204",
           "size": 4858
+        },
+        {
+          "path": ".tools/3d_pipeline/tests/test_hand_unbleed_after_fit.py",
+          "sha256": "7fda0299955e547b432cc94c427bb481bf297caec75bbbd3276213ab0f4f0481",
+          "size": 5718
         },
         {
           "path": ".tools/3d_pipeline/tests/test_heavy_job.py",
@@ -16839,8 +16849,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_pose.py",
-          "sha256": "242f354f3ad39edc846d4805a57984424a6fe68d5741baca5442eecc3bf0e596",
-          "size": 19301
+          "sha256": "fc284ea330ff7051a7e6100f83aa15a7c3c455ffccfaa279b9b9a382be72aac2",
+          "size": 20424
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_pose_upper.py",
@@ -16884,8 +16894,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_splay.py",
-          "sha256": "4dae5e7b505651fefce8f0dd704332788c8e4e7787277926ed524f0b95844db5",
-          "size": 13813
+          "sha256": "8f2528e84778a75041353900717cc0373cfa415bc5d3989e6684edbc5d27aae6",
+          "size": 14530
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_strike.py",
@@ -17034,8 +17044,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/death_pick.py",
-          "sha256": "00a6f73d2f304cc275dec9cec88692242bd3bdf6c49f20187fb0e497b69a6cbb",
-          "size": 15542
+          "sha256": "eba5254a64f882a01fed844a607281e9116c03f8553337dbfad7cd05564f15ca",
+          "size": 16017
         },
         {
           "path": ".tools/3d_pipeline/tripo/designer_calibrate.py",
@@ -25094,8 +25104,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "8794617d8f47bcd15e955aae2db7493654a3740dae968fbf16d7b1d2a3a9c4fd",
-          "size": 11411
+          "sha256": "7fc251a0e71fa37887e38aef8b61747092e38edcd700c48539c29852d80d675a",
+          "size": 12043
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -25109,8 +25119,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "61bb50cdbf5a2a90e3d644eb44c31f94cc2cfda8377df0874f21d78b22122ea1",
-          "size": 10119
+          "sha256": "ca0b2b11ed219fe5d0a449ce9adee8ec7d4e6b0e7b7419468bc554816eb4a988",
+          "size": 10780
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -25164,8 +25174,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "76716c67a770ae4001f28b71e1b84221ffb10c76f7e1c2e88f84ae2773d90d1b",
-          "size": 6104
+          "sha256": "50cfff9b5aa0548d526df38c2d966d8a94991bd3444f4f3f0611b9ded8cdb520",
+          "size": 7488
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -30617,8 +30627,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "8794617d8f47bcd15e955aae2db7493654a3740dae968fbf16d7b1d2a3a9c4fd",
-          "size": 11411
+          "sha256": "7fc251a0e71fa37887e38aef8b61747092e38edcd700c48539c29852d80d675a",
+          "size": 12043
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -30632,8 +30642,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "61bb50cdbf5a2a90e3d644eb44c31f94cc2cfda8377df0874f21d78b22122ea1",
-          "size": 10119
+          "sha256": "ca0b2b11ed219fe5d0a449ce9adee8ec7d4e6b0e7b7419468bc554816eb4a988",
+          "size": 10780
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -30687,8 +30697,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "76716c67a770ae4001f28b71e1b84221ffb10c76f7e1c2e88f84ae2773d90d1b",
-          "size": 6104
+          "sha256": "50cfff9b5aa0548d526df38c2d966d8a94991bd3444f4f3f0611b9ded8cdb520",
+          "size": 7488
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -36140,8 +36150,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "8794617d8f47bcd15e955aae2db7493654a3740dae968fbf16d7b1d2a3a9c4fd",
-          "size": 11411
+          "sha256": "7fc251a0e71fa37887e38aef8b61747092e38edcd700c48539c29852d80d675a",
+          "size": 12043
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -36155,8 +36165,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "61bb50cdbf5a2a90e3d644eb44c31f94cc2cfda8377df0874f21d78b22122ea1",
-          "size": 10119
+          "sha256": "ca0b2b11ed219fe5d0a449ce9adee8ec7d4e6b0e7b7419468bc554816eb4a988",
+          "size": 10780
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -36210,8 +36220,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "76716c67a770ae4001f28b71e1b84221ffb10c76f7e1c2e88f84ae2773d90d1b",
-          "size": 6104
+          "sha256": "50cfff9b5aa0548d526df38c2d966d8a94991bd3444f4f3f0611b9ded8cdb520",
+          "size": 7488
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
