@@ -89,6 +89,16 @@ def gate(mod: Path) -> Dict[str, Any]:
 	return {"exit": completed.returncode, "output": (completed.stdout + completed.stderr).strip().splitlines()[-40:]}
 
 
+def amendments(mod: Path) -> Dict[str, int]:
+	"""How often the agreed plan was changed with the user's recorded OK, and how often that OK could not be checked."""
+	try:
+		lock = json.loads((mod / "docs" / "mod" / "ledger.lock.json").read_text(encoding="utf-8-sig"))
+	except (OSError, ValueError):
+		return {"recorded": 0, "unverified": 0}
+	rows = [row for row in lock.get("amendments", []) if isinstance(row, dict)]
+	return {"recorded": len(rows), "unverified": sum(1 for row in rows if row.get("verified") is not True)}
+
+
 def ledger_state(mod: Path) -> Dict[str, Any]:
 	path = mod / "docs" / "mod" / "ledger.json"
 	try:
@@ -105,6 +115,7 @@ def ledger_state(mod: Path) -> Dict[str, Any]:
 		"surfaces": (data.get("scope") or {}).get("surfaces", []),
 		"live_testing": {key: live.get(key) for key in ("run", "how", "when")},
 		"smoke_handed_over": live.get("run") == "manual" and isinstance(live.get("blocker"), dict),
+		"amendments": amendments(mod),
 		"smoke_passed": isinstance(live.get("smoke"), dict) and live["smoke"].get("passes") is True,
 	}
 
@@ -138,6 +149,8 @@ def verdict(measured: Dict[str, Any], game_check: bool) -> List[str]:
 		reasons.append("check.py quick found errors")
 	if ledger.get("live_testing", {}).get("run") not in ("no", None) and not ledger.get("smoke_passed") and not ledger.get("smoke_handed_over"):
 		reasons.append("in-game smoke test not recorded")
+	if ledger.get("amendments", {}).get("unverified"):
+		reasons.append("the agreed plan was amended without a checkable user answer")
 	if game_check and measured.get("game_check", {}).get("exit") != 0:
 		reasons.append("game check failed")
 	return reasons
