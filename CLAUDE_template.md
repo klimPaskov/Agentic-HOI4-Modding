@@ -110,7 +110,7 @@ The `hoi4-agent-tools` server (`hoi4_agent_tools`) does lookups, script validati
 
 - Specs go under `docs/specs/<feature_slug>/`. Plans and handoffs go under `docs/plans/<feature_slug>/`.
 - A date, status label or old handoff does not prove approval. Every plan needs a disposition.
-- For a new or reshaped feature, inspect the project first. Then ask the genuine open questions once, grouped, each with a suggested answer (including whether, how and when to test in game), and record the answers in `docs/specs/<feature_slug>/decisions.md`.
+- For a new or reshaped feature, inspect the project first. Then ask the genuine open questions once, grouped, each with a suggested answer (and whether, how and when to test in game), and record the answers in `docs/specs/<feature_slug>/decisions.md`.
 - Never ask routine implementation questions.
 - Full text: `specs-plans-consultation.md`.
 
