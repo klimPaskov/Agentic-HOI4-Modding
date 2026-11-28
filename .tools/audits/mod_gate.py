@@ -354,11 +354,13 @@ def check_kept(agreed: str, current: List[str]) -> bool:
 
 def lock_snapshot(ledger: Ledger) -> Dict[str, Any]:
 	"""What the user agreed: every feature's acceptance lines and machine checks, the surfaces and the phases."""
-	scope = ledger.get("scope") if isinstance(ledger.get("scope"), dict) else {}
+	raw_scope = ledger.get("scope")
+	scope: Dict[str, Any] = raw_scope if isinstance(raw_scope, dict) else {}
+	surfaces = scope.get("surfaces")
 	return {
 		"features": {str(row.get("id")): {"title": row.get("title"), "acceptance": text_list(row.get("acceptance")),
 			"checks": check_list(row.get("checks"))} for row in features_of(ledger)},
-		"surfaces": [str(item) for item in scope.get("surfaces", [])] if isinstance(scope.get("surfaces"), list) else [],
+		"surfaces": [str(item) for item in surfaces] if isinstance(surfaces, list) else [],
 		"phases": phase_ids(ledger),
 	}
 
@@ -420,7 +422,8 @@ def lock_problems(root: Path, ledger: Ledger) -> Tuple[List[str], List[str]]:
 		return [], [f"the plan the user agreed is recorded in {LOCK.as_posix()}; a feature's acceptance and checks cannot be "
 			"weakened from now on without the user's OK"]
 	problems: List[str] = []
-	pending = lock.get("pending") if isinstance(lock.get("pending"), dict) else {}
+	raw_pending = lock.get("pending")
+	pending: Dict[str, Any] = raw_pending if isinstance(raw_pending, dict) else {}
 	for target, lines in lock_differences(lock, ledger).items():
 		label = "the scope" if target == "scope" else f"feature `{target}`"
 		note = " (waiting for the user's answer)" if target in pending else ""
