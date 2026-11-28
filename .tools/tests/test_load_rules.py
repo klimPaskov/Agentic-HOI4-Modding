@@ -1,0 +1,82 @@
+"""Fixture tests for `.tools/audits/audit_load_rules.py`.
+
+Run from the mod root: `python -B .tools/tests/test_load_rules.py`.
+"""
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS / "audits"))
+sys.path.insert(0, str(TOOLS))
+
+import audit_load_rules as rules
+
+BOM = b"\xef\xbb\xbf"
+
+
+class LoadRulesTest(unittest.TestCase):
+	def setUp(self):
+		self.folder = tempfile.TemporaryDirectory()
+		self.root = Path(self.folder.name)
+
+	def tearDown(self):
+		self.folder.cleanup()
+
+	def write(self, relative, text, bom=False):
+		path = self.root / relative
+		path.parent.mkdir(parents=True, exist_ok=True)
+		path.write_bytes((BOM if bom else b"") + text.encode("utf-8"))
+
+	def found(self, *paths):
+		return [(item.rule, item.path, item.line) for item in rules.scan(self.root, paths)]
+
+	def test_a_clean_mod_has_no_findings(self):
+		self.write("common/scripted_effects/a.txt", "# Adds $AMOUNT$ in prose only.\nok_effect = {\n\tset_variable = { a = 1 }\n}\n")
+		self.write("common/decisions/d.txt", "x = {\n\tcomplete_effect = {\n\t\tok_effect = yes\n\t}\n}\n")
+		self.write("localisation/english/a_l_english.yml", "l_english:\n a: \"b\"\n", bom=True)
+		self.assertEqual(self.found(), [])
+
+	def test_a_byte_order_mark_in_a_script_file_is_an_error_but_not_in_localisation(self):
+		self.write("common/country_tags/t.txt", 'OTT = "countries/ott.txt"\n', bom=True)
+		self.write("events/e.txt", "add_namespace = x\n", bom=True)
+		self.write("interface/i.gfx", "spriteTypes = {}\n", bom=True)
+		self.write("localisation/english/a_l_english.yml", "l_english:\n a: \"b\"\n", bom=True)
+		self.assertEqual(self.found(), [
+			("LOAD-SCRIPT-BOM", "common/country_tags/t.txt", 1),
+			("LOAD-SCRIPT-BOM", "events/e.txt", 1),
+			("LOAD-SCRIPT-BOM", "interface/i.gfx", 1),
+		])
+
+	def test_an_argument_placeholder_and_a_call_with_a_block_are_errors(self):
+		self.write("common/scripted_effects/a.txt", "kb_add = {\n\tadd_to_variable = { kb_var = $AMOUNT$ } # $X$ in a comment\n}\nok_effect = {\n\tset_variable = { a = 1 }\n}\n")
+		self.write("common/decisions/d.txt", "x = {\n\tcomplete_effect = {\n\t\tkb_add = { AMOUNT = 12 }\n\t\tok_effect = yes\n\t}\n}\n")
+		self.write("events/e.txt", "country_event = { id = a.1 }\nxkb_add = { A = 1 }\n")
+		self.assertEqual(self.found(), [
+			("LOAD-SCRIPT-ARGUMENTS", "common/decisions/d.txt", 3),
+			("LOAD-SCRIPT-ARGUMENTS", "common/scripted_effects/a.txt", 2),
+		])
+		message = [item.message for item in rules.scan(self.root) if item.path == "common/decisions/d.txt"][0]
+		self.assertIn("kb_add = yes", message)
+
+	def test_a_call_inside_another_scripted_effect_and_a_trigger_call_are_errors(self):
+		self.write("common/scripted_triggers/t.txt", "kb_trigger = {\n\thas_war = yes\n}\n")
+		self.write("common/scripted_effects/a.txt", "kb_outer = {\n\tif = {\n\t\tlimit = { kb_trigger = { PP = 1 } }\n\t}\n}\n")
+		self.assertEqual(self.found(), [("LOAD-SCRIPT-ARGUMENTS", "common/scripted_effects/a.txt", 3)])
+
+	def test_setup_component_files_are_skipped(self):
+		self.write("common/scripted_effects/hoi4ms_super_events.txt", "x_show = {\n\tset_global_flag = { flag = f value = $SUPER_EVENT_ID$ }\n}\nx_example = {\n\tx_show = { SUPER_EVENT_ID = 1 }\n}\n")
+		self.write("events/e.txt", "country_event = { id = a.1 }\n")
+		self.assertEqual(self.found(), [])
+
+	def test_paths_limit_the_files_reported_but_not_the_definitions_read(self):
+		self.write("common/scripted_effects/a.txt", "kb_add = {\n\tadd_to_variable = { kb_var = 1 }\n}\n")
+		self.write("common/decisions/d.txt", "x = {\n\tcomplete_effect = { kb_add = { AMOUNT = 1 } }\n}\n")
+		self.write("common/decisions/e.txt", "y = {\n\tcomplete_effect = { kb_add = { AMOUNT = 1 } }\n}\n")
+		self.assertEqual(self.found("common/decisions/d.txt"), [("LOAD-SCRIPT-ARGUMENTS", "common/decisions/d.txt", 2)])
+
+
+if __name__ == "__main__":
+	unittest.main()
