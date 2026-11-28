@@ -111,6 +111,20 @@ class BenchmarkTest(unittest.TestCase):
 		with self.assertRaises(SystemExit):
 			bench.main(["--template", str(self.template), "--prompts", str(self.prompts), "--out", str(self.out), "--prepare", "--judge"])
 
+	def test_a_manual_test_handed_to_the_user_is_not_a_missing_smoke_test(self):
+		def verdict_for(live):
+			mod = Path(self.folder.name) / "manual"
+			(mod / "docs" / "mod").mkdir(parents=True, exist_ok=True)
+			ledger = {"schema": "hoi4-mod-ledger/1", "state": "complete", "live_testing": live, "features": []}
+			(mod / "docs" / "mod" / "ledger.json").write_text(json.dumps(ledger), encoding="utf-8")
+			state = bench.ledger_state(mod)
+			return bench.verdict({"files": {}, "ledger": state, "gate": {"exit": 0}, "quick": 0}, False)
+		blocker = {"needs": "in_game", "reason": "no provider"}
+		self.assertEqual(verdict_for({"run": "manual", "blocker": blocker}), [])
+		self.assertIn("in-game smoke test not recorded", verdict_for({"run": "manual"}))
+		self.assertIn("in-game smoke test not recorded", verdict_for({"run": "live", "blocker": blocker}))
+		self.assertEqual(verdict_for({"run": "live", "smoke": {"passes": True}}), [])
+
 	def test_resume_passes_the_last_session(self):
 		command = bench.client_command('claude -p {prompt} --model {model} {resume}', "hi there", "sonnet", 5, "abc")
 		self.assertEqual(command, ["claude", "-p", "hi there", "--model", "sonnet", "--resume", "abc"])

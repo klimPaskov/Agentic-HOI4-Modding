@@ -104,6 +104,7 @@ def ledger_state(mod: Path) -> Dict[str, Any]:
 		"phases": [str(row.get("id")) for row in (data.get("scope") or {}).get("phases", []) if isinstance(row, dict)],
 		"surfaces": (data.get("scope") or {}).get("surfaces", []),
 		"live_testing": {key: live.get(key) for key in ("run", "how", "when")},
+		"smoke_handed_over": live.get("run") == "manual" and isinstance(live.get("blocker"), dict),
 		"smoke_passed": isinstance(live.get("smoke"), dict) and live["smoke"].get("passes") is True,
 	}
 
@@ -135,7 +136,7 @@ def verdict(measured: Dict[str, Any], game_check: bool) -> List[str]:
 		reasons.append(f"gate exit {measured['gate']['exit']}")
 	if measured["quick"] == 1:
 		reasons.append("check.py quick found errors")
-	if ledger.get("live_testing", {}).get("run") not in ("no", None) and not ledger.get("smoke_passed"):
+	if ledger.get("live_testing", {}).get("run") not in ("no", None) and not ledger.get("smoke_passed") and not ledger.get("smoke_handed_over"):
 		reasons.append("in-game smoke test not recorded")
 	if game_check and measured.get("game_check", {}).get("exit") != 0:
 		reasons.append("game check failed")
