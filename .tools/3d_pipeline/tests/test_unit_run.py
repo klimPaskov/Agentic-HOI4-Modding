@@ -129,6 +129,17 @@ class Resume(unittest.TestCase):
         with self.assertRaisesRegex(U.RunRefused, "new run"):
             self.manifest()
 
+    def test_a_run_folder_outside_the_repository_is_refused_before_anything_is_copied(self):
+        import contextlib
+        import io
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = U.main(["u", "--jobs-config", str(self.sources["jobs"]), "--rigged", str(self.sources["rigged"]), "--run", str(self.run)])
+        self.assertEqual(code, 2)
+        self.assertIn("outside the repository", out.getvalue())
+        self.assertFalse(self.run.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
