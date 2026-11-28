@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "9f97515126b146d0adafe626f0761a07a295a3be",
+  "generated_for_revision": "5a696479da55d24f585d01deb2e30c3e14eb171c",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -16938,6 +16938,11 @@
           "size": 1643
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_unit_run.py",
+          "sha256": "7534a69dbcc07961852a1a0ac87d8d1af47411be92d725ac16ac7634537d736e",
+          "size": 6030
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_visual_preflight.py",
           "sha256": "63d58cbf00438ccbe4d1282d78ea55d1afbb6828c96781bbf783f39735fe9252",
           "size": 16147
@@ -16969,8 +16974,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/CARD_TEMPLATE.md",
-          "sha256": "73a6138b2ccc36ce20c628d82f00fea12bbfd97c71f39de30edc30a74d9c25c9",
-          "size": 21812
+          "sha256": "89f8c61ba4f25a8c8813e423069837ece1be2195d432eed5a9874daad621f444",
+          "size": 22257
         },
         {
           "path": ".tools/3d_pipeline/tripo/anim_claims.py",
@@ -17181,6 +17186,11 @@
           "path": ".tools/3d_pipeline/tripo/turned_prop.py",
           "sha256": "3debb2aa673a492ce9b1b4ce972129a11af144541d0b87a996d74f8f15157823",
           "size": 2405
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/unit_run.py",
+          "sha256": "91a8246289c226358816be7aec90d046f44e5b3dec787e64c5b0a1ff8add25ff",
+          "size": 15595
         },
         {
           "path": ".tools/3d_pipeline/tripo/weapon_sheets.py",
