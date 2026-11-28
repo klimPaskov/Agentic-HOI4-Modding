@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "d09f67d2f748b212bee735915054fda4c3f0299e",
+  "generated_for_revision": "cc7a04d5a7febf7c139d02cfb77480224ac92642",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -16969,8 +16969,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_unit_run.py",
-          "sha256": "7534a69dbcc07961852a1a0ac87d8d1af47411be92d725ac16ac7634537d736e",
-          "size": 6030
+          "sha256": "349de44ef904f5cd694e98c1dbe38b3449f1c1d715ed88fdd98a51f224377a14",
+          "size": 6527
         },
         {
           "path": ".tools/3d_pipeline/tests/test_visual_preflight.py",
@@ -17224,8 +17224,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/unit_run.py",
-          "sha256": "91a8246289c226358816be7aec90d046f44e5b3dec787e64c5b0a1ff8add25ff",
-          "size": 15595
+          "sha256": "5ddb1b19476d0b794c2f5705415e66ddc31911067bda4e5bee9e3cf1b7bb843f",
+          "size": 16319
         },
         {
           "path": ".tools/3d_pipeline/tripo/weapon_sheets.py",
