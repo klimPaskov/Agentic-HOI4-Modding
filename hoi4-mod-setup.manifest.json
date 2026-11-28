@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "b31adc7a49fb8403b811d78e8a2c685cd9ad3156",
+  "generated_for_revision": "fb78c359734212de28cfb8a90e5741453802b417",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15349,8 +15349,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/pdx_motion.py",
-          "sha256": "f8767fc5281e2b2807637e2cdd99b2b8657b60f1f646e1373793635bfabefe83",
-          "size": 34506
+          "sha256": "79c5745e257bb51c856928e9cb3fb1899b3d52280c2b4acd8d6d519d4e1a1ffc",
+          "size": 35187
         },
         {
           "path": ".tools/3d_pipeline/lib/pdx_script.py",
@@ -16391,6 +16391,11 @@
           "path": ".tools/3d_pipeline/tests/test_exporter_log_capture.py",
           "sha256": "0b160e83914de0660a03b7c7ae14bc58105d9e5a4256e034aacb244543eaae6e",
           "size": 7933
+        },
+        {
+          "path": ".tools/3d_pipeline/tests/test_find_legs_squat.py",
+          "sha256": "6e6789c11ded9750b7fa80544e663108c310e0893e9a7d29b962a985efa9040c",
+          "size": 2651
         },
         {
           "path": ".tools/3d_pipeline/tests/test_fit_prop.py",
