@@ -36,3 +36,12 @@ Use a route only when the connected server advertises it, and read its live sche
 - `hoi4.mod_index`: `mode = overview`, or `mode = next_id` before allocating an ID. It does not reserve the ID.
 - `hoi4.error_log`: only for user-supplied or explicitly requested logs. Never seek logs during ordinary issue review.
 - Keep continuation URIs, source revisions, coverage and unresolved findings from final results.
+
+### The tools cannot see this mod
+
+A user who already configured `hoi4-agent-tools` with `modRoots` for other mods gets no automatic workspace for a mod outside those folders. A call then fails with `WORKSPACE_CONTEXT_REQUIRED` or `WORKSPACE_CONTEXT_NOT_FOUND`, and `modFolders` lists the other mods but not this one. Do this, once, before anything else depends on the tools:
+
+1. If this project's folder name is in `modFolders`, pass it as `workspaceId` and carry on.
+2. If it is not, the mod is not registered. Never pass another mod's `workspaceId`: its answers describe the wrong mod.
+3. Tell the user in one message: the tools cannot see this mod because their configuration lists only other folders, and the fix is to add this mod's parent folder to the `modRoots` list in their `hoi4-agent-tools` configuration file (`hoi4-agent-tools-setup --diagnose` prints its path; on Windows it is `%APPDATA%/hoi4-agent-tools/config.json`). Add one path by hand so their other roots stay: `--init` writes a new file. The file is theirs and shared by every project, so edit it only when they say so.
+4. Meanwhile continue with direct file work and `python -B .tools/check.py quick`, and record under the blockers that tool checks are `unavailable` for this reason. A blocker of `needs: user`, `tool` or `access` in the feature ledger is the right place for work that needs the map tools.
