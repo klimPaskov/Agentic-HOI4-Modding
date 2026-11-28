@@ -194,7 +194,7 @@ class GateTest(unittest.TestCase):
 		self.set_check_exit(0)
 		self.assertEqual(self.problems(), [])
 		calls = (self.root / ".tmp" / "check_calls.txt").read_text(encoding="utf-8")
-		self.assertIn("full --only localisation asset-wiring script-rules gui-rules", calls)
+		self.assertIn("full --only localisation asset-wiring script-rules load-rules gui-rules", calls)
 
 	def test_final_scan_waits_for_every_feature(self):
 		self.ledger([feature("country")])

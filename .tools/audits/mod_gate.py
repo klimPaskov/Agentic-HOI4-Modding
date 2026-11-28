@@ -30,7 +30,7 @@ While the ledger's `state` is `building`, the gate fails when:
   localisation value, lorem ipsum, or a localisation value that only repeats its key), outside the paths the ledger
   lists under `placeholders_allowed` with a reason;
 - `check.py quick` finds an error in the changed files;
-- every feature has passed but `check.py full --only localisation asset-wiring script-rules gui-rules` finds an error;
+- every feature has passed but `check.py full --only localisation asset-wiring script-rules load-rules gui-rules` finds an error;
 - the in-game testing answer is not recorded in `live_testing` (`run`: `yes`, `manual` or `no`), or it is not `no` and
   `live_testing.smoke` has not passed with existing evidence covering every passed feature once all have passed, or,
   with `when: phases`, every feature of the earlier phases once a later phase has a passed feature
@@ -78,7 +78,7 @@ DEFAULT_MAX_BLOCKS = 30
 DEFAULT_MAX_IDLE = 3
 QUICK_TIMEOUT = 900
 FULL_TIMEOUT = 1800
-FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "gui-rules")
+FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules", "gui-rules")
 MOD_TEXT_DIRS = ("common", "events", "history", "localisation", "interface", "map")
 MOD_TEXT_SUFFIXES = (".txt", ".yml", ".gui", ".gfx", ".asset")
 SCRIPT_MARKER = re.compile(r"#.*\b(TODO|FIXME|TBD|PLACEHOLDER)\b")
