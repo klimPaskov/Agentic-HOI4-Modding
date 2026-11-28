@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "186f5ced75d57439bdfa8b1938bfc541c984c971",
+  "generated_for_revision": "d09f67d2f748b212bee735915054fda4c3f0299e",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15388,6 +15388,11 @@
           "size": 9769
         },
         {
+          "path": ".tools/3d_pipeline/lib/skin_stress.py",
+          "sha256": "e794327c80b791566e5d9b91738d5d5d1d49969ba31b3447f472acd762a871ca",
+          "size": 17279
+        },
+        {
           "path": ".tools/3d_pipeline/lib/stage_verdict.py",
           "sha256": "fc026d554f4568470b1b9c522aae167327bda69531c3fcba509c9839bb93adde",
           "size": 7067
@@ -16668,6 +16673,11 @@
           "size": 9012
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_skin_stress.py",
+          "sha256": "73a536e96c777094f657f6954780f01c939dcc6dc1a9f7003d9f7a144a997dd9",
+          "size": 9868
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_span_check.py",
           "sha256": "608d04b66e6a18fc0a5f5f32208564f937bde7cb1ba0b2771b8bcfb558a4a1d7",
           "size": 1792
@@ -17161,6 +17171,11 @@
           "path": ".tools/3d_pipeline/tripo/shield_stage.py",
           "sha256": "0f7f233af835a45d5c7397119a3961e11ef582e273430710db7c79a44db49ffc",
           "size": 19179
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/skin_stress.py",
+          "sha256": "6597a2ecd7239ff50b9c6e1a44b022ba5e5adeb536f3d719b8281b02caedc2b6",
+          "size": 3155
         },
         {
           "path": ".tools/3d_pipeline/tripo/span_check.py",
