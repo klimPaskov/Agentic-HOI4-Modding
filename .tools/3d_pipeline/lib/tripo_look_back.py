@@ -10,6 +10,8 @@ the side the unit flees from, by rule, on the exported clip:
    out, so a child carries its parent's share and adds its own.
 2. The turn is blended in by a weight that rises over the first `RAMP_SHARE` of the clip, holds, and falls over the last, so the clip
    starts and ends on its own first pose and its loop does not pop. The legs and the hips keep the clip's own stride.
+3. Where both feet stand and the turned chest wrings the waist past TRIPO-WAIST-TWIST's retreat limit, the spine below the chest turns back
+   (`hold_waist`), the prepare stage's untwist rule applied once more after the turn.
 
 The wings follow the chest's turn, folded along the back by the retreat's wing rule (lib/tripo_chains.WING_ROLES). The turn comes after the
 wings are baked, so a turn toward the designer camera's side swings the near wing across the head. On the ZIN devil (run devil_f,
@@ -40,6 +42,7 @@ RAMP_SHARE = 0.3
 WING_PREFIX = "Wing"  # lib/tripo_chains.REGION_PREFIX["wings"]
 HEAD_BONES = ("Head", "neck", "HeadTop_End")
 COVER_STEP = 2  # frames between the head-cover measures of the wing side choice
+WAIST_BONES = ("Spine", "Spine01")  # below the turned chest: what turns back when the look-back wrings the waist (`hold_waist`)
 
 
 def designer_direction() -> np.ndarray:
@@ -78,12 +81,52 @@ def look_back(mesh_path: Path, anim_path: Path) -> Dict[str, object]:
     keyed = [joint.name for joint in info.children if "q" in str((joint.properties.get("sa") or [""])[0])]
     joints = [name for name, _share in turned if name in keyed]
     tripo_pose._write_rotations(data, keyed, joints, pdx_deform.Animation(anim.fps, anim.frames, channels), (weight > 0).astype(float))
+    held = hold_waist(mesh, anim, channels, keyed)
+    if held.get("frames_changed"):
+        tripo_pose._write_rotations(data, keyed, held["joints"], pdx_deform.Animation(anim.fps, anim.frames, channels), np.ones(anim.frames))
     Path(anim_path).write_bytes(bytes(data))
     result = {"changed": True, "frames": int((weight > 0).sum()), "look_back_degrees": LOOK_BACK, "joints": joints,
-              "shoulder": "left" if side > 0 else "right"}
+              "shoulder": "left" if side > 0 else "right", "waist": held}
     if covers:
         result["designer_head_cover"] = {"left": round(covers[1.0], 3), "right": round(covers[-1.0], 3)}
+        if held.get("frames_changed"):
+            result["designer_head_cover_after_waist"] = round(head_cover(mesh, anim, channels, weight), 3)
     return result
+
+
+def hold_waist(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, channels: Dict, keyed) -> Dict[str, object]:
+    """Keep the turned retreat's waist within TRIPO-WAIST-TWIST's limit, in place on `channels`.
+
+    The chest's share of the look-back turns the shoulders against the feet, and where both feet stand that reads as a wrung waist. The
+    prepare stage untwists each clip to vanilla's worst for its role before the export (`untwist_waist` in tripo/prepare_tripo_unit.py),
+    but the look-back comes after it: on the ZIN devil (run devil_g, 2026-11-29) the look over the right shoulder took the one standing frame
+    of his run from 25 to 29 degrees (limit 24.5). So when a standing frame passes the limit, the bones below the turned ones (`WAIST_BONES`)
+    turn back about the world's up axis by the excess over vanilla's worst retreat, the same rule and target as the prepare stage's untwist:
+    frames where a foot does not stand take the excess of the standing frames around them (`tripo_pose.untwist_excess`), split evenly over
+    the bones, so the turn back has no step."""
+
+    limit = tripo_pose.WAIST_TWIST_LIMITS.get("retreat")
+    target = tripo_pose.VANILLA_WAIST_TWIST_DEGREES.get("retreat")
+    bones = [name for name in WAIST_BONES if name in mesh.bones and name in keyed]
+    twist = tripo_pose.stance_twist(mesh, pdx_deform.Animation(anim.fps, anim.frames, channels))
+    if limit is None or not bones or twist is None or np.all(np.isnan(twist)):
+        return {"frames_changed": 0}
+    worst = float(np.nanmax(np.abs(twist)))
+    if worst <= limit:
+        return {"frames_changed": 0, "worst_degrees": round(worst, 1), "limit": limit}
+    excess = tripo_pose.untwist_excess(twist, target)
+    up = np.array([0.0, 1.0, 0.0])
+    for frame in range(anim.frames):
+        for name in bones:
+            rotations, _positions = tripo_pose._world_rotations(mesh, pdx_deform.Animation(anim.fps, anim.frames, channels))
+            index = mesh.bones.index(name)
+            # in a .mesh file's frame (mirrored against Blender's) the stance twist grows with a negative turn about +y, so the turn back is
+            # positive: measured on the devil, a negative turn back took his 29 degrees to 38.5
+            _set_world(channels, mesh, name, frame, tripo_pose._axis_angle(_unit(up), float(excess[frame]) / len(bones)) @ rotations[frame, index], rotations)
+    after = tripo_pose.stance_twist(mesh, pdx_deform.Animation(anim.fps, anim.frames, channels))
+    return {"frames_changed": int(np.count_nonzero(excess)), "joints": bones, "worst_degrees": round(worst, 1), "limit": limit,
+            "target": target, "largest_turn_back": round(float(np.abs(excess).max()), 1),
+            "worst_after": round(float(np.nanmax(np.abs(after))), 1)}
 
 
 def turned_channels(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, turned, weight: np.ndarray, degrees: float) -> Dict:

@@ -105,6 +105,28 @@ class LookBack(WingedBiped):
                 self.assertGreater(max(covers.values()), 0.0)  # the other shoulder would hide the head
                 self.assertEqual(covers[expected], 0.0)
 
+    def test_the_look_back_keeps_the_waist_within_the_retreat_limit(self) -> None:
+        # the clip's own chest already turns 20 degrees against the standing feet: the look-back's chest share wrings the waist one way
+        # (the hold turns the spine back) and unwinds it the other (nothing to hold)
+        limit = L.tripo_pose.WAIST_TWIST_LIMITS["retreat"]
+        held = []
+        for degrees in (20.0, -20.0):
+            with self.subTest(clip_twist=degrees):
+                retreat = self.folder / f"unit_retreat_twist{int(degrees)}.anim"
+                TD.write_anim(retreat, 21, lambda frame: {"Spine02": (local("Spine02"), turn("y", degrees))})
+                result = L.look_back(self.mesh_path, retreat)
+                after = L.tripo_pose.stance_twist(self.mesh, pdx_deform.load_anim(retreat))
+                held.append(result["waist"]["frames_changed"] > 0)
+                if held[-1]:
+                    self.assertGreater(result["waist"]["worst_degrees"], limit)
+                else:
+                    self.assertLessEqual(result["waist"]["worst_degrees"], limit)
+                self.assertLessEqual(float(np.nanmax(np.abs(after))), limit + 0.1)
+                rotations, _positions = L.tripo_pose._world_rotations(self.mesh, pdx_deform.load_anim(retreat))
+                facing = rotations[10, self.mesh.bones.index("Head")] @ np.array([0.0, 0.0, 1.0])
+                self.assertGreater(abs(float(np.degrees(np.arctan2(facing[0], facing[2])))), 45.0)  # the head still looks back
+        self.assertEqual(sorted(held), [False, True])
+
     def test_the_designer_camera_is_mirrored_into_the_mesh_frame(self) -> None:
         direction = L.designer_direction()
         self.assertLess(float(direction[0]), 0.0)  # Blender's azimuth +30 is -x in a .mesh file
