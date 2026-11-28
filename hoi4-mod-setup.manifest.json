@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "9b8de2f603a698ef83ee76b701339044dd72f167",
+  "generated_for_revision": "131ba915be1d928fa69cfa4e803d3b8e05e5023d",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -6697,8 +6697,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "76716c67a770ae4001f28b71e1b84221ffb10c76f7e1c2e88f84ae2773d90d1b",
-          "size": 6104
+          "sha256": "50cfff9b5aa0548d526df38c2d966d8a94991bd3444f4f3f0611b9ded8cdb520",
+          "size": 7488
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -12181,8 +12181,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "76716c67a770ae4001f28b71e1b84221ffb10c76f7e1c2e88f84ae2773d90d1b",
-          "size": 6104
+          "sha256": "50cfff9b5aa0548d526df38c2d966d8a94991bd3444f4f3f0611b9ded8cdb520",
+          "size": 7488
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -25174,8 +25174,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "76716c67a770ae4001f28b71e1b84221ffb10c76f7e1c2e88f84ae2773d90d1b",
-          "size": 6104
+          "sha256": "50cfff9b5aa0548d526df38c2d966d8a94991bd3444f4f3f0611b9ded8cdb520",
+          "size": 7488
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -30697,8 +30697,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "76716c67a770ae4001f28b71e1b84221ffb10c76f7e1c2e88f84ae2773d90d1b",
-          "size": 6104
+          "sha256": "50cfff9b5aa0548d526df38c2d966d8a94991bd3444f4f3f0611b9ded8cdb520",
+          "size": 7488
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -36220,8 +36220,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "76716c67a770ae4001f28b71e1b84221ffb10c76f7e1c2e88f84ae2773d90d1b",
-          "size": 6104
+          "sha256": "50cfff9b5aa0548d526df38c2d966d8a94991bd3444f4f3f0611b9ded8cdb520",
+          "size": 7488
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
