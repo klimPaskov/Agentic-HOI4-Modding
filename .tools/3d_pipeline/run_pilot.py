@@ -192,9 +192,13 @@ def require_api_key() -> None:
         raise SystemExit(2)
 
 
-def require_meshy_bootstrap(lock_path: Path = PIPELINE_ROOT / "config" / "dependencies.lock.json") -> None:
-    """Refuse Meshy work when the last bootstrap ran without Meshy (the Blender-only mode)."""
+def require_meshy_bootstrap(lock_path: Optional[Path] = None) -> None:
+    """Refuse Meshy work when the last bootstrap ran without Meshy (the Blender-only mode). The bootstrap's record is
+    config/dependencies.resolved.json; an older kit wrote it into dependencies.lock.json."""
 
+    if lock_path is None:
+        resolved = PIPELINE_ROOT / "config" / "dependencies.resolved.json"
+        lock_path = resolved if resolved.exists() else PIPELINE_ROOT / "config" / "dependencies.lock.json"
     try:
         route = read_json(lock_path).get("routes", {}).get("meshy_mcp", {})
     except (OSError, ValueError, AttributeError):

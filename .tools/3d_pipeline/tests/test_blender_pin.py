@@ -189,10 +189,10 @@ class FindBlenderTests(unittest.TestCase):
         bootstrap.find_blender()
         self.installs.assert_not_called()
 
-    def test_the_lock_pins_a_supported_winget_version(self) -> None:
+    def test_the_lock_pins_a_supported_portable_version(self) -> None:
         lock = json.loads((PIPELINE_ROOT / "config" / "dependencies.lock.json").read_text(encoding="utf-8"))
         blender = lock["compatibility"]["blender"]
-        self.assertIn(".".join(blender["winget_version"].split(".")[:2]), blender["supported_minors"])
+        self.assertIn(".".join(blender["portable"]["version"].split(".")[:2]), blender["supported_minors"])
 
     def test_a_build_that_does_not_report_a_version_is_ignored(self) -> None:
         self.install("Blender 9.9", "")

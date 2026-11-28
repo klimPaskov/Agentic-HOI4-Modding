@@ -35,7 +35,7 @@ def _structured(result: Dict[str, Any]) -> Dict[str, Any]:
 class BlenderAdapterClient:
     def __init__(self, repo_root: Path):
         self.repo_root = repo_root.resolve()
-        self.wrapper = self.repo_root / ".tools" / "3d_pipeline" / "wrappers" / "run_blender_hoi4_adapter.cmd"
+        self.wrapper = self.repo_root / ".tools" / "3d_pipeline" / "wrappers" / ("run_blender_hoi4_adapter.cmd" if os.name == "nt" else "run_blender_hoi4_adapter.sh")
         if not self.wrapper.exists():
             raise FileNotFoundError(self.wrapper)
 
@@ -61,7 +61,7 @@ class BlenderAdapterClient:
             config = self.adapter_config()
             configured_root = Path(config["job_root"]).resolve()
             arguments["job_id"] = resolve_job_root(raw_job_id).relative_to(configured_root).as_posix()
-        command = ["cmd.exe", "/d", "/c", "call", str(self.wrapper)]
+        command = ["cmd.exe", "/d", "/c", "call", str(self.wrapper)] if os.name == "nt" else ["/bin/sh", str(self.wrapper)]
         result: Optional[Dict[str, Any]] = None
         read_only_tools = {"hoi4_blender_health", "hoi4_blender_inspect_scene", "hoi4_blender_inspect_mesh_landmarks", "hoi4_blender_inspect_mesh_winding", "hoi4_blender_inspect_fitted_humanoid_source", "hoi4_blender_review_humanoid_components", "hoi4_blender_inspect_animation_source", "hoi4_blender_preview_explicit_skin_selection"}
         attempt_limit = 3 if tool in read_only_tools else 1

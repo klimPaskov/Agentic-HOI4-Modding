@@ -14762,7 +14762,7 @@
     {
       "id": "workflow.3d",
       "display_name": "3D models workflow",
-      "description": "Install the source-declared 3D workflow: the Blender and io_pdx_mesh stage that the Tripo route needs (Tripo itself runs in the user's own browser, with no API and no key), plus the execution-locked Meshy runtime for old Meshy jobs when a Meshy key is set.",
+      "description": "Install the 3D unit workflow: a pinned, checksum-verified Blender (installed for the current user when no supported Blender is found), the HOI4 mesh add-on io_pdx_mesh and the kit's Blender adapter. The Tripo route needs no key: Tripo runs in the user's own browser. The optional Meshy runtime for old Meshy jobs is installed only when a Meshy key is set.",
       "category": "workflow",
       "optional": true,
       "platforms": [
@@ -14778,9 +14778,7 @@
           "vendor/**",
           "runtime/**",
           "**/__pycache__/**",
-          "adapter/.venv/**",
-          "adapter/uv.lock",
-          "config/dependencies.lock.json"
+          "adapter/.venv/**"
         ]
       },
       "destination": {
@@ -14812,7 +14810,7 @@
         },
         {
           "id": "node-npx",
-          "required": true,
+          "required": false,
           "version_policy": "repository_script",
           "commands": [
             "winget install OpenJS.NodeJS.LTS --scope user --silent --disable-interactivity --accept-source-agreements --accept-package-agreements"
@@ -14826,11 +14824,9 @@
           "id": "uv",
           "required": true,
           "version_policy": "repository_script",
-          "commands": [
-            "python -m pip install --user uv"
-          ],
+          "commands": [],
           "health_checks": [
-            "uv --version"
+            "the pinned uv release in the user's hoi4-kit folder (SHA-256 checked)"
           ]
         },
         {
@@ -14838,8 +14834,7 @@
           "required": true,
           "version_policy": "repository_script",
           "health_checks": [
-            "Blender executable detected",
-            "bridge reachable"
+            "a supported Blender detected, or the pinned Blender installed for the current user"
           ]
         }
       ],
@@ -14875,27 +14870,23 @@
               "--verify-reviewed-config",
               "--quiet"
             ],
-            "network_access": "Required to install uv when missing (the optional Meshy route uses an installed Node.js, which the HOI4 Agent Tools setup installs when none is present), resolve Blender MCP to an exact commit, and download pinned io_pdx_mesh 0.91 from approved HTTPS hosts. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
+            "network_access": "Downloads only pinned files and checks each against its SHA-256 in config/dependencies.lock.json: Blender from download.blender.org when no supported Blender is installed, uv from github.com when UV_EXE is not set, io_pdx_mesh 0.91 from github.com, and the adapter's Python packages that adapter/uv.lock pins. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
             "expected_writes": [
               ".tools/3d_pipeline/adapter/.venv/**",
-              ".tools/3d_pipeline/adapter/uv.lock",
-              ".tools/3d_pipeline/cache/**",
-              ".tools/3d_pipeline/config/dependencies.lock.json",
+              ".tools/3d_pipeline/config/dependencies.resolved.json",
+              ".tools/3d_pipeline/config/blender_hoi4_adapter.json",
               ".tools/3d_pipeline/config/runtime.json",
               ".tools/3d_pipeline/config/*_executable.txt",
-              ".tools/3d_pipeline/config/*_host.txt",
-              ".tools/3d_pipeline/config/*_port.txt",
-              ".tools/3d_pipeline/config/*_project.txt",
               ".tools/3d_pipeline/config/*_version.txt",
               ".tools/3d_pipeline/runtime/**",
               ".tools/3d_pipeline/vendor/**",
-              "%LOCALAPPDATA%/HOI4 Mod Setup/runtimes/meshy-0.4.0/**",
-              "the current user's Blender extensions directory",
-              "the current user's winget-managed Node.js LTS installation when npx is missing",
-              "the current user's Python package directory when uv is missing"
+              "%LOCALAPPDATA%/hoi4-kit/** (uv, and downloads while they are checked)",
+              "%LOCALAPPDATA%/Programs/Blender <version>/** when no supported Blender is installed",
+              "%LOCALAPPDATA%/HOI4 Mod Setup/runtimes/meshy-0.4.0/** only when a Meshy key is set",
+              "the current user's Blender extensions directory"
             ],
             "privilege": "current_user",
-            "rollback_boundary": "Managed project files roll back transactionally. The execution-locked Meshy runtime, downloaded dependencies, user-scoped Node.js LTS, user-level uv, and Blender extensions are external tool state and are reported but not removed automatically."
+            "rollback_boundary": "Managed project files roll back transactionally. The user-scoped Blender and uv, the Blender extensions and the optional Meshy runtime are external tool state and are reported but not removed automatically."
           }
         }
       ],
@@ -14916,10 +14907,10 @@
       ],
       "notes": [
         "A missing MESHY_API_KEY does not block the workflow: without it the bootstrap prepares the Blender stage that the Tripo route needs and skips only the optional Meshy runtime. A key that is set but rejected by Meshy stops the setup until it is corrected or removed.",
-        "The repository-owned blender_hoi4 adapter is the production route; unrestricted Blender Lab is disabled and development-only.",
-        "Optional motion client support does not prove launcher exposure; missing actual tools use bounded Blender continuation without patching the pinned runtime.",
+        "The repository-owned blender_hoi4 adapter is the production route. Unrestricted Blender Lab is a development aid installed only with --with-blender-lab.",
+        "Run `py -3.13 .tools/3d_pipeline/doctor.py` (macOS and Linux: `python3 .tools/3d_pipeline/doctor.py`) after setup: it checks every 3D requirement and prints the fix for each failure.",
         "Adapter source changes require rebootstrap; publication evidence must be regenerated from the committed revision containing those changes.",
-        "The inspected repository implementation is Windows oriented; no macOS route is declared."
+        "The bootstrap and doctor also run on macOS (Apple Silicon) and Linux (x64) from a kit clone. This Setup component is offered on Windows."
       ],
       "expected_files": [
         {
@@ -40270,7 +40261,7 @@
       },
       {
         "id": "none",
-        "display_name": "None — I will make art myself",
+        "display_name": "None \u2014 I will make art myself",
         "description": "Do not connect an image-generation provider.",
         "availability": "supported",
         "requirements": [

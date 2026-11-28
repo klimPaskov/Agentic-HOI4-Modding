@@ -840,7 +840,7 @@ def sprite_findings(plan: Dict[str, Any]) -> List[Dict[str, Any]]:
             out.append(_finding("EFFECT-SPRITE", f"{path.name}: its record names another file (no output {path.name} with SHA-256 {digest[:12]})"))
         real = [r for r in record.get("references", []) if r.get("license") and not str(r.get("license")).lower().startswith("game asset")]
         if not real:
-            out.append(_finding("EFFECT-SPRITE", f"{path.name}: its record lists no real reference with a licence (D-110: real references, never a prompt alone)"))
+            out.append(_finding("EFFECT-SPRITE", f"{path.name}: its record lists no real reference with a licence (real references, never a prompt alone)"))
         if (record.get("review") or {}).get("verdict") != "approved":
             out.append(_finding("EFFECT-SPRITE", f"{path.name}: its review is not approved"))
     return out

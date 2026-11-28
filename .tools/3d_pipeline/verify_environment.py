@@ -95,14 +95,11 @@ def probe_blender_adapter(
 
     pipeline_root = repo_root.resolve() / ".tools/3d_pipeline"
     config = pipeline_root / "config/blender_hoi4_adapter.json"
-    wrapper = pipeline_root / "wrappers/run_blender_hoi4_adapter.cmd"
+    wrapper = pipeline_root / ("wrappers/run_blender_hoi4_adapter.cmd" if WINDOWS else "wrappers/run_blender_hoi4_adapter.sh")
     if not config.is_file():
         finding = "Blender adapter is not materialized; run bootstrap_3d_workflow.py first"
         return {"status": "not_materialized"}, [finding] if required else []
-    if not WINDOWS:
-        finding = "Blender adapter startup probe requires the Windows wrapper"
-        return {"status": "unsupported_platform"}, [finding] if required else []
-    command = ["cmd.exe", "/d", "/c", "call", str(wrapper.resolve())]
+    command = ["cmd.exe", "/d", "/c", "call", str(wrapper.resolve())] if WINDOWS else ["/bin/sh", str(wrapper.resolve())]
     try:
         listed = call_stdio(command, list_tools=True, timeout_seconds=timeout_seconds, cwd=repo_root.resolve())
     except MCPRouteError as exc:

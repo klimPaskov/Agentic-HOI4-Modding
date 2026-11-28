@@ -12,11 +12,11 @@ An effect is not part of a model. Three things make one, and the game draws it:
 
 `time` is in seconds of the clip, the frame divided by 30. `calibrate_effects.py` measured it on vanilla's destroyed landmarks: each one that fires after its start does so within 0.3 s of the frame its clip hides a part. The Forbidden City hides its roof at frame 186 (6.2 s) and fires at 6.0, Nanjing hides a corner at frame 126 (4.2 s) and fires at 4.1. Read as frames, those explosions would go off in the first fifth of a second of a six-second collapse.
 
-A glow that never stops, such as a hooded caster's eyes, is the same thing with an endless particle: an event at time 0 in each state, whose particle keeps vanilla's `duration=-1`. Vanilla's infantry keeps its cigarette smoke at the `head` locator in idle this way, and its buildings keep their map lamps lit. The unit shader (`PdxMeshAdvanced`) also takes emission from the normal map's blue channel, but that lights only the texels already painted, which are too few to read at map size, and it changes the unit's maps (D-86). So a glow is always a particle.
+A glow that never stops, such as a hooded caster's eyes, is the same thing with an endless particle: an event at time 0 in each state, whose particle keeps vanilla's `duration=-1`. Vanilla's infantry keeps its cigarette smoke at the `head` locator in idle this way, and its buildings keep their map lamps lit. The unit shader (`PdxMeshAdvanced`) also takes emission from the normal map's blue channel, but that lights only the texels already painted, which are too few to read at map size, and it changes the unit's maps. So a glow is always a particle.
 
 ## Effects that fit the unit
 
-Every effect fits its unit (D-127): its era, its weapon and its kind of creature. A world without gunpowder has no muzzle flash, and a medieval or fantasy unit never gets modern gunfire. The kit enforces this with a **setting**: each job says what its unit's world has, and a profile that needs something the setting lacks is refused (EFFECT-FIT). Which effect a creature has comes from its mod's own canon, never from a guess. The kit's profiles are general, one per kind of effect (D-134). The choice for a mod's creature lives in that mod's own job files, in the job's `effects` block, never in the kit.
+Every effect fits its unit: its era, its weapon and its kind of creature. A world without gunpowder has no muzzle flash, and a medieval or fantasy unit never gets modern gunfire. The kit enforces this with a **setting**: each job says what its unit's world has, and a profile that needs something the setting lacks is refused (EFFECT-FIT). Which effect a creature has comes from its mod's own canon, never from a guess. The kit's profiles are general, one per kind of effect. The choice for a mod's creature lives in that mod's own job files, in the job's `effects` block, never in the kit.
 
 | Setting tag | Means |
 | --- | --- |
@@ -73,11 +73,11 @@ Vanilla has no spells and no creature that shoots fire. Those effects copy the n
 
 ### A new sprite on a vanilla system: feathers
 
-Vanilla has no feather particle. A feathered wing still sheds feathers (D-88: no detail is dropped), so `feather_shed` keeps a vanilla system and gives it a new texture:
+Vanilla has no feather particle. A feathered wing still sheds feathers (no detail is dropped), so `feather_shed` keeps a vanilla system and gives it a new texture:
 
 1. The system is the nearest vanilla fall: the raid leaflet drop (`raid_air_leaflet_success_effect`), whose sheets tumble down under gravity and wind. Of its subsystems only falling ones are kept (`keep_subsystems`), never the raid's target marker: one in the wing beat, a few feathers at 2 a second, and all three in the death.
 2. Their placement is reset to the locator (`reset_placement`): no delay, no offset and particles released into the world. The leaflets fall from 8 units above a target 1.6 s after a raid, in the target's own space, which means nothing at a beating wing's tip. Their fall, spin, life, emission and fade stay vanilla's.
-3. Their texture is a feather sprite made by the kit's image route: hoi4-imagegen, family `gui_texture`, from real feather photographs (D-110), a single loose feather on a clear background in a neutral pale colour, a 128 by 128 DXT5 with alpha like vanilla's `leaflet_1.dds`. The kit ships one, `.tools/3d_pipeline/assets/particles/feather_1.dds`, with its record `feather_1.ledger.json` and its credits in `CREDITS.md` beside it. It is CC BY-SA 4.0, because one of its three Wikimedia Commons references is. A job may name another sprite: `"sprites": {"feather": "<path>/<name>.dds"}`, made the same way, with hoi4-imagegen's record `<name>.ledger.json` beside it. Never draw a sprite with another tool.
+3. Their texture is a feather sprite made by the kit's image route: hoi4-imagegen, family `gui_texture`, from real feather photographs, a single loose feather on a clear background in a neutral pale colour, a 128 by 128 DXT5 with alpha like vanilla's `leaflet_1.dds`. The kit ships one, `.tools/3d_pipeline/assets/particles/feather_1.dds`, with its record `feather_1.ledger.json` and its credits in `CREDITS.md` beside it. It is CC BY-SA 4.0, because one of its three Wikimedia Commons references is. A job may name another sprite: `"sprites": {"feather": "<path>/<name>.dds"}`, made the same way, with hoi4-imagegen's record `<name>.ledger.json` beside it. Never draw a sprite with another tool.
 4. Colour and size are per job, as for every copy (`colour`, and the registration's `scale`). The sprite is copied to `gfx/particles/<stem>_feather.dds`, and its credits, written from its record's references, to `gfx/particles/<stem>_feather_CREDITS.txt`. Keep them in the mod and name them in its credits, as the CC licences require.
 
 The review renders draw the falling feathers with the sprite itself, tinted by the particle's colour.
@@ -160,7 +160,7 @@ Sounds stay with the `sound_plan`. A profile's slot may name a vanilla soundeffe
 
 | Rule | Fails when |
 | --- | --- |
-| EFFECT-FIT | A profile needs a setting tag the job lacks, or the preset does not list it for the type (D-127) |
+| EFFECT-FIT | A profile needs a setting tag the job lacks, or the preset does not list it for the type |
 | EFFECT-LOCATOR | The mesh lacks a plan's locator, or it hangs from another bone |
 | EFFECT-FRAME | An event's frame is outside its clip, or its rule now measures another frame (a clip was changed after the step: run it again) |
 | EFFECT-ON-PART | In a clip that fires it, a locator's distance to the nearest vertices of its part changes by more than 3% of the model's height. The part bends away from the locator, so the effect would hang in the air. Deaths are left out, since parts fly off there |
