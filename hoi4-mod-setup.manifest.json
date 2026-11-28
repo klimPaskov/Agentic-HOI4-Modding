@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "fb78c359734212de28cfb8a90e5741453802b417",
+  "generated_for_revision": "9b8de2f603a698ef83ee76b701339044dd72f167",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -13006,8 +13006,8 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_agent_tools.py",
-          "sha256": "b9370a26bf4551e4d1524a85ba638e0f025e8e0e9a82077dcbe6b49fe8ca6e4a",
-          "size": 36990
+          "sha256": "8079de7d264d8beeeec3c54e99f9c0cd6e88ffffec95da364377bc38ee5bb9da",
+          "size": 44645
         }
       ]
     },
@@ -15124,8 +15124,8 @@
         },
         {
           "path": ".tools/3d_pipeline/bootstrap_3d_workflow.py",
-          "sha256": "7fcfbf3dd255e8c9e7984e8657487a3fab0091c1032eaf79b3ab473fb35fecfd",
-          "size": 78650
+          "sha256": "3d1b7d3d9ab90da1e1a36241bf1eb6f527c40c88b9d6c3dde67320f867170a20",
+          "size": 78927
         },
         {
           "path": ".tools/3d_pipeline/build_io_pdx_py313_compat.py",
