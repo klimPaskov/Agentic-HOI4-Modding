@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "131ba915be1d928fa69cfa4e803d3b8e05e5023d",
+  "generated_for_revision": "0d407d98a98e2a13ca6ce8676903329cec14add6",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15524,8 +15524,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_kick.py",
-          "sha256": "4969056760a005d87b958a1578ec7f35e7af2befd80740573eb65bb369fd0c73",
-          "size": 22894
+          "sha256": "a9cbe6f62141471b8d6b9b2896f8f899327a3c1de1318138179c9e37a6d9ff33",
+          "size": 23170
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_look_back.py",
@@ -15549,8 +15549,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_pose.py",
-          "sha256": "dfda6ed135d362677c94d883f463bb6999751d7333ee4fb8858f98213d08d9d3",
-          "size": 57029
+          "sha256": "fc2c173d08527499ea4e12da299fbf0d3c7819846c02bbfd195560c0758efa54",
+          "size": 58363
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_presets.py",
@@ -15584,8 +15584,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_splay.py",
-          "sha256": "9605a04a230f4ed036ce0df4f0cc8d619ef612f5d67ed7d2aab862057b7e3554",
-          "size": 37160
+          "sha256": "66f340b6ff611eb528a547e08021ee400387ff64537465226fd4f307223a3757",
+          "size": 37943
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_strike.py",
@@ -16849,8 +16849,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_pose.py",
-          "sha256": "242f354f3ad39edc846d4805a57984424a6fe68d5741baca5442eecc3bf0e596",
-          "size": 19301
+          "sha256": "fc284ea330ff7051a7e6100f83aa15a7c3c455ffccfaa279b9b9a382be72aac2",
+          "size": 20424
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_pose_upper.py",
@@ -16894,8 +16894,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_splay.py",
-          "sha256": "4dae5e7b505651fefce8f0dd704332788c8e4e7787277926ed524f0b95844db5",
-          "size": 13813
+          "sha256": "8f2528e84778a75041353900717cc0373cfa415bc5d3989e6684edbc5d27aae6",
+          "size": 14530
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_strike.py",
@@ -17044,8 +17044,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/death_pick.py",
-          "sha256": "00a6f73d2f304cc275dec9cec88692242bd3bdf6c49f20187fb0e497b69a6cbb",
-          "size": 15542
+          "sha256": "eba5254a64f882a01fed844a607281e9116c03f8553337dbfad7cd05564f15ca",
+          "size": 16017
         },
         {
           "path": ".tools/3d_pipeline/tripo/designer_calibrate.py",
