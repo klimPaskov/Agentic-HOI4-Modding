@@ -154,6 +154,9 @@ class BlenderOnlyBootstrapTests(unittest.TestCase):
     def run_main(self, root: Path, arguments: list, environment: dict) -> int:
         (root / ".tools/3d_pipeline").mkdir(parents=True)
         (root / ".tools/3d_pipeline/bootstrap_3d_workflow.py").write_text("", encoding="utf-8")
+        # The bootstrap loads its machine gate from the selected project, as HOI4 Mod Setup runs a private copy.
+        (root / ".tools/3d_pipeline/lib").mkdir()
+        (root / ".tools/3d_pipeline/lib/heavy_job.py").write_bytes((SCRIPT.parent / "lib/heavy_job.py").read_bytes())
         patches = [mock.patch.object(BOOTSTRAP, name, return_value={"id": name, "port": 1, "host": "h"}) for name in self.STEPS]
         self.keys_seen_by_children = []
 
@@ -181,7 +184,7 @@ class BlenderOnlyBootstrapTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(os.environ, environment, clear=True):
             root = Path(temporary) / "project"
             self.assertEqual(self.run_main(root, [], {}), 0)
-            lock = BOOTSTRAP.json.loads((root / ".tools/3d_pipeline/config/dependencies.lock.json").read_text(encoding="utf-8"))
+            lock = BOOTSTRAP.json.loads((root / ".tools/3d_pipeline/config/dependencies.resolved.json").read_text(encoding="utf-8"))
             self.assertIs(lock["routes"]["meshy_mcp"]["verified"], False)
             self.assertIn("blender_hoi4_adapter", lock["routes"])
             runtime = BOOTSTRAP.json.loads((root / ".tools/3d_pipeline/config/runtime.json").read_text(encoding="utf-8"))

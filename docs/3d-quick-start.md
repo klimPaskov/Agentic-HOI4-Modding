@@ -10,7 +10,7 @@ py -3.13 .tools/3d_pipeline/doctor.py
 
 (On macOS and Linux: `python .tools/3d_pipeline/doctor.py` inside the kit's Python environment.)
 
-Make a [Tripo](https://studio.tripo3d.ai) account and sign in to it in your browser. Tripo needs no key. A free account can try the route. A paid plan gives private models, commercial use and enough credits for a roster. Your agent never types your password.
+Make a [Tripo](https://studio.tripo3d.ai) account and sign in to it in your browser. [Reaching Tripo](3d-setup.md#reaching-tripo) lists the three ways the agent can use it: your Chrome driven by the agent, the website by hand with the agent guiding you, or the Tripo API. Meshy still works for old jobs but is not recommended. A free account can try the route. A paid plan gives private models, commercial use and enough credits for a roster. Your agent never types your password.
 
 ## 1. Choose the type
 

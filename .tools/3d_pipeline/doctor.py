@@ -3,7 +3,7 @@
     python .tools/3d_pipeline/doctor.py            (Windows: py -3.13 .tools/3d_pipeline/doctor.py)
     python .tools/3d_pipeline/doctor.py --json     machine-readable result
 
-It changes nothing and spends nothing. Each line is PASS, WARN or FAIL. A FAIL line says the one command or step that fixes
+It changes nothing and spends nothing. Each line is PASS, WARN, FAIL or INFO. A FAIL line says the one command or step that fixes
 it. The exit code is 0 when nothing failed, 1 otherwise. Run it after the 3D setup (bootstrap_3d_workflow.py) and whenever
 a 3D step fails in a way you do not understand.
 """
@@ -216,12 +216,21 @@ def run_checks() -> Report:
     check_presets(report)
     check_game(report, bootstrap)
     check_disk(report)
-    report.add(
-        "PASS",
-        "tripo",
-        "Tripo runs in your browser under your own account (studio.tripo3d.ai). The kit needs no Tripo key.",
-    )
+    check_tripo_routes(report)
     return report
+
+
+def check_tripo_routes(report: Report, probe_api: bool = False) -> None:
+    """One line per way of reaching Tripo (tripo/access_route.py). By hand is always available, so this never fails."""
+    sys.path.insert(0, str(PIPELINE_ROOT / "tripo"))
+    import access_route  # noqa: E402
+
+    result = access_route.detect(probe_api=probe_api)
+    for name, route in result["routes"].items():
+        status = "PASS" if route["ready"] else "WARN" if name == "api" and "no Tripo API client" in route["detail"] else "INFO"
+        report.add(status, f"tripo route {name}", route["detail"], route.get("setup", "") if not route["ready"] else "")
+    report.add("INFO", "tripo route used", f"{result['chosen']} (set HOI4_TRIPO_ROUTE to api, chrome or by_hand to choose)")
+    report.add("INFO", "meshy", result["meshy"])
 
 
 def main(argv: Optional[List[str]] = None, checks: Callable[[], Report] = run_checks) -> int:
@@ -234,7 +243,7 @@ def main(argv: Optional[List[str]] = None, checks: Callable[[], Report] = run_ch
     else:
         for row in report.rows:
             print(f"{row['status']:4}  {row['check']}: {row['detail']}")
-            if row["fix"] and row["status"] != "PASS":
+            if row["fix"] and row["status"] not in ("PASS", "INFO"):
                 print(f"      fix: {row['fix']}")
         print("Ready for 3D units." if not report.failed else "Not ready: fix the FAIL lines above, then run this check again.")
     return 1 if report.failed else 0

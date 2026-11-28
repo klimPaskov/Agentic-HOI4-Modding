@@ -9,7 +9,7 @@ The setup installs everything the kit needs for this user only, with no administ
 - **uv** 0.13.10, which runs the kit's Blender adapter from its committed lock file.
 - **Three Python packages** (numpy, Pillow and SciPy) at the versions the kit is tested with.
 
-You also need a free [Tripo](https://studio.tripo3d.ai) account. Tripo makes the model, the rig and the animations in your web browser, under your own sign-in. The kit needs no Tripo key and never types your password.
+You also need a [Tripo](https://studio.tripo3d.ai) account. Tripo makes the model, the rig and the animations. [Reaching Tripo](#reaching-tripo) explains the ways the kit can use it.
 
 ## What you need first
 
@@ -90,9 +90,31 @@ Where the setup puts Blender when it installs it:
 
 uv goes to `%LOCALAPPDATA%\hoi4-kit` on Windows, `~/Library/Application Support/hoi4-kit` on macOS and `~/.local/share/hoi4-kit` on Linux.
 
+## Reaching Tripo
+
+Tripo is the recommended provider. There are three ways to use it, and you can set up any of them. Your agent checks which one is ready before the first Tripo step and tells you what to set up when none is:
+
+| Route | What it needs | How it works |
+| --- | --- | --- |
+| Your Chrome, driven by the agent | Google Chrome, the Claude in Chrome extension, and you signed in to studio.tripo3d.ai in that Chrome | The agent clicks through Tripo for you, uploads your picture and saves the exports. In Chrome's settings, turn off "Ask where to save each file before downloading". |
+| The Tripo website by hand | Any browser and a Tripo account | You click through Tripo with the card the kit writes, and the agent tells you each step. About ten minutes a model. |
+| The Tripo API | Your own key from Tripo's API platform in `TRIPO_API_KEY` (billed separately from the website) | The check finds the key. The kit has no Tripo API client yet, so for now the agent uses one of the other two routes. |
+
+Your agent never types your password. A free Tripo account can try the route. A paid plan gives private models, commercial use and enough credits for a roster.
+
+To see which route is ready, run:
+
+```powershell
+py -3.13 .tools/3d_pipeline/tripo/access_route.py
+```
+
+Add `--probe-api` to check an API key against Tripo's free balance endpoint. To choose a route yourself, set `HOI4_TRIPO_ROUTE` to `chrome`, `by_hand` or `api`.
+
+**Meshy** is still supported for old Meshy jobs, but it is not recommended for best results: the kit's presets and checks are tuned on Tripo models. Only Meshy jobs need a Meshy key.
+
 ## The check
 
-`doctor.py` checks Python, the packages, Blender, the HOI4 mesh add-on, uv, the Blender adapter, the Tripo presets, the game folder and free disk space. It changes nothing and spends nothing. Every line says PASS, WARN or FAIL, and a FAIL line says how to fix it:
+`doctor.py` checks Python, the packages, Blender, the HOI4 mesh add-on, uv, the Blender adapter, the Tripo presets, the game folder, free disk space and which Tripo route is ready. It changes nothing and spends nothing. Every line says PASS, WARN, FAIL or INFO, and a FAIL line says how to fix it:
 
 ```text
 PASS  python: Python 3.13.5
@@ -108,7 +130,7 @@ Run it again after each fix until it ends with "Ready for 3D units." Your agent 
 - **A particular Blender.** Set `BLENDER_EXE` to its executable before the setup. It must be Blender 5.1 or 5.2. The setup refuses any other version, because the HOI4 mesh add-on is checked only on those.
 - **Your own uv.** Set `UV_EXE` to it before the setup.
 - **The game folder.** The size checks compare your unit with vanilla's units. The setup looks in Steam's default folder. If your game is elsewhere, set `HOI4_GAME_ROOT` to its folder (in Steam, right-click the game, then Manage, then Browse local files) and run the setup again.
-- **Meshy.** Only old Meshy jobs need a Meshy key. Without one the setup skips Meshy, which is all the Tripo route needs.
+- **Meshy.** Only old Meshy jobs need a Meshy key, and Meshy is not recommended for new units. Without a key the setup skips Meshy, which is all the Tripo route needs.
 
 ## When the setup fails
 

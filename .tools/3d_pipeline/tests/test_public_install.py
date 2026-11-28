@@ -198,6 +198,40 @@ class SetupRunsAPrivateCopy(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
 
 
+class TripoRoutes(unittest.TestCase):
+    """Three ways reach Tripo: the user's Chrome, the website by hand, or the API with the user's key."""
+
+    def setUp(self) -> None:
+        sys.path.insert(0, str(PIPELINE_ROOT / "tripo"))
+        import access_route
+
+        self.route = access_route
+
+    def test_by_hand_is_always_ready_and_a_missing_key_gives_setup_steps(self) -> None:
+        with patch.object(self.route, "chrome_executable", return_value=None):
+            result = self.route.detect(environ={})
+        self.assertEqual(result["chosen"], "by_hand")
+        self.assertFalse(result["routes"]["api"]["ready"])
+        self.assertIn("TRIPO_API_KEY", result["routes"]["api"]["setup"])
+        self.assertIn("Claude in Chrome", result["routes"]["chrome"]["setup"])
+        self.assertIn("not recommended", result["meshy"])
+
+    def test_a_key_is_found_but_never_printed_and_never_used_without_a_client(self) -> None:
+        with patch.object(self.route, "chrome_executable", return_value=Path("chrome")), patch.object(
+            self.route, "probe_api_key", side_effect=AssertionError("no network without --probe-api")
+        ):
+            result = self.route.detect(environ={"TRIPO_API_KEY": "tsk_secret_value"})
+        self.assertNotIn("tsk_secret_value", json.dumps(result))
+        self.assertFalse(result["routes"]["api"]["ready"])
+        self.assertIn("no Tripo API client", result["routes"]["api"]["detail"])
+        self.assertEqual(result["chosen"], "chrome")
+
+    def test_the_user_can_choose_a_ready_route(self) -> None:
+        with patch.object(self.route, "chrome_executable", return_value=Path("chrome")):
+            result = self.route.detect(environ={"HOI4_TRIPO_ROUTE": "by_hand"})
+        self.assertEqual(result["chosen"], "by_hand")
+
+
 class Doctor(unittest.TestCase):
     def test_a_failure_prints_its_fix_and_exits_one(self) -> None:
         report = doctor.Report()
