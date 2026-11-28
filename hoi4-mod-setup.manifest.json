@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "7741067242eb5d030ffd79bf294f392d01366505",
+  "generated_for_revision": "fb1b6974bd192d2124fd408d824f871e709bd4c9",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15278,6 +15278,11 @@
           "size": 7041
         },
         {
+          "path": ".tools/3d_pipeline/lib/designer_read.py",
+          "sha256": "f6ea2b34f9eac3fd6571680922c5cfc7341657184a61e6a693926747645f6c55",
+          "size": 13547
+        },
+        {
           "path": ".tools/3d_pipeline/lib/generation.py",
           "sha256": "e95c714817c6e825a9a4e8d1c246d52871e123dc5ea5e0a23a70aa567ef233c5",
           "size": 9211
@@ -16358,6 +16363,11 @@
           "size": 18753
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_designer_checks.py",
+          "sha256": "5e2d658795e1bd5f2b032399af9f07b3e7628a139ba6a0fcfa6f03dcbaff1022",
+          "size": 10862
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_designer_preview.py",
           "sha256": "4edb7d451978ff61b0cec42e4a9fc7e62c5d00a95717080f6804bccb6352d4ac",
           "size": 9178
@@ -17028,6 +17038,11 @@
           "size": 8588
         },
         {
+          "path": ".tools/3d_pipeline/tripo/designer_checks.py",
+          "sha256": "a9175e70b9ef0e990ed211b2d0857fca9c9b2ac921ef860e8871ce08aba1b94c",
+          "size": 12293
+        },
+        {
           "path": ".tools/3d_pipeline/tripo/effects_sheet.py",
           "sha256": "3a4c3866a2580fa902e4eef38d6ea8b03d75668815af102fb1df7b08e4db6716",
           "size": 4670
@@ -17154,8 +17169,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/tripo_checks.py",
-          "sha256": "e0be3aff942ee0ff92fee59676dfbdce19ec00baf15be6eb8c81883e136ef47b",
-          "size": 148884
+          "sha256": "288c529b2b102032a30c50642dedb7fce54e581319c5f461a3ee40bc0de6466a",
+          "size": 150007
         },
         {
           "path": ".tools/3d_pipeline/tripo/tripo_studio.js",
