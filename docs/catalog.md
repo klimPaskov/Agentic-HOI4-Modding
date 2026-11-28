@@ -32,7 +32,7 @@ Claude Code owns the canonical definitions. Other runtimes use the generated pro
 | [hoi4-map-states](../.claude/skills/hoi4-map-states/SKILL.md) | Use when creating, editing or auditing Hearts of Iron IV map and state data, including map files, history/states, strategic regions, buildings, victory points, supply, state scripting, map MCP tools. |
 | [hoi4-mtth](../.claude/skills/hoi4-mtth/SKILL.md) | Define and use HOI4 MTTH variables safely (base/modifiers, file-scoped constants, and mtth:entry usage in set_variable/set_temp_variable) with guidance for minimizing ai_will_do clutter. |
 | [hoi4-native-raids](../.claude/skills/hoi4-native-raids/SKILL.md) | Use when implementing or auditing native Hearts of Iron IV raid types, especially outcome scope, target validation, dispatch, and native costs. |
-| [hoi4-new-mod](../.claude/skills/hoi4-new-mod/SKILL.md) | Use when a user asks for a whole new mod, total conversion or large add-on from a short idea, to write its brief, scope, canon policy and feature ledger and build it to the completion gate. |
+| [hoi4-new-mod](../.claude/skills/hoi4-new-mod/SKILL.md) | Use for a whole new mod or any big request, such as a new nation, a focus tree or an event chain, to write the brief, scope, canon and feature ledger and build to the completion gate. |
 | [hoi4-on-actions](../.claude/skills/hoi4-on-actions/SKILL.md) | Use when adding or reviewing HOI4 on_actions, meaning common/on_actions hooks such as on_startup, on_daily_TAG, on_weekly, on_monthly, random_events and on_declare_war. |
 | [hoi4-portrait-production](../.claude/skills/hoi4-portrait-production/SKILL.md) | Use for HOI4 character portraits, from real-source research and placeholders to Cloud, Local or RunPod styled replacements, fictional portraits, DDS processing, wiring and handoffs. |
 | [hoi4-project-rules](../.claude/skills/hoi4-project-rules/SKILL.md) | Use when a HOI4 mod task needs the full project rules summarized in CLAUDE.md, such as coding style, localisation, completion proof, skill routing, MCP use, subagents, specs, checks or git. |
@@ -49,7 +49,7 @@ Claude Code owns the canonical definitions. Other runtimes use the generated pro
 
 ## Agents
 
-Every agent that writes, judges or researches content follows the session's model and effort (`inherit`), so the user's choice of model decides the quality of each review. The three mechanical roles run on Haiku at `medium` effort in Claude and Codex. Cursor and OpenCode inherit the model; Qoder uses its runtime tool policy. `docs/runtimes.md` lists the documented exceptions, such as Codex's spatial-work model.
+Each agent runs on the model its task needs: Haiku at `medium` effort for mechanical and checklist work, Sonnet at `high` effort for the roles that patch files or judge a whole feature, and the session's own model and effort (`inherit`) for the creative, research and planning roles. No agent pins a model above Sonnet, and a hook refuses any helper started on a higher model than the user's chat (`docs/runtimes.md`, Model selection). Cursor and OpenCode inherit the model; Qoder uses its runtime tool policy. `docs/runtimes.md` lists the documented exceptions, such as Codex's spatial-work model.
 
 | Agent | Purpose | Claude model | Codex effort |
 | --- | --- | --- | --- |
