@@ -132,6 +132,16 @@ def _reanchored(mesh: SkinnedMesh, legs: List["Leg"], joints: np.ndarray, height
     return out
 
 
+def _without_nested(legs: List["Leg"]) -> List["Leg"]:
+    """A chain found one joint further down a leg already found is dropped. A squat body (the Beast of Umbravel: the hips at 52% of its height,
+    the ankle at 12%) passes the height rules for both the leg (thigh, shin, ankle) and the shin's chain (shin, ankle, toe), and the pair of
+    legs then reads four legs with the shin as a pelvis: the death's leg settle turned the wrong joints and left the boots 5.1% up."""
+
+    knees = {leg.knee for leg in legs}
+    ankles = {leg.ankle for leg in legs}
+    return [leg for leg in legs if leg.hip not in knees and leg.knee not in ankles]
+
+
 def find_legs(mesh: SkinnedMesh) -> LegSet:
     """Leg chains from the rest pose: an ankle near the ground whose parent and grandparent rise to the hips."""
 
@@ -171,7 +181,8 @@ def find_legs(mesh: SkinnedMesh) -> LegSet:
         best = by_knee.get(leg.knee)
         if best is None or joints[leg.ankle, 1] < joints[best.ankle, 1]:
             by_knee[leg.knee] = leg
-    legs = sorted(by_knee.values(), key=lambda leg: joints[leg.hip, 0])
+    legs = _without_nested(list(by_knee.values()))
+    legs = sorted(legs, key=lambda leg: joints[leg.hip, 0])
     legs = _reanchored(mesh, legs, joints, height)
     pelvis_candidates = {mesh.parents[leg.hip] for leg in legs}
     pelvis = pelvis_candidates.pop() if len(pelvis_candidates) == 1 else (legs[0].hip if legs else -1)
