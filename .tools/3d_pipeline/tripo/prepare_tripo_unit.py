@@ -114,6 +114,8 @@ def parse_args():
                         help="add bone chains to these regions (cloak, wings), rebind them and key them per role by rule (tripo/chain_stage.py, lib/tripo_chains.py)")
     parser.add_argument("--chain-role", action="append", default=[], metavar="ROLE=AS",
                         help="key the chains of ROLE's clip by the rules of role AS (a death that burns away standing keeps the defend's wings, lib/tripo_burn.py)")
+    parser.add_argument("--wing-role", action="append", default=[], metavar="ROLE:KEY=VALUE",
+                        help="change one wing role setting for this unit (lib/tripo_chains.WING_ROLE_KEYS: fold, flap, lower), set before the chains are keyed")
     parser.add_argument("--settle", nargs="*", default=[], metavar="ROLE",
                         help="in these roles, append frames that blend every bone from the last pose back to frame 1, so the looped clip does not pop (lib/tripo_trim.py)")
     parser.add_argument("--untwist", nargs="*", default=[], metavar="ROLE",
@@ -1557,6 +1559,7 @@ def main():
     # Secondary chains (lib/tripo_chains.py): new bones and weights for a cloak or wings, keyed per role below. The role clips tell the
     # stage the room the arms swing through, which the chains keep clear of.
     role_clips = [bpy.data.actions[clip] for clip in dict.fromkeys(roles.values())]
+    wing_roles = chain_stage.C.apply_wing_roles(args.wing_role)  # the unit's own wing settings, before any chain is planned or keyed
     stage = chain_stage.add_chains(armature, body, list(args.chains), role_clips) if args.chains else None
     textures, base_path = export_base(armature, body, args, atlas)
 
@@ -1599,7 +1602,7 @@ def main():
         "clips": clips,
     }
     if stage is not None:
-        report["chains"] = {"plan": chain_stage.plan_summary(stage), "roles": extras["chains"]}
+        report["chains"] = {"plan": chain_stage.plan_summary(stage), "roles": extras["chains"], "wing_roles": wing_roles}
     print(json.dumps(report, sort_keys=True))
     if args.report:
         detail = dict(report, weapon_points=[[round(c, 6) for c in p] for p in weapon_points])
