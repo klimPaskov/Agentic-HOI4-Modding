@@ -162,7 +162,7 @@ def write_anim(path: Path, anim: pdx_deform.Animation, bones: Sequence[str]) -> 
     Path(path).write_bytes(data)
 
 
-def settled(mesh_path: Path, mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> pdx_deform.Animation:
+def settled(mesh_path: Path, mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, weapon_bone: Optional[str] = None) -> pdx_deform.Animation:
     """`anim` after the route's death settles and ground pass (`run_pilot.ground_exported_clip`), as the next run's export will have it."""
 
     import run_pilot
@@ -170,11 +170,11 @@ def settled(mesh_path: Path, mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Anim
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "candidate_death.anim"
         write_anim(path, anim, mesh.bones)
-        run_pilot.ground_exported_clip(Path(mesh_path), path, "death", {})
+        run_pilot.ground_exported_clip(Path(mesh_path), path, "death", {"bone": weapon_bone, "release_roles": ["death"]} if weapon_bone else {})
         return pdx_deform.load_anim(path)
 
 
-def measure(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, clip: str) -> dict:
+def measure(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, clip: str, exclude_bones: Sequence[str] = ()) -> dict:
     """Every death measure of one carried candidate, with the rules it fails."""
 
     stem = "candidate_death"
@@ -184,10 +184,10 @@ def measure(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, clip: str)
     found += splay
     row["splay_degrees"] = splay_numbers[stem].get("worst_degrees")
     hover_row: dict = {}
-    found += tripo_fall.hover_findings(mesh, anim, stem, hover_row)
+    found += tripo_fall.hover_findings(mesh, anim, stem, hover_row, exclude_bones)
     row["hover_peak_share"] = hover_row.get("fall_hover_peak_share")
     row["hover_ratio"] = hover_row.get("fall_ratio")
-    kick, kick_numbers = tripo_kick.kick_findings(mesh, {stem: anim})
+    kick, kick_numbers = tripo_kick.kick_findings(mesh, {stem: anim}, exclude_bones)
     found += kick
     row["boot_rise"] = max((leg["rise"] for leg in (kick_numbers.get(stem) or {}).get("legs", {}).values()), default=None)
     death, death_numbers = tripo_checks.death_findings(mesh, {stem: anim})
@@ -232,6 +232,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("mesh", type=Path, help="the unit's exported .mesh, or the folder that holds it")
     parser.add_argument("--clips", nargs="+", required=True, help="clip names, or the first words of a text-to-motion clip's name")
     parser.add_argument("--settled", action="store_true", help="also measure each candidate after the route's death settles and ground pass")
+    parser.add_argument("--weapon-bone", help="an armed unit's weapon bone (the job's tripo.weapon.bone): the route drops the weapon in a death, so it never decides where the body is, here as in the run")
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
     mesh_path = args.mesh if args.mesh.suffix == ".mesh" else next(iter(sorted(args.mesh.glob("*.mesh"))))
@@ -240,6 +241,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     body = next(node["name"] for node in doc["nodes"] if "mesh" in node and "skin" in node)
     rig = clip_check.Rig(args.glb, body, None)
     clips = {name: (tracks, end) for name, tracks, end in rig.clips()}
+    excluded = [args.weapon_bone] if args.weapon_bone else []
     rows = []
     for wanted in args.clips:
         name = _matching_clip(list(clips), wanted)
@@ -247,9 +249,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"no clip named {wanted!r}", file=sys.stderr)
             return 2
         anim = carry(rig, *clips[name], mesh)
-        rows.append(measure(mesh, anim, name))
+        rows.append(measure(mesh, anim, name, excluded))
         if args.settled:
-            rows.append(measure(mesh, settled(mesh_path, mesh, anim), f"{name} (settled)"))
+            rows.append(measure(mesh, settled(mesh_path, mesh, anim, args.weapon_bone), f"{name} (settled)", excluded))
     verdict = pick([row for row in rows if row["clip"].endswith("(settled)")] if args.settled else rows)
     print(f"{'clip':<28}{'splay':>7}{'hover':>7}{'limb':>7}{'extent':>8}{'rest':>7}{'tear':>7}{'twist':>7}{'str':>6}{'sq':>6}  fails")
     for row in rows:

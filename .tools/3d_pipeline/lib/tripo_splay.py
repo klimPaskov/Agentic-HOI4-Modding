@@ -108,6 +108,7 @@ CLOSE_PASSES = 6  # a one-frame peak keeps about half of each pass's turn after 
 CHECK_ROUNDS = 4
 SHARES = np.round(np.arange(0.0, 1.0001, 0.1), 2)
 MIN_RAMP_FRAMES = 6
+GAP_SHARE = 0.5  # a frame may grow by this share of the way up to the clip's worst frame (`_frame_within`)
 SWING_STEP = 2.0
 SWING_MAX = 120.0
 SMOOTH_FRAMES = 9
@@ -298,9 +299,15 @@ def _frame_within(frames: np.ndarray, before: np.ndarray) -> np.ndarray:
     # Each frame may gain as many edges as the kit's rule lets the clip's worst frame gain (its share of the worst, plus one): a share of a
     # low frame's own count is under one edge, and two more squashed edges at the D-94 zombie's frame 48 (41 to 43, the clip's worst 60)
     # refused every share of the closing its splay needed (2026-11-21). A third more on such a frame is still refused.
+    # A frame far under the clip's worst may also grow by `GAP_SHARE` of the way up to that worst frame: the closing cures a split the kit
+    # fails, and the worst frame is what the kit's rule (`stretch_smooth.worse`) judges. The goblin's made death (2026-11-28) split 63.6 degrees
+    # over frames 21 to 62. Closing its legs squashed 120 to 180 more edges in the kneel frames 27 to 46 (87 to 208 at frame 27, the clip's
+    # worst frame 625), which the 13 edges of slack refused in every share, while it took the worst frame from 625 to 556 and the split to 41.4.
     share = stretch_smooth.WORSEN_SHARE
-    slack = before.max(axis=0)[:2] * share + 1
-    return ((frames[:, 0] <= before[:, 0] + slack[0]) & (frames[:, 1] <= before[:, 1] + slack[1])
+    worst = before.max(axis=0)[:2]
+    slack = worst * share + 1
+    room = np.maximum(slack[None, :], GAP_SHARE * (worst[None, :] - before[:, :2]))
+    return ((frames[:, 0] <= before[:, 0] + room[:, 0]) & (frames[:, 1] <= before[:, 1] + room[:, 1])
             & (frames[:, 2] <= max(float(before[:, 2].max()), 0.0) * (1 + share) + 1e-6))
 
 
