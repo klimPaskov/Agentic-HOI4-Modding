@@ -109,6 +109,10 @@ Cover every surface the build plan names. The core phase takes a first feature o
 
 Each feature with design depth (a focus tree, an event chain, a mechanic) gets its own spec under `docs/specs/<feature_slug>/` through `hoi4-feature-planning`, and its evidence includes that spec.
 
+## The agreed plan is fixed
+
+The first gate run while `state` is `building` writes `docs/mod/ledger.lock.json`: each feature's `acceptance` lines and `checks`, `scope.surfaces` and the phase ids. Commit it with the ledger. Afterwards the gate fails when a feature is removed, an acceptance line or check is no longer there word for word (a `count` check may only ask for more), or a surface or phase is removed. New features, lines, checks, surfaces and phases are allowed. A change to what was agreed goes through `check.py gate --amend` and needs the user's recorded answer; the lock file's `amendments` list is the log, and the final report names each one.
+
 ## Evidence that counts
 
 - The saved output of the checks that cover the feature (`python -B .tools/check.py quick --json docs/mod/evidence/<id>-checks.json`), with no errors.

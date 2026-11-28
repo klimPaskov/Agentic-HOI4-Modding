@@ -80,6 +80,7 @@ One feature per step keeps each change reviewable and lets a new context pick up
 
 - every feature has passed with evidence or has a recorded `blocker`, the checks are clean, and the in-game smoke test is recorded as the user's in-game testing answer requires;
 - you are waiting for the user: run `python -B .tools/check.py gate --wait "<question>"` before you ask; the user's reply clears it;
+- the agreed plan is intact: once the ledger is `building`, the gate records each feature's acceptance lines and machine checks in `docs/mod/ledger.lock.json` and fails when one is removed, reworded or lowered. You may add features, lines and checks. To change what the user agreed, run `python -B .tools/check.py gate --amend <feature|scope> --reason "<why>"`, ask the user the question it prints, and after their yes run `--amend <feature|scope> --approve --user-said "<their words>"`; the words must be in a message they sent after the question. If they say no, restore the text;
 - the user told you to stop: run `python -B .tools/check.py gate --pause "<their words>"`, and `--resume` when they return;
 - its cap is reached: three blocks in a row with no change to the files, or 30 in one session.
 
@@ -87,7 +88,7 @@ A blocker is only a true blocker: a decision, asset or approval only the user ca
 
 ## Rules
 
-- `passes` changes to true only after the feature's acceptance criteria are met and its evidence files exist: check output, a spec section, a render, a log, a report. Never edit `acceptance` or remove a feature to make the gate pass; that needs the user's approval and a line in `decisions.md`.
+- `passes` changes to true only after the feature's acceptance criteria are met and its evidence files exist: check output, a spec section, a render, a log, a report. Never edit `acceptance` or remove a feature to make the gate pass; the gate fails on it. A change needs the user's approval through `gate --amend` and a line in `decisions.md`.
 - Keep established material apart from proposals as `canon.md` says. Write player-facing text only from established canon or from proposals the brief allows the agent to settle.
 - Record every default you apply in `decisions.md` and list it in the final report.
 - Do not stop to ask routine questions. After the consultation, ask again only at the hard gates of `hoi4-feature-planning/references/consultation-questions.md`.
