@@ -27,7 +27,7 @@ Checks (rule ids and levels are defined by each tool; see `.tools/lib/report.py`
 - asset-wiring     `audits/audit_asset_wiring_static.py`   sprite, texture and implicit GFX lookups
 - script-rules     `audits/audit_script_rules.py`          `<=`/`>=`, unary minus, scripted-localisation format codes
 - load-rules       `audits/audit_load_rules.py`            what the game rejects at load and the other checks pass: a byte order
-                   mark in a script file, scripted-effect or trigger arguments (`$NAME$`, `name = { A = 1 }`)
+                   mark in a `common/` script file, scripted-effect or trigger arguments (`$NAME$`, `name = { A = 1 }`)
 - gui-rules        `audits/audit_gui_rules.py`             interface engine rules a render does not show: a text box
                    with an extended scrollbar, quoted lower-case words, the event window's Description and
                    picture places, negative sizes read as the parent's size (hoi4-scripted-gui)
@@ -296,7 +296,7 @@ CHECKS = (
 		run_report_tool("asset-wiring", "audits/audit_asset_wiring_static.py")),
 	Check("script-rules", ("common/", "events/", "history/"), True,
 		run_report_tool("script-rules", "audits/audit_script_rules.py")),
-	Check("load-rules", ("common/", "events/", "history/", "interface/", "map/", "gfx/"), True,
+	Check("load-rules", ("common/", "events/", "history/"), True,
 		run_report_tool("load-rules", "audits/audit_load_rules.py")),
 	Check("gui-rules", ("interface/",), True,
 		run_report_tool("gui-rules", "audits/audit_gui_rules.py")),

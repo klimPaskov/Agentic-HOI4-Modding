@@ -7,13 +7,14 @@ said "pass no arguments"; this check makes it a rule an agent cannot skip.
 
 Rules, under the `.tools/lib/report.py` contract:
 
-- `LOAD-SCRIPT-BOM` (error): a script file (`.txt`, `.gui`, `.gfx`, `.asset`, `.mod`) under `common/`, `events/`,
-  `history/`, `interface/`, `map/` or `gfx/` starts with a UTF-8 byte
-  order mark. Only localisation `.yml` files carry one. In a script file the mark becomes part of the first key, so the
-  first definition (a country tag, a scripted effect or trigger, an idea) is unusable: a tag file made `Unknown
-  countrytag` for the mod's own country, and a scripted trigger was logged as a "key" with three extended characters.
-  Write script files as UTF-8 without a mark (Python `encoding="utf-8"`, not `utf-8-sig`; PowerShell 5.1 `Out-File` and
-  `Set-Content -Encoding UTF8` add one).
+- `LOAD-SCRIPT-BOM` (error): a `.txt` file under `common/` starts with a UTF-8 byte order mark, except in the three
+  folders where the base game's own files carry one (`characters`, `national_focus`, `units`; 1,267 of the base game's
+  5,633 script files start with a mark, mostly in `history/`, `events/` and those folders, and none in any other `common/`
+  folder). In the other folders the mark becomes part of the file's first key, so the first definition (a country tag, a
+  scripted effect or trigger, an idea) is unusable: a tag file made `Unknown countrytag` for the mod's own country, and a
+  scripted trigger was logged as a key with three extended characters. Write these files as UTF-8 without a mark (Python
+  `encoding="utf-8"`, not `utf-8-sig`; PowerShell 5.1 `Out-File` and `Set-Content -Encoding UTF8` add one). Localisation
+  `.yml` files need the mark.
 - `LOAD-SCRIPT-ARGUMENTS` (error): a scripted effect or trigger takes arguments. Either its definition holds a `$NAME$`
   placeholder outside a comment, or a mod-defined effect or trigger is called with a block (`my_effect = { AMOUNT = 5 }`
   instead of `my_effect = yes`). The game logs `Invalid effect 'AMOUNT'`, drops the whole decision, focus, event or effect
@@ -47,7 +48,8 @@ CHECK = "load-rules"
 LEVELS = {"LOAD-SCRIPT-BOM": "error", "LOAD-SCRIPT-ARGUMENTS": "error"}
 BOM = b"\xef\xbb\xbf"
 SCRIPT_SUFFIXES = (".txt", ".gui", ".gfx", ".asset", ".mod")
-SCRIPT_FOLDERS = ("common", "events", "history", "interface", "map", "gfx")
+SCRIPT_FOLDERS = ("common", "events", "history")
+BOM_FINE = ("common/characters/", "common/national_focus/", "common/units/")
 DEFINITION_FOLDERS = ("common/scripted_effects", "common/scripted_triggers")
 PLACEHOLDER = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*\$")
 # Files HOI4 Mod Setup installs as components (for example the super-event helper) are not the agent's to edit.
@@ -124,11 +126,11 @@ def scan(root: Path, paths: Iterable[str] = ()) -> List[Finding]:
 		if not selector.matches(name) or path.name.startswith(COMPONENT_PREFIX):
 			continue
 		raw = path.read_bytes()
-		if raw.startswith(BOM):
+		if raw.startswith(BOM) and path.suffix.lower() == ".txt" and name.startswith("common/") and not name.startswith(BOM_FINE):
 			findings.append(Finding(CHECK, "LOAD-SCRIPT-BOM", "error", name, 1,
 				"script file starts with a UTF-8 byte order mark, which the game reads as part of the first key. "
 				"Save it as UTF-8 without a mark (only localisation .yml files carry one)."))
-		if path.suffix.lower() == ".txt" and name.startswith(("common/", "events/", "history/")):
+		if path.suffix.lower() == ".txt":
 			findings += scan_calls(root, path, raw.decode("utf-8-sig", errors="replace"), names)
 	return sorted(findings, key=lambda f: (f.path, f.line, f.rule, f.message))
 

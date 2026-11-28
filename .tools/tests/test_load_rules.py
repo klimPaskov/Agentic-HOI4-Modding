@@ -39,15 +39,19 @@ class LoadRulesTest(unittest.TestCase):
 		self.write("localisation/english/a_l_english.yml", "l_english:\n a: \"b\"\n", bom=True)
 		self.assertEqual(self.found(), [])
 
-	def test_a_byte_order_mark_in_a_script_file_is_an_error_but_not_in_localisation(self):
+	def test_a_byte_order_mark_is_an_error_only_where_the_base_game_has_none(self):
 		self.write("common/country_tags/t.txt", 'OTT = "countries/ott.txt"\n', bom=True)
+		self.write("common/scripted_triggers/t.txt", "kb_t = { has_war = yes }\n", bom=True)
+		# the base game's own files start with a mark in these places, so they are fine
 		self.write("events/e.txt", "add_namespace = x\n", bom=True)
+		self.write("history/countries/GER - Germany.txt", "capital = 64\n", bom=True)
+		self.write("common/national_focus/f.txt", "focus_tree = {}\n", bom=True)
+		self.write("common/units/u.txt", "sub_units = {}\n", bom=True)
 		self.write("interface/i.gfx", "spriteTypes = {}\n", bom=True)
 		self.write("localisation/english/a_l_english.yml", "l_english:\n a: \"b\"\n", bom=True)
 		self.assertEqual(self.found(), [
 			("LOAD-SCRIPT-BOM", "common/country_tags/t.txt", 1),
-			("LOAD-SCRIPT-BOM", "events/e.txt", 1),
-			("LOAD-SCRIPT-BOM", "interface/i.gfx", 1),
+			("LOAD-SCRIPT-BOM", "common/scripted_triggers/t.txt", 1),
 		])
 
 	def test_an_argument_placeholder_and_a_call_with_a_block_are_errors(self):
