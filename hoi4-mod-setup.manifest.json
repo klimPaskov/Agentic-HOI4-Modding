@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "20e93ca0b7fca3ca845f4619a2ba7be396f9d1a6",
+  "generated_for_revision": "186f5ced75d57439bdfa8b1938bfc541c984c971",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -197,8 +197,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "5d985051ae08f6fb80df0620c44250a10e5885c91f5109ad7989f939a20f2205",
-          "size": 20138
+          "sha256": "ffdf19ae10dafe6965cc4a3386082e6955dc072055f7c94ac310b88f049a815d",
+          "size": 20909
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -209,6 +209,11 @@
           "path": ".tools/audits/audit_gui_rules.py",
           "sha256": "738ae2cad79d02bf9f1ec8ff19b30dd04cf449a867a0d2b4a1deebea50bdacbb",
           "size": 10487
+        },
+        {
+          "path": ".tools/audits/audit_load_rules.py",
+          "sha256": "f5a1b3e08cacb773f4ced9be6fefa44ca143ddf6305326228957b892e2511fc6",
+          "size": 7469
         },
         {
           "path": ".tools/audits/audit_localisation_static.py",
@@ -227,8 +232,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "81b6c08ae8f844e33bf1a7a00668a83153109cedb29f42fcbe21d65fccbb21be",
-          "size": 44967
+          "sha256": "4e2b5dd366702652453b3b1bf0f4fb3cabbe33444f9bfaae0b56b58744146b2b",
+          "size": 44992
         },
         {
           "path": ".tools/audits/model_ceiling.py",
@@ -242,8 +247,8 @@
         },
         {
           "path": ".tools/check.py",
-          "sha256": "438f69e0aefaefa474fae09bcd6913b928e71dced8e0814a66cca921c45f47eb",
-          "size": 22992
+          "sha256": "48e48a633b54535ccbb80a9e0cd79f7d1b9d7560b06fc863484d67aa4eb0d203",
+          "size": 23368
         },
         {
           "path": ".tools/gfx/README.md",
@@ -521,9 +526,14 @@
           "size": 2620
         },
         {
+          "path": ".tools/tests/test_load_rules.py",
+          "sha256": "42ecbe1978dee44656f92462d407991f0bba7ef38c5e30b7e5b3cbda96b6d534",
+          "size": 4259
+        },
+        {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "fec6cd80f28c2f1a19109deaf23e679647232ba37a9390adcdf02e870229529a",
-          "size": 22878
+          "sha256": "2a9327a463b330d55da203c2cf3c67c952855446bf1573d9209e728f30bcc49c",
+          "size": 22889
         },
         {
           "path": ".tools/tests/test_model_ceiling.py",
@@ -6757,8 +6767,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
-          "sha256": "abe2a0168a60ca7272228c3c232988bbae2fa623ca41b7d98a4abf5471fc468b",
-          "size": 12221
+          "sha256": "c2679cc5bba7f6ae42e9e979538ac43b3a3db589c6841e2f8f7e6251626557ac",
+          "size": 12460
         },
         {
           "path": ".claude/skills/hoi4-shared-git-commit/SKILL.md",
@@ -12241,8 +12251,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
-          "sha256": "abe2a0168a60ca7272228c3c232988bbae2fa623ca41b7d98a4abf5471fc468b",
-          "size": 12221
+          "sha256": "c2679cc5bba7f6ae42e9e979538ac43b3a3db589c6841e2f8f7e6251626557ac",
+          "size": 12460
         },
         {
           "path": ".claude/skills/hoi4-shared-git-commit/SKILL.md",
@@ -25234,8 +25244,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
-          "sha256": "abe2a0168a60ca7272228c3c232988bbae2fa623ca41b7d98a4abf5471fc468b",
-          "size": 12221
+          "sha256": "c2679cc5bba7f6ae42e9e979538ac43b3a3db589c6841e2f8f7e6251626557ac",
+          "size": 12460
         },
         {
           "path": ".claude/skills/hoi4-shared-git-commit/SKILL.md",
@@ -30757,8 +30767,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
-          "sha256": "abe2a0168a60ca7272228c3c232988bbae2fa623ca41b7d98a4abf5471fc468b",
-          "size": 12221
+          "sha256": "c2679cc5bba7f6ae42e9e979538ac43b3a3db589c6841e2f8f7e6251626557ac",
+          "size": 12460
         },
         {
           "path": ".claude/skills/hoi4-shared-git-commit/SKILL.md",
@@ -36280,8 +36290,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
-          "sha256": "abe2a0168a60ca7272228c3c232988bbae2fa623ca41b7d98a4abf5471fc468b",
-          "size": 12221
+          "sha256": "c2679cc5bba7f6ae42e9e979538ac43b3a3db589c6841e2f8f7e6251626557ac",
+          "size": 12460
         },
         {
           "path": ".claude/skills/hoi4-shared-git-commit/SKILL.md",
