@@ -593,7 +593,10 @@ def extract_runtime_archive(archive: Path, destination: Path) -> None:
                 _safe_member_path(destination, str(PurePosixPath(item.name).parent / item.linkname))
             elif not (item.isfile() or item.isdir()):
                 raise SetupError(f"{archive.name} has an unsupported entry: {item.name}")
-        bundle.extractall(destination)
+        if hasattr(tarfile, "data_filter"):
+            bundle.extractall(destination, filter="data")
+        else:  # Python 3.11 before 3.11.4: the checks above stand in for the filter
+            bundle.extractall(destination)
 
 
 def install_pinned_blender(pipeline_root: Path = PIPELINE_ROOT) -> Optional[Path]:
@@ -1843,6 +1846,7 @@ def write_dependency_record(root: Path, payload: dict) -> Path:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--json", action="store_true", help="print the full machine record as JSON at the end")
     parser.add_argument("--project-root", type=Path)
     parser.add_argument("--trusted-launcher", type=Path)
     parser.add_argument(
@@ -2052,8 +2056,11 @@ def main() -> int:
         runtime_path = pipeline_root / "config/runtime.json"
         write_json(runtime_path, runtime)
         write_config_texts(pipeline_root, blender_mcp_project, uv_executable, blender_bridge)
-        if not args.quiet:
+        if args.json:
             print(json.dumps(runtime, indent=2))
+        elif not args.quiet:
+            print(f"3D setup complete: Blender {blender_version}, record in {runtime_path}.")
+            print(f"Next: run the check, {'py -3.13' if WINDOWS else 'python'} .tools/3d_pipeline/doctor.py")
         return 0
     except SetupError as exc:
         print(f"3D workflow setup blocked: {exc}", file=sys.stderr)

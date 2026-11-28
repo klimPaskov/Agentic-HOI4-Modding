@@ -230,6 +230,8 @@ def check_tripo_routes(report: Report, probe_api: bool = False) -> None:
         status = "PASS" if route["ready"] else "WARN" if name == "api" and "no Tripo API client" in route["detail"] else "INFO"
         report.add(status, f"tripo route {name}", route["detail"], route.get("setup", "") if not route["ready"] else "")
     report.add("INFO", "tripo route used", f"{result['chosen']} (set HOI4_TRIPO_ROUTE to api, chrome or by_hand to choose)")
+    for warning in result["warnings"]:
+        report.add("WARN", "tripo route", warning)
     report.add("INFO", "meshy", result["meshy"])
 
 

@@ -97,7 +97,7 @@ def detect(probe_api: bool = False, environ: Optional[Dict[str, str]] = None) ->
     routes["chrome"] = {
         "ready": chrome is not None,
         "needs_agent_check": True,
-        "detail": f"Chrome found at {chrome}. The agent confirms the Claude in Chrome extension is connected before the first Tripo step"
+        "detail": f"Chrome app found at {chrome}. The Claude in Chrome extension is not checked here: the agent checks it is connected before the first Tripo step"
         if chrome
         else "Google Chrome is not installed",
         "setup": "Install Google Chrome and the Claude in Chrome extension, sign in to studio.tripo3d.ai in that Chrome, and in Chrome's "
@@ -110,8 +110,16 @@ def detect(probe_api: bool = False, environ: Optional[Dict[str, str]] = None) ->
     }
     order = [name for name in ("api", "chrome", "by_hand") if routes[name]["ready"]]
     preferred = environ.get("HOI4_TRIPO_ROUTE", "").strip()
+    warnings = []
+    if preferred and preferred not in routes:
+        warnings.append(f"HOI4_TRIPO_ROUTE={preferred} is not a route. Use api, chrome or by_hand.")
+    elif preferred and not routes[preferred]["ready"]:
+        warnings.append(f"HOI4_TRIPO_ROUTE={preferred} is not ready, so the first ready route is used.")
+    if probe_api and not environ.get(TRIPO_KEY_ENV, "").strip():
+        warnings.append(f"--probe-api: there is no {TRIPO_KEY_ENV} to check.")
     chosen = preferred if preferred in routes and routes[preferred]["ready"] else order[0]
     return {
+        "warnings": warnings,
         "chosen": chosen,
         "preferred": preferred or None,
         "routes": routes,
@@ -129,11 +137,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.json:
         print(json.dumps(result, indent=2))
         return 0
+    print("Ways this computer can reach Tripo (READY = usable now, NOT SET UP = see its set-up line):")
     for name, route in result["routes"].items():
-        mark = "READY" if route["ready"] else "-"
-        print(f"{mark:5}  {name}: {route['detail']}")
+        mark = "READY" if route["ready"] else "NOT SET UP"
+        print(f"{mark:10}  {name}: {route['detail']}")
         if not route["ready"] and route.get("setup"):
-            print(f"       set up: {route['setup']}")
+            print(f"            set up: {route['setup']}")
+    for warning in result["warnings"]:
+        print(f"WARNING: {warning}")
     print(f"Route used: {result['chosen']} (set HOI4_TRIPO_ROUTE to api, chrome or by_hand to choose).")
     print(f"Meshy: {result['meshy']}.")
     return 0

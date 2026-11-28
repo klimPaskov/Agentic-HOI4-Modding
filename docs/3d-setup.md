@@ -111,10 +111,16 @@ Tripo is the recommended provider. There are three ways to use it, and you can s
 
 Your agent never types your password. A free Tripo account can try the route. A paid plan gives private models, commercial use and enough credits for a roster.
 
-To see which route is ready, run:
+To see which route is ready, run this on Windows:
 
 ```powershell
 py -3.13 .tools/3d_pipeline/tripo/access_route.py
+```
+
+On macOS and Linux, inside the kit's Python environment:
+
+```sh
+python .tools/3d_pipeline/tripo/access_route.py
 ```
 
 Add `--probe-api` to check an API key against Tripo's free balance endpoint. To choose a route yourself, set `HOI4_TRIPO_ROUTE` to `chrome`, `by_hand` or `api`.
@@ -131,6 +137,8 @@ PASS  blender: Blender 5.2.3 at ...
 FAIL  blender adapter: not set up for this folder
       fix: Run py -3.13 .tools/3d_pipeline/bootstrap_3d_workflow.py.
 ```
+
+The fix lines name the command for your system: `py -3.13` on Windows, `python` inside the kit's Python environment on macOS and Linux.
 
 Run it again after each fix until it ends with "Ready for 3D units." Your agent runs it too when a 3D step fails.
 
