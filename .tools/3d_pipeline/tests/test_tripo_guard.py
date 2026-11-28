@@ -134,6 +134,34 @@ class LookBack(WingedBiped):
         self.assertGreater(float(direction[2]), 0.0)
 
 
+class FaceFront(WingedBiped):
+    def test_the_chest_faces_front_while_the_legs_and_the_head_keep_their_turn(self) -> None:
+        from lib import tripo_face_front as F
+
+        idle = self.folder / "unit_idle.anim"
+        TD.write_anim(idle, 21, lambda frame: {"Hips": (local("Hips"), turn("y", 30.0 * np.sin(np.pi * frame / 20))),
+                                               "Head": (local("Head"), turn("y", 20.0))})
+        before = pdx_deform.load_anim(idle)
+        joints_before = pdx_motion.posed_joints(self.mesh, before)
+        self.assertGreater(float(np.abs(F.headings(self.mesh, before, "Spine02")).max()), 25.0)
+        result = F.face_front(self.mesh_path, idle)
+        after = pdx_deform.load_anim(idle)
+        self.assertTrue(result["changed"])
+        self.assertLess(float(np.abs(F.headings(self.mesh, after, "Spine02")).max()), 0.5)
+        names = self.mesh.bones
+        legs = [names.index(name) for name in ("Hips", "LeftFoot", "RightFoot")]
+        np.testing.assert_allclose(pdx_motion.posed_joints(self.mesh, after)[:, legs], joints_before[:, legs], atol=1e-5)  # the stance is the clip's
+        turn_on_chest = F.headings(self.mesh, after, "Head") - F.headings(self.mesh, after, "Spine02")
+        np.testing.assert_allclose(turn_on_chest, 20.0, atol=1.0)  # the head still looks round on the chest
+
+    def test_a_job_without_the_key_is_left_alone(self) -> None:
+        import run_pilot
+
+        records = {}
+        run_pilot.face_front_staged_roles(self.folder, "unit", {"tripo": {}}, ["idle"], records)
+        self.assertEqual(records, {})
+
+
 class Alike(WingedBiped):
     def test_a_defend_posed_as_the_attack_fails_and_a_different_one_passes(self) -> None:
         still = lambda frame: {}
