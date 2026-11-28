@@ -29,7 +29,7 @@ The installed `documentation/` has no page on scripted effects or triggers and n
 1. Define `name = { <body> }` at the top level of a `.txt` file in `common/scripted_effects/` or `common/scripted_triggers/`, with the body written as inline script. [vanilla-confirmed 1.19.4.2]
 2. Call an effect as `name = yes` and a trigger as `name = yes` or `name = no`, as vanilla does in 7,431 effect calls (all `= yes`) and 12,313 trigger calls (902 `= no`). [vanilla-confirmed 1.19.4.2]
 3. Name for function and scope and add the mod prefix only where the surrounding files use it (CLAUDE.md section 3), as vanilla writes scope into names such as `can_ROOT_get_wargoal_on_THIS`. [vanilla-confirmed 1.19.4.2]
-4. Pass no arguments, because no vanilla call passes a block and `$NAME$` appears in no scripted effect or trigger file. The "inputs" of `hoi4-project-rules` coding-style 13 are variables. [vanilla-confirmed 1.19.4.2]
+4. Pass no arguments, because no vanilla call passes a block and `$NAME$` appears in no scripted effect or trigger file. The game rejects them: a definition with `$AMOUNT$` called as `name = { AMOUNT = 5 }` logs `Invalid effect 'AMOUNT'` at load, drops the decision, focus or event that holds the call, and left the variable unset when run (two agent-built mods logged 150 to 500 load errors from it). The "inputs" of `hoi4-project-rules` coding-style 13 are variables, and `check.py` rule `LOAD-SCRIPT-ARGUMENTS` fails it. [vanilla-confirmed 1.19.4.2] [game-tested 1.20.1]
 5. Set each input in a variable just before the call and list it in the header, as `lerp` reads `lerp_x`, `lerp_a` and `lerp_b` and `instantiate_collaboration_government` reads `country_to_initiate`. [vanilla-confirmed 1.19.4.2]
 6. Expect a temp variable set before the call to reach the body, and one created inside the body to possibly vanish after the call. [docs]
 7. Return results in a regular variable of the calling scope, as `lerp` writes `lerp_result`. [vanilla-confirmed 1.19.4.2]
@@ -84,7 +84,6 @@ Example: set_temp_variable = { x = 5 } name_of_effect = yes
 
 ## Unverified or open points
 
-- Whether the engine accepts `$NAME$` arguments in a call block, and what a missing or unused one does. [unverified]
 - Which definition wins for two scripted effects with one name, across files or mods. The wiki states the rule for triggers only. [unverified]
 - Whether one name may be both an effect and a trigger (vanilla shares none), and whether `name = no` is valid for an effect. [unverified]
 - What the engine does after the "same name as coded trigger" error, any nesting or recursion limit, and whether a body in the wrong scope fails like a native command. [unverified]
