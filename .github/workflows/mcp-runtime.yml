@@ -78,6 +78,7 @@ jobs:
           }
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
           if (Get-Command node -ErrorAction SilentlyContinue) { throw 'node is still reachable' }
+          & $python -I -c "import importlib.util as u; s = u.spec_from_file_location('b', '.tools/mcp/bootstrap_hoi4_agent_tools.py'); b = u.module_from_spec(s); s.loader.exec_module(b); print('roots', b.candidate_node_roots()); print('unsupported', b.unsupported_windows_node())"
           & $python -I .tools/mcp/bootstrap_hoi4_agent_tools.py --quiet
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $node = Join-Path $env:LOCALAPPDATA 'Programs\nodejs\node.exe'
