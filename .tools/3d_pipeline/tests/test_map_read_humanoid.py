@@ -62,6 +62,36 @@ class HumanoidMapRead(unittest.TestCase):
             self.assertGreater(limit, failed[role])
 
 
+class WingRoleSettings(unittest.TestCase):
+    """A job's own wing settings per role (lib/tripo_chains.WING_ROLE_KEYS) reach the prepare stage as --wing-role options."""
+
+    def command(self, chains):
+        spec = run_pilot.prepare_spec(tripo_spec())
+        spec["tripo"]["chains"] = chains
+        return tripo_intake.prepare_command(Path("blender.exe"), spec, {"rigged": Path("r.glb")}, Path("out"), Path("report.json"))
+
+    def test_a_wings_entry_with_roles_passes_each_setting(self) -> None:
+        from lib import tripo_chains
+
+        command = self.command([{"region": "wings", "roles": {"retreat": {"lower": 0}, "move": {"fold": 0.6}}}])
+        settings = [command[i + 1] for i, item in enumerate(command) if item == "--wing-role"]
+        self.assertEqual(settings, ["retreat:lower=0", "move:fold=0.6"])
+        self.assertNotIn("--wing-role", self.command([{"region": "wings"}]))
+        saved = {role: dict(rule) for role, rule in tripo_chains.WING_ROLES.items()}
+        try:
+            self.assertEqual(tripo_chains.apply_wing_roles(settings), {"retreat": {"lower": 0.0}, "move": {"fold": 0.6}})
+            self.assertEqual(tripo_chains.WING_ROLES["retreat"]["lower"], 0.0)
+            self.assertEqual(tripo_chains.WING_ROLES["retreat"]["beats"], saved["retreat"]["beats"])  # the rest of the role stays
+        finally:
+            tripo_chains.WING_ROLES.clear()
+            tripo_chains.WING_ROLES.update(saved)
+
+    def test_an_unknown_role_or_key_is_refused(self) -> None:
+        for roles in ({"retreat": {"beats": 2}}, {"fly": {"lower": 0}}):
+            with self.subTest(roles=roles), self.assertRaises(ValueError):
+                self.command([{"region": "wings", "roles": roles}])
+
+
 class RaisedHandsGait(unittest.TestCase):
     def command(self, **tripo):
         spec = run_pilot.prepare_spec(tripo_spec())

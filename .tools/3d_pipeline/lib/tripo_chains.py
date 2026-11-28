@@ -1251,6 +1251,43 @@ WING_ROLES: Dict[str, Dict[str, float]] = {
     "death": {"fold": 0.0, "fold_end": 1.0, "flap": 0.0, "beats": 0, "droop": 1.0, "upright_sweep": 1.0, "fold_by_fall": 1.0, "knee_guard": 1.0},
 }
 WING_DEFAULT_ROLE = "idle"
+# A job may change these settings of one role for its own unit (`"chains": [{"region": "wings", "roles": {"retreat": {"lower": 0}}}]`,
+# passed to the prepare stage as `--wing-role retreat:lower=0`). The ZIN devil's wings span 2.8 times his height, and his folded retreat
+# wing at the kit's `lower` 30 hung over his arm and head from the side (TRIPO-WING-FRONT, 17.8% replayed on run devil_g's dump, 13.6% at
+# `lower` 0). The kit's table stays as reviewed for every other unit.
+WING_ROLE_KEYS = ("fold", "flap", "lower")
+
+
+def parse_wing_role(text: str) -> Tuple[str, str, float]:
+    """`ROLE:KEY=VALUE` (`--wing-role`), checked: a role of `WING_ROLES`, a key of `WING_ROLE_KEYS` and a number."""
+
+    role, _, setting = str(text).partition(":")
+    key, _, value = setting.partition("=")
+    if role not in WING_ROLES or key not in WING_ROLE_KEYS:
+        raise ValueError(f"--wing-role {text!r}: expected ROLE:KEY=VALUE with ROLE one of {sorted(WING_ROLES)} and KEY one of {list(WING_ROLE_KEYS)}")
+    return role, key, float(value)
+
+
+def wing_role_args(roles: Dict[str, Dict[str, float]]) -> List[str]:
+    """A job's per-role wing settings as `--wing-role` options for the prepare stage, checked as `parse_wing_role` does."""
+
+    out: List[str] = []
+    for role, settings in (roles or {}).items():
+        for key, value in (settings or {}).items():
+            parse_wing_role(f"{role}:{key}={value}")
+            out += ["--wing-role", f"{role}:{key}={float(value):g}"]
+    return out
+
+
+def apply_wing_roles(items) -> Dict[str, Dict[str, float]]:
+    """Set the `--wing-role` items on `WING_ROLES` for this process (the prepare stage, a replay), and return what changed."""
+
+    changed: Dict[str, Dict[str, float]] = {}
+    for item in items or []:
+        role, key, value = parse_wing_role(item)
+        WING_ROLES[role] = {**WING_ROLES[role], key: value}
+        changed.setdefault(role, {})[key] = value
+    return changed
 WRAP_RAMP_SHARE = 0.25  # the defend's wrap comes in over the first quarter of the clip and goes over the last, as the guard does
 # A folded fan keeps 70% of its spread: the membrane between two chains never narrows past the kit's squash limit (two thirds).
 FAN_CLOSE_SHARE = 0.3
