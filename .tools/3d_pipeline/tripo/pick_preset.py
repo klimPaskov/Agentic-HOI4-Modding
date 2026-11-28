@@ -29,7 +29,7 @@ from typing import Any, Dict, List, Optional
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from lib import tripo_presets
+from lib import PY, tripo_presets
 
 STATIC_KINDS = {"vehicle": "tank", "plane": "plane", "ship": "ship", "building": "building", "landmark": "landmark"}
 HANDS = ("LeftHand", "RightHand")
@@ -98,7 +98,7 @@ def sentence(name: str, answers: Dict[str, Any]) -> str:
 
 
 def new_job_command(name: str, answers: Dict[str, Any], references: List[str], slug: str, private: List[str]) -> str:
-    parts = ["py", "-3.13", "-B", ".tools/3d_pipeline/tripo/new_job.py", "--jobs-config", "<your 3d_jobs.json>", "--preset", name, slug]
+    parts = [*PY.split(), ".tools/3d_pipeline/tripo/new_job.py", "--jobs-config", "<your 3d_jobs.json>", "--preset", name, slug]
     for reference in references:
         parts += ["--private-source" if reference in private else "--source", reference]
     sets = []

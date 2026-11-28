@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 
-from lib import heavy_job
+from lib import PY, heavy_job
 from lib.mcp_stdio import MCPRouteError, call_stdio
 from lib.paths import resolve_job_root
 from lib.profile_gates import exporter_report_failures, job_profile_exception
@@ -46,7 +46,7 @@ class BlenderAdapterClient:
         path = self.repo_root / ".tools/3d_pipeline/config/blender_hoi4_adapter.json"
         if not path.exists():
             raise FileNotFoundError(f"{path} is missing: this worktree has no Blender adapter config yet. Run "
-                                    "py -3.13 -B .tools/3d_pipeline/bootstrap_3d_workflow.py in this worktree first (it writes the file).")
+                                    f"{PY} .tools/3d_pipeline/bootstrap_3d_workflow.py in this worktree first (it writes the file).")
         config = json.loads(path.read_text(encoding="utf-8"))
         root = config.get("repository_root")
         if root and Path(root).resolve() != self.repo_root.resolve():

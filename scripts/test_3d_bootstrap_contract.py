@@ -183,7 +183,7 @@ class BlenderOnlyBootstrapTests(unittest.TestCase):
         environment = {key: value for key, value in os.environ.items() if key != "MESHY_API_KEY"}
         with tempfile.TemporaryDirectory() as temporary, mock.patch.dict(os.environ, environment, clear=True):
             root = Path(temporary) / "project"
-            self.assertEqual(self.run_main(root, [], {}), 0)
+            self.assertEqual(self.run_main(root, ["--write-mcp-config"], {}), 0)
             lock = BOOTSTRAP.json.loads((root / ".tools/3d_pipeline/config/dependencies.resolved.json").read_text(encoding="utf-8"))
             self.assertIs(lock["routes"]["meshy_mcp"]["verified"], False)
             self.assertIn("blender_hoi4_adapter", lock["routes"])

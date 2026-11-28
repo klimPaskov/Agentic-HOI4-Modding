@@ -198,6 +198,22 @@ class SetupRunsAPrivateCopy(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
 
 
+class CodexConfig(unittest.TestCase):
+    def test_other_servers_inline_tables_parse(self) -> None:
+        text = (
+            '[mcp_servers.hoi4_agent_tools]\ncommand = "node"\nenv = { A = "1", B = "all" }\n\n'
+            '[mcp_servers.blender_hoi4]\nenabled = true\nargs = ["x"]\nstartup_timeout_sec = 120.0\n'
+        )
+        routes = bootstrap.parse_reviewed_mcp_routes(text)
+        self.assertEqual(routes["hoi4_agent_tools"]["env"], {"A": "1", "B": "all"})
+        self.assertEqual(routes["blender_hoi4"]["args"], ["x"])
+
+    def test_a_plain_run_writes_no_mcp_config_and_registers_nothing(self) -> None:
+        args = bootstrap.build_parser().parse_args([])
+        self.assertFalse(args.write_mcp_config)
+        self.assertFalse(args.register_claude)
+
+
 class TripoRoutes(unittest.TestCase):
     """Three ways reach Tripo: the user's Chrome, the website by hand, or the API with the user's key."""
 

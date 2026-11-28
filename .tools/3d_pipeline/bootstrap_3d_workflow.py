@@ -1546,6 +1546,18 @@ THREE_D_MCP_ROUTES = {
 
 
 def parse_reviewed_mcp_routes(config_text: str) -> dict[str, dict]:
+    """The `[mcp_servers.*]` tables of a Codex config. Python 3.11+ reads it with tomllib, so inline tables and arrays of other
+    servers (such as an `env = { ... }` line) parse. The line reader below is the fallback for older Pythons."""
+    try:
+        import tomllib
+    except ImportError:  # Python 3.10
+        tomllib = None
+    if tomllib is not None:
+        try:
+            servers = tomllib.loads(config_text).get("mcp_servers", {})
+        except tomllib.TOMLDecodeError as exc:
+            raise SetupError(f"The Codex config (.codex/config.toml) is not valid TOML: {exc}") from exc
+        return {name: dict(value) for name, value in servers.items() if isinstance(value, dict)}
     routes: dict[str, dict] = {}
     current: dict | None = None
     for line in config_text.splitlines():
@@ -1720,6 +1732,12 @@ def explain_outcomes(claude_registration: str, template_removed: bool) -> list[s
         )
     elif claude_registration.startswith("registered:"):
         lines.append(f"Claude Code registration done for: {claude_registration.split(':', 1)[1]}.")
+    elif claude_registration == "not_requested":
+        lines.append(
+            "No MCP routes written: the Tripo route needs none, because the kit's scripts start Blender themselves. Run again with "
+            "--write-mcp-config to add the blender_hoi4 route to .codex/config.toml, and --register-claude to add it to Claude Code's "
+            "local settings for this project."
+        )
     elif claude_registration == "no_routes":
         lines.append("Claude Code registration found no reviewed routes to add.")
     if template_removed:
@@ -1831,6 +1849,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--verify-reviewed-config",
         action="store_true",
         help="Validate the transaction-reviewed MCP routes instead of rewriting Codex config.",
+    )
+    parser.add_argument(
+        "--write-mcp-config",
+        action="store_true",
+        help="Also write the blender_hoi4 MCP route to the project's .codex/config.toml. The Tripo route does not need it.",
+    )
+    parser.add_argument(
+        "--register-claude",
+        action="store_true",
+        help="Also register the written routes in Claude Code's local settings for this project (claude mcp add-json --scope "
+        "local, stored in your user's Claude Code settings). Implies nothing without --write-mcp-config or a Meshy setup.",
     )
     parser.add_argument(
         "--with-blender-lab",
@@ -1976,14 +2005,20 @@ def main() -> int:
             else:
                 blender_mcp_addon = dict(LAB_SKIPPED)
                 blender_bridge = dict(LAB_SKIPPED)
-        config_path = (
-            verify_reviewed_config(root, with_meshy=not without_meshy)
-            if args.verify_reviewed_config
-            else materialize_config(root, args.trusted_launcher, with_meshy=not without_meshy)
-        )
-        claude_registration = register_claude_routes(root, config_path)
+        # The Tripo route needs no MCP route: the kit's scripts start Blender themselves. So a plain run changes no project
+        # config and no user-level client settings. Setup reviews its own config (--verify-reviewed-config), a Meshy setup
+        # needs its route, and --write-mcp-config or --register-claude add the routes on request.
+        config_path: Optional[Path] = None
+        if args.verify_reviewed_config:
+            config_path = verify_reviewed_config(root, with_meshy=not without_meshy)
+        elif args.write_mcp_config or not without_meshy:
+            config_path = materialize_config(root, args.trusted_launcher, with_meshy=not without_meshy)
+        if args.register_claude and config_path is not None:
+            claude_registration = register_claude_routes(root, config_path)
+        else:
+            claude_registration = "not_requested"
         if not args.quiet:
-            for line in explain_outcomes(claude_registration, True):
+            for line in explain_outcomes(claude_registration, config_path is not None and not args.verify_reviewed_config):
                 print(line, file=sys.stderr)
         resolved_at = utc_now()
 
@@ -2003,7 +2038,7 @@ def main() -> int:
             "blender_bridge": blender_bridge,
             "io_pdx_mesh": io_pdx_mesh,
             "blender_hoi4_adapter": blender_hoi4_adapter,
-            "config_path": config_path.as_posix(),
+            "config_path": config_path.as_posix() if config_path else None,
             "claude_registration": claude_registration,
             "template_removed": True,
         }

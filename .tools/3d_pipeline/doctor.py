@@ -28,7 +28,7 @@ WINDOWS = os.name == "nt"
 
 
 def python_command() -> str:
-    return "py -3.13" if WINDOWS else "python3"
+    return "py -3.13" if WINDOWS else ("python" if sys.prefix != sys.base_prefix else "python3")
 
 
 def setup_command() -> str:

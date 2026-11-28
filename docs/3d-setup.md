@@ -58,6 +58,15 @@ On Fedora the same libraries are `libX11 libXi libXxf86vm libXfixes libXrender l
 
 The 3D tools come with the kit. In HOI4 Mod Setup the 3D component is offered on Windows only for now, so on macOS and Linux run these commands from a terminal in your mod folder:
 
+A new Mac has no Python 3.13. Install it with [Homebrew](https://brew.sh) (`brew install python@3.13`), or without Homebrew through uv:
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv python install 3.13
+```
+
+With uv, make the environment in step 1 with `uv venv --python 3.13 .venv` and install the packages with `uv pip install --require-hashes -r .tools/3d_pipeline/requirements.lock`.
+
 1. Make a Python environment for the kit and install the packages. macOS and most Linux systems refuse `pip install` outside one:
 
    ```sh
@@ -144,6 +153,12 @@ The setup stops at the first problem and prints one line that starts with `3D wo
 | `has no pinned blender build for this machine` | Your computer is not one of the supported kinds. Install Blender 5.1 or 5.2 yourself and set `BLENDER_EXE`. |
 | `BLENDER_EXE points to Blender 4.x` | Point `BLENDER_EXE` at Blender 5.1 or 5.2, or unset it. |
 | `uv sync --locked` fails | Delete `.tools/3d_pipeline/adapter/.venv` and run the setup again. |
+
+## Your unit's job file
+
+Every unit has an entry in a job file, `3d_jobs.json`. You never write it by hand. When you pick a type, the agent runs `tripo/new_job.py`, which writes the unit's entry from the preset: its type, anatomy, references, Tripo settings, checks and credit cap. Keep one job file per feature of your mod, for example `docs/plans/<feature>/3d_jobs.json`. Every later step names it with `--jobs-config`. The unit's own files (the inbox for Tripo exports, the Blender stage and the review) go to the unit's job folder under `docs/assets/`, and the finished `.mesh` and `.anim` files go to `gfx/models/units/`. [3D units](3d-units.md) walks through each step.
+
+The kit ships no sample model, so the first run starts from your own picture and a Tripo model.
 
 ## After an update of the kit
 
