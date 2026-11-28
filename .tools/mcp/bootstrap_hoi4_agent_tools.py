@@ -22,6 +22,7 @@ import tempfile
 import unicodedata
 import urllib.error
 import urllib.request
+import zipfile
 
 
 PACKAGE_NAME = "hoi4-agent-tools"
@@ -55,6 +56,22 @@ MACOS_NODE_BUILDS = {
     },
 }
 MACOS_NODE_ORIGIN = "https://nodejs.org/dist"
+# winget has no current-user Node.js package: every OpenJS.NodeJS manifest is a machine-scope MSI, so
+# `winget install OpenJS.NodeJS.LTS --scope user` fails with APPINSTALLER_CLI_ERROR_NO_APPLICABLE_INSTALLER
+# (0x8A150010), and the LTS line has moved past the majors HOI4 Agent Tools supports. When no Node.js is installed,
+# the bootstrap installs the official Node.js zip for the current user at %LOCALAPPDATA%/Programs/nodejs instead, a
+# location both this bootstrap and HOI4 Mod Setup already search, and adds it to the user's Path. Archive SHA-256
+# from https://nodejs.org/dist/v24.22.0/SHASUMS256.txt; node.exe SHA-256 and size from the extracted file, which
+# carries the OpenJS Foundation Authenticode signature HOI4 Mod Setup checks.
+WINDOWS_NODE_VERSION = MACOS_NODE_VERSION
+WINDOWS_NODE_BUILD = {
+    "archive_sha256": "f9683a19877e12a9b167305c8db71040d812876359de21f0d2e97c3f321f80c3",
+    "binary_sha256": "ba93f9a70bd86fce3ebbb39ec758501458453467aa92a34a0a3602d1e3fc2b9c",
+    "binary_size": 93882184,
+}
+MAX_NODE_ZIP_FILES = 5000
+MAX_NODE_ZIP_EXPANDED_BYTES = 512 * 1024 * 1024
+NODE_DOWNLOAD_PAGE = "https://nodejs.org/en/download"
 MAX_NODE_ARCHIVE_BYTES = 160 * 1024 * 1024
 MAX_NODE_BINARY_BYTES = 256 * 1024 * 1024
 RUNTIME_ENTRY = "dist/bin/stdio.js"
@@ -249,8 +266,11 @@ def verify_macos_node_signature(node: Path) -> None:
 
 
 def download_macos_node_archive(arch: str, build: dict, destination: Path) -> None:
-    name = f"node-v{MACOS_NODE_VERSION}-darwin-{arch}.tar.gz"
-    url = f"{MACOS_NODE_ORIGIN}/v{MACOS_NODE_VERSION}/{name}"
+    download_node_archive(MACOS_NODE_VERSION, f"node-v{MACOS_NODE_VERSION}-darwin-{arch}.tar.gz", build, destination)
+
+
+def download_node_archive(version: str, name: str, build: dict, destination: Path) -> None:
+    url = f"{MACOS_NODE_ORIGIN}/v{version}/{name}"
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     digest = hashlib.sha256()
     total = 0
@@ -345,29 +365,135 @@ def resolve_node_and_npm() -> tuple[Path, Path]:
     raise BootstrapError("Install native x64 Node.js 22.19+ in major 22, or Node.js 24 LTS, then retry.")
 
 
+def unsupported_windows_node() -> str | None:
+    """Describe the first installed Node.js the Windows search finds, when none of them is supported."""
+    for root in candidate_node_roots():
+        node = root / "node.exe"
+        if not node.is_file():
+            continue
+        try:
+            version = run([str(node), "--version"], timeout=60).strip()
+            arch = run([str(node), "-p", "process.arch"], timeout=60).strip()
+        except BootstrapError:
+            return "an installed Node.js that could not report its version"
+        if not re.fullmatch(r"v\d+\.\d+\.\d+", version) or not re.fullmatch(r"[a-z0-9]{1,16}", arch):
+            return "an installed Node.js that reported an unexpected version"
+        return f"Node.js {version} ({arch})"
+    return None
+
+
+def windows_user_node_root() -> Path:
+    value = os.environ.get("LOCALAPPDATA", "").strip()
+    if not value or not Path(value).is_absolute():
+        raise BootstrapError("LOCALAPPDATA is unavailable, so Node.js could not be installed for this user.")
+    return Path(value) / "Programs" / "nodejs"
+
+
+def extract_windows_node_archive(archive_path: Path, destination: Path) -> None:
+    """Extract the official zip's single top folder into destination, refusing links, traversal and oversize."""
+    top = f"node-v{WINDOWS_NODE_VERSION}-win-x64/"
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            members = archive.infolist()
+            if len(members) > MAX_NODE_ZIP_FILES:
+                raise BootstrapError("The Node.js archive has too many entries.")
+            if sum(member.file_size for member in members) > MAX_NODE_ZIP_EXPANDED_BYTES:
+                raise BootstrapError("The Node.js archive expansion exceeds its bound.")
+            destination.mkdir(mode=0o700)
+            for member in members:
+                name = member.filename
+                if not name.startswith(top) or "\\" in name or ":" in name:
+                    raise BootstrapError("The Node.js archive contains an unexpected path.")
+                relative = PurePosixPath(name[len(top):])
+                if any(part in {".", ".."} for part in relative.parts) or ".." in name.split("/"):
+                    raise BootstrapError("The Node.js archive contains an unexpected path.")
+                if (member.external_attr >> 16) & 0o170000 == 0o120000:
+                    raise BootstrapError("The Node.js archive contains a link.")
+                if not relative.parts:
+                    continue
+                target = destination.joinpath(*relative.parts)
+                if member.is_dir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(member) as source, target.open("xb") as output:
+                    shutil.copyfileobj(source, output, 1024 * 1024)
+    except (OSError, EOFError, zipfile.BadZipFile) as exc:
+        raise BootstrapError("The Node.js archive could not be safely extracted.") from exc
+    node = destination / "node.exe"
+    if not node.is_file() or node.stat().st_size != WINDOWS_NODE_BUILD["binary_size"]:
+        raise BootstrapError("The extracted Node.js executable is not the reviewed file.")
+    if file_sha256(node, MAX_NODE_BINARY_BYTES) != WINDOWS_NODE_BUILD["binary_sha256"]:
+        raise BootstrapError("The extracted Node.js executable SHA-256 does not match.")
+
+
+def add_to_user_path(directory: Path) -> None:
+    """Append directory to the current user's Path, as a current-user Node.js installer does, and to this process."""
+    import winreg  # Windows only.
+
+    wanted = os.path.normcase(os.path.normpath(str(directory)))
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_READ | winreg.KEY_WRITE) as key:
+        try:
+            current, kind = winreg.QueryValueEx(key, "Path")
+        except FileNotFoundError:
+            current, kind = "", winreg.REG_EXPAND_SZ
+        if kind not in {winreg.REG_SZ, winreg.REG_EXPAND_SZ} or not isinstance(current, str):
+            raise BootstrapError("The user Path has an unexpected registry type, so Node.js was not added to it.")
+        entries = [entry for entry in current.split(";") if entry.strip()]
+        expanded = [os.path.normcase(os.path.normpath(os.path.expandvars(entry))) for entry in entries]
+        if wanted not in expanded:
+            winreg.SetValueEx(key, "Path", 0, kind, ";".join([*entries, str(directory)]))
+            try:
+                import ctypes
+
+                # HWND_BROADCAST, WM_SETTINGCHANGE, SMTO_ABORTIFHUNG: apps started later see the new Path.
+                ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 5000, None)
+            except (AttributeError, OSError):
+                pass
+    process_path = os.environ.get("PATH", "")
+    if wanted not in [os.path.normcase(os.path.normpath(entry)) for entry in process_path.split(";") if entry]:
+        os.environ["PATH"] = f"{process_path};{directory}" if process_path else str(directory)
+
+
+def install_windows_node() -> Path:
+    """Install the pinned official Node.js zip for the current user; no administrator rights or winget needed."""
+    root = windows_user_node_root()
+    if root.exists() or root.is_symlink():
+        raise BootstrapError(
+            f"{root} already exists but holds no supported Node.js. Remove that folder or install Node.js 24 LTS "
+            f"from {NODE_DOWNLOAD_PAGE}, then run the setup again."
+        )
+    root.parent.mkdir(parents=True, exist_ok=True)
+    if any(path.is_symlink() for path in (root.parent, *root.parent.parents)):
+        raise BootstrapError("The Node.js installation directory contains a link.")
+    with tempfile.TemporaryDirectory(prefix="hoi4-setup-node-", dir=root.parent) as temporary:
+        staging = Path(temporary)
+        archive = staging / "node.zip"
+        download_node_archive(WINDOWS_NODE_VERSION, f"node-v{WINDOWS_NODE_VERSION}-win-x64.zip", WINDOWS_NODE_BUILD, archive)
+        extracted = staging / "nodejs"
+        extract_windows_node_archive(archive, extracted)
+        os.replace(extracted, root)
+    verify_node_runtime(root / "node.exe")
+    add_to_user_path(root)
+    return root
+
+
 def ensure_node() -> tuple[Path, Path]:
     try:
         return resolve_node_and_npm()
     except BootstrapError:
         if platform_name() in {"linux", "macos"}:
             raise
-        winget = shutil.which("winget.exe") or shutil.which("winget")
-        if not winget:
-            raise BootstrapError("winget is unavailable, so Node.js LTS could not be installed automatically.")
-        run(
-            [
-                str(Path(winget).resolve()),
-                "install",
-                "OpenJS.NodeJS.LTS",
-                "--scope",
-                "user",
-                "--silent",
-                "--disable-interactivity",
-                "--accept-source-agreements",
-                "--accept-package-agreements",
-            ],
-            timeout=1800,
-        )
+        installed = unsupported_windows_node()
+        if installed:
+            # Installing a second Node.js would not help: the command HOI4 MCP clients start runs the first `node` on
+            # Path, which stays the unsupported one.
+            raise BootstrapError(
+                f"HOI4 Agent Tools needs Node.js 24 LTS, or Node.js 22.19 or later in major 22 (64-bit), but this PC "
+                f"has {installed}. Install Node.js 24 LTS from {NODE_DOWNLOAD_PAGE} (pick version 24 there), or "
+                "uninstall the current Node.js so the setup can install Node.js 24 for you. Then run the setup again."
+            ) from None
+        install_windows_node()
         return resolve_node_and_npm()
 
 

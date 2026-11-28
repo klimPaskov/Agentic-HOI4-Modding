@@ -51,3 +51,41 @@ jobs:
           if ($before -cne $after) { throw 'Bootstrap changed global npm' }
           python -I .tools/mcp/bootstrap_hoi4_agent_tools.py --quiet
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  # A Windows PC with no Node.js: winget has no current-user Node.js package (0x8A150010), so the bootstrap
+  # installs the pinned official zip into LOCALAPPDATA and the user's Path, then installs the exact package.
+  windows-without-node:
+    name: MCP (windows-latest, no Node.js installed)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Bootstrap with no Node.js on Path or in the searched folders
+        shell: pwsh
+        run: |
+          $python = (Get-Command python).Source
+          $root = Join-Path $env:RUNNER_TEMP ('hoi4-mcp-no-node-' + [Guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $root | Out-Null
+          foreach ($name in @('HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'TEMP', 'TMP', 'ProgramFiles')) {
+            $path = Join-Path $root $name
+            New-Item -ItemType Directory -Path $path | Out-Null
+            [Environment]::SetEnvironmentVariable($name, $path)
+          }
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          if (Get-Command node -ErrorAction SilentlyContinue) { throw 'node is still reachable' }
+          & $python -I .tools/mcp/bootstrap_hoi4_agent_tools.py --quiet
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $node = Join-Path $env:LOCALAPPDATA 'Programs\nodejs\node.exe'
+          if ((& $node --version) -cne 'v24.22.0') { throw 'The installed Node.js is not the pinned build' }
+          if ((Get-AuthenticodeSignature $node).SignerCertificate.Subject -notmatch 'CN=OpenJS Foundation') { throw 'node.exe is not OpenJS-signed' }
+          $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+          if (-not ($userPath -split ';' -contains (Split-Path $node))) { throw 'The user Path does not name the installed Node.js' }
+          if (-not (Test-Path (Join-Path $env:APPDATA 'npm\hoi4-agent-tools.cmd'))) { throw 'The package command is missing' }
+          # A second run finds the installed runtime and keeps the matching package.
+          & $python -I .tools/mcp/bootstrap_hoi4_agent_tools.py --quiet
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

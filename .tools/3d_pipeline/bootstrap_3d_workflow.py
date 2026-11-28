@@ -454,27 +454,22 @@ def install_pinned_blender(pipeline_root: Path = PIPELINE_ROOT) -> None:
 
 
 def ensure_npx() -> Path:
+    """Find npx. winget cannot install Node.js for the current user (its OpenJS.NodeJS packages are machine-scope
+    MSIs, so `--scope user` fails with 0x8A150010), so this also looks where the HOI4 Agent Tools bootstrap installs
+    the official Node.js zip, whose Path entry a running process does not see yet."""
     located = shutil.which("npx.cmd") or shutil.which("npx")
-    if not located:
-        winget = shutil.which("winget")
-        if winget:
-            run(
-                [
-                    winget,
-                    "install",
-                    "OpenJS.NodeJS.LTS",
-                    "--scope",
-                    "user",
-                    "--silent",
-                    "--disable-interactivity",
-                    "--accept-source-agreements",
-                    "--accept-package-agreements",
-                ]
-            )
-            located = shutil.which("npx.cmd") or shutil.which("npx")
-    if not located:
-        raise SetupError("npx could not be discovered or installed autonomously.")
-    return Path(located).resolve()
+    if located:
+        return Path(located).resolve()
+    for variable, relative in (("LOCALAPPDATA", "Programs/nodejs"), ("ProgramFiles", "nodejs")):
+        value = os.environ.get(variable, "").strip()
+        candidate = Path(value) / relative / "npx.cmd" if value else None
+        if candidate and candidate.is_file():
+            return candidate.resolve()
+    raise SetupError(
+        "Node.js is not installed, and the optional Meshy route needs its npx command. Install Node.js 24 LTS from "
+        "https://nodejs.org/en/download, or set up HOI4 Agent Tools first, which installs it for you, then run the "
+        "3D setup again."
+    )
 
 
 def ensure_uv() -> Path:
