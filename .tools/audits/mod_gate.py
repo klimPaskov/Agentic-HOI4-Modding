@@ -6,15 +6,23 @@
 	python -B .tools/check.py gate --wait "question"  # the agent asked the user something; the next stop is allowed
 	python -B .tools/check.py gate --pause "reason"   # the user said stop; the gate stays open until --resume
 	python -B .tools/check.py gate --resume
+	python -B .tools/check.py gate --amend <feature|scope> --reason "why"   # ask the user to change what they agreed; then --approve --user-said "their words"
+	python -B .tools/check.py gate --archive          # a finished ledger and its progress log move to docs/mod/history/ before the next big request
 	python -B .tools/check.py gate --hook stop|session-start|prompt   # Claude Code hook adapters (stdin: the hook's JSON)
 
-The ledger is `docs/mod/ledger.json` (schema `hoi4-mod-ledger/1`, documented in the `hoi4-new-mod` skill). Without it
-every command exits 0 and the hooks print nothing, so a mod that never planned a whole-mod build is untouched.
+The ledger is `docs/mod/ledger.json` (schema `hoi4-mod-ledger/1`, documented in the `hoi4-new-mod` skill). It covers a
+whole mod (`scope.kind` `mod`, the default) or one big request on an existing mod (`scope.kind` `addition`, with a
+`scope.request` slug), the same gate scaled to the request (D-171). Without a ledger every command exits 0 and the hooks
+print nothing but one routing line per message (the prompt hook, below), so a small edit stays light.
 While the ledger's `state` is `building`, the gate fails when:
 
 - the ledger breaks its schema: a bad or duplicate id, a dependency that does not exist or forms a cycle;
 - a surface the build plan names (`scope.surfaces`) has no feature whose `surfaces` include it;
 - a feature names no phase of `scope.phases`, or passes while a feature of an earlier phase is still open;
+- the plan the user agreed was weakened: the first evaluation while `building` records every feature's acceptance lines
+  and machine checks, the surfaces and the phases in `docs/mod/ledger.lock.json`, and after that a removed feature, an
+  acceptance line or check that is no longer there word for word, or a removed surface or phase fails until the agreed
+  text is restored or the user agrees (`--amend`). Adding features, lines and checks is always allowed;
 - a feature is open: `passes` is false and it has no recorded `blocker`;
 - a feature passes without evidence: no `evidence` path, a path that does not exist, a dependency that has not passed,
   or one of its machine `checks` (`exists`, `contains`, `count`) failing;
@@ -22,7 +30,11 @@ While the ledger's `state` is `building`, the gate fails when:
   localisation value, lorem ipsum, or a localisation value that only repeats its key), outside the paths the ledger
   lists under `placeholders_allowed` with a reason;
 - `check.py quick` finds an error in the changed files;
-- every feature has passed but `check.py full --only localisation asset-wiring script-rules gui-rules` finds an error.
+- every feature has passed but `check.py full --only localisation asset-wiring script-rules gui-rules` finds an error;
+- the in-game testing answer is not recorded in `live_testing` (`run`: `yes`, `manual` or `no`), or it is not `no` and
+  `live_testing.smoke` has not passed with existing evidence covering every passed feature once all have passed, or,
+  with `when: phases`, every feature of the earlier phases once a later phase has a passed feature
+  (`hoi4-live-playtest`, Smoke test), unless `live_testing.blocker` records a true blocker.
 
 A check that cannot run on this machine (exit 2, for example no game folder) limits what was verified and is reported,
 but never fails the gate by itself. The Stop hook is capped: after `gate.max_idle_blocks` blocks in a row with no change
@@ -46,11 +58,22 @@ from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Se
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LEDGER = Path("docs/mod/ledger.json")
 PROGRESS = Path("docs/mod/progress.md")
+LOCK = Path("docs/mod/ledger.lock.json")
+LOCK_SCHEMA = "hoi4-mod-lock/1"
+PROMPT_LIMIT = 40
 STATE = Path(".tmp/mod-gate/state.json")
 SCHEMA = "hoi4-mod-ledger/1"
 STATES = ("planning", "building", "paused", "complete")
+SCOPE_KINDS = ("mod", "addition")
+HISTORY = Path("docs/mod/history")
+# One line, once per message while no build is active: the size rule that decides whether the new-mod flow applies.
+ROUTING_HINT = ("Kit routing: a request that adds something new across two or more surfaces (a nation, a focus tree, an event chain, "
+	"a mechanic with its decisions and screens, a map region) or that needs more than about five features is big: follow the "
+	"hoi4-new-mod skill (brief, feature list, completion gate), scaled to the request. A fix, a tweak or one self-contained "
+	"edit is small: do it directly.")
 BLOCKER_NEEDS = ("user", "credential", "money", "access", "in_game", "tool")
 CHECK_KINDS = ("exists", "contains", "count")
+LIVE_RUNS = ("yes", "manual", "no")
 DEFAULT_MAX_BLOCKS = 30
 DEFAULT_MAX_IDLE = 3
 QUICK_TIMEOUT = 900
@@ -127,6 +150,7 @@ def schema_problems(ledger: Ledger) -> List[str]:
 		problems.append(f"ledger: `schema` must be \"{SCHEMA}\"")
 	if ledger.get("state") not in STATES:
 		problems.append(f"ledger: `state` must be one of {', '.join(STATES)}")
+	problems += kind_problems(ledger)
 	rows = ledger.get("features")
 	if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
 		return problems + ["ledger: `features` must be a list of objects"]
@@ -138,6 +162,18 @@ def schema_problems(ledger: Ledger) -> List[str]:
 			problems.append(f"{row.get('id')}: `depends_on` must be a list of feature ids")
 		problems += [f"{row.get('id')}: depends on `{d}`, which is not a feature" for d in dependencies(row) if d not in ids]
 	return problems + cycle_problems(rows) + coverage_problems(ledger, rows) + phase_problems(ledger, rows)
+
+
+def kind_problems(ledger: Ledger) -> List[str]:
+	"""`scope.kind` is `mod` (default) or `addition`; an addition names its request with a slug."""
+	scope = ledger.get("scope")
+	if not isinstance(scope, dict) or "kind" not in scope:
+		return []
+	if scope["kind"] not in SCOPE_KINDS:
+		return [f"ledger: `scope.kind` must be one of {', '.join(SCOPE_KINDS)}"]
+	if scope["kind"] == "addition" and not ID_PATTERN.match(str(scope.get("request", ""))):
+		return ["ledger: an addition needs `scope.request`, a short slug of lower-case letters, digits, `-` or `_`"]
+	return []
 
 
 def phase_ids(ledger: Ledger) -> List[str]:
@@ -284,6 +320,224 @@ def feature_problems(root: Path, ledger: Ledger) -> Tuple[List[str], List[str]]:
 	return problems, notes
 
 
+def norm_text(value: Any) -> str:
+	return " ".join(str(value).lower().split())
+
+
+def canonical(value: Any) -> str:
+	return json.dumps(value, sort_keys=True, ensure_ascii=False)
+
+
+def text_list(value: Any) -> List[str]:
+	return [str(item) for item in value] if isinstance(value, list) else []
+
+
+def check_list(value: Any) -> List[str]:
+	return [canonical(item) for item in value] if isinstance(value, list) else []
+
+
+def check_kept(agreed: str, current: List[str]) -> bool:
+	"""A machine check is kept when it is still there word for word, or a `count` check on the same files and pattern
+	now asks for at least as many matches."""
+	if agreed in current:
+		return True
+	try:
+		before = json.loads(agreed)
+		for text in current:
+			after = json.loads(text)
+			if before.get("kind") == "count" and after.get("kind") == "count" and isinstance(before.get("min"), int) 					and isinstance(after.get("min"), int) and after["min"] >= before["min"] 					and {k: v for k, v in after.items() if k != "min"} == {k: v for k, v in before.items() if k != "min"}:
+				return True
+	except (ValueError, AttributeError):
+		return False
+	return False
+
+
+def lock_snapshot(ledger: Ledger) -> Dict[str, Any]:
+	"""What the user agreed: every feature's acceptance lines and machine checks, the surfaces and the phases."""
+	scope = ledger.get("scope") if isinstance(ledger.get("scope"), dict) else {}
+	return {
+		"features": {str(row.get("id")): {"title": row.get("title"), "acceptance": text_list(row.get("acceptance")),
+			"checks": check_list(row.get("checks"))} for row in features_of(ledger)},
+		"surfaces": [str(item) for item in scope.get("surfaces", [])] if isinstance(scope.get("surfaces"), list) else [],
+		"phases": phase_ids(ledger),
+	}
+
+
+def load_lock(root: Path) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+	path = root / LOCK
+	if not path.is_file():
+		return None, None
+	try:
+		data = json.loads(path.read_text(encoding="utf-8-sig"))
+	except (OSError, ValueError) as error:
+		return None, f"{LOCK.as_posix()} cannot be read: {error}"
+	if isinstance(data, dict) and isinstance(data.get("features"), dict):
+		return data, None
+	return None, f"{LOCK.as_posix()} is not a lock file"
+
+
+def save_lock(root: Path, lock: Dict[str, Any]) -> None:
+	lock["schema"] = LOCK_SCHEMA
+	(root / LOCK).write_text(json.dumps(lock, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def lock_differences(lock: Dict[str, Any], ledger: Ledger) -> Dict[str, List[str]]:
+	"""Per target (a feature id or `scope`), how the ledger now departs from the locked plan; empty when it holds.
+
+	Adding features, acceptance lines, checks, surfaces or phases only makes the plan stricter and is allowed. Removing or
+	rewording what was agreed is not."""
+	now_rows = {str(row.get("id")): row for row in features_of(ledger)}
+	found: Dict[str, List[str]] = {}
+	for name, agreed in lock["features"].items():
+		row = now_rows.get(name)
+		if row is None:
+			found[name] = ["the feature was removed"]
+			continue
+		lines = [f"acceptance line no longer present word for word: {line}"
+			for line in text_list(agreed.get("acceptance")) if line not in text_list(row.get("acceptance"))]
+		lines += [f"machine check no longer present: {check}"
+			for check in text_list(agreed.get("checks")) if not check_kept(check, check_list(row.get("checks")))]
+		if lines:
+			found[name] = lines
+	current = lock_snapshot(ledger)
+	scope_lines = [f"surface removed: {item}" for item in lock.get("surfaces", []) if item not in current["surfaces"]]
+	scope_lines += [f"phase removed: {item}" for item in lock.get("phases", []) if item not in current["phases"]]
+	if scope_lines:
+		found["scope"] = scope_lines
+	return found
+
+
+def lock_problems(root: Path, ledger: Ledger) -> Tuple[List[str], List[str]]:
+	"""The agreed plan stays fixed: the first evaluation while building records it, later changes need the user's recorded OK."""
+	lock, error = load_lock(root)
+	if error:
+		return [error], []
+	if lock is None:
+		if git_lines(root, "ls-tree", "--name-only", "HEAD", LOCK.as_posix()):
+			return [f"{LOCK.as_posix()} was deleted but is committed: restore it with `git checkout -- {LOCK.as_posix()}`; "
+				"the agreed plan cannot be reset without the user"], []
+		save_lock(root, {**lock_snapshot(ledger), "locked_at": now(), "amendments": [], "pending": {}})
+		return [], [f"the plan the user agreed is recorded in {LOCK.as_posix()}; a feature's acceptance and checks cannot be "
+			"weakened from now on without the user's OK"]
+	problems: List[str] = []
+	pending = lock.get("pending") if isinstance(lock.get("pending"), dict) else {}
+	for target, lines in lock_differences(lock, ledger).items():
+		label = "the scope" if target == "scope" else f"feature `{target}`"
+		note = " (waiting for the user's answer)" if target in pending else ""
+		problems.append(f"{label} departs from the plan the user agreed{note}:\n  " + "\n  ".join(lines)
+			+ f"\n  Restore the agreed text, or ask the user with `python -B .tools/check.py gate --amend {target} --reason \"<why>\"`.")
+	return problems, []
+
+
+def recorded_prompts(root: Path) -> List[Dict[str, Any]]:
+	prompts = load_state(root).get("prompts")
+	return [item for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else []
+
+
+def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int:
+	"""`--amend`: first propose a change to the agreed plan (asks the user), then record it once the user answered."""
+	ledger, error = load_ledger(root)
+	lock, lock_error = load_lock(root)
+	if error or ledger is None or lock is None:
+		print(error or lock_error or f"{LOCK.as_posix()} does not exist yet: the plan is not locked, so edit the ledger freely")
+		return 2
+	differences = lock_differences(lock, ledger).get(target)
+	pending = lock.setdefault("pending", {})
+	if not approve:
+		if not differences:
+			print(f"gate: `{target}` still matches the agreed plan; nothing to amend")
+			return 1
+		if not reason.strip():
+			print("gate: --reason is required: say why the agreed text has to change")
+			return 2
+		pending[target] = {"at": now(), "reason": reason.strip(), "differences": differences}
+		save_lock(root, lock)
+		question = f"May I change the agreed plan for `{target}`? {reason.strip()} Change: " + " | ".join(differences)
+		ledger["awaiting_user"] = {"question": question, "since": now()}
+		save_ledger(root, ledger)
+		print("gate: ask the user this, in your reply, and stop until they answer (the gate lets the stop through):\n  " + question
+			+ f"\n  After a yes: `python -B .tools/check.py gate --amend {target} --approve --user-said \"<their words>\"`."
+			+ f"\n  After a no: restore the agreed text of `{target}`.")
+		return 0
+	proposal = pending.get(target)
+	if not isinstance(proposal, dict):
+		print(f"gate: no proposed change for `{target}`; run `--amend {target} --reason \"<why>\"` first and ask the user")
+		return 2
+	if not said.strip():
+		print("gate: --user-said is required: the user's own words that agree to the change")
+		return 2
+	prompts = recorded_prompts(root)
+	verified = False
+	if prompts:
+		later = [item for item in prompts if str(item.get("at", "")) >= str(proposal.get("at", ""))]
+		if not any(norm_text(said) in norm_text(item.get("text", "")) for item in later):
+			print("gate: the quoted words are not in any user message sent after the question; quote the user's actual answer, "
+				"and ask the question first if they have not answered it")
+			return 1
+		verified = True
+	lock.setdefault("amendments", []).append({"at": now(), "target": target, "reason": proposal.get("reason"),
+		"user_said": said.strip(), "verified": verified, "departures": proposal.get("differences")})
+	current = lock_snapshot(ledger)
+	if target == "scope":
+		lock["surfaces"], lock["phases"] = current["surfaces"], current["phases"]
+	elif target in current["features"]:
+		lock["features"][target] = current["features"][target]
+	else:
+		lock["features"].pop(target, None)
+	del pending[target]
+	save_lock(root, lock)
+	how = "quote found in their message" if verified else "quote not checkable: no user messages recorded"
+	print(f"gate: amended `{target}` with the user's agreement ({how}); logged in {LOCK.as_posix()}")
+	return 0
+
+
+def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], List[str]]:
+	"""The recorded in-game testing answer, and the smoke test it requires once every feature has passed."""
+	live = ledger.get("live_testing")
+	if not isinstance(live, dict) or live.get("run") not in LIVE_RUNS:
+		return ["ledger: record the user's in-game testing answer in `live_testing` (`run`: yes, manual or no, with `how` "
+			"and `when`); ask it once if it was never asked (hoi4-live-playtest)"], []
+	if live["run"] == "no":
+		return [], ["in-game testing: the user chose none, so the mod was not checked in game"]
+	if live.get("blocker"):
+		issue = blocker_problem(live["blocker"])
+		return ([f"live_testing: {issue}"], []) if issue else ([], [f"in-game smoke test blocked ({live['blocker']['needs']}): {live['blocker']['reason']}"])
+	required = smoke_required(ledger, final, live.get("when") == "phases")
+	if not required:
+		return [], []
+	smoke = live.get("smoke")
+	if not isinstance(smoke, dict) or smoke.get("passes") is not True:
+		return ["in-game smoke test: not recorded as passed; run it as `hoi4-live-playtest` (Smoke test) says and record it in "
+			"`live_testing.smoke` before the next phase or the end"], []
+	problems: List[str] = []
+	evidence = smoke.get("evidence")
+	if not isinstance(evidence, list) or not evidence:
+		problems.append("in-game smoke test: passes with no `evidence` paths")
+	for item in evidence if isinstance(evidence, list) else []:
+		path = inside(root, item)
+		if path is None or not path.exists():
+			problems.append(f"in-game smoke test: evidence `{item}` does not exist in the mod")
+	raw = smoke.get("covers")
+	covers = {str(item) for item in raw} if isinstance(raw, list) else set()
+	missing = [name for name in required if name not in covers]
+	if missing:
+		problems.append("in-game smoke test: run it again, since it does not cover " + ", ".join(f"`{name}`" for name in missing))
+	return problems, []
+
+
+def smoke_required(ledger: Ledger, final: bool, per_phase: bool) -> List[str]:
+	"""Feature ids the smoke test must cover: every passed one at the end, and with `when: phases` every feature of a
+	finished phase once a later phase has a passed feature, so each phase is checked in game before the next one builds on it."""
+	rows = features_of(ledger)
+	if final:
+		return [str(row.get("id")) for row in rows if row.get("passes") is True]
+	if not per_phase:
+		return []
+	order = {name: index for index, name in enumerate(phase_ids(ledger))}
+	latest = max((order.get(str(row.get("phase")), 0) for row in rows if row.get("passes") is True), default=-1)
+	return [str(row.get("id")) for row in rows if row.get("passes") is True and order.get(str(row.get("phase")), 0) < latest]
+
+
 def mod_text_files(root: Path) -> Iterable[Path]:
 	for folder in MOD_TEXT_DIRS:
 		base = root / folder
@@ -399,7 +653,12 @@ def evaluate(root: Path, state: Optional[Dict[str, Any]] = None, run_static: boo
 		return Gate(True, ["ledger: no features yet; write the feature ledger before building (hoi4-new-mod)"], [], ledger)
 	open_problems, notes = feature_problems(root, ledger)
 	open_problems += phase_order_problems(ledger)
-	problems = open_problems + placeholder_problems(root, ledger)
+	lock_issues, lock_notes = lock_problems(root, ledger)
+	open_problems += lock_issues
+	notes += lock_notes
+	in_game, in_game_notes = live_problems(root, ledger, not open_problems)
+	problems = open_problems + in_game + placeholder_problems(root, ledger)
+	notes += in_game_notes
 	if run_static:
 		static_problems, static_notes = static_checks(root, not open_problems, state if state is not None else {}, fingerprint(root))
 		problems += static_problems
@@ -525,14 +784,54 @@ def hook_session_start(root: Path) -> int:
 	return 0
 
 
-def hook_prompt(root: Path) -> int:
-	"""Claude Code `UserPromptSubmit` hook: a user message answers a waiting question and resets the Stop hook's counters."""
-	ledger, _ = load_ledger(root)
+def archive(root: Path) -> int:
+	"""Move a finished ledger and its progress log to `docs/mod/history/<date>-<slug>/`, so the next big request starts clean."""
+	ledger, error = load_ledger(root)
+	if error or ledger is None:
+		print(error or f"{LEDGER.as_posix()} does not exist; nothing to archive")
+		return 2
+	if ledger.get("state") != "complete":
+		print(f"gate: the ledger's state is `{ledger.get('state')}`; only a `complete` ledger is archived")
+		return 1
+	scope = ledger.get("scope")
+	slug = str(scope.get("request") if isinstance(scope, dict) and scope.get("request") else ledger.get("mod") or "mod")
+	slug = re.sub(r"[^a-z0-9_-]+", "-", slug.lower()).strip("-") or "mod"
+	target = root / HISTORY / f"{datetime.now(timezone.utc):%Y%m%d}-{slug}"
+	count = 1
+	while target.exists():
+		count += 1
+		target = root / HISTORY / f"{datetime.now(timezone.utc):%Y%m%d}-{slug}-{count}"
+	target.mkdir(parents=True)
+	for source in (root / LEDGER, root / PROGRESS, root / LOCK):
+		if source.is_file():
+			source.replace(target / source.name)
+	print(f"gate: archived the finished ledger to {target.relative_to(root).as_posix()}/")
+	return 0
+
+
+def routing_wanted(ledger: Optional[Ledger]) -> bool:
+	"""The routing line applies while no build is under way: no ledger, or a finished one."""
+	return ledger is None or ledger.get("state") == "complete"
+
+
+def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
+	"""Claude Code `UserPromptSubmit` hook: a user message answers a waiting question and resets the Stop hook's counters.
+
+	While no build is active it also prints the one-line size rule, so every message is sized before work starts."""
+	ledger, error = load_ledger(root)
+	if routing_wanted(ledger) and not error and not gate_off():
+		print(ROUTING_HINT)
 	if ledger is None:
 		return 0
 	if ledger.pop("awaiting_user", None) is not None:
 		save_ledger(root, ledger)
 	state = load_state(root)
+	text = str((payload or {}).get("prompt") or "").strip()
+	if text and ledger.get("state") == "building":
+		older = state.get("prompts")
+		prompts = [item for item in older if isinstance(item, dict)] if isinstance(older, list) else []
+		state["prompts"] = (prompts + [{"at": now(), "text": text[:2000]}])[-PROMPT_LIMIT:]
+		save_state(root, state)
 	sessions = state.get("sessions")
 	if isinstance(sessions, dict) and sessions:
 		for record in sessions.values():
@@ -601,15 +900,19 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 	group.add_argument("--wait", metavar="QUESTION", help="record that the agent is waiting for the user's answer")
 	group.add_argument("--pause", metavar="REASON", help="record the user's stop; the gate stays open until --resume")
 	group.add_argument("--resume", action="store_true", help="make the gate active again after --pause")
+	group.add_argument("--archive", action="store_true", help="move a complete ledger and its progress log to docs/mod/history/")
+	group.add_argument("--amend", metavar="TARGET", help="ask the user to change the agreed plan for a feature id or `scope`; with --approve, record their yes")
 	group.add_argument("--hook", choices=("stop", "session-start", "prompt"), help="Claude Code hook adapter (reads the hook JSON)")
+	parser.add_argument("--reason", default="", help="with --amend: why the agreed text has to change")
+	parser.add_argument("--approve", action="store_true", help="with --amend: record that the user agreed")
+	parser.add_argument("--user-said", default="", help="with --amend --approve: the user's own words that agree")
 	arguments = parser.parse_args(argv)
 	if arguments.hook == "stop":
 		return hook_stop(root, read_payload())
 	if arguments.hook == "session-start":
 		return hook_session_start(root)
 	if arguments.hook == "prompt":
-		read_payload()
-		return hook_prompt(root)
+		return hook_prompt(root, read_payload())
 	if arguments.next:
 		ledger, error = load_ledger(root)
 		print(error or (summary(ledger) if ledger is not None else f"gate: no {LEDGER.as_posix()}"))
@@ -620,6 +923,10 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 		return set_state(root, "pause", arguments.pause)
 	if arguments.resume:
 		return set_state(root, "resume", None)
+	if arguments.archive:
+		return archive(root)
+	if arguments.amend is not None:
+		return amend(root, arguments.amend, arguments.reason, arguments.approve, arguments.user_said)
 	return report(root)
 
 

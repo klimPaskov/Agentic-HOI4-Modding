@@ -58,7 +58,7 @@ class GateTest(unittest.TestCase):
 		path.write_text(text, encoding="utf-8")
 
 	def ledger(self, features, state="building", **extra):
-		data = {"schema": mod_gate.SCHEMA, "mod": "Test", "state": state, "scope": {"phases": [{"id": "core"}, {"id": "expansion"}], "surfaces": ["country"]}, "features": features}
+		data = {"schema": mod_gate.SCHEMA, "mod": "Test", "state": state, "scope": {"phases": [{"id": "core"}, {"id": "expansion"}], "surfaces": ["country"]}, "features": features, "live_testing": {"run": "no"}}
 		data.update(extra)
 		self.write("docs/mod/ledger.json", json.dumps(data))
 
@@ -118,6 +118,7 @@ class GateTest(unittest.TestCase):
 		count = {"kind": "count", "path": "common/national_focus/*.txt", "regex": r"^focus\s*=", "min": 3}
 		self.ledger([feature("focus-tree", passes=True, evidence=["docs/evidence.md"], checks=[count])])
 		self.assertTrue(any("occurs 2 time(s)" in problem for problem in self.problems()))
+		(self.root / "docs/mod/ledger.lock.json").unlink()  # a fresh agreement: lowering a check later would need the user
 		count["min"] = 2
 		self.ledger([feature("focus-tree", passes=True, evidence=["docs/evidence.md"], checks=[count,
 			{"kind": "exists", "path": "common/national_focus/t.txt"}, {"kind": "contains", "path": "common/national_focus/t.txt", "text": "id = b"}])])
@@ -251,6 +252,43 @@ class GateTest(unittest.TestCase):
 		self.write("docs/mod/ledger.json", "[]")
 		self.assertEqual(self.run_main()[0], 2)
 
+	def test_live_testing_answer_must_be_recorded(self):
+		self.ledger([feature("country")], live_testing={})
+		self.assertTrue(any("in-game testing answer" in problem for problem in self.problems()))
+
+	def test_smoke_test_required_once_every_feature_passed(self):
+		self.write("docs/evidence.md", "ok")
+		done = [feature("country", passes=True, evidence=["docs/evidence.md"]), feature("events", passes=True, evidence=["docs/evidence.md"])]
+		self.ledger([feature("country")], live_testing={"run": "yes", "when": "end"})
+		self.assertFalse(any("smoke" in problem for problem in self.problems()))
+		self.ledger(done, live_testing={"run": "yes", "when": "end"})
+		self.assertTrue(any("smoke test: not recorded" in problem for problem in self.problems()))
+		self.write("docs/mod/evidence/smoke.md", "ran 30 days, no new errors")
+		smoke = {"passes": True, "evidence": ["docs/mod/evidence/smoke.md"], "covers": ["country"]}
+		self.ledger(done, live_testing={"run": "manual", "smoke": smoke})
+		self.assertTrue(any("does not cover `events`" in problem for problem in self.problems()))
+		smoke["covers"] = ["country", "events"]
+		self.ledger(done, live_testing={"run": "yes", "smoke": smoke})
+		self.assertEqual(self.problems(), [])
+		self.ledger(done, live_testing={"run": "yes", "blocker": {"needs": "in_game", "reason": "Linux has no mod launch"}})
+		gate = mod_gate.evaluate(self.root, {})
+		self.assertEqual(gate.problems, [])
+		self.assertTrue(any("smoke test blocked" in note for note in gate.notes))
+
+	def test_phase_smoke_before_the_next_phase(self):
+		self.write("docs/evidence.md", "ok")
+		core = feature("country", passes=True, evidence=["docs/evidence.md"])
+		later = feature("rivals", passes=True, phase="expansion", evidence=["docs/evidence.md"])
+		open_later = feature("events", phase="expansion")
+		self.ledger([core, open_later], live_testing={"run": "yes", "when": "phases"})
+		self.assertFalse(any("smoke" in problem for problem in self.problems()))
+		self.ledger([core, later, open_later], live_testing={"run": "yes", "when": "phases"})
+		self.assertTrue(any("smoke test: not recorded" in problem for problem in self.problems()))
+		self.write("docs/mod/evidence/smoke.md", "core checked")
+		smoke = {"passes": True, "evidence": ["docs/mod/evidence/smoke.md"], "covers": ["country"]}
+		self.ledger([core, later, open_later], live_testing={"run": "yes", "when": "phases", "smoke": smoke})
+		self.assertFalse(any("smoke" in problem for problem in self.problems()))
+
 	def test_session_start_prints_the_routine(self):
 		self.ledger([feature("country"), feature("events", depends_on=["country"])])
 		out = self.run_main("--hook", "session-start")[1]
@@ -258,6 +296,121 @@ class GateTest(unittest.TestCase):
 		self.assertIn("Next feature: `country`", out)
 		self.assertIn("check.py quick", out)
 
+	def test_a_big_request_on_an_existing_mod_uses_the_same_gate_as_an_addition(self):
+		self.write("docs/evidence.md", "ok")
+		scope = {"kind": "addition", "request": "new-nation", "phases": [{"id": "core"}], "surfaces": ["country"]}
+		self.ledger([feature("country")], scope=scope)
+		self.assertTrue(any("country: open" in problem for problem in self.problems()), self.problems())
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])], scope=scope)
+		self.assertEqual(self.problems(), [])
+
+	def test_scope_kind_is_checked(self):
+		self.ledger([feature("country")], scope={"kind": "side-quest", "phases": [{"id": "core"}], "surfaces": ["country"]})
+		self.assertTrue(any("`scope.kind` must be one of mod, addition" in problem for problem in self.problems()), self.problems())
+		self.ledger([feature("country")], scope={"kind": "addition", "phases": [{"id": "core"}], "surfaces": ["country"]})
+		self.assertTrue(any("`scope.request`" in problem for problem in self.problems()), self.problems())
+		self.ledger([feature("country")], scope={"kind": "mod", "phases": [{"id": "core"}], "surfaces": ["country"]})
+		self.assertFalse(any("scope.kind" in problem for problem in self.problems()))
+
+	def test_the_prompt_hook_sizes_a_request_only_while_no_build_is_active(self):
+		prompt = lambda: self.run_main("--hook", "prompt", stdin="{}")[1]
+		self.assertIn("Kit routing:", prompt())
+		self.assertIn("hoi4-new-mod", prompt())
+		self.ledger([feature("country")], state="planning")
+		self.assertEqual(prompt(), "")
+		self.ledger([feature("country")])
+		self.assertEqual(prompt(), "")
+		self.ledger([feature("country")], state="paused")
+		self.assertEqual(prompt(), "")
+		self.ledger([feature("country")], state="complete")
+		self.assertIn("Kit routing:", prompt())
+		with unittest.mock.patch.dict("os.environ", {"HOI4_MOD_GATE": "off"}):
+			self.assertEqual(prompt(), "")
+
+	def test_the_agreed_plan_is_locked_and_weakening_it_fails_until_the_user_agrees(self):
+		self.ledger([feature("country", acceptance=["it works", "the flag exists"]), feature("focus-tree", surfaces=["country"])])
+		first = mod_gate.evaluate(self.root, {})
+		self.assertTrue(any("agreed" in note for note in first.notes), first.notes)
+		self.assertTrue((self.root / "docs/mod/ledger.lock.json").is_file())
+		self.assertFalse([problem for problem in first.problems if "agreed" in problem])
+		# stricter is fine: a new feature, a new acceptance line
+		self.ledger([feature("country", acceptance=["it works", "the flag exists", "the capital is set"]), feature("focus-tree"), feature("events")])
+		self.assertFalse([problem for problem in self.problems() if "agreed" in problem])
+		# a count check may be raised but never lowered
+		(self.root / "docs/mod/ledger.lock.json").unlink()
+		self.ledger([feature("country", acceptance=["it works", "the flag exists"], checks=[{"kind": "count", "path": "x/*.txt", "regex": "a", "min": 2}]), feature("focus-tree")])
+		self.problems()
+		self.ledger([feature("country", acceptance=["it works", "the flag exists"], checks=[{"kind": "count", "path": "x/*.txt", "regex": "a", "min": 5}]), feature("focus-tree")])
+		self.assertFalse([problem for problem in self.problems() if "agreed" in problem])
+		self.ledger([feature("country", acceptance=["it works", "the flag exists"], checks=[{"kind": "count", "path": "x/*.txt", "regex": "a", "min": 1}]), feature("focus-tree")])
+		self.assertTrue([problem for problem in self.problems() if "machine check no longer present" in problem])
+		# a reworded line, a removed feature
+		self.ledger([feature("country", acceptance=["it works", "a flag is drawn"])])
+		problems = [problem for problem in self.problems() if "departs from the plan the user agreed" in problem]
+		self.assertEqual(len(problems), 2, problems)
+		self.assertTrue(any("the flag exists" in problem for problem in problems))
+		self.assertTrue(any("focus-tree" in problem and "removed" in problem for problem in problems))
+		# the stop is blocked while the departure stands
+		self.assertEqual(self.stop().get("decision"), "block")
+
+	def test_an_amendment_needs_the_question_and_the_users_own_answer(self):
+		self.ledger([feature("country", acceptance=["it works", "the flag exists"])])
+		self.problems()
+		self.ledger([feature("country", acceptance=["it works", "a flag is drawn"])])
+		code, out = self.run_main("--amend", "country", "--approve", "--user-said", "yes")
+		self.assertEqual(code, 2, "no proposal yet")
+		self.assertEqual(self.run_main("--amend", "country")[0], 2, "a reason is needed")
+		code, out = self.run_main("--amend", "country", "--reason", "the flag is drawn, not a file")
+		self.assertEqual(code, 0, out)
+		self.assertIn("May I change the agreed plan for `country`?", out)
+		ledger = json.loads((self.root / "docs/mod/ledger.json").read_text(encoding="utf-8"))
+		self.assertIn("awaiting_user", ledger, "the stop is allowed while the user decides")
+		self.assertEqual(self.stop(), {})
+		# nothing from the user yet: a made-up quote is refused once user messages are recorded
+		self.run_main("--hook", "prompt", stdin=json.dumps({"prompt": "Continue building."}))
+		code, out = self.run_main("--amend", "country", "--approve", "--user-said", "yes, change it")
+		self.assertEqual(code, 1, out)
+		self.assertTrue(any("departs" in problem for problem in self.problems()))
+		# the user's real answer, sent after the question
+		self.run_main("--hook", "prompt", stdin=json.dumps({"prompt": "Yes, change it - the flag can be drawn."}))
+		code, out = self.run_main("--amend", "country", "--approve", "--user-said", "yes, change it")
+		self.assertEqual(code, 0, out)
+		self.assertFalse([problem for problem in self.problems() if "agreed" in problem])
+		lock = json.loads((self.root / "docs/mod/ledger.lock.json").read_text(encoding="utf-8"))
+		self.assertEqual(lock["amendments"][0]["user_said"], "yes, change it")
+		self.assertTrue(lock["amendments"][0]["verified"])
+		self.assertEqual(lock["pending"], {})
+
+	def test_the_lock_cannot_be_deleted_once_committed_and_archive_moves_it(self):
+		self.ledger([feature("country")])
+		self.problems()
+		subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", "-A"], cwd=self.root, check=True)
+		subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "plan"], cwd=self.root, check=True)
+		(self.root / "docs/mod/ledger.lock.json").unlink()
+		self.assertTrue(any("was deleted but is committed" in problem for problem in self.problems()))
+		subprocess.run(["git", "checkout", "--", "docs/mod/ledger.lock.json"], cwd=self.root, check=True)
+		self.ledger([feature("country", passes=True)], state="complete")
+		self.assertEqual(self.run_main("--archive")[0], 0)
+		self.assertFalse((self.root / "docs/mod/ledger.lock.json").exists())
+		self.assertEqual(len(list((self.root / "docs/mod/history").glob("*/ledger.lock.json"))), 1)
+
+	def test_archive_moves_only_a_complete_ledger_and_its_progress_log(self):
+		self.write("docs/mod/progress.md", "log")
+		self.write("docs/mod/brief.md", "the mod brief stays")
+		self.ledger([feature("country")], state="building")
+		self.assertEqual(self.run_main("--archive")[0], 1)
+		self.assertTrue((self.root / "docs/mod/ledger.json").is_file())
+		self.ledger([feature("country", passes=True)], state="complete", scope={"kind": "addition", "request": "Naval Base!", "phases": [{"id": "core"}], "surfaces": ["country"]})
+		code, out = self.run_main("--archive")
+		self.assertEqual(code, 0, out)
+		self.assertFalse((self.root / "docs/mod/ledger.json").exists())
+		self.assertFalse((self.root / "docs/mod/progress.md").exists())
+		self.assertTrue((self.root / "docs/mod/brief.md").is_file(), "the mod's own brief stays")
+		moved = list((self.root / "docs/mod/history").glob("*-naval-base/ledger.json"))
+		self.assertEqual(len(moved), 1, out)
+		self.assertTrue((moved[0].parent / "progress.md").is_file())
+		self.assertEqual(self.run_main("--archive")[0], 2, "nothing left to archive")
+		self.assertEqual(self.run_main("--hook", "session-start")[1], "")
 
 
 if __name__ == "__main__":

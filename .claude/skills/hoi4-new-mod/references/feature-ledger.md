@@ -16,6 +16,7 @@ The ledger is the mod's build plan in a form a program can check. `python -B .to
     "surfaces": ["map", "country", "history", "ideas", "characters", "focus_tree", "events", "decisions", "ai", "art", "localisation"]},
   "gate": {"max_blocks": 30, "max_idle_blocks": 3},
   "placeholders_allowed": [],
+  "live_testing": {"run": "yes", "how": "HOI4 Live Tools, one game, while the user is away", "when": "phases", "smoke": null},
   "features": [
     {
       "id": "country-han",
@@ -45,11 +46,13 @@ The example shows one feature of eleven surfaces. A real ledger has a feature fo
 | --- | --- |
 | `schema` | Always `hoi4-mod-ledger/1` |
 | `state` | `planning` while the brief and scope are agreed (the gate is off), `building` once they are (the gate is on), `paused` when the user said stop, `complete` after the final report |
-| `scope` | A one-line summary of the complete mod, `phases` in build order (the playable core first, then each expansion from the brief) and `surfaces`: every surface the build plan names. The gate fails while a listed surface has no feature whose `surfaces` include it |
+| `scope.kind`, `scope.request` | Optional. `mod` (the default) is a whole mod; `addition` is one big request on an existing mod and needs `scope.request`, a short slug (the request brief is `docs/mod/requests/<slug>.md`). The gate treats both the same; `check.py gate --archive` moves a `complete` ledger to `docs/mod/history/` before the next one |
+| `scope` | A one-line summary of the complete mod or request, `phases` in build order (the playable core first, then each expansion from the brief) and `surfaces`: every surface the build plan names. The gate fails while a listed surface has no feature whose `surfaces` include it |
 | `features[].phase` | The id of the phase the feature belongs to. The gate fails when a feature of a later phase passes while a feature of an earlier phase is still open, so the core is finished and playable first |
 | `features[].surfaces` | The surfaces this feature builds, in the same words as `scope.surfaces` |
 | `gate` | Optional caps for the Stop hook. Leave the defaults unless the user asks |
 | `placeholders_allowed` | `{"path": ..., "reason": ...}` rows for placeholders the user approved, such as a sourced portrait waiting for its styled replacement. A folder path ends in `/` |
+| `live_testing` | The recorded in-game testing answer: `run` is `yes`, `manual` or `no`, with `how` in the user's terms and `when` one of `each_feature`, `phases` or `end`. Unless it is `no`, the gate needs `smoke` = `{"passes": true, "evidence": [...], "covers": [every passed feature id]}` once every feature has passed (with `phases`, also covering each earlier phase before a later phase's feature passes), or a `blocker` with a true reason (`hoi4-live-playtest`, Smoke test) |
 | `features[].id` | Lower-case letters, digits, `-` and `_`, unique |
 | `depends_on` | Ids of features that must pass first. No cycles |
 | `acceptance` | What a reviewer checks, in words: specific, countable where possible, taken from the scope contract and the owning skill's quality bar |
@@ -102,9 +105,13 @@ Cover every surface the build plan names. The core phase takes a first feature o
 | 8 | AI | `hoi4-ai-strategies` | Strategies and weights for every playable and major new country, analysed with the probability tools |
 | 9 | Remaining art | `hoi4-imagegen`, `hoi4-feature-assets`, `hoi4-portrait-production` | Every flag, portrait, focus, idea, decision and event picture not made with its own feature exists in the agreed style |
 | 10 | Localisation pass | `hoi4-localisation` | Every key present and readable; `check.py` localisation clean |
-| 11 | In-game check | `hoi4-live-playtest` | As the consultation recorded |
+| 11 | In-game check | `hoi4-live-playtest` | Not a feature row: the gate requires the smoke test record in `live_testing` once every feature has passed, unless the answer is `no`. With "after each feature", each feature's evidence also includes its feature test |
 
 Each feature with design depth (a focus tree, an event chain, a mechanic) gets its own spec under `docs/specs/<feature_slug>/` through `hoi4-feature-planning`, and its evidence includes that spec.
+
+## The agreed plan is fixed
+
+The first gate run while `state` is `building` writes `docs/mod/ledger.lock.json`: each feature's `acceptance` lines and `checks`, `scope.surfaces` and the phase ids. Commit it with the ledger. Afterwards the gate fails when a feature is removed, an acceptance line or check is no longer there word for word (a `count` check may only ask for more), or a surface or phase is removed. New features, lines, checks, surfaces and phases are allowed. A change to what was agreed goes through `check.py gate --amend` and needs the user's recorded answer; the lock file's `amendments` list is the log, and the final report names each one.
 
 ## Evidence that counts
 

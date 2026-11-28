@@ -75,6 +75,7 @@ DEATH_FEET_TARGET = 0.004
 LYING_HIPS_SETTLE = 0.02
 LEG_SETTLE_MIN_FRAMES = 12  # a lying body takes its legs down over at least 0.4 s
 LEG_SETTLE_GROUPS = (("knees",), ("thighs",), ("thighs", "knees"))  # tried in this order, the first that brings the boots down wins
+LEG_SETTLE_SHARE_STEP = 0.05  # a share that makes a boot kick up is stepped down by this much until none does
 VANILLA_WAIST_TWIST_DEGREES = {"retreat": 19.6, "move": 18.4, "idle": 69.7, "attack": 38.3, "defend": 38.3, "death": 30.8}
 WAIST_TWIST_LIMITS = {role: round(1.25 * value, 1) for role, value in VANILLA_WAIST_TWIST_DEGREES.items()}
 STANCE_FOOT_LEVEL = 0.85  # a foot's heading counts when its horizontal part is at least this share of it (within about 32 degrees of level)
@@ -372,10 +373,30 @@ def settle_death_legs(mesh_path: Path, anim_path: Path, out_path: Path, limit: f
     if share == 0.0:
         Path(out_path).write_bytes(bytes(data))
         return LegSettle(False, height_before=before, height_after=before, note="turning the knees or the thighs does not lower the boots")
-    turn = max(turn_to_target_degrees(anim.channels[joint]["q"][onset:], rest[joint], share) for joint in joints)
-    length = int(min(max(tripo_trim.settle_frames(turn), LEG_SETTLE_MIN_FRAMES), max(anim.frames - 1 - onset, 1)))
-    weights = _onset_ramp(anim.frames, onset, length)
-    result = _turned_toward_rest(anim, joints, rest, share, weights)
+    # The turn toward rest brings the boots down but can swing a boot up again once the hips are down (the goblin's made death, 2026-11-28:
+    # the left boot's rise went from 0.026 to 0.070 against the kick limit 0.034 and TRIPO-DEATH-LEG-KICK failed a clip that passed
+    # before this settle). A share that makes the kick worse than the limit is stepped down, and none is taken when no share keeps it.
+    from . import tripo_kick
+
+    def kick_rise(clip: pdx_deform.Animation) -> float:
+        numbers = tripo_kick.kick_numbers(mesh, clip, exclude_bones)
+        return max((leg["rise"] for leg in (numbers or {}).get("legs", {}).values()), default=0.0)
+
+    kick_before = kick_rise(anim)
+    ceiling = max(kick_before, tripo_kick.BOOT_RISE_LIMIT)
+    result = weights = None
+    while share > 0.0:
+        turn = max(turn_to_target_degrees(anim.channels[joint]["q"][onset:], rest[joint], share) for joint in joints)
+        length = int(min(max(tripo_trim.settle_frames(turn), LEG_SETTLE_MIN_FRAMES), max(anim.frames - 1 - onset, 1)))
+        weights = _onset_ramp(anim.frames, onset, length)
+        result = _turned_toward_rest(anim, joints, rest, share, weights)
+        if kick_rise(result) <= ceiling + 1e-6:
+            break
+        share = round(share - LEG_SETTLE_SHARE_STEP, 4)
+        result = None
+    if result is None:
+        Path(out_path).write_bytes(bytes(data))
+        return LegSettle(False, height_before=before, height_after=before, note="turning the legs toward rest makes a boot kick up once the body lies, so the legs are left as they are")
     _write_rotations(data, keyed, joints, result, weights)
     Path(out_path).write_bytes(bytes(data))
     after = lifted_death_feet_height(mesh, result, exclude_bones)
