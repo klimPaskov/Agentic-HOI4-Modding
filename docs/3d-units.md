@@ -2,9 +2,27 @@
 
 This page is for modders who want their own 3D units on the HOI4 map: soldiers, archers, riders, beasts and vehicles. Tripo makes the model from your picture, rigs it and animates it. Blender turns the result into HOI4 files. Your coding agent does the work through the `hoi4-3d-model-pipeline` skill. You approve the picture and the credit budget, and you look at the result. New to 3D? Start with the one-page [quick start](3d-quick-start.md). The same route runs on [Tripo's Agentic Canvas](3d-canvas.md) too.
 
-Tripo is the default generator since November 2026. Models made earlier with Meshy stay usable, and the Meshy steps still run for old jobs (see [Old Meshy jobs](#old-meshy-jobs)).
+Tripo is the default generator since November 2026 and the route this guide describes: Tripo's web app in your own browser, then Blender and `io_pdx_mesh`. It needs no API key. Meshy is an optional provider for jobs made before then (see [Old Meshy jobs](#old-meshy-jobs)); a new unit never needs it.
 
-**What is proven.** Six asset types have each gone the whole route below with at least one model made from its full, detailed reference, and passed two fresh reviews in November 2026: armed humanoids (an orc with a poleaxe), a large creature (an ogre with a club), a mount (a war elephant), a winged humanoid (a bat-winged demon whose death burns him to ash), a plane and a ship. A dwarf with a glaive and a shield passed both reviews too, but its picture had lost a shoulder detail of the art, so it counts only after a run from the full picture. A review judges each clip's motion at the size of the game's designer preview and in close-up, and the still model at map size beside vanilla (D-140). **Not proven yet**: winged beasts (a four-legged dragon has not passed review), tanks, buildings and landmarks (their earlier passes were on simplified redraws of the subject and do not count), and an unarmed zombie soldier, which still reads as an ordinary soldier at map size. Do not plan a mod on those yet. See [Armed units](#armed-units) and [Known limits](#known-limits) before you spend credits.
+**What is proven.** The table below is the only list. It is written from each preset in `.tools/3d_pipeline/config/tripo_presets.json` (`py -3.13 -B .tools/3d_pipeline/tripo/proven_types.py` prints it, and `new_job.py --list` shows each status beside its preset), and nothing else in the kit restates it. "Passed" means the whole route below ran with a model made from its full, detailed reference and two fresh reviews found no defect. A review judges each clip's motion at the size of the game's designer preview and in close-up, and the still model at map size beside vanilla (D-140). A preset marked "Not proven" has not gone the whole route yet: do not plan a mod on it, and ask before you spend credits. See [Armed units](#armed-units) and [Known limits](#known-limits) before you spend credits on any type.
+
+<!-- PROVEN_TYPES:START -->
+| Preset | For | Status |
+| --- | --- | --- |
+| `humanoid` | Humanoid, empty hands | An unarmed soldier-sized unit passed every check but still read as an ordinary soldier at map size (November 2026). Follow the map-read step (card step 7) with care. |
+| `armed_humanoid` | Humanoid with a weapon | Passed two fresh reviews on two units, one with a polearm and one with a glaive and a shield (November 2026). |
+| `large_creature` | Large creature on two legs | Passed two fresh reviews on one unit with a club (November 2026). Very long arms and fur are not proven yet. |
+| `winged_humanoid` | Winged humanoid | Passed two fresh reviews on one unit with membrane wings (November 2026). Very wide thin wings and feathered wings are not proven yet. |
+| `winged_quadruped` | Winged beast on four legs | Not proven: no winged four-legged unit has passed review yet (November 2026). Ask before you spend. |
+| `mount_with_rider` | Mount with a rider | A heavy mount with a load passed (November 2026). A slim mount with a seated rider is not proven yet. |
+| `quadruped` | Beast on four legs | A heavy four-legged body passed on the same rig (November 2026). A slim runner is not proven yet. |
+| `rider` | Rider for a mount | Not proven with a seated Tripo rider yet (November 2026). |
+| `tank` | Tank or armoured car | Proven on the M2A4 light tank (November 2026): every check, and two fresh reviews at the D-83 bar in each of two runs, sized to vanilla's US light tank. Known limits of a Smart Mesh source in close-up, not cuts to the design: small hatch and flap blocks on the glacis, thin machine-gun barrels, fender flanges, open-edge marks, blotchy painted spokes, and track links that do not read at game size (as vanilla's). |
+| `plane` | Plane | Passed two fresh reviews (November 2026). |
+| `ship` | Ship | Passed two fresh reviews (November 2026). |
+| `building` | Building | Not proven: earlier passes were on simplified redraws and do not count (November 2026). |
+| `landmark` | Landmark | Not proven: earlier passes were on simplified redraws and do not count (November 2026). |
+<!-- PROVEN_TYPES:END -->
 
 ## How to use it
 
@@ -88,7 +106,9 @@ The Blender stage is Windows only today. In HOI4 Mod Setup, tick **3D models wor
 - The kit's 3D pipeline (`.tools/3d_pipeline/`) and the `hoi4-3d-model-pipeline` skill.
 - Blender 5.2.3, when no Blender 5.1 or 5.2 is installed. A portable Blender in `%LOCALAPPDATA%\Programs` is found too. Set `BLENDER_EXE` to use a particular one.
 - The `io_pdx_mesh` add-on for that Blender, which reads and writes HOI4's `.mesh` and `.anim` files.
-- The Blender Lab MCP server, registered for your coding client. It also installs the pinned Meshy MCP server, which only old Meshy jobs use. HOI4 Mod Setup may still ask for a Meshy key. Leave it empty when you use Tripo.
+- The Blender Lab MCP server, registered for your coding client.
+
+A Meshy key is optional. HOI4 Mod Setup may offer a field for one: leave it empty when you use Tripo. Without a key the setup prepares only the Blender stage, which is everything the Tripo route needs. Add a key and run the setup again only if you have old Meshy jobs to continue: it then also installs the pinned Meshy MCP server.
 
 **The Tripo account.** A free account can try the route (about 13 models a month, public models, non-commercial use). A paid plan gives private models, commercial use and enough credits for a unit roster. You sign in yourself. The agent never types your password.
 
@@ -615,7 +635,7 @@ For a winged unit, set `target_height_m` so that the body without the wings is a
 
 **Wing motion per role, round g.** A fresh review of run demon_f read the retreat as the move (the same spread V from the game camera, nothing that says fleeing) and the defend as a bank (one wing up, one down, never forward). Two rules replace rounds e's retreat and defend:
 
-1. Retreat: the wings fold along the back as in the idle (`fold` 1, `lower` 30) with four small beats of 3 degrees, and the body looks back over the shoulder. Set `"retreat_pose": "look_back"` in the job's `tripo` block: `lib/tripo_look_back.py` turns the chest, the neck and the head 90 degrees back over the left shoulder on the exported retreat, ramped in over the first 30% and out over the last, so the loop does not pop. The legs and hips keep their stride. The move keeps its spread V, so the two outlines differ.
+1. Retreat: the wings fold along the back as in the idle (`fold` 1, `lower` 30) with four small beats of 3 degrees, and the body looks back over the shoulder. Set `"retreat_pose": "look_back"` in the job's `tripo` block: `lib/tripo_look_back.py` turns the chest, the neck and the head 90 degrees back over a shoulder on the exported retreat, ramped in over the first 30% and out over the last, so the loop does not pop. The legs and hips keep their stride. The wings are baked before this turn and follow the chest, so on a winged rig the rule picks the shoulder whose wing then hides less of the head from the designer camera, and the left one when both stay clear. The result records the shoulder and both head covers. Over the left shoulder the ZIN devil's near wing hid his whole head on the designer preview. The move keeps its spread V, so the two outlines differ.
 2. Defend: both wings wrap forward round the body by 70 degrees (`WRAP_GUARD`), and each bone past the root swings a further 30% of that (`WRAP_CURL_SHARE`), so the tips close before the chest. A wrap swung only at the root left the wings flat beside the body (2.5% of it hidden from the front at 70 degrees, demon_f's dump).
 3. Two checks know the wrap. TRIPO-WING-SCREEN counts a wing that rises up the map's screen or swings back behind the body. A wing ahead of the body that points down the screen counts 0, because it is the wrap, not a spike. TRIPO-WING-FRONT judges a wrapped defend in the front and map views on the head alone (`WRAP_COVER_PARTS`): the wrap is meant to hide the torso and arms, and the unit reads as itself while its head shows. The side views of the defend stay report-only, as for the attack.
 4. Measure before the run with `tripo/chain_replay.py <dump> --regions wings --roles defend retreat`, which judges the wrap the same way. On demon_f's dump the wrapped defend hid none of the head from the front and the map camera, and the retreat had no wing finding.
@@ -756,13 +776,23 @@ Tripo's rig bends a weapon modelled into the hand, and Tripo's clips animate an 
 **The armed route, in order.** `tripo/make_card.py` writes these steps into the card with the job's names filled in.
 
 1. In the job's `tripo.weapon`, write `hand` by the rig's side: the picture is a front view, so a weapon on the viewer's right is in the `LeftHand`. Every stage defaults to `RightHand`, so a job without `hand` is refused by `make_card.py` and `arm_unit.py`. Write `name`, and `grip_options` with `length_ratio` and `grip` read from the art.
-2. Redraw the body with empty hands (step 1 of the route, ending `Remove the <weapon> completely`), and redraw the weapon alone from the same art: `Redraw only the <weapon> from this picture for 3D modelling. Keep its exact shape, proportions, materials, colours and every mark. Remove the hand and everything else. Invent nothing. The whole <weapon> standing upright, head at the top, seen from the side that shows the head's shape, on a plain light grey background, even soft lighting.`
+2. Redraw the body with empty hands (step 1 of the route, ending `Remove the <weapon> completely`; when that redraw drifts from the art, see "When the redraw drifts, stop redrawing" below), and redraw the weapon alone from the same art: `Redraw only the <weapon> from this picture for 3D modelling. Keep its exact shape, proportions, materials, colours and every mark. Remove the hand and everything else. Invent nothing. The whole <weapon> standing upright, head at the top, seen from the side that shows the head's shape, on a plain light grey background, even soft lighting.`
 3. Make the body model (30), then the weapon model (30) as a new asset with the same settings. Export the weapon on its Model page, GLB 2K, as `<job folder>/armed/<asset>_weapon__model.glb`. A shield goes the same way as `<asset>_shield__model.glb`. A straight polearm (a spear, lance, pike, pole or staff) needs no weapon model: `py -3.13 -B .tools/3d_pipeline/tripo/turned_prop.py <weapon picture.png> --length <metres> --out <job folder>/armed/<asset>_weapon__model.glb` builds it for free from the redrawn weapon picture, round where the picture shows a shaft or socket and a flat leaf where it shows a blade, with the picture's own texture. A curved or branching weapon (an axe, a sword with a guard, a bow) still needs Tripo.
 4. Rig the body (20) and apply the candidates. The free library has no overhead weapon blow: searches for `attack`, `smash`, `swing`, `slam` and `hammer` find nothing (2026-11-22), and the boxing and kick presets never fit a unit (D-127). Apply `chop` and every earlier text-to-motion clip made for a weapon in one hand (they cost nothing). For a hammer, a club, a mallet or an axe swung overhead, plan one text-to-motion attack (20) from the start, and name the hand by the character's own side (`in his own left hand` for the `LeftHand`).
 5. Export the body as `<job folder>/armed/<asset>__body.glb`, and run `clip_check.py ... --attack chop <earlier clips>` before you leave Tripo (step 7 of the route).
 6. Pick the clips (step 7) and write them into `tripo.roles`.
 7. Run `py -3.13 -B .tools/3d_pipeline/tripo/arm_unit.py --jobs-config <your 3d_jobs.json> <unit>`. It runs the grip stage with the job's hand, the weapon on its own `Weapon` bone, the hold in idle, move, defend and retreat, the hold fading as the attack starts, the drop at the death's fall and the clearance in every role, then the shield stage for the other hand when the job has `tripo.shield`. It writes `<job folder>/inbox/<asset>__rigged.glb` and the stage reports in `<job folder>/evidence`. `--dry-run` prints the commands and starts nothing.
 8. Go on with the intake (step 8), `run_pilot.py` and the checks, as for any unit.
+
+**When the redraw drifts, stop redrawing.** An image tool redraws the whole figure for every edit, so taking the weapon out of the hand can move other parts away from the passed art. On a ZIN giant (2026-11-27) four redraws each failed a fresh picture review on something new: shorter arms, redder skin, a bodybuilder's chest, a shrunken cloak, blond hair. When the empty-hands picture fails the picture review twice and each redraw drifts, make no further redraw:
+
+1. Make the body model from the passed art itself, the weapon in its hand (step 3).
+2. Take the weapon off the model with Tripo's **Segment** before the rig. Use a free option first, and spend on a paid segmentation only within the unit's cap. Keep the body part and delete the weapon part.
+3. Make the weapon model from the weapon picture (step 3 above), which redraws only the weapon and so does not drift the body.
+4. Check the body before the rig: `check_holes.py` on the body's export shows no hole and no stub of the weapon at the hand, and the cloak or other cloth stays apart from the arm.
+5. Go on from step 4 above. The hand stays closed around where the weapon was, and the grip stage closes the fingers on the weapon as for any hand.
+
+This way is not proven yet: no unit made this way has passed two fresh reviews.
 
 What the route still does not do well:
 
@@ -869,6 +899,11 @@ Give two units of one type different presets where the library has a second one 
 The agent works in your Chrome through Claude in Chrome, on the tab where you are signed in to Tripo Studio. It follows the same card as you would.
 
 - **A promotion dialog is closed, never used.** Tripo may cover a page with a limited-time offer or another promotion. The agent closes it with the dialog's own close button (or Escape), does not claim the offer, and never presses a button inside it. If the dialog has no close button, the agent stops and says so.
+- **It starts only with memory free.** It opens a Tripo page only when the PC has at least 3 GB of RAM free. A Tripo page loading a model on a starved PC froze Chrome's page for minutes (2026-11-27, 1.1 GB free).
+- **A page that does not answer is closed at once.** When a Tripo page does not answer a screenshot or a script within about 30 seconds, the agent closes that tab before it opens another. Chrome draws pages of one site in one process, so a frozen Tripo tab hangs every Tripo page opened after it. If the tab will not close, the agent opens no further Tripo page, stops and asks you to close it or restart Chrome. When a second Tripo page freezes while memory is free, Chrome itself is stuck: the agent stops and asks you to restart Chrome instead of trying more pages (2026-11-27, two pages froze with Chrome running six hours). When pages without a 3D view answer (the Generate page with an empty viewport) but every page that draws a model freezes (the Animate page, a Canvas project) even with memory free, the cause is the browser's WebGL or the graphics driver, and a restart does not fix it. The agent stops and asks you to open `chrome://gpu` and check that WebGL reads "Hardware accelerated", then to try Chrome's graphics acceleration setting or the graphics driver.
+- **After a Chrome restart it checks the profile first.** Chrome reopens the profile used last, which may not be yours, and there Claude in Chrome is missing or does not answer. Before it opens Tripo after any restart, the agent checks that the window is your usual profile, where you are signed in to Tripo, and that Claude in Chrome is connected. If either is not so, it opens no Tripo page and asks you.
+- **It closes its own tabs.** Before it hands the browser back, the agent closes every Tripo tab it opened.
+- **It records each model's asset id.** The first time it opens a model's page it writes the asset id from the address (`studio.tripo3d.ai/workspace/generate/<asset id>`) into the job's `tripo` block as `"tripo_asset"` (the job's own `asset_id` names the kit job, not the Tripo model). A later made clip or export then opens the right model by its address instead of searching the model list.
 - It opens pages by their address when it knows it: the image tool at `studio.tripo3d.ai/workspace/generate-image` and a model's Animate page at `studio.tripo3d.ai/workspace/animate/<asset id>` (see steps 1 and 5).
 - It loads `.tools/3d_pipeline/tripo/tripo_studio.js` into the page. The helpers read the credit balance and the price on each button and refuse to press Generate when the price differs from the card. On the Animate page it types each preset's name into the search box (`TS.search`) and clicks the tile it finds (`TS.presetPoint`).
 - It uploads the picture with the extension's file upload, never through a file dialog.
@@ -1325,7 +1360,7 @@ The checks are `check_unit_files.py <folder> --model-kind <kind>`, the unit rule
 
 The notes below come from models made by hand before the [static route](#static-and-rigid-part-models). They still hold for a model made outside it.
 
-**Buildings and landmarks (not proven yet on a detailed subject).**
+**Buildings and landmarks.** Their status is in the table at the top of this guide.
 
 - A tall and thin landmark (height over twice the larger side of its upper half) is sized on its height, but its base is bounded too. Vanilla's four (Big Ben, the Eiffel Tower, Hakko Ichiu, the Statue of Liberty) stand on bases of 0.17, 0.43, 0.88 and 0.82 times their height, so the contract's `size.tall_base.max_share` is 0.8757. A model whose largest horizontal side is wider than that share of the height it would get is sized on the base (largest side divided by 0.8757), so a wide paved plaza does not read as a larger monument than vanilla's. STATIC-SIZE measures the same way. An obelisk with a plaza 1.12 times its height wide came out as tall as the Statue of Liberty and 1.40 times as wide at its base. It is now 0.80 times as tall and 1.09 times as wide.
 - A building can be textured with no image: one joined mesh, procedural Blender materials, smart UV project and packed islands, then Cycles bakes colour, ambient occlusion, a tangent normal map and the specular maps, packed for the PDX shader. A whole castle baked in about 40 seconds.
@@ -1334,7 +1369,7 @@ The notes below come from models made by hand before the [static route](#static-
 - Every landmark needs a second `collision` shape with the material shader `Collision`. Vanilla landmarks have one 8-vertex box.
 - If your mod's state history or `map/buildings.txt` is generated by a tool, do not edit it by hand. Add a new spawn point, keep automatic nudging on, and place the building with an `on_startup` effect that runs `set_building_level` in state scope with the province given. Keep the map rows in a note for the generator.
 
-**Ships (proven on one model).**
+**Ships.** Their status is in the table at the top of this guide.
 
 - Rebuild vanilla's ship contract exactly, measured from vanilla's destroyer, support ship, freighter, light cruiser and battleship: bow toward -Y, waterline at z = 0, a `root` bone (0,0,0 to 0,0.05,0) with a child `ship` bone (0,0,0.363 to 0,0.25,0.363), every vertex weighted 1.0 to `ship`, mesh data named `<object>Shape` (the `meshsettings` name), material `PDXmat_<object>Shape` with `PdxMeshAdvanced`, the locators `front_moving_water_effect`, `back_moving_water_effect` and `miss_effect_*` as plain empties, `hit_effect_locator1` and `hit_effect_locator2` parented to `ship`, and a `pCube1` collision box. Export with the skeleton option on. That round-trips cleanly through `io_pdx_mesh`.
 - Give UV space by part, not evenly. Scale each island to a density by material (hull sides 2.0, sail 1.6, deck 1.0, oars 0.7, underwater hull 0.5), but floor every island at about 0.7 of the reference: islands under a pixel bake black.
@@ -1347,7 +1382,7 @@ The notes below come from models made by hand before the [static route](#static-
 ## Known limits
 
 - **Armed units.** The separate-weapon route passed review on the orc (see [Armed units](#armed-units)). An attack made for an empty hand does not read as a weapon swing, so each armed unit needs an attack made for its weapon. No weaker model has run the route from the card alone yet.
-- **Quadruped mounts.** The Tripo quadruped route has not passed review yet (see [Tripo quadrupeds and mounts](#tripo-quadrupeds-and-mounts)). Its distance weights stretch the skin at the leg joints in the rear and the fall.
+- **Quadruped mounts and beasts.** Which bodies have passed review is in the table at the top of this guide; a slim runner and a seated rider have not (see [Tripo quadrupeds and mounts](#tripo-quadrupeds-and-mounts)). Distance weights can stretch the skin at the leg joints in the rear and the fall.
 - **Wings, tails and extra limbs.** Tripo's humanoid rig has no wing bones. [Secondary chains](#secondary-chains-cloaks-and-wings) give wings their own bones and motion, but the membrane can still cross in front of the body in some clips. Tails and extra limbs have no step yet.
 - **Cloaks and armour.** [Secondary chains](#secondary-chains-cloaks-and-wings) stop a long cloak stretching, but some of it can still pass into the body in hard clips. Armour plates whose weight Tripo split between bones still bend a little.
 - **Two-handed polearms.** A polearm held rigidly in one hand fails two-handed library swings: it crosses the head and torso and the free hand flails. There is no two-handed grip step yet. Pick one-handed clips, or fit a shorter shaft gripped near its centre.

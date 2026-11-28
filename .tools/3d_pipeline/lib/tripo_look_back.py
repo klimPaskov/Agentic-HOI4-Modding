@@ -11,7 +11,13 @@ the side the unit flees from, by rule, on the exported clip:
 2. The turn is blended in by a weight that rises over the first `RAMP_SHARE` of the clip, holds, and falls over the last, so the clip
    starts and ends on its own first pose and its loop does not pop. The legs and the hips keep the clip's own stride.
 
-The wings follow the chest's turn, folded along the back by the retreat's wing rule (lib/tripo_chains.WING_ROLES).
+The wings follow the chest's turn, folded along the back by the retreat's wing rule (lib/tripo_chains.WING_ROLES). The turn comes after the
+wings are baked, so a turn toward the designer camera's side swings the near wing across the head. On the ZIN devil (run devil_f,
+2026-11-28, wings about 2.8 times his body in span) the look over the left shoulder hid all of his head and 47% of his body from the
+designer camera in the middle of the retreat, while the review views, which measure the clip before the turn, saw nothing. So for a rig
+with wing chains (`Wing` bones) the rule turns over the shoulder whose wing then hides less of the head from the designer camera
+(`DESIGNER_DIRECTION`), the left one when both are clear. Over the right shoulder the devil's head stays clear and the wings hide 7% of
+his body at most.
 """
 
 from __future__ import annotations
@@ -21,7 +27,7 @@ from typing import Dict
 
 import numpy as np
 
-from . import pdx_deform, tripo_pose
+from . import designer_preview, pdx_deform, tripo_chains, tripo_pose
 from .pdx_binary import read
 from .tripo_guard import _set_world, _unit
 
@@ -31,6 +37,18 @@ from .tripo_guard import _set_world, _unit
 LOOK_BACK = 90.0
 TURN = (("Spine02", 0.25), ("neck", 0.3), ("Head", 0.45))
 RAMP_SHARE = 0.3
+WING_PREFIX = "Wing"  # lib/tripo_chains.REGION_PREFIX["wings"]
+HEAD_BONES = ("Head", "neck", "HeadTop_End")
+COVER_STEP = 2  # frames between the head-cover measures of the wing side choice
+
+
+def designer_direction() -> np.ndarray:
+    """The direction from the unit toward the designer preview's camera in a `.mesh` file's own frame (y up, the unit facing +z). The
+    renderer's views are Blender's, and a `.mesh` file is mirrored in x against Blender's frame, so the camera sits at the mirrored
+    azimuth here. Measured on the devil's retreat: only that azimuth reproduced the wing over the head on the rendered preview sheet."""
+
+    azimuth, elevation = (np.radians(value) for value in designer_preview.VIEW)
+    return np.array([-np.sin(azimuth) * np.cos(elevation), np.sin(elevation), np.cos(azimuth) * np.cos(elevation)])
 
 
 def ramp(frames: int) -> np.ndarray:
@@ -42,7 +60,7 @@ def ramp(frames: int) -> np.ndarray:
 
 
 def look_back(mesh_path: Path, anim_path: Path) -> Dict[str, object]:
-    """Turn the exported retreat's chest, neck and head back over the left shoulder (see the module text), in place."""
+    """Turn the exported retreat's chest, neck and head back over a shoulder (see the module text), in place."""
 
     mesh = pdx_deform.load_mesh(mesh_path)
     anim = pdx_deform.load_anim(anim_path)
@@ -50,6 +68,27 @@ def look_back(mesh_path: Path, anim_path: Path) -> Dict[str, object]:
     if not any(name == "Head" for name, _share in turned):
         return {"changed": False, "note": "the rig lacks the kit's head bone"}
     weight = ramp(anim.frames)
+    side, covers = 1.0, {}
+    if any(name.startswith(WING_PREFIX) for name in mesh.bones):
+        covers = {sign: head_cover(mesh, anim, turned_channels(mesh, anim, turned, weight, sign * LOOK_BACK), weight) for sign in (1.0, -1.0)}
+        side = 1.0 if covers[1.0] <= covers[-1.0] else -1.0
+    channels = turned_channels(mesh, anim, turned, weight, side * LOOK_BACK)
+    data = bytearray(Path(anim_path).read_bytes())
+    info = read(anim_path).child("info")
+    keyed = [joint.name for joint in info.children if "q" in str((joint.properties.get("sa") or [""])[0])]
+    joints = [name for name, _share in turned if name in keyed]
+    tripo_pose._write_rotations(data, keyed, joints, pdx_deform.Animation(anim.fps, anim.frames, channels), (weight > 0).astype(float))
+    Path(anim_path).write_bytes(bytes(data))
+    result = {"changed": True, "frames": int((weight > 0).sum()), "look_back_degrees": LOOK_BACK, "joints": joints,
+              "shoulder": "left" if side > 0 else "right"}
+    if covers:
+        result["designer_head_cover"] = {"left": round(covers[1.0], 3), "right": round(covers[-1.0], 3)}
+    return result
+
+
+def turned_channels(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, turned, weight: np.ndarray, degrees: float) -> Dict:
+    """The clip's channels with each of `turned` turned about the world's up axis by its share of `degrees`, blended by `weight`."""
+
     channels = {name: {key: value.copy() for key, value in channel.items()} for name, channel in anim.channels.items()}
     up = np.array([0.0, 1.0, 0.0])
     for frame in range(anim.frames):
@@ -59,11 +98,23 @@ def look_back(mesh_path: Path, anim_path: Path) -> Dict[str, object]:
         for name, share in turned:
             rotations, _positions = tripo_pose._world_rotations(mesh, pdx_deform.Animation(anim.fps, anim.frames, channels))
             index = mesh.bones.index(name)
-            _set_world(channels, mesh, name, frame, tripo_pose._axis_angle(_unit(up), LOOK_BACK * share * w) @ rotations[frame, index], rotations)
-    data = bytearray(Path(anim_path).read_bytes())
-    info = read(anim_path).child("info")
-    keyed = [joint.name for joint in info.children if "q" in str((joint.properties.get("sa") or [""])[0])]
-    joints = [name for name, _share in turned if name in keyed]
-    tripo_pose._write_rotations(data, keyed, joints, pdx_deform.Animation(anim.fps, anim.frames, channels), (weight > 0).astype(float))
-    Path(anim_path).write_bytes(bytes(data))
-    return {"changed": True, "frames": int((weight > 0).sum()), "look_back_degrees": LOOK_BACK, "joints": joints}
+            _set_world(channels, mesh, name, frame, tripo_pose._axis_angle(_unit(up), degrees * share * w) @ rotations[frame, index], rotations)
+    return channels
+
+
+def head_cover(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, channels: Dict, weight: np.ndarray) -> float:
+    """The worst share of the head that the wing chains hide from the designer camera over the turned frames
+    (lib/tripo_chains.front_cover_share, every `COVER_STEP` frames)."""
+
+    dominant = pdx_deform.dominant_bones(mesh)
+    names = np.array([mesh.bones[index] if index >= 0 else "" for index in dominant])
+    wing = np.char.startswith(names.astype(str), WING_PREFIX) & ~mesh.collision
+    head = np.isin(names, HEAD_BONES) & ~mesh.collision
+    body = ~wing & ~mesh.collision
+    if not head.any() or not wing.any():
+        return 0.0
+    matrices = pdx_deform.skinning_matrices(mesh, pdx_deform.Animation(anim.fps, anim.frames, channels))
+    up, towards = np.array([0.0, 1.0, 0.0]), designer_direction()
+    frames = [frame for frame in range(0, anim.frames, COVER_STEP) if weight[frame] > 0.0]
+    return max((tripo_chains.front_cover_share(pdx_deform.skin(mesh, matrices[frame]), body, wing, towards, up, mesh.height, judged=head)
+                for frame in frames), default=0.0)
