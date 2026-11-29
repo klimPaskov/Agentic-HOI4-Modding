@@ -146,7 +146,7 @@ class Refusals(Base):
 			"secret": "Use the key sk-abcdefghijklmnopqrstuvwx for tests.",
 			"token": "Set the token = abcd1234efgh5678 first.",
 			"email": "Ask jane.doe@example.com about it.",
-			"windows path": r"Files live in C:\Users\jane\mods\x.",
+			"windows path": r"Files live in C:\Users\username\mods\x.",
 			"mac path": "Look in /Users/jane/Documents.",
 			"linux path": "Look in /home/jane/mods.",
 			"hidden": "Use tabs\u200b always.",
@@ -161,7 +161,7 @@ class Refusals(Base):
 		self.assertFalse((self.root / "docs/mod/lessons.md").exists())
 
 	def test_evidence_is_scanned_too(self) -> None:
-		code, _, _ = self.note("A fine rule.", evidence="seen at C:\\Users\\jane\\x")
+		code, _, _ = self.note("A fine rule.", evidence="seen at C:\\Users\\username\\x")
 		self.assertEqual(code, 1)
 
 	def test_a_long_rule_is_refused(self) -> None:
