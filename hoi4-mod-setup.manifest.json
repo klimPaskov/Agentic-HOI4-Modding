@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "6c5db05feb6ca89856c115cf7727cb024344297e",
+  "generated_for_revision": "6752162e9ae357e0322a8ddf071e0246dc956aa5",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15625,8 +15625,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_slam.py",
-          "sha256": "acd2a1df3f365a2e58e919f2377ea734202a3481988c144313c4af61338bbdbe",
-          "size": 8476
+          "sha256": "84fe9ad1b9bba01673a9505f7d0cac56eba6ebb674cc72c954e6c61f7d9a799d",
+          "size": 9375
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_splay.py",
@@ -16985,8 +16985,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_slam.py",
-          "sha256": "1fda038ade5f1d7d20f816be4d07e403137dbbce7564b7a3887698a50d026bb3",
-          "size": 6830
+          "sha256": "c37651a617e6459cb972f16ed29078b36fd6e45cde34a850fb6179e66d439479",
+          "size": 7670
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_splay.py",
