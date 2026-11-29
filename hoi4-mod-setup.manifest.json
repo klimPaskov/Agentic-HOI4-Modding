@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "f40b669ad99be03a02e30c9d421888fbcf9ffd5a",
+  "generated_for_revision": "35de7c051a40e66db67dbdf799be0639e875df5d",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15089,6 +15089,16 @@
           "size": 223769
         },
         {
+          "path": ".tools/3d_pipeline/assets/motion/.gitignore",
+          "sha256": "c25fd5aac5fac8b0818b8d13ee8b35aef7eb6d9565c25a366ccbb8955e43b6c8",
+          "size": 10
+        },
+        {
+          "path": ".tools/3d_pipeline/assets/motion/humanoid.json",
+          "sha256": "0a66e3684dbafe12fa27500f5e4d87cfe7919fdb7709ad30c13ff2cbcf5a0f7e",
+          "size": 273
+        },
+        {
           "path": ".tools/3d_pipeline/assets/particles/CREDITS.md",
           "sha256": "b276a8e4e775ae60c343aee4129cc5c341994b69decbe010852730b7c79236e8",
           "size": 1238
@@ -15410,8 +15420,13 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/skin_stress.py",
-          "sha256": "e794327c80b791566e5d9b91738d5d5d1d49969ba31b3447f472acd762a871ca",
-          "size": 17279
+          "sha256": "4cf62b16ee50fc186f37e328b5968b2df1d06c3550f3191d9d2503f6566cf9b7",
+          "size": 19307
+        },
+        {
+          "path": ".tools/3d_pipeline/lib/skin_template.py",
+          "sha256": "99add6d62520cc6918212c3d762af55817b6c2abddd6f78b1038e8a1b27edfde",
+          "size": 7534
         },
         {
           "path": ".tools/3d_pipeline/lib/stage_verdict.py",
@@ -15700,8 +15715,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/weight_fit.py",
-          "sha256": "33e8ec480df9be8f2e0dd3fc4d8810e060be6995d9de3e7d7d44ba244529304d",
-          "size": 28881
+          "sha256": "0ec818813b6070b9716caf95336a4067bc9a6ba213c04f47bcb2437101594556",
+          "size": 31840
         },
         {
           "path": ".tools/3d_pipeline/measure_body.py",
@@ -16769,6 +16784,11 @@
           "size": 9868
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_skin_template.py",
+          "sha256": "52cf591be333d0309e21dcfb4397f70d826f674004c67c49e274691abb6fd2e9",
+          "size": 8390
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_span_check.py",
           "sha256": "608d04b66e6a18fc0a5f5f32208564f937bde7cb1ba0b2771b8bcfb558a4a1d7",
           "size": 1792
@@ -17075,8 +17095,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_unit_run.py",
-          "sha256": "349de44ef904f5cd694e98c1dbe38b3449f1c1d715ed88fdd98a51f224377a14",
-          "size": 6527
+          "sha256": "a5ae3ddb0b58ed83d09f570d885675d969311bd44c2e4fe545937b2ffb55d811",
+          "size": 7872
         },
         {
           "path": ".tools/3d_pipeline/tests/test_visual_preflight.py",
@@ -17239,6 +17259,11 @@
           "size": 2881
         },
         {
+          "path": ".tools/3d_pipeline/tripo/motion_library.py",
+          "sha256": "e7f6b81dcf27477956176e80413bc9cd474fec32cde351d0afb76e2ac61075d0",
+          "size": 6035
+        },
+        {
           "path": ".tools/3d_pipeline/tripo/new_job.py",
           "sha256": "c504a3d137f6209a60507bb187e2b63262cf043a0de0ddde518b5c9577fc99ed",
           "size": 9419
@@ -17299,6 +17324,11 @@
           "size": 3155
         },
         {
+          "path": ".tools/3d_pipeline/tripo/skin_template.py",
+          "sha256": "61648e09ba4b69d37c13a5bec06e916378e7f4ff55f151d76470f47d9fb31f2c",
+          "size": 4072
+        },
+        {
           "path": ".tools/3d_pipeline/tripo/span_check.py",
           "sha256": "6638c7bf7ba246a03358fd8b20a37e2f8f187bc7f3a59cfde73f73a156c508ca",
           "size": 5048
@@ -17345,8 +17375,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/unit_run.py",
-          "sha256": "5ddb1b19476d0b794c2f5705415e66ddc31911067bda4e5bee9e3cf1b7bb843f",
-          "size": 16319
+          "sha256": "9505d46316fe36d895844b702e2f785a035d8ee4e9fd894deb95bd0cb345b3f1",
+          "size": 17089
         },
         {
           "path": ".tools/3d_pipeline/tripo/weapon_sheets.py",
