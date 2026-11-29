@@ -347,6 +347,12 @@ def prepare_command(blender: Path, spec: Dict[str, Any], files: Dict[str, Path],
     regions = [item["region"] if isinstance(item, dict) else str(item) for item in config.get("chains") or []]
     if regions:
         command += ["--chains", *regions]
+        # A unit's own wing settings per role (`{"region": "wings", "roles": {role: {key: value}}}`, lib/tripo_chains.WING_ROLE_KEYS).
+        for item in config.get("chains") or []:
+            if isinstance(item, dict) and item.get("region") == "wings" and item.get("roles"):
+                from lib import tripo_chains
+
+                command += tripo_chains.wing_role_args(item["roles"])
         # A death that burns away stands (lib/tripo_burn.py): its wings keep the idle's folded pose instead of lying flat as a body falls (the
         # defend's, once it wrapped the wings forward, hid 54% of the limbs from the side, run demon_e).
         if config.get("death_kind") == "burn":
