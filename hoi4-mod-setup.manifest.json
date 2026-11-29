@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "118240614fb02988af1ed54a9c1d8cfa929ba2dd",
+  "generated_for_revision": "d0135a65df7bfa612a8eabee792545899c66faaa",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15255,8 +15255,8 @@
         },
         {
           "path": ".tools/3d_pipeline/init_pilot_jobs.py",
-          "sha256": "fbe3705125cc8a29e1cb111ceae582b2763f2e4bb26bb148e1a0c3451b85a104",
-          "size": 25226
+          "sha256": "65495837649987099ace35df15d89c2b4eeff6d892cb275162a3558520ece14b",
+          "size": 25329
         },
         {
           "path": ".tools/3d_pipeline/lib/__init__.py",
