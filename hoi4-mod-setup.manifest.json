@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "33ad02890c1aa23d33efb6c85e8f6f006a80c149",
+  "generated_for_revision": "fdfd950440dcdb7b9192ef1195c412bb6ce5bf8e",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15520,8 +15520,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_fall.py",
-          "sha256": "d7798837165c0d7daf22b50119d7f55993343a2bbc87202de9f876a9ba45d30c",
-          "size": 20875
+          "sha256": "137ec1b9acf6ebabe10ed62d9d769a77a18f0526f3d60a9ab7af6fe00597a11c",
+          "size": 21675
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_final_clearance.py",
@@ -15619,6 +15619,11 @@
           "size": 41188
         },
         {
+          "path": ".tools/3d_pipeline/lib/tripo_slam.py",
+          "sha256": "8bacf519f42506a733388378f69f36b642623ded7fdaed947fb1f4d678faf802",
+          "size": 7931
+        },
+        {
           "path": ".tools/3d_pipeline/lib/tripo_splay.py",
           "sha256": "66f340b6ff611eb528a547e08021ee400387ff64537465226fd4f307223a3757",
           "size": 37943
@@ -15637,6 +15642,11 @@
           "path": ".tools/3d_pipeline/lib/tripo_trim.py",
           "sha256": "486a96ee9fd1aa1b155b97742deb6b0c63e38710453c5cb779f761cc8de9709c",
           "size": 8645
+        },
+        {
+          "path": ".tools/3d_pipeline/lib/tripo_untwist.py",
+          "sha256": "15a98f542f658ec5e60a01181ed3cf9df7a25d3529ebfec52c6ae2ed224872d8",
+          "size": 6828
         },
         {
           "path": ".tools/3d_pipeline/lib/turned_prop.py",
@@ -15720,8 +15730,8 @@
         },
         {
           "path": ".tools/3d_pipeline/run_pilot.py",
-          "sha256": "a53a31dc551fdba702f149dd7b2730c2c52e0f3e2420373aae0c71389dca1778",
-          "size": 210304
+          "sha256": "746179d36c7903e664f345da826f1d8a8be2cf27abef0c3e668b2552e351c362",
+          "size": 212260
         },
         {
           "path": ".tools/3d_pipeline/tests/blender_export_clip_integration.py",
@@ -16860,8 +16870,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_fall.py",
-          "sha256": "ca110334e2c5cb85ed2e7f2d880eec494f087e5ab513cb40ed7fb7bb8c2a1c2b",
-          "size": 7996
+          "sha256": "8b8c7f04c47860d44984e47196f8ba9fd8dd30ee84d8bbf27f4778e35a1993d9",
+          "size": 9786
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_final_clearance.py",
@@ -16959,6 +16969,11 @@
           "size": 16714
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_tripo_slam.py",
+          "sha256": "6c6493dbaac60e78e31e80f923a5bc1c8986472c6ec56b3ee983eb8dde6aa5fd",
+          "size": 5888
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_tripo_splay.py",
           "sha256": "8f2528e84778a75041353900717cc0373cfa415bc5d3989e6684edbc5d27aae6",
           "size": 14530
@@ -16982,6 +16997,11 @@
           "path": ".tools/3d_pipeline/tests/test_tripo_trim.py",
           "sha256": "0f21641e84551806e81d967ae63f52b0d93e386d720616456915798d24955187",
           "size": 12558
+        },
+        {
+          "path": ".tools/3d_pipeline/tests/test_tripo_untwist.py",
+          "sha256": "ac9c456b04d46af0464cd8e37faf88f56826d649fe3e38886927561e810e4e60",
+          "size": 5124
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_weapon_runtime.py",
