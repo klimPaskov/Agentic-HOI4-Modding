@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `load-rules`: `LOAD-SCRIPT-BOM` also fails a byte order mark at the start of an `interface/` `.gfx` or `.gui` file. Found on the Nordic benchmark mod: the mark made the game log `Unexpected token` at line 2 and drop the whole sprite file, so every focus icon was missing.
 - The kit's own test `test_the_real_package_stays_inside_the_budget` is skipped in an installed mod. It asserted a line only the kit's source package prints, so it failed in every mod whose agent ran `check.py quick` after the kit files changed, and blocked the completion gate (found on the Nordic benchmark run).
 - 3D: the skin stress gate, `tripo/skin_stress.py` (`lib/skin_stress.py`). It plays a fixed humanoid range of motion, and optionally other exported units' clips, on a unit's exported skin. It fails TRIPO-SKIN-STRESS when the shoulder girdle tears, the shoulder swells or too many edges stretch. A skin fitted to its own clips can fail the next clip: five Tripo humanoids, each played with every other's clips, failed by skin rather than by clip. The gate runs in seconds without Blender. It is the first step of the template route per body plan.
 - The completion gate code passes `mypy --strict` again (two type errors in the plan-lock code, found when a benchmark agent ran the quality check on its updated `.tools`).
