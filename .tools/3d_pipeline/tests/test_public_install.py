@@ -230,17 +230,22 @@ class TripoRoutes(unittest.TestCase):
         self.assertFalse(result["routes"]["api"]["ready"])
         self.assertIn("TRIPO_API_KEY", result["routes"]["api"]["setup"])
         self.assertIn("Claude in Chrome", result["routes"]["chrome"]["setup"])
-        self.assertIn("not recommended", result["meshy"])
+        self.assertIn("fully supported", result["meshy"])
 
-    def test_a_key_is_found_but_never_printed_and_never_used_without_a_client(self) -> None:
+    def test_a_key_is_found_but_never_printed_and_the_api_is_offered_not_picked(self) -> None:
         with patch.object(self.route, "chrome_executable", return_value=Path("chrome")), patch.object(
             self.route, "probe_api_key", side_effect=AssertionError("no network without --probe-api")
         ):
             result = self.route.detect(environ={"TRIPO_API_KEY": "tsk_secret_value"})
         self.assertNotIn("tsk_secret_value", json.dumps(result))
-        self.assertFalse(result["routes"]["api"]["ready"])
-        self.assertIn("no Tripo API client", result["routes"]["api"]["detail"])
+        self.assertTrue(result["routes"]["api"]["ready"])
+        self.assertIn("Not recommended", result["routes"]["api"]["detail"])
         self.assertEqual(result["chosen"], "chrome")
+
+    def test_the_api_route_is_chosen_only_when_the_user_names_it(self) -> None:
+        with patch.object(self.route, "chrome_executable", return_value=None):
+            result = self.route.detect(environ={"TRIPO_API_KEY": "k", "HOI4_TRIPO_ROUTE": "api"})
+        self.assertEqual(result["chosen"], "api")
 
     def test_the_user_can_choose_a_ready_route(self) -> None:
         with patch.object(self.route, "chrome_executable", return_value=Path("chrome")):
