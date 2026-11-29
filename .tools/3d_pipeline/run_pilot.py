@@ -3897,6 +3897,18 @@ def grab_staged_attack(staged: Path, stem: str, spec: Dict[str, Any], roles: Any
                                                                      wide=pose == "grab_wide")
 
 
+def slam_staged_attack(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
+    """The attack posed as a rear-up and a two-arm slam on the staged files when the job asks (`"attack_pose": "slam"`, lib/tripo_slam.py),
+    recorded."""
+
+    if (spec.get("tripo") or {}).get("attack_pose") != "slam" or "attack" not in roles:
+        return
+    from lib import map_read, pdx_deform, tripo_slam
+
+    mesh = staged / f"{stem}.mesh"
+    records[f"{stem}_attack.anim"]["slam"] = tripo_slam.slam_attack(mesh, staged / f"{stem}_attack.anim", map_read.front_of(pdx_deform.load_mesh(mesh)))
+
+
 def pose_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
     """The role poses a job asks for on the staged files: the chest kept facing front first, then the idle's hunch (the guard turns the
     torso toward the idle's stance), the defend's guard, the retreat's look back and the attack's grab (after the lunge step is restored,
@@ -3908,6 +3920,7 @@ def pose_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any,
     guard_staged_defend(staged, stem, spec, roles, records)
     look_back_staged_retreat(staged, stem, spec, roles, records)
     grab_staged_attack(staged, stem, spec, roles, records)
+    slam_staged_attack(staged, stem, spec, roles, records)
 
 
 def amplify_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
@@ -4074,6 +4087,30 @@ def ease_staged_poses(job: Path, staged: Path, spec: Dict[str, Any], roles: List
 
     ease_staged_cloak_bends(job, staged, spec, roles, records)
     ease_staged_shoulders(job, staged, spec, roles, records)
+    untwist_staged_waists(job, staged, spec, roles, records)
+
+
+def untwist_staged_waists(job: Path, staged: Path, spec: Dict[str, Any], roles: List[str], records: Dict[str, Any]) -> None:
+    """The waist untwist on every staged clip, last of the pose eases (lib/tripo_untwist.py, TRIPO-WAIST-TWIST): Blender's untwist reads the
+    stance on its own rig and rate, and the check reads the exported clip, so what is left past the limit is turned back from the export's own
+    reading. `tripo.untwist` limits it to roles (or `false`), as the Blender untwist is."""
+
+    from lib import tripo_untwist
+
+    wanted = (spec.get("tripo") or {}).get("untwist", True)
+    if tripo_quadruped(spec) or wanted is False or wanted == []:
+        return
+    stem = spec["runtime_stem"]
+    for role in roles:
+        if isinstance(wanted, list) and role not in wanted:
+            continue
+        name = f"{stem}_{role}.anim"
+        if not (staged / name).is_file() or name not in records:
+            continue
+        result = tripo_untwist.untwist_clip(staged / f"{stem}.mesh", staged / name, staged / name, role)
+        records[name]["waist_untwist"] = dict(result.__dict__)
+        if result.changed:
+            records[name]["staged"] = file_record(staged / name, relative_to=job)
 
 
 def _smooth_and_fit(staged: Path, stem: str, roles: List[str], weapon: Any, spec: Dict[str, Any]) -> Dict[str, Any]:
