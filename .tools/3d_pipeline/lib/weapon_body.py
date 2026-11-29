@@ -4,8 +4,7 @@
 so this module finds it from the skin instead: the vertices the hand bone (or a finger below it) carries that lie at least `GRIP_REACH` of the
 height from the hand joint. In every sampled frame it counts the share of those points that sit behind the nearest surface of the body
 (the hand, its forearm and every bone below them are left out: a grip closes round the shaft by design), the measure `prop_clearance` uses.
-The maintainer failed units whose weapon "goes into the body" (2026-11-29). The limits and the numbers they were set on are in
-`calibrate_owner_verdicts.py` and `docs/3d-units.md`.
+A review of 39 animated units (2026-11-29) failed units whose weapon went into the body. The limit and the numbers it was set on are in `docs/3d-units.md`.
 """
 
 from __future__ import annotations

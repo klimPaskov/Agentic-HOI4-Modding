@@ -1,6 +1,6 @@
 """How a retreat moves, and a mod's share of backward walks (TRIPO-RETREAT-VARIETY).
 
-The maintainer saw too many retreats that are the move played as a backward walk and asked for variety per type (2026-11-29). `retreat_kind`
+The same review found too many retreats that are the move played as a backward walk and asked for variety per type. `retreat_kind`
 classifies one clip from its feet. When a foot is on the ground it slides back against the hips in a forward walk and forward in a backward
 walk (`stance_slide`), and the shoulder line's turn from its first frame (`turn_degrees`) tells a unit that has turned round to run.
 

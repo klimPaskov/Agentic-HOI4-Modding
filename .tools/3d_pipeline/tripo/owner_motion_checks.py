@@ -1,10 +1,9 @@
-"""Blocking checks for the faults a maintainer's review of 39 animated units named most often (D-190 follow-up, 2026-11-29).
+"""Blocking checks for the faults a review of 39 animated units named most often (2026-11-29).
 
     py -3.13 -B .tools/3d_pipeline/tripo/owner_motion_checks.py <unit folder> [--json out.json]
     py -3.13 -B .tools/3d_pipeline/tripo/owner_motion_checks.py --mod-units <folder of unit folders> [--json out.json]   (adds the per-mod retreat rule)
 
-Four rules, each with the measure in its own `lib/` module and the numbers it was calibrated on in `calibrate_owner_verdicts.py`'s output
-(the calibration table, kept with the run's notes, never the individual verdicts):
+Five rules, each with the measure in its own `lib/` module and the numbers it was calibrated on in `docs/3d-units.md` (the judged units are not named):
 
 - TRIPO-ATTACK-PATH (`lib/strike_path.py`): the attack's striking end (the end joint or weapon tip with the largest fast stroke) must land and
   stop, and must not wind up past `MAX_WINDUP`. An attack clip is the role `attack`, `support_attack` or `laser_attack`.

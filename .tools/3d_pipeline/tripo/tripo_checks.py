@@ -131,7 +131,7 @@ without a weapon gets the cloak check only. Findings (exit code 1 when there is 
   that is where clips are judged (D-140) and they block: TRIPO-DESIGNER-STRIKE-STILL (the attack's frames barely differ),
   TRIPO-DESIGNER-GAIT-ALIKE (the retreat shows the move's poses) and TRIPO-DESIGNER-HEAD-HIDDEN (a wing or a limb hides the head). The head
   rule needs the unit's entity scale: the job's `runtime_entity_scale` (with `--jobs-config` and `--slug`) or `--entity-scale`.
-- The motion rules (`tripo/owner_motion_checks.py`, every unit), from the maintainer's review of 39 animated units (2026-11-29): TRIPO-ATTACK-PATH
+- The motion rules (`tripo/owner_motion_checks.py`, every unit), from a review of 39 animated units (2026-11-29): TRIPO-ATTACK-PATH
   (the striking end of an attack, support attack or laser attack must land and stop, and not wind up past a limit), TRIPO-WEAPON-IN-BODY (more
   than 0.49 of a held weapon's points inside the body in a frame), TRIPO-BODY-PASS (parts that are not neighbours in the skeleton pass through
   each other) and TRIPO-LIMB-WARP (a limb bone changes length). TRIPO-RETREAT-VARIETY is per mod: run the module with `--mod-units`.

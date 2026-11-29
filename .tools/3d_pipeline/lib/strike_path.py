@@ -1,7 +1,6 @@
 """The path of a striking end through an attack: a wind-up, fast travel toward the front, an impact stop, then a recovery (TRIPO-ATTACK-PATH).
 
-TRIPO-ATTACK-NO-STRIKE (`lib/tripo_strike.py`) asks only how far and how fast a hand moves, so any large quick arm motion passes. The maintainer
-(2026-11-29) failed most of 39 animated units' attacks that way: arms waving instead of striking, a weapon that is not used, a swing that
+TRIPO-ATTACK-NO-STRIKE (`lib/tripo_strike.py`) asks only how far and how fast a hand moves, so any large quick arm motion passes. A review (2026-11-29) of 39 animated units failed most of their attacks that way: arms waving instead of striking, a weapon that is not used, a swing that
 never lands. This module measures the shape of the stroke instead.
 
 The striking end (`end_tracks`) is each of the unit's end joints (`designer_read.end_joints`: hands, head, trunk tip, gun) and, for each hand

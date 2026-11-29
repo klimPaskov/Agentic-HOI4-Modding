@@ -1,6 +1,6 @@
 """Parts of a body never pass through each other, and a limb never warps (TRIPO-BODY-PASS, TRIPO-LIMB-WARP).
 
-The maintainer failed an elephant whose trunk goes through its tusks and several humanoids whose arms deform (2026-11-29).
+A review of 39 animated units (2026-11-29) failed a trunk through tusks and several arms that deform.
 
 - `pass_through`: per sampled frame, the share of the mesh's vertices that sit behind the nearest face of a part that is not their own
   neighbour in the skeleton (their dominant bones are `PASS_HOPS` or more steps apart) and were not behind it at rest: a trunk inside a tusk,
