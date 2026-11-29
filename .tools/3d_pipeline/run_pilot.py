@@ -3850,7 +3850,7 @@ def face_front_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles
 
     for role in asked:
         if role in roles and (staged / f"{stem}_{role}.anim").is_file():
-            records[f"{stem}_{role}.anim"]["face_front"] = tripo_face_front.face_front(staged / f"{stem}.mesh", staged / f"{stem}_{role}.anim")
+            records[f"{stem}_{role}.anim"]["face_front"] = tripo_face_front.face_front(staged / f"{stem}.mesh", staged / f"{stem}_{role}.anim", role)
 
 
 def hunch_staged_idle(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:

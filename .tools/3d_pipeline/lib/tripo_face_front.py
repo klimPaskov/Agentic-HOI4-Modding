@@ -43,8 +43,10 @@ def headings(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, bone: str
     return (np.array(out) + 180.0) % 360.0 - 180.0
 
 
-def face_front(mesh_path: Path, anim_path: Path) -> Dict[str, object]:
-    """Keep the clip's chest facing front (see the module text), in place."""
+def face_front(mesh_path: Path, anim_path: Path, role: str = "") -> Dict[str, object]:
+    """Keep the clip's chest facing front (see the module text), in place. With `role`, the waist is then held within TRIPO-WAIST-TWIST's
+    limit for that role (`tripo_look_back.hold_waist`): a gait whose feet turn with the hips stands wrung once the chest faces front, and
+    the devil's `swagger` move read 38 degrees against the move's limit of 23 (run devil_h, 2026-11-29)."""
 
     mesh = pdx_deform.load_mesh(mesh_path)
     anim = pdx_deform.load_anim(anim_path)
@@ -61,10 +63,18 @@ def face_front(mesh_path: Path, anim_path: Path) -> Dict[str, object]:
             rotations, _positions = tripo_pose._world_rotations(mesh, pdx_deform.Animation(anim.fps, anim.frames, channels))
             index = mesh.bones.index(name)
             _set_world(channels, mesh, name, frame, tripo_pose._axis_angle(_unit(up), -float(before[frame]) / len(spine)) @ rotations[frame, index], rotations)
+    held = {}
+    if role:
+        from .tripo_look_back import hold_waist
+
+        held = hold_waist(mesh, anim, channels, keyed, role)
     result = pdx_deform.Animation(anim.fps, anim.frames, channels)
     data = bytearray(Path(anim_path).read_bytes())
     tripo_pose._write_rotations(data, keyed, spine, result, np.ones(anim.frames))
     Path(anim_path).write_bytes(bytes(data))
     after = headings(mesh, result, CHEST)
-    return {"changed": True, "joints": spine, "chest_turn_before": round(float(np.abs(before).max()), 1),
-            "chest_turn_after": round(float(np.abs(after).max()), 1)}
+    out = {"changed": True, "joints": spine, "chest_turn_before": round(float(np.abs(before).max()), 1),
+           "chest_turn_after": round(float(np.abs(after).max()), 1)}
+    if held:
+        out["waist"] = held
+    return out

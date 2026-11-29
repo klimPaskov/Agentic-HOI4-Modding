@@ -154,6 +154,24 @@ class FaceFront(WingedBiped):
         turn_on_chest = F.headings(self.mesh, after, "Head") - F.headings(self.mesh, after, "Spine02")
         np.testing.assert_allclose(turn_on_chest, 20.0, atol=1.0)  # the head still looks round on the chest
 
+    def test_with_a_role_the_waist_stays_within_its_limit(self) -> None:
+        from lib import tripo_face_front as F
+
+        # the whole body turns 35 degrees on standing feet: facing the chest front leaves the shoulders 35 degrees off the feet
+        move = self.folder / "unit_move.anim"
+        TD.write_anim(move, 21, lambda frame: {"Hips": (local("Hips"), turn("y", 35.0))})
+        free = self.folder / "unit_move_free.anim"
+        TD.write_anim(free, 21, lambda frame: {"Hips": (local("Hips"), turn("y", 35.0))})
+        F.face_front(self.mesh_path, free)
+        wrung = L.tripo_pose.stance_twist(self.mesh, pdx_deform.load_anim(free))
+        limit = L.tripo_pose.WAIST_TWIST_LIMITS["move"]
+        if wrung is None or np.all(np.isnan(wrung)) or np.nanmax(np.abs(wrung)) <= limit:
+            self.skipTest("the fixture's stance does not read past the limit")
+        result = F.face_front(self.mesh_path, move, "move")
+        held = L.tripo_pose.stance_twist(self.mesh, pdx_deform.load_anim(move))
+        self.assertGreater(result["waist"]["frames_changed"], 0)
+        self.assertLessEqual(float(np.nanmax(np.abs(held))), limit + 0.1)
+
     def test_a_job_without_the_key_is_left_alone(self) -> None:
         import run_pilot
 
