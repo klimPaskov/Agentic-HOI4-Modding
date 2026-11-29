@@ -45,6 +45,7 @@ VANILLA_FALL_RATIO = 1.7  # vanilla GER infantry deaths' worst (death_mg 1.66, d
 HOVER_PEAK_MIN = 0.08  # a hover under this share of the height is the thickness of a body that has landed, not a hold
 HOVER_RATIO_LIMIT = round(1.25 * VANILLA_FALL_RATIO, 2)
 EASE_FRAMES = 3
+LANDED_FRAMES = 15  # the last frames of a death, the body's resting hover (`landed_hover`)
 LAND_FRAMES = 3  # a hold ends in a fall when the pelvis, this many frames past the span, is lower than where the span began
 SOLVE_MARGIN = 1e-4
 
@@ -88,6 +89,17 @@ def hover_track(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, exclud
         away = np.hypot(points[:, 0] - centre[0], points[:, 2] - centre[2])
         out[frame] = float(((points[:, 1] - ground) + np.maximum(0.0, away - radius)).min()) / height
     return out
+
+
+def landed_hover(track: np.ndarray) -> float:
+    """The hover a landed body keeps: the median of the clip's last `LANDED_FRAMES` frames, at most `HOVER_PEAK_MIN`. A thick body lying on its
+    belly keeps its pelvis and legs that high above the ground (the Beast of Umbravel's fur: 4.9% of its height, its lying body 46% thick, against
+    a soldier's 1 to 2%), so with a fixed `HOVER_FREE` its landed frames read as a hold that never ended (121 frames, 18.7 times a free fall).
+    `hover_findings` judges the hover above this."""
+
+    if not len(track):
+        return 0.0
+    return float(min(np.median(track[-LANDED_FRAMES:]), HOVER_PEAK_MIN))
 
 
 def hover_spans(track: np.ndarray) -> List[Tuple[int, int, float]]:
@@ -138,6 +150,7 @@ def hover_findings(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, cli
     track = hover_track(mesh, anim, exclude_bones)
     if track is None:
         return []
+    track = np.maximum(track - landed_hover(track), 0.0)
     legs = pdx_motion.find_legs(mesh)
     lying = tripo_pose._lying_frame(mesh, anim, legs.pelvis)
     spans = [(s, e, p, fall_ratio(s, e, p)) for s, e, p in hover_spans(track) if s < lying and e - s + 1 >= HOVER_FRAMES_MIN and p >= HOVER_PEAK_MIN]

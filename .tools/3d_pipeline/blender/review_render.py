@@ -250,7 +250,9 @@ if PBR:
     grey.inputs["Color"].default_value = (0.55, 0.55, 0.57, 1.0)
     grey.inputs["Strength"].default_value = float(request.get("ambient", 1.0))
     magenta = wt.nodes.new("ShaderNodeBackground")
-    magenta.inputs["Color"].default_value = (1.0, 0.0, 1.0, 1.0)
+    # `backdrop` (r, g, b) replaces the magenta the camera sees with a plain sky (the videos for the user: magenta there reads as a broken
+    # texture; the review sheets keep it, since a hole shows as magenta through the model)
+    magenta.inputs["Color"].default_value = (*request["backdrop"], 1.0) if request.get("backdrop") else (1.0, 0.0, 1.0, 1.0)
     mix = wt.nodes.new("ShaderNodeMixShader")
     world_out = wt.nodes.new("ShaderNodeOutputWorld")
     wt.links.new(light_path.outputs["Is Camera Ray"], mix.inputs[0])
@@ -261,12 +263,27 @@ if PBR:
     sun_data = bpy.data.lights.new("sun", "SUN")
     sun_data.energy = float(request.get("sun", 3.0))
     sun_data.use_shadow = bool(request.get("sun_shadow", True))  # off: no part casts a shadow on another (static review sheets)
+    if request.get("sun_angle"):
+        sun_data.angle = math.radians(float(request["sun_angle"]))  # a wide sun: soft shadow edges (the videos' contact shadow)
     sun = bpy.data.objects.new("sun", sun_data)
     sun.rotation_euler = (math.radians(55), 0.0, math.radians(-25))
     scene.collection.objects.link(sun)
 else:
     scene.render.engine = "BLENDER_WORKBENCH"
 scene.render.resolution_x = scene.render.resolution_y = int(request["size"])
+# `tile_format` "jpg" writes JPEG tiles (quality 95) where a clip's every frame is rendered (the videos), so the tiles stay small;
+# `view_formats` (view -> "png" or "jpg") gives a view its own, so a small tile keeps PNG's flat edges.
+def tile_extension(view):
+    kind = str(request.get("view_formats", {}).get(view, request.get("tile_format", "png"))).lower()
+    return "jpg" if kind in ("jpg", "jpeg") else "png"
+
+
+def use_tile_format(extension):
+    scene.render.image_settings.file_format = "JPEG" if extension == "jpg" else "PNG"
+    if extension == "jpg":
+        scene.render.image_settings.quality = 95
+
+
 scene.view_settings.view_transform = "Standard"
 # Workbench's studio light leaves a unit about 40% darker than its own diffuse map (vanilla's ENG infantry measured 95 unlit,
 # 55 lit; the game shows it near the diffuse map's brightness). One stop and a bit of exposure puts the lit tiles back near the
@@ -304,7 +321,9 @@ disc = bpy.data.meshes.new("ground")
 # The disc sits at the rest pose's lowest point, or at `ground_z` when the request names it (a ship's waterline is z = 0,
 # with its keel below).
 ground_z = float(request["ground_z"]) if request.get("ground_z") is not None else rest_low.z
-rim = [(math.cos(k * math.tau / 48) * span * 1.4, math.sin(k * math.tau / 48) * span * 1.4, ground_z) for k in range(48)]
+# `ground_radius` (times the unit's extent, default 1.4) widens the disc so that the ground fills the frame in a low view (the videos)
+radius = span * float(request.get("ground_radius", 1.4))
+rim = [(math.cos(k * math.tau / 48) * radius, math.sin(k * math.tau / 48) * radius, ground_z) for k in range(48)]
 disc.from_pydata([(0.0, 0.0, ground_z)] + rim, [], [(0, k + 1, (k + 1) % 48 + 1) for k in range(48)])
 ground_material = bpy.data.materials.new("ground")
 ground_material.diffuse_color = (0.08, 0.16, 0.08, 1.0)
@@ -329,6 +348,15 @@ if PBR:
             ground_material.surface_render_method = "BLENDED"
         else:
             ground_material.blend_method = "BLEND"
+    elif request.get("ground_lit"):
+        # `ground_lit`: the ground takes the sun's light, so the unit's soft shadow on it shows where its feet meet the ground (a crouch with
+        # its feet down no longer reads as floating); the sheets keep the unlit disc, whose colour is the same wherever the unit stands
+        lit = gt.nodes.new("ShaderNodeBsdfPrincipled")
+        lit.inputs["Base Color"].default_value = tuple(request["ground_lit"]) + (1.0,)
+        lit.inputs["Roughness"].default_value = 1.0
+        if "Specular IOR Level" in lit.inputs:
+            lit.inputs["Specular IOR Level"].default_value = 0.0
+        gt.links.new(lit.outputs["BSDF"], gt_out.inputs["Surface"])
     else:
         gt.links.new(emission.outputs["Emission"], gt_out.inputs["Surface"])
 # The disc faces up, so with back faces culled the `below` view looks up through it. The PBR material needs this
@@ -349,14 +377,113 @@ VIEWS = {"front": (0, 8), "left": (90, 8), "back": (180, 8), "right": (270, 8), 
 VIEWS.update({name: tuple(angles) for name, angles in request.get("view_angles", {}).items()})
 
 
+def root_point():
+    """Where the unit is, on the ground plane: the hips bone's head (else the armature's first bone), in world space."""
+
+    if rig is None or not rig.pose.bones:
+        return Vector((0.0, 0.0, 0.0))
+    bone = next((b for b in rig.pose.bones if b.name.lower() in ("hips", "pelvis", "root")), rig.pose.bones[0])
+    return rig.matrix_world @ bone.head
+
+
+REST_ROOT = root_point()
+FOLLOW_DEAD = 0.12  # a unit drifting less than this share of its extent from its rest place does not move the camera (sway and bob stay visible)
+
+
+def follow_offset(view):
+    """`follow_views` (the videos' close-up): the camera follows a unit that travels (a clip with root motion, a lunge or a fall away from its
+    place) so that it stays in the frame. Only what the unit moves beyond `FOLLOW_DEAD` of its extent counts, and only along the ground."""
+
+    if view not in request.get("follow_views", []):
+        return Vector((0.0, 0.0, 0.0))
+    drift = root_point() - REST_ROOT
+    drift.z = 0.0
+    dead = span * FOLLOW_DEAD
+    return drift * (1.0 - dead / drift.length) if drift.length > dead else Vector((0.0, 0.0, 0.0))
+
+
+CLIP_FIT = None  # view -> (centre, size) of the clip being rendered, when the request has `fit_clip`: what the unit fills over the whole clip, relative to where it stands
+
+
+def fast_bounds():
+    """`bounds()` for the current frame with numpy (a clip's frames are sampled, so it must be quick)."""
+
+    graph = bpy.context.evaluated_depsgraph_get()
+    lows, highs = [], []
+    for o in meshes:
+        evaluated = o.evaluated_get(graph)
+        data = evaluated.to_mesh()
+        count = len(data.vertices)
+        co = np.empty(count * 3, dtype=np.float64)
+        data.vertices.foreach_get("co", co)
+        evaluated.to_mesh_clear()
+        matrix = np.array(evaluated.matrix_world)
+        points = co.reshape(-1, 3) @ matrix[:3, :3].T + matrix[:3, 3]
+        lows.append(points.min(axis=0))
+        highs.append(points.max(axis=0))
+    return Vector(np.min(lows, axis=0)), Vector(np.max(highs, axis=0))
+
+
+def view_axes(view):
+    """The view's camera direction (from the unit to the camera) and its screen's right and up axes, in world space."""
+
+    azimuth, elevation = (math.radians(value) for value in VIEWS[view])
+    direction = Vector((math.sin(azimuth) * math.cos(elevation), -math.cos(azimuth) * math.cos(elevation), math.sin(elevation)))
+    rotation = (-direction).to_track_quat("-Z", "Y")
+    return direction, rotation @ Vector((1.0, 0.0, 0.0)), rotation @ Vector((0.0, 1.0, 0.0))
+
+
+def fit_clip_extent(frames):
+    """`fit_clip` (the videos): frame each clip on what the unit fills during it, as seen by the view, not on its rest pose, so a raised
+    weapon, a wing stretch or a lunge does not leave the frame. The corners of the unit's box on up to 16 frames of the clip are projected on the
+    view's screen (relative to the unit's place: the follow camera's offset is taken off); the union is the clip's frame: its centre and its
+    larger side, which `aim` scales by the view's `view_share`."""
+
+    global CLIP_FIT
+    CLIP_FIT = None
+    views = [name for name in request.get("view_share", {}) if name in VIEWS]
+    if not request.get("fit_clip") or not views or len(frames) < 1:
+        return
+    count = min(16, len(frames))
+    picks = sorted({frames[round(k * (len(frames) - 1) / max(count - 1, 1))] for k in range(count)})
+    axes = {name: view_axes(name) for name in views}
+    extent = {name: [1e30, -1e30, 1e30, -1e30, 0.0] for name in views}  # min and max along right, min and max along up, the box centre's depth
+    for frame in picks:
+        scene.frame_set(frame)
+        place_rider()
+        bpy.context.view_layer.update()
+        low, high = fast_bounds()
+        for name in views:
+            offset = follow_offset(name)
+            direction, right, up = axes[name]
+            for corner in ((x, y, z) for x in (low.x, high.x) for y in (low.y, high.y) for z in (low.z, high.z)):
+                point = Vector(corner) - offset
+                box = extent[name]
+                box[0], box[1] = min(box[0], point.dot(right)), max(box[1], point.dot(right))
+                box[2], box[3] = min(box[2], point.dot(up)), max(box[3], point.dot(up))
+            extent[name][4] = ((low + high) / 2 - offset).dot(direction)
+    CLIP_FIT = {}
+    for name in views:
+        direction, right, up = axes[name]
+        r0, r1, u0, u1, depth = extent[name]
+        CLIP_FIT[name] = (right * ((r0 + r1) / 2) + up * ((u0 + u1) / 2) + direction * depth, max(r1 - r0, u1 - u0, 1e-3))
+
+
 def aim(view):
     azimuth, elevation = (math.radians(value) for value in VIEWS[view])
     direction = Vector((math.sin(azimuth) * math.cos(elevation), -math.cos(azimuth) * math.cos(elevation), math.sin(elevation)))
-    camera.location = (rest_low + rest_high) / 2 + direction * span * 6
+    fitted = CLIP_FIT is not None and view in CLIP_FIT
+    centre = CLIP_FIT[view][0] if fitted else (rest_low + rest_high) / 2
+    camera.location = centre + follow_offset(view) + direction * span * 6
     camera.rotation_euler = (-direction).to_track_quat("-Z", "Y").to_euler()
     # `ortho_scale` fixes the frame's width in the mesh's own units (the designer preview's camera, lib/designer_preview.py), so the
     # unit is drawn at its true size and not fitted to its own outline.
+    # `view_ortho` (view -> width) and `view_share` (view -> times the largest extent) give one view its own frame (the videos' close-up).
     camera_data.ortho_scale = float(request["ortho_scale"]) if request.get("ortho_scale") else span * float(request.get("ortho_share", 1.45))
+    if view in request.get("view_ortho", {}):
+        camera_data.ortho_scale = float(request["view_ortho"][view])
+    elif view in request.get("view_share", {}):
+        camera_data.ortho_scale = (CLIP_FIT[view][1] if fitted else span) * float(request["view_share"][view])
     camera_data.clip_end = span * 20
 
 
@@ -374,6 +501,7 @@ def scroll(clip, frame):
 
 def render(clip, frames):
     rows = []
+    fit_clip_extent(frames)
     prepare_tracks(clip, frames)
     for frame in frames:
         scene.frame_set(frame)
@@ -385,7 +513,13 @@ def render(clip, frames):
         for view in request["views"]:
             aim(view)
             bpy.context.view_layer.update()
-            path = out / f"{clip}_{frame:04d}_{view}.png"
+            side = int(request.get("view_sizes", {}).get(view, request["size"]))  # a view may have its own tile size (the videos' two framings)
+            scene.render.resolution_x = scene.render.resolution_y = side
+            if scene.render.use_stamp:
+                scene.render.stamp_font_size = max(8, int(side / 30))
+            extension = tile_extension(view)
+            use_tile_format(extension)
+            path = out / f"{clip}_{frame:04d}_{view}.{extension}"
             scene.render.filepath = str(path)
             bpy.ops.render.render(write_still=True)
             row["tiles"][view] = path.name
@@ -553,6 +687,7 @@ if emitters:
             track.track_axis = "TRACK_Z"
             track.up_axis = "UP_Y"
             obj.hide_render = True
+            obj.visible_shadow = False  # a stand-in particle is a glow, not a body: with a lit ground its billboards cast a streak of shadow (found on the devil's burn)
             offset = Vector((chance.uniform(-1, 1), chance.uniform(-1, 1), chance.uniform(-0.3, 0.3)))
             standin.append((emitter, obj, k / rule["count"], offset))
 

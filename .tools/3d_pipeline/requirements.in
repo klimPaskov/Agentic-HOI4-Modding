@@ -1,0 +1,6 @@
+# Host Python packages the 3D tools import, at the versions the pipeline is tested with (Python 3.11 to 3.13).
+# requirements.lock pins them with hashes. Regenerate it after a change here:
+#   uv pip compile --universal --generate-hashes --python-version 3.11 requirements.in -o requirements.lock
+numpy==2.2.6
+Pillow==12.2.0
+scipy==1.15.3

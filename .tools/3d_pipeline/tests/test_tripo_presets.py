@@ -253,7 +253,7 @@ class ClipsFitTheUnit(unittest.TestCase):
     def test_a_preset_listing_box_01_is_refused(self):
         data = copy.deepcopy(P.load())
         data["presets"]["humanoid"]["clips"]["attack"] = ["box_01"]
-        self.assertTrue(any("box_01" in item and "D-127" in item for item in P.check(data)))
+        self.assertTrue(any("box_01" in item and "never fits a unit" in item for item in P.check(data)))
 
     def test_a_job_whose_roles_use_boxing_or_kicks_is_refused(self):
         for clip in ("box_01", "front_kick_01", "Hip_Hop_Dance", "zombie dance party"):
@@ -262,7 +262,7 @@ class ClipsFitTheUnit(unittest.TestCase):
                 job["tripo"]["roles"] = {"idle": "idle", "move": "walk", "attack": clip, "defend": "hit_to_body_01", "retreat": "flee_01",
                                          "death": "fall"}
                 self.assertEqual(P.unfitting_clips(job), {"attack": clip})
-                self.assertTrue(any("D-127" in item for item in C.problems(job)))
+                self.assertTrue(any("do not fit the unit" in item for item in C.problems(job)))
                 import tripo_intake
 
                 with self.assertRaises(ValueError):

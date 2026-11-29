@@ -217,7 +217,10 @@ class DependencyLockRerunTests(unittest.TestCase):
                 bootstrap.write_dependency_record(root, self.payload())
                 rerun = bootstrap.resolve_io_pdx_mesh(pipeline_root)
                 self.assertEqual(rerun["compatibility"], first["compatibility"])
-            written = json.loads((pipeline_root / "config/dependencies.lock.json").read_text(encoding="utf-8"))
+            pinned = json.loads((pipeline_root / "config/dependencies.lock.json").read_text(encoding="utf-8"))
+            written = json.loads((pipeline_root / "config/dependencies.resolved.json").read_text(encoding="utf-8"))
+        # The committed lock is never rewritten; the machine's record goes to the git-ignored resolved file.
+        self.assertEqual(pinned, checked_in)
         self.assertEqual(written["compatibility"], checked_in["compatibility"])
         self.assertEqual(written["sources"], checked_in["sources"])
         self.assertEqual(written["resolution_policy"], "latest_at_bootstrap")
@@ -225,6 +228,7 @@ class DependencyLockRerunTests(unittest.TestCase):
     def test_record_never_invents_missing_compatibility_evidence(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
+            (root / ".tools/3d_pipeline/config").mkdir(parents=True)
             bootstrap.write_dependency_record(root, self.payload())
             with self.assertRaisesRegex(bootstrap.SetupError, "compatibility evidence is missing"):
                 bootstrap.resolve_io_pdx_mesh(root / ".tools/3d_pipeline")

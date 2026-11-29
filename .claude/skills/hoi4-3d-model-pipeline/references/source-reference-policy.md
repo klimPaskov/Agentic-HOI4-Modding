@@ -2,17 +2,17 @@
 
 Read and apply this policy before searching for or approving a 3D model reference.
 
-Every model reference is made from existing references and research, never from a text prompt alone (D-110). Which references fit depends on the subject: a real subject follows real references, and a fantasy subject follows designed art.
+Every model reference is made from existing references and research, never from a text prompt alone. Which references fit depends on the subject: a real subject follows real references, and a fantasy subject follows designed art.
 
 ## Real subjects
 
-A real subject is something that existed: a tank, a ship, a plane, a gun, a uniform, a vehicle or a building style. Research finds its real references, such as photographs, plans and drawings, museum pieces and period art, and the picture follows them. A ship or plane made for a mod always starts from such references (D-111).
+A real subject is something that existed: a tank, a ship, a plane, a gun, a uniform, a vehicle or a building style. Research finds its real references, such as photographs, plans and drawings, museum pieces and period art, and the picture follows them. A ship or plane made for a mod always starts from such references.
 
 Use only public-domain or openly licensed references, for example a government photograph, a museum's open-access image or a Creative Commons file. These may be given to the image generator as input. Record each one in the card's Sources row and the job's `reference_sources` with its source page, licence and SHA-256, and archive its bytes unchanged under `refs/source/`. Do not use a reference whose licence is unclear, or one marked `NoAI` or the like.
 
 ## Fantasy subjects
 
-A fantasy subject (a creature, a fantasy people, an invented machine) follows designed art. Its own reference comes first: the owner's drawings or the mod's existing art. The owner's drawings never leave the mod's private folder (D-123). They are never uploaded to an online service, and the 3D-ready picture is made from them offline or by the mod's own image lane, so only that picture goes online.
+A fantasy subject (a creature, a fantasy people, an invented machine) follows designed art. Its own reference comes first: the owner's drawings or the mod's existing art. The owner's drawings never leave the mod's private folder. They are never uploaded to an online service, and the 3D-ready picture is made from them offline or by the mod's own image generation job, so only that picture goes online.
 
 When a fantasy subject has no reference of its own, search for modern designed artwork: game concept art, game character or unit art, game production or promotional art, tabletop or miniature concepts and renders, fantasy or horror illustration, and professional character or creature design sheets. Historical photographs, museum works and period art do not set a fantasy subject's look. For a real detail it carries, such as a period weapon or armour, they may serve as references for that detail under the rules for real subjects.
 

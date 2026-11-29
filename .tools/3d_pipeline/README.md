@@ -30,17 +30,26 @@ python .tools/3d_pipeline/bootstrap_3d_workflow.py `
   --trusted-launcher <installed-hoi4-mod-setup-executable>
 ```
 
-With a Meshy key the bootstrap verifies the pinned Meshy MCP 0.6.9 package (npm integrity
+Every run installs, for the current user and without administrator rights, only pinned inputs that it checks
+against `config/dependencies.lock.json`: Blender 5.2.3 from download.blender.org when no supported Blender is
+installed (`compatibility.blender.portable`, exact size and SHA-256 per platform), uv 0.13.10 from its GitHub release
+(`compatibility.uv`), and io_pdx_mesh 0.91. The adapter's Python dependencies come from the committed
+`adapter/uv.lock` through `uv sync --locked`, and the wrappers start it with `uv run --locked`. The adapter requires the
+`mcp` 1.x SDK, because its `FastMCP` server API does not exist in `mcp` 2.x. The host tools' packages (numpy, Pillow,
+SciPy) are pinned with hashes in `requirements.lock`. The bootstrap writes what it resolved on this machine to the
+git-ignored `config/dependencies.resolved.json` and `config/runtime.json`. It never rewrites the committed lock, so an
+installed kit stays unmodified. `doctor.py` checks every requirement and prints the fix for each failure
+(the modder guide is `docs/3d-setup.md`).
+
+The bootstrap runs on Windows (x64 and Arm), macOS (Apple Silicon) and Linux (x64). The adapter wrapper is
+`wrappers/run_blender_hoi4_adapter.cmd` on Windows and `wrappers/run_blender_hoi4_adapter.sh` elsewhere.
+With a Meshy key the bootstrap also verifies the pinned Meshy MCP 0.6.9 package (npm integrity
 `sha512-iw9gPAtvxkSx39emL0AN7q9Hqgjjq457s7fDeuFf6GTXd5lLh71LzuayvWfC9+28i18/F5zbGXCiY8qdFX6daw==`,
 upstream head `f7fe59e0df5050d8ccf70d118ec084f39a725638`) and its complete
-3,956-file runtime tree (SHA-256 `b322d0b8a4ad03f3f0c4840462c517b79fa41ec44473a5800652c005dab6d082`),
-installs Blender Lab MCP at source commit `dbbf836ad4b1025f14a2b3b504c43903f39e0b04`, discovers Blender, installs
-and verifies io_pdx_mesh 0.91, enables the matching Blender MCP add-on, probes
-the loopback bridge, materializes the bounded Blender adapter config, and
-writes observed evidence to `config/dependencies.lock.json`. The rewrite keeps
-the lock's pinned `sources` and `compatibility` evidence, so the bootstrap can
-be rerun on its own output. The adapter requires the `mcp` 1.x SDK; its
-`FastMCP` server API does not exist in `mcp` 2.x.
+3,956-file runtime tree (SHA-256 `b322d0b8a4ad03f3f0c4840462c517b79fa41ec44473a5800652c005dab6d082`).
+`--with-blender-lab` also installs the unrestricted Blender Lab MCP at source commit
+`dbbf836ad4b1025f14a2b3b504c43903f39e0b04`, enables its Blender add-on and probes its loopback bridge. It is a
+development aid for kit maintainers, and the Tripo route never needs it.
 
 Blender is pinned to the minors in the lock's `compatibility.blender.supported_minors`
 (5.1 and 5.2). The bootstrap selects the highest supported minor and refuses any
@@ -65,7 +74,7 @@ user's own browser, by hand from a card or by an agent through Claude in Chrome.
 Everything else is on the PC: the preset (`tripo/pick_preset.py`,
 `tripo/new_job.py`, `config/tripo_presets.json`), the card (`tripo/make_card.py`),
 the intake (`tripo_intake.py`), the Blender stage (`run_pilot.py`), the checks
-(`tripo/tripo_checks.py`) and the review (`review_unit.py`). The modder guide
+(`tripo/tripo_checks.py`) and the review (`review_unit.py`). The user's approval gets a still image and short videos of the animations, made on demand by `tripo/clip_videos.py` (`docs/3d-units.md`, step 11). The modder guide
 `docs/3d-units.md` walks through each step. Which kinds of model are proven is
 written once, in each preset's `proven` text; `tripo/proven_types.py` prints it
 and keeps the table in that guide equal to it.
@@ -95,7 +104,7 @@ it with both `config/meshy_tool_contract.json` and
 `config/meshy_tool_schema.lock.json`. The pinned schema was captured from the
 published runtime's `tools/list` without authenticated provider calls. Upstream
 marks `meshy-7` deprecated in favor of `meshy-7.1`; the profile keeps its model
-until a maintainer changes it. Retired models (`meshy-t1`, `meshy-5`, `meshy-4`,
+until the kit changes it. Retired models (`meshy-t1`, `meshy-5`, `meshy-4`,
 `meshy-3`), the `lowpoly` model type and the alias `latest` are refused before
 any paid call.
 

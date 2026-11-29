@@ -204,8 +204,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--regions", nargs="*")
     parser.add_argument("--roles", nargs="*")
     parser.add_argument("--json", type=Path)
+    parser.add_argument("--wing-role", action="append", default=[], metavar="ROLE:KEY=VALUE",
+                        help="a unit's own wing setting, as the prepare stage takes it (lib/tripo_chains.WING_ROLE_KEYS)")
     args = parser.parse_args(argv)
+    changed = C.apply_wing_roles(args.wing_role)
     report = replay(args.dump, args.regions, args.roles)
+    if changed:
+        report["wing_roles"] = changed
     text = json.dumps(report, indent=1)
     if args.json:
         args.json.write_text(text + "\n", encoding="utf-8", newline="\n")

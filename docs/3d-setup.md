@@ -1,0 +1,175 @@
+# Set up the 3D workflow
+
+This page gets your computer ready to turn a picture into an animated HOI4 unit. You do it once. Then follow the [3D quick start](3d-quick-start.md).
+
+The setup installs everything the kit needs for this user only, with no administrator rights. Every download is pinned to one version and checked against its SHA-256 before it is used:
+
+- **Blender 5.2.3** from blender.org, only when no Blender 5.1 or 5.2 is installed. An installed Blender 5.1 or 5.2 is used as it is.
+- **The HOI4 mesh add-on** `io_pdx_mesh` 0.91 for that Blender. It reads and writes HOI4's `.mesh` and `.anim` files.
+- **uv** 0.13.10, which runs the kit's Blender adapter from its committed lock file.
+- **Three Python packages** (numpy, Pillow and SciPy) at the versions the kit is tested with.
+
+You also need a [Tripo](https://studio.tripo3d.ai) account. Tripo makes the model, the rig and the animations. [Reaching Tripo](#reaching-tripo) explains the ways the kit can use it.
+
+## What you need first
+
+| | Windows 10 or 11 | macOS | Linux |
+| --- | --- | --- | --- |
+| Computer | 64-bit (x64 or Arm) | Apple Silicon (M1 or newer) | 64-bit x64 |
+| Python | 3.11, 3.12 or 3.13 from [python.org](https://www.python.org/downloads/) | 3.11 to 3.13 (`brew install python@3.13`) | 3.11 to 3.13 from your package manager |
+| Free disk | about 6 GB | about 6 GB | about 6 GB |
+| Also | | | the desktop libraries below |
+
+Python 3.14 is not supported yet, because the pinned SciPy has no build for it. Intel Macs are not supported, because Blender 5 has no Intel Mac build.
+
+On Debian or Ubuntu, install the libraries Blender loads even without a screen:
+
+```sh
+sudo apt-get install libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libgl1 libsm6 libice6
+```
+
+On Fedora the same libraries are `libX11 libXi libXxf86vm libXfixes libXrender libxkbcommon mesa-libGL libSM libICE`.
+
+## Windows
+
+**With HOI4 Mod Setup.** Tick **3D models workflow**. Leave the Meshy key empty: Tripo needs none. Setup copies the 3D tools into your mod and runs the setup below for you. Then run the check in step 3.
+
+**By hand,** in PowerShell, from your mod folder (the folder with `.tools` in it):
+
+1. Install the Python packages:
+
+   ```powershell
+   py -3.13 -m pip install --user --require-hashes -r .tools/3d_pipeline/requirements.lock
+   ```
+
+2. Run the setup. The first run downloads about 400 MB when Blender is missing, so it can take a few minutes:
+
+   ```powershell
+   py -3.13 .tools/3d_pipeline/bootstrap_3d_workflow.py
+   ```
+
+3. Check the result:
+
+   ```powershell
+   py -3.13 .tools/3d_pipeline/doctor.py
+   ```
+
+## macOS and Linux
+
+The 3D tools come with the kit. In HOI4 Mod Setup the 3D component is offered on Windows only for now, so on macOS and Linux run these commands from a terminal in your mod folder:
+
+A new Mac has no Python 3.13. Install it with [Homebrew](https://brew.sh) (`brew install python@3.13`), or without Homebrew through uv:
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv python install 3.13
+```
+
+With uv, make the environment in step 1 with `uv venv --python 3.13 .venv` and install the packages with `uv pip install --require-hashes -r .tools/3d_pipeline/requirements.lock`.
+
+1. Make a Python environment for the kit and install the packages. macOS and most Linux systems refuse `pip install` outside one:
+
+   ```sh
+   python3.13 -m venv .venv
+   . .venv/bin/activate
+   pip install --require-hashes -r .tools/3d_pipeline/requirements.lock
+   ```
+
+2. Run the setup:
+
+   ```sh
+   python .tools/3d_pipeline/bootstrap_3d_workflow.py
+   ```
+
+3. Check the result:
+
+   ```sh
+   python .tools/3d_pipeline/doctor.py
+   ```
+
+Open a new terminal later? Run `. .venv/bin/activate` in the mod folder first. Where the 3D guides say `py -3.13`, type `python` inside that environment.
+
+Where the setup puts Blender when it installs it:
+
+| | Folder |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\Programs\Blender 5.2.3` |
+| macOS | `~/Applications/Blender 5.2.3.app` |
+| Linux | `~/.local/share/hoi4-kit/blender-5.2.3` |
+
+uv goes to `%LOCALAPPDATA%\hoi4-kit` on Windows, `~/Library/Application Support/hoi4-kit` on macOS and `~/.local/share/hoi4-kit` on Linux.
+
+## Reaching Tripo
+
+Tripo is the recommended provider. There are three ways to use it, and you can set up any of them. Your agent checks which one is ready before the first Tripo step and tells you what to set up when none is:
+
+| Route | What it needs | How it works |
+| --- | --- | --- |
+| Your Chrome, driven by the agent | Google Chrome, the Claude in Chrome extension, and you signed in to studio.tripo3d.ai in that Chrome | The agent clicks through Tripo for you, uploads your picture and saves the exports. In Chrome's settings, turn off "Ask where to save each file before downloading". |
+| The Tripo website by hand | Any browser and a Tripo account | You click through Tripo with the card the kit writes, and the agent tells you each step. About ten minutes a model. |
+| The Tripo API | Your own key from Tripo's API platform in `TRIPO_API_KEY` (billed separately from the website) | The check finds the key. The kit has no Tripo API client yet, so for now the agent uses one of the other two routes. |
+
+Your agent never types your password. A free Tripo account can try the route. A paid plan gives private models, commercial use and enough credits for a roster.
+
+To see which route is ready, run this on Windows:
+
+```powershell
+py -3.13 .tools/3d_pipeline/tripo/access_route.py
+```
+
+On macOS and Linux, inside the kit's Python environment:
+
+```sh
+python .tools/3d_pipeline/tripo/access_route.py
+```
+
+Add `--probe-api` to check an API key against Tripo's free balance endpoint. To choose a route yourself, set `HOI4_TRIPO_ROUTE` to `chrome`, `by_hand` or `api`.
+
+**Meshy** is still supported for old Meshy jobs, but it is not recommended for best results: the kit's presets and checks are tuned on Tripo models. Only Meshy jobs need a Meshy key.
+
+## The check
+
+`doctor.py` checks Python, the packages, Blender, the HOI4 mesh add-on, uv, the Blender adapter, the Tripo presets, the game folder, free disk space and which Tripo route is ready. It changes nothing and spends nothing. Every line says PASS, WARN, FAIL or INFO, and a FAIL line says how to fix it:
+
+```text
+PASS  python: Python 3.13.5
+PASS  blender: Blender 5.2.3 at ...
+FAIL  blender adapter: not set up for this folder
+      fix: Run py -3.13 .tools/3d_pipeline/bootstrap_3d_workflow.py.
+```
+
+The fix lines name the command for your system: `py -3.13` on Windows, `python` inside the kit's Python environment on macOS and Linux.
+
+Run it again after each fix until it ends with "Ready for 3D units." Your agent runs it too when a 3D step fails.
+
+## Choices
+
+- **A particular Blender.** Set `BLENDER_EXE` to its executable before the setup. It must be Blender 5.1 or 5.2. The setup refuses any other version, because the HOI4 mesh add-on is checked only on those.
+- **Your own uv.** Set `UV_EXE` to it before the setup.
+- **The game folder.** The size checks compare your unit with vanilla's units. The kit finds the game in your Steam libraries. If it is elsewhere, set `HOI4_GAME_DIR` to its folder (in Steam, right-click the game, then Manage, then Browse local files), or record it once with `.tools/check.py setup --save-game-dir <folder>`, and run the setup again.
+- **Meshy.** Only old Meshy jobs need a Meshy key, and Meshy is not recommended for new units. Without a key the setup skips Meshy, which is all the Tripo route needs.
+
+## When the setup fails
+
+The setup stops at the first problem and prints one line that starts with `3D workflow setup blocked:` and says what to do.
+
+| Message | Fix |
+| --- | --- |
+| `could not be downloaded from ...` | Check the internet connection, and any proxy or firewall that blocks blender.org or github.com. Run the setup again. Steps that finished are not repeated. |
+| `failed its SHA-256 check` | The file changed on the way and was deleted. Run the setup again. If it fails twice, report it on the kit's issue page. |
+| `does not start: error while loading shared libraries` | Linux only: install the libraries listed above. |
+| `has no pinned blender build for this machine` | Your computer is not one of the supported kinds. Install Blender 5.1 or 5.2 yourself and set `BLENDER_EXE`. |
+| `BLENDER_EXE points to Blender 4.x` | Point `BLENDER_EXE` at Blender 5.1 or 5.2, or unset it. |
+| `uv sync --locked` fails | Delete `.tools/3d_pipeline/adapter/.venv` and run the setup again. |
+
+## Your unit's job file
+
+Every unit has an entry in a job file, `3d_jobs.json`. You never write it by hand. When you pick a type, the agent runs `tripo/new_job.py`, which writes the unit's entry from the preset: its type, anatomy, references, Tripo settings, checks and credit cap. Keep one job file per feature of your mod, for example `docs/plans/<feature>/3d_jobs.json`. Every later step names it with `--jobs-config`. The unit's own files (the inbox for Tripo exports, the Blender stage and the review) go to the unit's job folder under `docs/assets/`, and the finished `.mesh` and `.anim` files go to `gfx/models/units/`. [3D units](3d-units.md) walks through each step.
+
+The kit ships no sample model, so the first run starts from your own picture and a Tripo model.
+
+## After an update of the kit
+
+A kit update can change the Blender adapter. The adapter then refuses with "source closure changed ... rebootstrap" or "source checksum changed". Run the setup command again. It keeps what is already installed and only redoes the adapter.
+
+The setup writes your machine's paths only into files that Git ignores (`config/runtime.json`, `config/dependencies.resolved.json`, `config/blender_hoi4_adapter.json`, `config/uv_executable.txt`) and into `.codex/config.toml`. Do not commit `.codex/config.toml` after the setup changed it.

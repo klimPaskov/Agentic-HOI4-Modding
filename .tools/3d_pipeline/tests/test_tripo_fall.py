@@ -48,6 +48,31 @@ class FallTimes(unittest.TestCase):
         self.assertEqual(F.hover_spans(track), [(1, 2, 0.1), (5, 6, 0.04)])
 
 
+class LandedBody(unittest.TestCase):
+    """A thick body that has landed keeps its support high above the ground for the rest of the clip: that is its thickness, not a hold."""
+
+    def findings(self, track):
+        from unittest import mock
+
+        with mock.patch.object(F, "hover_track", return_value=np.array(track, float)), mock.patch.object(F.pdx_motion, "find_legs", return_value=mock.Mock(pelvis=0)),                 mock.patch.object(F.tripo_pose, "_lying_frame", return_value=60), mock.patch.object(F, "pelvis_share", return_value=np.linspace(0.5, 0.2, len(track))):
+            return F.hover_findings(None, None, "death", {})
+
+    def test_the_landed_hover_is_the_median_of_the_last_frames_and_at_most_the_landed_thickness(self) -> None:
+        self.assertAlmostEqual(F.landed_hover(np.r_[np.full(100, 0.3), np.full(15, 0.05)]), 0.05)
+        self.assertEqual(F.landed_hover(np.full(30, 0.3)), F.HOVER_PEAK_MIN, "a body that ends in the air is not forgiven its hover")
+        self.assertEqual(F.landed_hover(np.array([])), 0.0)
+
+    def test_a_thick_body_that_falls_and_lies_on_its_support_has_no_hold(self) -> None:
+        # the Beast of Umbravel's death: down by frame 45, then 5 to 12% up for the rest of the clip (121 frames over the free hover)
+        track = np.r_[np.zeros(29), np.linspace(0.05, 0.126, 16), np.full(20, 0.07), np.full(85, 0.049)]
+        self.assertEqual(F.hover_spans(track)[0][1], 149, "read without the landed hover, one span runs to the end")
+        self.assertEqual(self.findings(track), [])
+
+    def test_a_body_held_up_before_it_lies_is_still_a_hold(self) -> None:
+        track = np.r_[np.zeros(10), np.full(40, 0.25), np.full(100, 0.049)]
+        self.assertEqual([item["rule"] for item in self.findings(track)], ["TRIPO-DEATH-HOVER"])
+
+
 class Staggers(unittest.TestCase):
     track = np.array([0.0] * 5 + [0.04, 0.07, 0.09, 0.09, 0.09, 0.08, 0.07, 0.07, 0.06, 0.05, 0.04, 0.035, 0.035, 0.0] + [0.0] * 8)
 
