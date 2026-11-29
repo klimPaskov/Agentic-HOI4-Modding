@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "54d786c85a1ff9f6620fff926fea7f086a18d330",
+  "generated_for_revision": "4bba8e86648cdf96f51dbc5a8dc7fe0a6f666329",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15135,8 +15135,8 @@
         },
         {
           "path": ".tools/3d_pipeline/bootstrap_3d_workflow.py",
-          "sha256": "40268e7a1eb39ce99086e1fa3de0d3300bc1f9ddd4ee3f0db48156cfdbbe5575",
-          "size": 95407
+          "sha256": "87663e7e8b514d438f6594cb88f5e74a4ad741af21c972669d28042e34ab9af7",
+          "size": 96287
         },
         {
           "path": ".tools/3d_pipeline/build_io_pdx_py313_compat.py",
@@ -15255,8 +15255,8 @@
         },
         {
           "path": ".tools/3d_pipeline/doctor.py",
-          "sha256": "83099b64b73c0a48f5778b109ce1e0c162592f317f5ced10b0d2647bbc6bfbf9",
-          "size": 11287
+          "sha256": "d0379a4571d7ae08e8c1122bf86129b051d499aaeadb1bf3fd075e8c444138af",
+          "size": 11304
         },
         {
           "path": ".tools/3d_pipeline/fit_prop.py",
