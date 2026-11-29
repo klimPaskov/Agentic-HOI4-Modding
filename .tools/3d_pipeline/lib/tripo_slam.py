@@ -18,7 +18,7 @@ the torso and the arms by rule on the exported attack, before the weights are fi
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -64,8 +64,9 @@ def schedule(frames: int):
     return out
 
 
-def slam_attack(mesh_path: Path, anim_path: Path, front: np.ndarray) -> Dict[str, object]:
-    """Pose the exported attack as a rear-up and a slam (see the module text), in place. `front` is the unit's facing (the mesh's own axes)."""
+def slam_attack(mesh_path: Path, anim_path: Path, front: np.ndarray, idle_path: Optional[Path] = None) -> Dict[str, object]:
+    """Pose the exported attack as a rear-up and a slam (see the module text), in place. `front` is the unit's facing (the mesh's own axes);
+    `idle_path` the idle, whose first frame is the stance the arms and torso hold between the poses."""
 
     mesh = pdx_deform.load_mesh(mesh_path)
     anim = pdx_deform.load_anim(anim_path)
@@ -87,16 +88,19 @@ def slam_attack(mesh_path: Path, anim_path: Path, front: np.ndarray) -> Dict[str
     chest_rest = bind / np.cbrt(abs(np.linalg.det(bind)))
     held = torso + [bone for side in ARMS.values() for bone in side]
     channels = {name: {key: value.copy() for key, value in channel.items()} for name, channel in anim.channels.items()}
-    for name in held:  # 1. the clip's own gesture goes: the first frame is held
-        channels[name]["q"][:] = channels[name]["q"][0]
+    stance = pdx_deform.load_anim(idle_path) if idle_path and Path(idle_path).is_file() else None
+    for name in held:  # 1. the clip's own gesture goes: the idle's first frame (the clip's own when there is no idle) is held
+        source = stance.channels[name]["q"][0] if stance is not None and name in stance.channels else channels[name]["q"][0]
+        channels[name]["q"][:] = source
     # the first frame's own arm directions, in each arm's frame: the pose is blended against them
     rotations, positions = tripo_pose._world_rotations(mesh, pdx_deform.Animation(anim.fps, anim.frames, channels))
     base = {}
+    turn0 = rotations[0, chest] @ chest_rest.T  # the chest's own turn in the stance: the arms' directions are kept in the chest's frame
     for side, (upper, fore, hand) in ARMS.items():
         axes = np.stack([front, up, outward[side]], axis=1)
         for bone, child in ((upper, fore), (fore, hand)):
             i, c = mesh.bones.index(bone), mesh.bones.index(child)
-            base[bone] = axes.T @ tripo_guard._unit(positions[0, c] - positions[0, i])
+            base[bone] = axes.T @ turn0.T @ tripo_guard._unit(positions[0, c] - positions[0, i])
     plan = schedule(anim.frames)
     for frame, (weight, lean_back, upper_dir, fore_dir) in enumerate(plan):
         if abs(lean_back) > 1e-9:
