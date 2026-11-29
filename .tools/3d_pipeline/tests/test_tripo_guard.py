@@ -180,6 +180,39 @@ class FaceFront(WingedBiped):
         self.assertEqual(records, {})
 
 
+class KneesForward(WingedBiped):
+    def test_a_backward_knee_swings_toward_the_toes_and_the_feet_stay(self) -> None:
+        from lib import pdx_motion, tripo_knee as K
+
+        clip = self.folder / "unit_death.anim"
+        for degrees in (30.0, -30.0):  # bend the left knee whichever way reads as backward on this fixture
+            TD.write_anim(clip, 21, lambda frame: {"LeftUpLeg": (local("LeftUpLeg"), turn("x", -degrees / 2)),
+                                                   "LeftLeg": (local("LeftLeg"), turn("x", degrees))} if 8 <= frame <= 12 else {})
+            if pdx_motion.knee_report(self.mesh, pdx_deform.load_anim(clip), limit=pdx_motion.KNEE_TOLERANCE).backward_frames:
+                break
+        before = pdx_deform.load_anim(clip)
+        report = pdx_motion.knee_report(self.mesh, before, limit=pdx_motion.KNEE_TOLERANCE)
+        if not report.backward_frames:
+            self.skipTest("the fixture's knee does not bend backward")
+        result = K.knees_forward(self.mesh_path, clip)
+        after = pdx_deform.load_anim(clip)
+        self.assertTrue(result["changed"], result)
+        fixed = pdx_motion.knee_report(self.mesh, after, limit=pdx_motion.KNEE_TOLERANCE)
+        self.assertEqual(fixed.backward_frames, 0)
+        self.assertGreaterEqual(fixed.worst_bend, -pdx_motion.KNEE_TOLERANCE)
+        names = self.mesh.bones
+        ends = [names.index(name) for name in ("Hips", "LeftUpLeg", "LeftFoot", "RightFoot")]
+        np.testing.assert_allclose(pdx_motion.posed_joints(self.mesh, after)[:, ends], pdx_motion.posed_joints(self.mesh, before)[:, ends], atol=1e-5)
+        np.testing.assert_allclose(pdx_motion.posed_joints(self.mesh, after)[0], pdx_motion.posed_joints(self.mesh, before)[0], atol=1e-5)
+
+    def test_a_clip_with_straight_knees_is_left_alone(self) -> None:
+        from lib import tripo_knee as K
+
+        clip = self.folder / "unit_idle.anim"
+        TD.write_anim(clip, 11, lambda frame: {})
+        self.assertFalse(K.knees_forward(self.mesh_path, clip)["changed"])
+
+
 class Alike(WingedBiped):
     def test_a_defend_posed_as_the_attack_fails_and_a_different_one_passes(self) -> None:
         still = lambda frame: {}
