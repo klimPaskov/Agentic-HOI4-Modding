@@ -42,10 +42,8 @@ class LoadRulesTest(unittest.TestCase):
 	def test_a_byte_order_mark_is_an_error_only_where_the_base_game_has_none(self):
 		self.write("common/country_tags/t.txt", 'OTT = "countries/ott.txt"\n', bom=True)
 		self.write("common/scripted_triggers/t.txt", "kb_t = { has_war = yes }\n", bom=True)
-		self.write("interface/w.gui", "guiTypes = {}
-", bom=True)
-		self.write("interface/notes.txt", "x
-", bom=True)
+		self.write("interface/w.gui", "guiTypes = {}\n", bom=True)
+		self.write("interface/notes.txt", "x\n", bom=True)
 		# the base game's own files start with a mark in these places, so they are fine
 		self.write("events/e.txt", "add_namespace = x\n", bom=True)
 		self.write("history/countries/GER - Germany.txt", "capital = 64\n", bom=True)
