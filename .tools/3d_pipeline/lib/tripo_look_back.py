@@ -25,11 +25,12 @@ from . import pdx_deform, tripo_pose
 from .pdx_binary import read
 from .tripo_guard import _set_world, _unit
 
-# Degrees the face turns back from the unit's front, over the chest, the neck and the head together. A look over the shoulder that the
+# Degrees the face turns back from the unit's front, over the chest, the neck and the head together. The chest takes the least (5%): its share is a
+# twist of the shoulders against the standing feet (TRIPO-WAIST-TWIST), 22.5 degrees at the old 25% on the demon, where the neck and head turn freely. A look over the shoulder that the
 # game camera sees: at 55 degrees down and 60 pixels tall, the head's turn is a few pixels, and the chest's turn widens the shoulders'
 # outline. The human neck turns about 80 degrees, the spine adds 20 to 30.
 LOOK_BACK = 90.0
-TURN = (("Spine02", 0.25), ("neck", 0.3), ("Head", 0.45))
+TURN = (("Spine02", 0.05), ("neck", 0.35), ("Head", 0.6))
 RAMP_SHARE = 0.3
 
 
