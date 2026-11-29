@@ -3865,6 +3865,18 @@ def grab_staged_attack(staged: Path, stem: str, spec: Dict[str, Any], roles: Any
                                                                      wide=pose == "grab_wide")
 
 
+def slam_staged_attack(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
+    """The attack posed as a rear-up and a two-arm slam on the staged files when the job asks (`"attack_pose": "slam"`, lib/tripo_slam.py),
+    recorded."""
+
+    if (spec.get("tripo") or {}).get("attack_pose") != "slam" or "attack" not in roles:
+        return
+    from lib import map_read, pdx_deform, tripo_slam
+
+    mesh = staged / f"{stem}.mesh"
+    records[f"{stem}_attack.anim"]["slam"] = tripo_slam.slam_attack(mesh, staged / f"{stem}_attack.anim", map_read.front_of(pdx_deform.load_mesh(mesh)))
+
+
 def pose_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
     """The role poses a job asks for on the staged files: the idle's hunch first (the guard turns the torso toward the idle's stance), then
     the defend's guard, the retreat's look back and the attack's grab (after the lunge step is restored, which it follows)."""
@@ -3873,6 +3885,7 @@ def pose_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any,
     guard_staged_defend(staged, stem, spec, roles, records)
     look_back_staged_retreat(staged, stem, spec, roles, records)
     grab_staged_attack(staged, stem, spec, roles, records)
+    slam_staged_attack(staged, stem, spec, roles, records)
 
 
 def amplify_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
