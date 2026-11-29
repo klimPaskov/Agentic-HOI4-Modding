@@ -4086,6 +4086,23 @@ def ease_staged_shoulders(job: Path, staged: Path, spec: Dict[str, Any], roles: 
         records[name]["staged"] = file_record(staged / name, relative_to=job)
 
 
+def refit_after_ease(job: Path, staged: Path, stem: str, spec: Dict[str, Any], roles: List[str], weapon: Any, records: Dict[str, Any]) -> None:
+    """One more round of the weight fit on the eased clips, then the eases again, when the job asks (`"refit_after_ease": true`, humanoids with
+    the fit on). The fit ran on the clips as the Blender stage left them and the eases then turned the spine and the clavicles, so the weights
+    no longer fit the poses the check reads. The Beast of Umbravel's deformed edges fell from 4567 to 3110 on the eased clips, its defend's shoulder
+    swell from 10.2% to 8.4% and its retreat's from 8.9% to under the limit. The hand bleed the fit puts back is removed again."""
+
+    tripo = spec.get("tripo") or {}
+    if tripo.get("refit_after_ease") is not True or tripo.get("fit_weights", True) is False or tripo_quadruped(spec):
+        return
+    load_bones = ["Load"] if tripo.get("load") else []
+    records[f"{stem}.mesh"]["refit_after_ease"] = {
+        "weight_fit": fit_clip_weights(staged, stem, roles, weapon, load_bones, job_has_plates(spec)),
+        "hand_unbleed": unbleed_hands_after_fit(staged, stem, weapon, load_bones)}
+    records[f"{stem}.mesh"]["staged"] = file_record(staged / f"{stem}.mesh", relative_to=job)
+    ease_staged_poses(job, staged, spec, roles, records)
+
+
 def ease_staged_poses(job: Path, staged: Path, spec: Dict[str, Any], roles: List[str], records: Dict[str, Any]) -> None:
     """The pose eases after the weight fit, in order: the spine under a cloak (lib/tripo_cloak_bend.py, TRIPO-CLOAK-STRETCH), then a swollen
     shoulder (lib/tripo_shoulder.py, TRIPO-SHOULDER-SWELL), which judges the clips the first left."""
@@ -4572,6 +4589,7 @@ def stage_runtime_files(job: Path, spec: Dict[str, Any], exports: Dict[str, Any]
         # What the weights cannot keep whole is eased in the pose: a hard torso bend under a cloak, then a swollen shoulder. Then the girdle
         # rule may be tried on the weights (lib/tripo_girdle.py, off unless the job sets `"girdle_weights": true`).
         ease_staged_poses(job, staged, spec, sorted(exports["animations"]), records)
+        refit_after_ease(job, staged, stem, spec, sorted(exports["animations"]), weapon_cfg, records)
         records[f"{stem}.mesh"]["girdle_weights"] = girdle_trial(job, staged, spec, sorted(exports["animations"]), weapon_cfg)
         # Then the mesh the game loads decides where the ground is. A death that burns away (`"death_kind": "burn"`, lib/tripo_burn.py) is grounded
         # as the standing reaction it is, then burnt: its heap, bone and locator join the mesh, and its plan is written beside the files.
