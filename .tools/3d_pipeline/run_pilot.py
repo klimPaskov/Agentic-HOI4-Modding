@@ -19,7 +19,7 @@ REPO_ROOT = PIPELINE_ROOT.parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
 from blender_client import BlenderAdapterClient
-from lib import heavy_job
+from lib import PY, heavy_job
 from lib.mcp_stdio import MCPRouteError
 from lib.paths import (
     append_history,
@@ -146,7 +146,7 @@ def stage_vanilla_reference(job: Path, spec: Dict[str, Any]) -> Optional[Dict[st
         raise FileNotFoundError(
             f"Installed vanilla scale reference is missing: {source}. The game folder is {installed_game_dir()}: when that is "
             f"not the installed game (a local run of CI's `check.py setup --save-game-dir <temp>` writes a stand-in into "
-            f"`.tools/local_settings.json`), set it again with `py -3.13 -B .tools/check.py setup --save-game-dir <your Hearts of Iron IV folder>`"
+            f"`.tools/local_settings.json`), set it again with `{PY} .tools/check.py setup --save-game-dir <your Hearts of Iron IV folder>`"
         )
     destination = job / "blender" / "reference" / source.name
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -192,9 +192,13 @@ def require_api_key() -> None:
         raise SystemExit(2)
 
 
-def require_meshy_bootstrap(lock_path: Path = PIPELINE_ROOT / "config" / "dependencies.lock.json") -> None:
-    """Refuse Meshy work when the last bootstrap ran without Meshy (the Blender-only mode)."""
+def require_meshy_bootstrap(lock_path: Optional[Path] = None) -> None:
+    """Refuse Meshy work when the last bootstrap ran without Meshy (the Blender-only mode). The bootstrap's record is
+    config/dependencies.resolved.json; an older kit wrote it into dependencies.lock.json."""
 
+    if lock_path is None:
+        resolved = PIPELINE_ROOT / "config" / "dependencies.resolved.json"
+        lock_path = resolved if resolved.exists() else PIPELINE_ROOT / "config" / "dependencies.lock.json"
     try:
         route = read_json(lock_path).get("routes", {}).get("meshy_mcp", {})
     except (OSError, ValueError, AttributeError):
@@ -1609,7 +1613,7 @@ def tripo_generation(job: Path, spec: Dict[str, Any]) -> Tuple[str, Dict[str, An
     if not task or not manifest.is_file():
         raise RuntimeError(
             f"{spec['asset_id']} is a Tripo job with no intake yet. Export the files from Tripo into an inbox and run: "
-            f"py -3.13 -B .tools/3d_pipeline/tripo_intake.py --jobs-config <jobs.json> {job.name} --inbox <folder>"
+            f"{PY} .tools/3d_pipeline/tripo_intake.py --jobs-config <jobs.json> {job.name} --inbox <folder>"
         )
     glb = read_json(manifest)
     select_geometry_textures(job, spec, glb["file"]["relative_path"])
@@ -4388,10 +4392,10 @@ def job_status(slug: str, spec: Dict[str, Any], jobs_config: Path) -> Dict[str, 
 
     job = resolve_job_root(slug)
     config = jobs_config.as_posix()
-    run = f"py -3.13 -B .tools/3d_pipeline/run_pilot.py --jobs-config {config} {slug}"
+    run = f"{PY} .tools/3d_pipeline/run_pilot.py --jobs-config {config} {slug}"
     result: Dict[str, Any] = {"asset": slug, "job_root": job.as_posix(), "unit_type": spec.get("unit_type")}
     if not (job / "job.yaml").is_file():
-        result.update(state="not_initialized", next=f"py -3.13 -B .tools/3d_pipeline/init_pilot_jobs.py --jobs-config {config} {slug}")
+        result.update(state="not_initialized", next=f"{PY} .tools/3d_pipeline/init_pilot_jobs.py --jobs-config {config} {slug}")
         return result
     document = read_job_document(job / "job.yaml")
     result["state"] = document.get("status")
@@ -4415,12 +4419,12 @@ def job_status(slug: str, spec: Dict[str, Any], jobs_config: Path) -> Dict[str, 
     if uses_tripo(spec) and not existing_task(job, generation_stage_for(spec)):
         result["next"] = (
             f"Export the files from Tripo into an inbox folder as {slug}__rigged.glb (a unit) or {slug}__model.glb "
-            f"(a building or prop), then: py -3.13 -B .tools/3d_pipeline/tripo_intake.py --jobs-config {config} {slug} --inbox <folder>"
+            f"(a building or prop), then: {PY} .tools/3d_pipeline/tripo_intake.py --jobs-config {config} {slug} --inbox <folder>"
         )
     elif not preflight.is_file() or read_json(preflight).get("status") != "passed":
         result["next"] = (
             "Look at refs/original/meshy_input.png, answer the six visual checks in a JSON file, then: "
-            f"py -3.13 -B .tools/3d_pipeline/init_pilot_jobs.py --jobs-config {config} --record-visual-review {slug} "
+            f"{PY} .tools/3d_pipeline/init_pilot_jobs.py --jobs-config {config} --record-visual-review {slug} "
             "--reviewer <name> --review-file <answers.json>"
         )
     elif pending:

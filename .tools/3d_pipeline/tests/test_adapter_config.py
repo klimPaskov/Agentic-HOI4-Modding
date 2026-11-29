@@ -16,9 +16,10 @@ from blender_client import BlenderAdapterClient
 
 class AdapterConfigTests(unittest.TestCase):
     def client(self, folder: Path) -> BlenderAdapterClient:
-        wrapper = folder / ".tools/3d_pipeline/wrappers/run_blender_hoi4_adapter.cmd"
-        wrapper.parent.mkdir(parents=True)
-        wrapper.write_text("", encoding="utf-8")
+        wrappers = folder / ".tools/3d_pipeline/wrappers"
+        wrappers.mkdir(parents=True)
+        for name in ("run_blender_hoi4_adapter.cmd", "run_blender_hoi4_adapter.sh"):
+            (wrappers / name).write_text("", encoding="utf-8")
         (folder / ".tools/3d_pipeline/config").mkdir(parents=True)
         return BlenderAdapterClient(folder)
 

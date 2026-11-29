@@ -207,7 +207,7 @@ class OwnClipsPerType(unittest.TestCase):
     def test_a_preset_without_own_clip_prompts_is_refused(self):
         data = copy.deepcopy(P.load())
         del data["presets"]["humanoid"]["made_clips"]["idle"]
-        self.assertTrue(any("D-136" in item for item in P.check(data)))
+        self.assertTrue(any("needs its own clips" in item for item in P.check(data)))
 
 
 if __name__ == "__main__":

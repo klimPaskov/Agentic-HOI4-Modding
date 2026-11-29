@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from lib import tripo_card, tripo_presets
+from lib import PY, tripo_card, tripo_presets
 from lib.paths import resolve_job_root
 
 CONFIG = PIPELINE_ROOT / "config"
@@ -168,7 +168,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         for item in missing:
             print(f"- {item}")
         return 3
-    print(f"next: py -3.13 -B .tools/3d_pipeline/tripo/make_card.py --jobs-config {args.jobs_config.as_posix()} {args.slug}")
+    print(f"next: {PY} .tools/3d_pipeline/tripo/make_card.py --jobs-config {args.jobs_config.as_posix()} {args.slug}")
     return 0
 
 

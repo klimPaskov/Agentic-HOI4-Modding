@@ -108,11 +108,11 @@ def _step_problems(preset: Dict[str, Any], data: Dict[str, Any]) -> List[str]:
             found.append(f"no clip candidates for {', '.join(missing)}")
         if "auto_rig" not in steps:
             found.append("a Tripo-rigged type needs the auto_rig step")
-        found += [f"the {role} candidate {clip!r} never fits a unit (D-127)" for role, clip in _unfitting_candidates(preset, data)]
+        found += [f"the {role} candidate {clip!r} never fits a unit" for role, clip in _unfitting_candidates(preset, data)]
         own = preset.get("made_clips") or {}
         missing_own = [role for role in ROLES if role != "attack" and not own.get(role)]
         if missing_own:
-            found.append(f"no own-clip prompt for {', '.join(missing_own)}: every unit type of a mod needs its own clips (D-136)")
+            found.append(f"no own-clip prompt for {', '.join(missing_own)}: every unit type of a mod needs its own clips")
     elif preset.get("clips"):
         found.append(f"a {route} type takes its clips from the kit, so it lists none")
     low, high = (preset.get("expected_credits") or [0, 0])
@@ -200,7 +200,7 @@ def renamed_tile_clips(spec: Dict[str, Any], data: Optional[Dict[str, Any]] = No
 
 def unfitting_message(found: Dict[str, str]) -> str:
     listed = ", ".join(f"{role} {clip!r}" for role, clip in found.items())
-    return (f"these clips do not fit the unit (D-127: every clip fits its era, its weapon and its kind of creature, no modern boxing, kicks "
+    return (f"these clips do not fit the unit (every clip fits its era, its weapon and its kind of creature, no modern boxing, kicks "
             f"or dance, even when a free preset passes the checks): {listed}. Pick a fitting clip from the card's table, or make one "
             f"that fits")
 
