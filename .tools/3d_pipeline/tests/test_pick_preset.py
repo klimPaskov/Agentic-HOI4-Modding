@@ -58,7 +58,7 @@ class PickPreset(unittest.TestCase):
     def test_no_reference_is_refused_before_any_picture_step(self):
         with self.assertRaises(K.PickError) as caught:
             K.run(ANSWERS["humanoid"], [], [], "x")
-        self.assertIn("D-110", str(caught.exception))
+        self.assertIn("never made from a text prompt alone", str(caught.exception))
 
     def test_a_weapon_needs_its_hand(self):
         with self.assertRaises(K.PickError):
@@ -80,7 +80,7 @@ class PickPreset(unittest.TestCase):
 
     def test_a_private_reference_is_marked_and_never_offered_to_tripo(self):
         result = K.run(ANSWERS["humanoid"], [*REF, "the owner's drawing 35"], ["the owner's drawing 35"], "axe_fighter")
-        self.assertIn("D-123", result["private_note"])
+        self.assertIn("never go to Tripo", result["private_note"])
         self.assertIn('--private-source "the owner\'s drawing 35"', result["next"])
         self.assertIn('--source "the mod\'s art: gfx/units/axe_fighter.png"', result["next"])
 

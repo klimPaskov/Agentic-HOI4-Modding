@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "20e93ca0b7fca3ca845f4619a2ba7be396f9d1a6",
+  "generated_for_revision": "fdfd950440dcdb7b9192ef1195c412bb6ce5bf8e",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -197,8 +197,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "5d985051ae08f6fb80df0620c44250a10e5885c91f5109ad7989f939a20f2205",
-          "size": 20138
+          "sha256": "92fde155ec5fc722d1604a982c22d571c4a6613be9368f73a20d800d2626f178",
+          "size": 21052
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -209,6 +209,11 @@
           "path": ".tools/audits/audit_gui_rules.py",
           "sha256": "738ae2cad79d02bf9f1ec8ff19b30dd04cf449a867a0d2b4a1deebea50bdacbb",
           "size": 10487
+        },
+        {
+          "path": ".tools/audits/audit_load_rules.py",
+          "sha256": "1582ac465b579b62d32ceb72e6ad7ec396786c231fcf187a1b8a664d38a51ee2",
+          "size": 7979
         },
         {
           "path": ".tools/audits/audit_localisation_static.py",
@@ -227,8 +232,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "81b6c08ae8f844e33bf1a7a00668a83153109cedb29f42fcbe21d65fccbb21be",
-          "size": 44967
+          "sha256": "7aa2610ad9bb91c692e94dd2cf6628269fd138cfea7058b249770a00bca33708",
+          "size": 45060
         },
         {
           "path": ".tools/audits/model_ceiling.py",
@@ -242,8 +247,8 @@
         },
         {
           "path": ".tools/check.py",
-          "sha256": "438f69e0aefaefa474fae09bcd6913b928e71dced8e0814a66cca921c45f47eb",
-          "size": 22992
+          "sha256": "48e48a633b54535ccbb80a9e0cd79f7d1b9d7560b06fc863484d67aa4eb0d203",
+          "size": 23368
         },
         {
           "path": ".tools/gfx/README.md",
@@ -521,9 +526,14 @@
           "size": 2620
         },
         {
+          "path": ".tools/tests/test_load_rules.py",
+          "sha256": "5e5fcd71bb66cb44ab4f85a1c1018db8f4cca1a1dbc5d2e827e5aa45cf430001",
+          "size": 4465
+        },
+        {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "fec6cd80f28c2f1a19109deaf23e679647232ba37a9390adcdf02e870229529a",
-          "size": 22878
+          "sha256": "2a9327a463b330d55da203c2cf3c67c952855446bf1573d9209e728f30bcc49c",
+          "size": 22889
         },
         {
           "path": ".tools/tests/test_model_ceiling.py",
@@ -557,8 +567,8 @@
         },
         {
           "path": ".tools/tests/test_sync.py",
-          "sha256": "594a8f20f0bd29c639e2b3c8a617ab00a28033b4d9a94bceb61c25ae00390ac9",
-          "size": 31243
+          "sha256": "3d1cf16693a463cc9acc5e50d6fa47f626affbbeaf0efb8a1ee486867d9f40d0",
+          "size": 31428
         },
         {
           "path": ".tools/tests/test_validate_scripts_mcp.py",
@@ -816,8 +826,8 @@
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "f627f0ffefafa861c57b0d32e25ca0cb6568e3302dbbb656a8b0a7d0e54f01bd",
-          "size": 12202
+          "sha256": "314f0bd24a9919fae5f4245cf75a1838e5a2cf9dd878ccd3634ee67617a619ca",
+          "size": 12766
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-ai-probability-auditor.md",
@@ -983,8 +993,8 @@
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "4eb9d8a6ddd02bffc41df2b4c2f36555501ef8301910b88a777adb7c9aa21156",
-          "size": 12258
+          "sha256": "14ebf340c71c0db71791dfd5e432e4136e87c0df634cdaff8806ab4f38f71c05",
+          "size": 12822
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-ai-probability-auditor.md",
@@ -1150,8 +1160,8 @@
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-3d-model-pipeline.md",
-          "sha256": "58b8b55a43fd0951fe9d20d2f950fd645b190bb815ffc81df7fcf7c41efa17dc",
-          "size": 12188
+          "sha256": "44466414961eed1d7ceaa5d650f562ee12f2452946ae78cc91640907baf9cf80",
+          "size": 12752
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-ai-probability-auditor.md",
@@ -1817,8 +1827,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "55a86489e1be872c973129cfa2441fccbb7f74dfa7636b532e4b329e4d0b24e0",
-          "size": 8812
+          "sha256": "87bcf49e8a9ce0e0e52241d4598ec3a8755f7359c0e665daa16e9587c288d92d",
+          "size": 8797
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -1832,13 +1842,13 @@
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/production-guide.md",
-          "sha256": "48c83891db12ab5eac2915801f7307c8c50f993ad918027e3728fec6efc725e0",
-          "size": 82455
+          "sha256": "219a01c3502e03a7af2298bba1babbf6b7997d49d4397f2ee1fb2d43c0bef4ac",
+          "size": 82658
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/source-reference-policy.md",
-          "sha256": "3b7e86fcfcda26ce6f289247ef46562c589a936afec6f46ae157d8f839ebfff3",
-          "size": 5037
+          "sha256": "b1bbe031a0d7aaa64a4bf0f3fd5f763fad3e27c4be69df3c059002869b8b57c4",
+          "size": 5023
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/SKILL.md",
@@ -6757,8 +6767,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
-          "sha256": "abe2a0168a60ca7272228c3c232988bbae2fa623ca41b7d98a4abf5471fc468b",
-          "size": 12221
+          "sha256": "c2679cc5bba7f6ae42e9e979538ac43b3a3db589c6841e2f8f7e6251626557ac",
+          "size": 12460
         },
         {
           "path": ".claude/skills/hoi4-shared-git-commit/SKILL.md",
@@ -6958,8 +6968,8 @@
       "expected_files": [
         {
           "path": ".claude/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "589986ea1ec80c48a071246dd06c390edc75157215f7bd4a4714c219e5fef053",
-          "size": 12095
+          "sha256": "bce4ea9dc25263e41aae7da81e22459940a4ce1ce405d323100edc2b71f01714",
+          "size": 12659
         },
         {
           "path": ".claude/agents/hoi4-ai-probability-auditor.md",
@@ -7158,8 +7168,8 @@
       "expected_files": [
         {
           "path": ".codex/agents/hoi4_3d_model_pipeline.toml",
-          "sha256": "c30f883931a9e343a4d8888cbd017770a06fb39b27a65b47171408f2d117ec4b",
-          "size": 12389
+          "sha256": "3a882fd2893fdd138fea562ea7630b17ba6a87f966c0f54e2fbdd542efcb8835",
+          "size": 12953
         },
         {
           "path": ".codex/agents/hoi4_ai_probability_auditor.toml",
@@ -7301,8 +7311,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "55a86489e1be872c973129cfa2441fccbb7f74dfa7636b532e4b329e4d0b24e0",
-          "size": 8812
+          "sha256": "87bcf49e8a9ce0e0e52241d4598ec3a8755f7359c0e665daa16e9587c288d92d",
+          "size": 8797
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -7316,13 +7326,13 @@
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/production-guide.md",
-          "sha256": "48c83891db12ab5eac2915801f7307c8c50f993ad918027e3728fec6efc725e0",
-          "size": 82455
+          "sha256": "219a01c3502e03a7af2298bba1babbf6b7997d49d4397f2ee1fb2d43c0bef4ac",
+          "size": 82658
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/source-reference-policy.md",
-          "sha256": "3b7e86fcfcda26ce6f289247ef46562c589a936afec6f46ae157d8f839ebfff3",
-          "size": 5037
+          "sha256": "b1bbe031a0d7aaa64a4bf0f3fd5f763fad3e27c4be69df3c059002869b8b57c4",
+          "size": 5023
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/SKILL.md",
@@ -12241,8 +12251,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
-          "sha256": "abe2a0168a60ca7272228c3c232988bbae2fa623ca41b7d98a4abf5471fc468b",
-          "size": 12221
+          "sha256": "c2679cc5bba7f6ae42e9e979538ac43b3a3db589c6841e2f8f7e6251626557ac",
+          "size": 12460
         },
         {
           "path": ".claude/skills/hoi4-shared-git-commit/SKILL.md",
@@ -13365,8 +13375,8 @@
       "expected_files": [
         {
           "path": "docs/runtimes.md",
-          "sha256": "3f05a82950f096d02aba1bdd0ba7565b8ad43fc83e80dc39f8180d521e1540fc",
-          "size": 22118
+          "sha256": "6a842923966e8beb58a3ca9ba95d862cc90fb328860e2d3bfb8d7a29444d9e2f",
+          "size": 22110
         }
       ]
     },
@@ -14762,7 +14772,7 @@
     {
       "id": "workflow.3d",
       "display_name": "3D models workflow",
-      "description": "Install the source-declared 3D workflow: the Blender and io_pdx_mesh stage that the Tripo route needs (Tripo itself runs in the user's own browser, with no API and no key), plus the execution-locked Meshy runtime for old Meshy jobs when a Meshy key is set.",
+      "description": "Install the 3D unit workflow: a pinned, checksum-verified Blender (installed for the current user when no supported Blender is found), the HOI4 mesh add-on io_pdx_mesh and the kit's Blender adapter. The Tripo route needs no key: Tripo runs in the user's own browser. The optional Meshy runtime for old Meshy jobs is installed only when a Meshy key is set.",
       "category": "workflow",
       "optional": true,
       "platforms": [
@@ -14778,9 +14788,7 @@
           "vendor/**",
           "runtime/**",
           "**/__pycache__/**",
-          "adapter/.venv/**",
-          "adapter/uv.lock",
-          "config/dependencies.lock.json"
+          "adapter/.venv/**"
         ]
       },
       "destination": {
@@ -14812,7 +14820,7 @@
         },
         {
           "id": "node-npx",
-          "required": true,
+          "required": false,
           "version_policy": "repository_script",
           "commands": [
             "winget install OpenJS.NodeJS.LTS --scope user --silent --disable-interactivity --accept-source-agreements --accept-package-agreements"
@@ -14826,11 +14834,9 @@
           "id": "uv",
           "required": true,
           "version_policy": "repository_script",
-          "commands": [
-            "python -m pip install --user uv"
-          ],
+          "commands": [],
           "health_checks": [
-            "uv --version"
+            "the pinned uv release in the user's hoi4-kit folder (SHA-256 checked)"
           ]
         },
         {
@@ -14838,8 +14844,7 @@
           "required": true,
           "version_policy": "repository_script",
           "health_checks": [
-            "Blender executable detected",
-            "bridge reachable"
+            "a supported Blender detected, or the pinned Blender installed for the current user"
           ]
         }
       ],
@@ -14875,27 +14880,23 @@
               "--verify-reviewed-config",
               "--quiet"
             ],
-            "network_access": "Required to install uv when missing (the optional Meshy route uses an installed Node.js, which the HOI4 Agent Tools setup installs when none is present), resolve Blender MCP to an exact commit, and download pinned io_pdx_mesh 0.91 from approved HTTPS hosts. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
+            "network_access": "Downloads only pinned files and checks each against its SHA-256 in config/dependencies.lock.json: Blender from download.blender.org when no supported Blender is installed, uv from github.com when UV_EXE is not set, io_pdx_mesh 0.91 from github.com, and the adapter's Python packages that adapter/uv.lock pins. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
             "expected_writes": [
               ".tools/3d_pipeline/adapter/.venv/**",
-              ".tools/3d_pipeline/adapter/uv.lock",
-              ".tools/3d_pipeline/cache/**",
-              ".tools/3d_pipeline/config/dependencies.lock.json",
+              ".tools/3d_pipeline/config/dependencies.resolved.json",
+              ".tools/3d_pipeline/config/blender_hoi4_adapter.json",
               ".tools/3d_pipeline/config/runtime.json",
               ".tools/3d_pipeline/config/*_executable.txt",
-              ".tools/3d_pipeline/config/*_host.txt",
-              ".tools/3d_pipeline/config/*_port.txt",
-              ".tools/3d_pipeline/config/*_project.txt",
               ".tools/3d_pipeline/config/*_version.txt",
               ".tools/3d_pipeline/runtime/**",
               ".tools/3d_pipeline/vendor/**",
-              "%LOCALAPPDATA%/HOI4 Mod Setup/runtimes/meshy-0.4.0/**",
-              "the current user's Blender extensions directory",
-              "the current user's winget-managed Node.js LTS installation when npx is missing",
-              "the current user's Python package directory when uv is missing"
+              "%LOCALAPPDATA%/hoi4-kit/** (uv, and downloads while they are checked)",
+              "%LOCALAPPDATA%/Programs/Blender <version>/** when no supported Blender is installed",
+              "%LOCALAPPDATA%/HOI4 Mod Setup/runtimes/meshy-0.4.0/** only when a Meshy key is set",
+              "the current user's Blender extensions directory"
             ],
             "privilege": "current_user",
-            "rollback_boundary": "Managed project files roll back transactionally. The execution-locked Meshy runtime, downloaded dependencies, user-scoped Node.js LTS, user-level uv, and Blender extensions are external tool state and are reported but not removed automatically."
+            "rollback_boundary": "Managed project files roll back transactionally. The user-scoped Blender and uv, the Blender extensions and the optional Meshy runtime are external tool state and are reported but not removed automatically."
           }
         }
       ],
@@ -14916,16 +14917,21 @@
       ],
       "notes": [
         "A missing MESHY_API_KEY does not block the workflow: without it the bootstrap prepares the Blender stage that the Tripo route needs and skips only the optional Meshy runtime. A key that is set but rejected by Meshy stops the setup until it is corrected or removed.",
-        "The repository-owned blender_hoi4 adapter is the production route; unrestricted Blender Lab is disabled and development-only.",
-        "Optional motion client support does not prove launcher exposure; missing actual tools use bounded Blender continuation without patching the pinned runtime.",
+        "The repository-owned blender_hoi4 adapter is the production route. Unrestricted Blender Lab is a development aid installed only with --with-blender-lab.",
+        "Run `py -3.13 .tools/3d_pipeline/doctor.py` (macOS and Linux: `python3 .tools/3d_pipeline/doctor.py`) after setup: it checks every 3D requirement and prints the fix for each failure.",
         "Adapter source changes require rebootstrap; publication evidence must be regenerated from the committed revision containing those changes.",
-        "The inspected repository implementation is Windows oriented; no macOS route is declared."
+        "The bootstrap and doctor also run on macOS (Apple Silicon) and Linux (x64) from a kit clone. This Setup component is offered on Windows."
       ],
       "expected_files": [
         {
           "path": ".tools/3d_pipeline/README.md",
-          "sha256": "5f3ae7b0a574529336031d8201491391c1511693563de96e1a0fd708f8b1b9a3",
-          "size": 18402
+          "sha256": "b116523d944995207ef279694c261d54cb934b1ae567242e070e43e58bade24b",
+          "size": 19543
+        },
+        {
+          "path": ".tools/3d_pipeline/adapter/.python-version",
+          "sha256": "02e735b3dfe1c32833eb550b7ff8ffa17f5f2bc3fa1e7bae61a8f5a3883ce398",
+          "size": 5
         },
         {
           "path": ".tools/3d_pipeline/adapter/anim_frame_range.py",
@@ -15078,6 +15084,11 @@
           "size": 3777
         },
         {
+          "path": ".tools/3d_pipeline/adapter/uv.lock",
+          "sha256": "eb7d307c43d112ab3ac8b2a89b7d6876bc152431080f4f50872a4615393a9f7e",
+          "size": 223769
+        },
+        {
           "path": ".tools/3d_pipeline/assets/particles/CREDITS.md",
           "sha256": "b276a8e4e775ae60c343aee4129cc5c341994b69decbe010852730b7c79236e8",
           "size": 1238
@@ -15114,18 +15125,18 @@
         },
         {
           "path": ".tools/3d_pipeline/blender/review_render.py",
-          "sha256": "a39fcedf862a585db30d816061900d29a17d73e93bd9ae7d2c55f3f974fa0d0c",
-          "size": 41124
+          "sha256": "e08369e50ff2c542e8997548cd5dd750f754eeb6b861ab86ee2193190c38d557",
+          "size": 48783
         },
         {
           "path": ".tools/3d_pipeline/blender_client.py",
-          "sha256": "ac7bc05ae1aa803748b0cdb0ada43b4d6533d0bb60beafa76f8a25a7d0c98ec0",
-          "size": 36855
+          "sha256": "e1de7ab972a2916b0316771d5814541f9e2de7e37ac30504a93ba9b8e0444733",
+          "size": 36964
         },
         {
           "path": ".tools/3d_pipeline/bootstrap_3d_workflow.py",
-          "sha256": "3d1b7d3d9ab90da1e1a36241bf1eb6f527c40c88b9d6c3dde67320f867170a20",
-          "size": 78927
+          "sha256": "87663e7e8b514d438f6594cb88f5e74a4ad741af21c972669d28042e34ab9af7",
+          "size": 96287
         },
         {
           "path": ".tools/3d_pipeline/build_io_pdx_py313_compat.py",
@@ -15169,8 +15180,8 @@
         },
         {
           "path": ".tools/3d_pipeline/config/body_presets.json",
-          "sha256": "307b7021521c3c6746d5391aa619aecd44d610e1957f3b499c4471b48d3d633c",
-          "size": 5617
+          "sha256": "64dced406b15a49eedb71554a2d287191941e819dd0a7e8b7ab730032a41ffca",
+          "size": 5606
         },
         {
           "path": ".tools/3d_pipeline/config/deformation_calibration.json",
@@ -15178,9 +15189,14 @@
           "size": 7167
         },
         {
+          "path": ".tools/3d_pipeline/config/dependencies.lock.json",
+          "sha256": "95f927275e265a8fc2f1c69a0ad8c041ed2e1ddc1746587ea37292ab322926b1",
+          "size": 3932
+        },
+        {
           "path": ".tools/3d_pipeline/config/effects.json",
-          "sha256": "cdb6d1ac15ae854b87f10bfebf9a928fb71d50badec5969a57f15b385f3e86f1",
-          "size": 21046
+          "sha256": "4ba117de8bfeb4e4600a63beda36ed2241ec980cfd770d174cc62406499b8807",
+          "size": 21030
         },
         {
           "path": ".tools/3d_pipeline/config/effects_vanilla.json",
@@ -15214,13 +15230,13 @@
         },
         {
           "path": ".tools/3d_pipeline/config/tripo_canvas_workflows.json",
-          "sha256": "10744b5756c2e094a19764ee6b8350ac67cd8e0519b756f1fc2a489da2a8178f",
-          "size": 5949
+          "sha256": "fce83425e7cb6c0ffee69343e9fce516156516dc53f6397f57f9d52169a8ae1e",
+          "size": 5909
         },
         {
           "path": ".tools/3d_pipeline/config/tripo_presets.json",
-          "sha256": "5883de2964e239351c77e5725e66edf1f7db9de13484d474dec131c0ced18cf2",
-          "size": 28147
+          "sha256": "870d2a81f7732f1b92cb66036f22471f8c30d785e983550a4b66d25010da006f",
+          "size": 28086
         },
         {
           "path": ".tools/3d_pipeline/config/unit_types.json",
@@ -15238,24 +15254,29 @@
           "size": 4544
         },
         {
+          "path": ".tools/3d_pipeline/doctor.py",
+          "sha256": "d0379a4571d7ae08e8c1122bf86129b051d499aaeadb1bf3fd075e8c444138af",
+          "size": 11304
+        },
+        {
           "path": ".tools/3d_pipeline/fit_prop.py",
           "sha256": "d8591f36b1a2f70f67387a99db1496acd8705d9f9320039352a7f96c8086eae2",
           "size": 12087
         },
         {
           "path": ".tools/3d_pipeline/init_pilot_jobs.py",
-          "sha256": "fbe3705125cc8a29e1cb111ceae582b2763f2e4bb26bb148e1a0c3451b85a104",
-          "size": 25226
+          "sha256": "65495837649987099ace35df15d89c2b4eeff6d892cb275162a3558520ece14b",
+          "size": 25329
         },
         {
           "path": ".tools/3d_pipeline/lib/__init__.py",
-          "sha256": "dbacbfa9fc1cf87dbd6fa877fa4d14e8a82ed77af44520863d573934c9fed804",
-          "size": 622
+          "sha256": "8172c3c573a90eebfd9dd56eae5b37c5c4198fbdad05ffce64065a03cc985ffe",
+          "size": 1122
         },
         {
           "path": ".tools/3d_pipeline/lib/anim_claims.py",
-          "sha256": "610fcbf85a29b3caa77fadc1731aca1981cca2275f3d0d111f6563f3ab31a56d",
-          "size": 11740
+          "sha256": "1bdae81f1123049e66a20c562adc57d0ef6add17b21654280e44cf6224a5d633",
+          "size": 11732
         },
         {
           "path": ".tools/3d_pipeline/lib/body_measure.py",
@@ -15314,8 +15335,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/mcp_stdio.py",
-          "sha256": "bce5f752dba33f6d3f96ab9861327a5e72f2506d2b08a0e53a7712b7c65d19bb",
-          "size": 19405
+          "sha256": "1023f12fddc065ce4f5286c85af247cd25205f6dfa13b40e0753f60136747ac3",
+          "size": 19658
         },
         {
           "path": ".tools/3d_pipeline/lib/model_dds.py",
@@ -15378,9 +15399,14 @@
           "size": 9769
         },
         {
+          "path": ".tools/3d_pipeline/lib/skin_stress.py",
+          "sha256": "e794327c80b791566e5d9b91738d5d5d1d49969ba31b3447f472acd762a871ca",
+          "size": 17279
+        },
+        {
           "path": ".tools/3d_pipeline/lib/stage_verdict.py",
-          "sha256": "fc026d554f4568470b1b9c522aae167327bda69531c3fcba509c9839bb93adde",
-          "size": 7067
+          "sha256": "4c64a55fa8be4b474af406c4ab3c95ac9c9d3b7e750943d675e76b1927c278f2",
+          "size": 7081
         },
         {
           "path": ".tools/3d_pipeline/lib/static_delight.py",
@@ -15459,8 +15485,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_chains.py",
-          "sha256": "00cee8e620264067dbaf39649a918f3f037b101281139b3cbd85ab27c23cda99",
-          "size": 136216
+          "sha256": "91013c4abd3d8da2c16810821195cd3722edff1f9fe3facf61b69ffb8bf1e2ba",
+          "size": 138155
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_checks.py",
@@ -15488,9 +15514,14 @@
           "size": 13917
         },
         {
+          "path": ".tools/3d_pipeline/lib/tripo_face_front.py",
+          "sha256": "d0c813e7447a19bee8878bc5caee5263cd814c97c7d9948d169e1f9fec345d6a",
+          "size": 4534
+        },
+        {
           "path": ".tools/3d_pipeline/lib/tripo_fall.py",
-          "sha256": "d7798837165c0d7daf22b50119d7f55993343a2bbc87202de9f876a9ba45d30c",
-          "size": 20875
+          "sha256": "137ec1b9acf6ebabe10ed62d9d769a77a18f0526f3d60a9ab7af6fe00597a11c",
+          "size": 21675
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_final_clearance.py",
@@ -15528,9 +15559,14 @@
           "size": 23170
         },
         {
+          "path": ".tools/3d_pipeline/lib/tripo_knee.py",
+          "sha256": "4792bd22f014fed765fc98c6131d0d0e3c9cb5715fb4b94f2498014c2c8afa15",
+          "size": 7560
+        },
+        {
           "path": ".tools/3d_pipeline/lib/tripo_look_back.py",
-          "sha256": "006b4bafadb411bc07cb948bf51a709ecb04abd4b8e98ce42f3b17c84bfada9f",
-          "size": 3933
+          "sha256": "b31738da9d3c0048a4904bd3447e172ebd1cc824ffe008b3861613bd820533e2",
+          "size": 11138
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_loop.py",
@@ -15554,8 +15590,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_presets.py",
-          "sha256": "61b68f953319e7be12f145810fe4f1365190c8489bdc0248779295d2b1a9155d",
-          "size": 20335
+          "sha256": "e0dc6b3b6b58bb069b63525772e22429c1b207386ae702d8a0f0032dd2a58ada",
+          "size": 20312
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_rig.py",
@@ -15583,6 +15619,11 @@
           "size": 41188
         },
         {
+          "path": ".tools/3d_pipeline/lib/tripo_slam.py",
+          "sha256": "8bacf519f42506a733388378f69f36b642623ded7fdaed947fb1f4d678faf802",
+          "size": 7931
+        },
+        {
           "path": ".tools/3d_pipeline/lib/tripo_splay.py",
           "sha256": "66f340b6ff611eb528a547e08021ee400387ff64537465226fd4f307223a3757",
           "size": 37943
@@ -15603,14 +15644,19 @@
           "size": 8645
         },
         {
+          "path": ".tools/3d_pipeline/lib/tripo_untwist.py",
+          "sha256": "15a98f542f658ec5e60a01181ed3cf9df7a25d3529ebfec52c6ae2ed224872d8",
+          "size": 6828
+        },
+        {
           "path": ".tools/3d_pipeline/lib/turned_prop.py",
           "sha256": "01e3d8189f9c439cbceec656b3cdf88e6f602594b7a0157c366303559aaa09e8",
           "size": 15889
         },
         {
           "path": ".tools/3d_pipeline/lib/unit_effects.py",
-          "sha256": "574483cc9176ab0b41e0775faff9435c4391eb7bed513d5ba7e30bbb39304fbc",
-          "size": 50305
+          "sha256": "89f5634837f224cd3995541eb6bbb8df07da2afe1d79b7c0380ac3a3bfb67faa",
+          "size": 50298
         },
         {
           "path": ".tools/3d_pipeline/lib/unit_registration.py",
@@ -15623,14 +15669,19 @@
           "size": 44554
         },
         {
+          "path": ".tools/3d_pipeline/lib/video_encode.py",
+          "sha256": "aeee83046cab7d57024bb6ee8e40a1d3e28f9fe134297b4b632573f985857972",
+          "size": 6457
+        },
+        {
           "path": ".tools/3d_pipeline/lib/weight_fit.py",
           "sha256": "33e8ec480df9be8f2e0dd3fc4d8810e060be6995d9de3e7d7d44ba244529304d",
           "size": 28881
         },
         {
           "path": ".tools/3d_pipeline/measure_body.py",
-          "sha256": "ed4af20deddb495a425eddcf354a1ad470f9250bf2f2f6854699342507606e32",
-          "size": 12848
+          "sha256": "98843abc0f25336adab6b93cb5665e7e3b928b3bd191e932d50c3a4ec3caa2c8",
+          "size": 12845
         },
         {
           "path": ".tools/3d_pipeline/meshy_client.py",
@@ -15663,14 +15714,24 @@
           "size": 9609
         },
         {
+          "path": ".tools/3d_pipeline/requirements.in",
+          "sha256": "8bd323cc573fa3962124b34eb5f53d701dedf370987240ce1caf58389c8eab53",
+          "size": 339
+        },
+        {
+          "path": ".tools/3d_pipeline/requirements.lock",
+          "sha256": "5311c98a87a96583499142521f322cedb82f2cb4f8ad1410284dacdc89ce0a3a",
+          "size": 16643
+        },
+        {
           "path": ".tools/3d_pipeline/review_unit.py",
           "sha256": "8cfd341e8910f76e32f670562e4646d5ddfa8726234f2397bf5d21704b534ef7",
           "size": 32092
         },
         {
           "path": ".tools/3d_pipeline/run_pilot.py",
-          "sha256": "d24b7ecf07de6839638d59dc0f42badeed76a09760fe28d991284d1334491c4c",
-          "size": 208584
+          "sha256": "746179d36c7903e664f345da826f1d8a8be2cf27abef0c3e668b2552e351c362",
+          "size": 212260
         },
         {
           "path": ".tools/3d_pipeline/tests/blender_export_clip_integration.py",
@@ -16284,13 +16345,13 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_adapter_config.py",
-          "sha256": "bf877348e0f2634bb06e1b5608b2361c121741a43e066ac5cafcef0566f25c1f",
-          "size": 2070
+          "sha256": "1d3737e23d989d9eafdfd150a07f0742be587877545752c8fc0b043d312ade8e",
+          "size": 2135
         },
         {
           "path": ".tools/3d_pipeline/tests/test_anim_claims.py",
-          "sha256": "f55e6458ea95318fd0c920428b521cf9b1f035e581bf7f720c156182b84df786",
-          "size": 11380
+          "sha256": "cd8069a84a07ee883b301a4c2ce4d0c872b1fa0e092044499c85916675b6aeed",
+          "size": 11394
         },
         {
           "path": ".tools/3d_pipeline/tests/test_anim_frame_range.py",
@@ -16309,8 +16370,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_blender_pin.py",
-          "sha256": "430c6ae8c749b3262bbda51195e8701c73c6e9728a3199c8ebdd6e36b804f4fd",
-          "size": 17411
+          "sha256": "e04dd05b7e6df243077d53833a5d81c1170570adb55afc7c680bb5c1e7f46297",
+          "size": 17562
         },
         {
           "path": ".tools/3d_pipeline/tests/test_blender_stdio_response.py",
@@ -16341,6 +16402,11 @@
           "path": ".tools/3d_pipeline/tests/test_clip_transfer.py",
           "sha256": "a84ab536ff2a30c31c48b4ac565353420bae8dc73171875747c067ed0bd57a34",
           "size": 9973
+        },
+        {
+          "path": ".tools/3d_pipeline/tests/test_clip_videos.py",
+          "sha256": "17aba43fc02e6e5f72dfdb500e0193fbfad14b740aeb57a18562041df6db3ad4",
+          "size": 12472
         },
         {
           "path": ".tools/3d_pipeline/tests/test_credit_budget.py",
@@ -16449,8 +16515,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_io_pdx_compat.py",
-          "sha256": "e9b45eca10d59df60a64065933c27d210650d6205d133358311dd39f453cc9c4",
-          "size": 9355
+          "sha256": "d3b17157bbbda2fceeab9ca42bacee0292a2fb718d63e31286760a4e52babe10",
+          "size": 9427
         },
         {
           "path": ".tools/3d_pipeline/tests/test_join_clips.py",
@@ -16484,8 +16550,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_map_read_humanoid.py",
-          "sha256": "8552a542ea1980ddeccf9540f215e8a1341444a589eea0e45cdb04d8c0d8885f",
-          "size": 7371
+          "sha256": "d2429aa77031042c38af9a06759b0f68a6bfed708798cfbf66c1d9b519b6e97b",
+          "size": 9090
         },
         {
           "path": ".tools/3d_pipeline/tests/test_material_visibility_probe.py",
@@ -16544,8 +16610,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_pick_preset.py",
-          "sha256": "629b22f6d42ef7acd1043ae0cbdf7445dc64ca765bf758d59c37165002ad0930",
-          "size": 5725
+          "sha256": "ecf9a618fee302f228097f0b303a2964b7db6b08670883ad67a894222434a709",
+          "size": 5767
         },
         {
           "path": ".tools/3d_pipeline/tests/test_pinched_pairs_regression.py",
@@ -16554,8 +16620,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_pipeline_startup_regressions.py",
-          "sha256": "80a1d06d568576fc09f63a79057af81c7155667c6bee8ba076d07c7360e70669",
-          "size": 17861
+          "sha256": "91ef37f243adb400b842fe6c15685eaa284943118c486570ae83fae0f611c16c",
+          "size": 18199
         },
         {
           "path": ".tools/3d_pipeline/tests/test_plan_clips.py",
@@ -16581,6 +16647,11 @@
           "path": ".tools/3d_pipeline/tests/test_proportion_check.py",
           "sha256": "720a500a1bc9155d8e6fd9c5895389a8ef89e34f09ca057e1ad0bbd88810b40e",
           "size": 4840
+        },
+        {
+          "path": ".tools/3d_pipeline/tests/test_public_install.py",
+          "sha256": "b793f7a2e06ec72927b95fce940cf7790cd051aa40089de9d6962e0c2cdd7bde",
+          "size": 13915
         },
         {
           "path": ".tools/3d_pipeline/tests/test_quadruped_clips.py",
@@ -16609,8 +16680,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_reference_policy.py",
-          "sha256": "9d3fd81d3d80e47d31471ff2d6bb10962c4fcd7f505c1e55c59ab76402987ceb",
-          "size": 3219
+          "sha256": "b5cbdd9209d68b6f016d4ccc1f77dd57091a85f2168807d9ebf72deab4a5871f",
+          "size": 3166
         },
         {
           "path": ".tools/3d_pipeline/tests/test_reimport_promotion_contract.py",
@@ -16656,6 +16727,11 @@
           "path": ".tools/3d_pipeline/tests/test_skeletal_export_streams.py",
           "sha256": "b3e5a421aa6ff01e684c4c8910a42fb13089bff7ee7cf38fafda0b99131d8caa",
           "size": 9012
+        },
+        {
+          "path": ".tools/3d_pipeline/tests/test_skin_stress.py",
+          "sha256": "73a536e96c777094f657f6954780f01c939dcc6dc1a9f7003d9f7a144a997dd9",
+          "size": 9868
         },
         {
           "path": ".tools/3d_pipeline/tests/test_span_check.py",
@@ -16794,8 +16870,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_fall.py",
-          "sha256": "ca110334e2c5cb85ed2e7f2d880eec494f087e5ab513cb40ed7fb7bb8c2a1c2b",
-          "size": 7996
+          "sha256": "8b8c7f04c47860d44984e47196f8ba9fd8dd30ee84d8bbf27f4778e35a1993d9",
+          "size": 9786
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_final_clearance.py",
@@ -16819,8 +16895,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_guard.py",
-          "sha256": "9db55140dfc3651513588527bea58387b64a0a3091c7153f19743bcb99d4bb74",
-          "size": 4237
+          "sha256": "bf493b239fc3ecfcac505dc041d6a8115e94efbcd6ef13c6e3591ae4b5aaf379",
+          "size": 13265
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_job_entry.py",
@@ -16859,8 +16935,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_presets.py",
-          "sha256": "e7f0e770a45d110118a839b7a523db5d8bfba2151e613a04ef50267044627449",
-          "size": 18631
+          "sha256": "650bf020b9c5021e57f03faf567bf8dd4662c091161fa645c5cde7bde4cd69fa",
+          "size": 18657
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_rig.py",
@@ -16893,6 +16969,11 @@
           "size": 16714
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_tripo_slam.py",
+          "sha256": "6c6493dbaac60e78e31e80f923a5bc1c8986472c6ec56b3ee983eb8dde6aa5fd",
+          "size": 5888
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_tripo_splay.py",
           "sha256": "8f2528e84778a75041353900717cc0373cfa415bc5d3989e6684edbc5d27aae6",
           "size": 14530
@@ -16916,6 +16997,11 @@
           "path": ".tools/3d_pipeline/tests/test_tripo_trim.py",
           "sha256": "0f21641e84551806e81d967ae63f52b0d93e386d720616456915798d24955187",
           "size": 12558
+        },
+        {
+          "path": ".tools/3d_pipeline/tests/test_tripo_untwist.py",
+          "sha256": "ac9c456b04d46af0464cd8e37faf88f56826d649fe3e38886927561e810e4e60",
+          "size": 5124
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_weapon_runtime.py",
@@ -16949,8 +17035,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_unit_run.py",
-          "sha256": "7534a69dbcc07961852a1a0ac87d8d1af47411be92d725ac16ac7634537d736e",
-          "size": 6030
+          "sha256": "349de44ef904f5cd694e98c1dbe38b3449f1c1d715ed88fdd98a51f224377a14",
+          "size": 6527
         },
         {
           "path": ".tools/3d_pipeline/tests/test_visual_preflight.py",
@@ -16984,8 +17070,13 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/CARD_TEMPLATE.md",
-          "sha256": "89f8c61ba4f25a8c8813e423069837ece1be2195d432eed5a9874daad621f444",
-          "size": 22257
+          "sha256": "71dd79216ffe63d7de62c2f19f08f77a26bc29569ed7197739979f3253707156",
+          "size": 22235
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/access_route.py",
+          "sha256": "ebb3781d6f75237cf4f3c6a2b92bf75a44e35a5862d678686476987b7817c3e9",
+          "size": 8022
         },
         {
           "path": ".tools/3d_pipeline/tripo/anim_claims.py",
@@ -17009,8 +17100,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/chain_replay.py",
-          "sha256": "bd01c6caaccc0989470c79660ea29ef9a964eb4d5664353ca893bae74c407a6b",
-          "size": 13060
+          "sha256": "82e3f99d3778d6cc2d8d603f06c849ac569baf4b571faf5f306e080f174b28d9",
+          "size": 13381
         },
         {
           "path": ".tools/3d_pipeline/tripo/chain_stage.py",
@@ -17036,6 +17127,11 @@
           "path": ".tools/3d_pipeline/tripo/clip_transfer.py",
           "sha256": "f20d28bc80c3e496f743262fdf4423dd847494ebb4996d71b91eddb71dc7e945",
           "size": 2738
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/clip_videos.py",
+          "sha256": "b752e144f15d009fb98faf83cad8992b9bfae865098ef851c70c82ac1a07a538",
+          "size": 23568
         },
         {
           "path": ".tools/3d_pipeline/tripo/colour_compare.py",
@@ -17104,13 +17200,13 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/new_job.py",
-          "sha256": "eb93c727a0698921ae51d70572c4aa1a261c18e4ffcc90fb031eec43c8608942",
-          "size": 9422
+          "sha256": "c504a3d137f6209a60507bb187e2b63262cf043a0de0ddde518b5c9577fc99ed",
+          "size": 9419
         },
         {
           "path": ".tools/3d_pipeline/tripo/pick_preset.py",
-          "sha256": "f621f19bc9eff58f05c80329775a4a6ea6c744f7f2f1efb93daa3a9c77aa22a4",
-          "size": 9068
+          "sha256": "418ffd31717fa851e5b389814a9853a7af7787b3c16cae652c0ea2eb39687e8d",
+          "size": 9048
         },
         {
           "path": ".tools/3d_pipeline/tripo/pose_check.py",
@@ -17124,8 +17220,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/prepare_tripo_unit.py",
-          "sha256": "4ea6c5aeb890b57a816cbac4659cba035365ff1d57f7d9c89f1bec41ce87a46d",
-          "size": 84550
+          "sha256": "2494674de150883a48e49442cfad4168622b0b1d644fd3969b7b7af05c9d5a3e",
+          "size": 84965
         },
         {
           "path": ".tools/3d_pipeline/tripo/proportion_check.py",
@@ -17151,6 +17247,11 @@
           "path": ".tools/3d_pipeline/tripo/shield_stage.py",
           "sha256": "0f7f233af835a45d5c7397119a3961e11ef582e273430710db7c79a44db49ffc",
           "size": 19179
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/skin_stress.py",
+          "sha256": "6597a2ecd7239ff50b9c6e1a44b022ba5e5adeb536f3d719b8281b02caedc2b6",
+          "size": 3155
         },
         {
           "path": ".tools/3d_pipeline/tripo/span_check.py",
@@ -17199,23 +17300,23 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/unit_run.py",
-          "sha256": "91a8246289c226358816be7aec90d046f44e5b3dec787e64c5b0a1ff8add25ff",
-          "size": 15595
+          "sha256": "5ddb1b19476d0b794c2f5705415e66ddc31911067bda4e5bee9e3cf1b7bb843f",
+          "size": 16319
         },
         {
           "path": ".tools/3d_pipeline/tripo/weapon_sheets.py",
-          "sha256": "6018c4adefaa0e7d90331bc4a5456e35426e8b1605cf7bf279021a98db653e5a",
-          "size": 17253
+          "sha256": "95db1979b110bc96ac4c768977121491ee1f0d2443885e64edb87783cfc882b2",
+          "size": 19799
         },
         {
           "path": ".tools/3d_pipeline/tripo_intake.py",
-          "sha256": "5f261155a322be959db65befba23190f26d57d11934d0276450e1e7c45e3eaa2",
-          "size": 33941
+          "sha256": "d957a0284a491e7b7259e47776493a4411d1bdce1991095b5ade3f8fd2848418",
+          "size": 34335
         },
         {
           "path": ".tools/3d_pipeline/verify_environment.py",
-          "sha256": "21ae1d791637d47db3af29a020014ec6f0b38ea39cfc3db75dcfbe95ac365eac",
-          "size": 8446
+          "sha256": "9a33f26e44d371a1d4e2809acadb92033dc408150d4c00da9477cd5b47e7f0b6",
+          "size": 8375
         },
         {
           "path": ".tools/3d_pipeline/wire_unit.py",
@@ -17224,8 +17325,13 @@
         },
         {
           "path": ".tools/3d_pipeline/wrappers/run_blender_hoi4_adapter.cmd",
-          "sha256": "b1559651ae35ff7ebfcad5bbcf3edc9537022dcbcdcea4f81169296d8ab04db9",
-          "size": 790
+          "sha256": "50c483e1edb50a756581054d969fb580155e50349113cccf2455634e90deeecb",
+          "size": 997
+        },
+        {
+          "path": ".tools/3d_pipeline/wrappers/run_blender_hoi4_adapter.sh",
+          "sha256": "c055baf9f509b541954df18f40a017e3350d3f4bcaeb992d00ab1d8a63666d01",
+          "size": 1100
         },
         {
           "path": ".tools/3d_pipeline/wrappers/run_blender_lab_mcp.cmd",
@@ -18060,8 +18166,8 @@
       "expected_files": [
         {
           "path": "docs/linux.md",
-          "sha256": "88d6fb63e7b44b4ccf60562b3d41fa77b8c80a0cba2eabef05ca203d9371b3a2",
-          "size": 8824
+          "sha256": "a6a22e8532f8e3174acfec7197d5afd26784a2c75905389c86db23fccd08f032",
+          "size": 8969
         }
       ]
     },
@@ -18165,8 +18271,8 @@
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "1cd167230aadf09ed5be32d69b1c5bee790f9c2d19a88e9feda7cd9c2759e8e8",
-          "size": 12187
+          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
+          "size": 12751
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-ai-probability-auditor.md",
@@ -18435,8 +18541,8 @@
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "1cd167230aadf09ed5be32d69b1c5bee790f9c2d19a88e9feda7cd9c2759e8e8",
-          "size": 12187
+          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
+          "size": 12751
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-ai-probability-auditor.md",
@@ -18705,8 +18811,8 @@
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "8bc92717a7790603c3bb2a80443e414cdeb04d497dad924fecd6e877f3f3281e",
-          "size": 12173
+          "sha256": "20390619bb66c9ef517b2f6ef0e49fa85e76d14ee8fa09b22ddc6352ee024ec7",
+          "size": 12737
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-ai-probability-auditor.md",
@@ -18974,8 +19080,8 @@
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "1cd167230aadf09ed5be32d69b1c5bee790f9c2d19a88e9feda7cd9c2759e8e8",
-          "size": 12187
+          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
+          "size": 12751
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-ai-probability-auditor.md",
@@ -19243,8 +19349,8 @@
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "1cd167230aadf09ed5be32d69b1c5bee790f9c2d19a88e9feda7cd9c2759e8e8",
-          "size": 12187
+          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
+          "size": 12751
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-ai-probability-auditor.md",
@@ -19513,8 +19619,8 @@
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "1cd167230aadf09ed5be32d69b1c5bee790f9c2d19a88e9feda7cd9c2759e8e8",
-          "size": 12187
+          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
+          "size": 12751
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-ai-probability-auditor.md",
@@ -19783,8 +19889,8 @@
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "1cd167230aadf09ed5be32d69b1c5bee790f9c2d19a88e9feda7cd9c2759e8e8",
-          "size": 12187
+          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
+          "size": 12751
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-ai-probability-auditor.md",
@@ -20294,8 +20400,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "55a86489e1be872c973129cfa2441fccbb7f74dfa7636b532e4b329e4d0b24e0",
-          "size": 8812
+          "sha256": "87bcf49e8a9ce0e0e52241d4598ec3a8755f7359c0e665daa16e9587c288d92d",
+          "size": 8797
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -20309,13 +20415,13 @@
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/production-guide.md",
-          "sha256": "48c83891db12ab5eac2915801f7307c8c50f993ad918027e3728fec6efc725e0",
-          "size": 82455
+          "sha256": "219a01c3502e03a7af2298bba1babbf6b7997d49d4397f2ee1fb2d43c0bef4ac",
+          "size": 82658
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/source-reference-policy.md",
-          "sha256": "3b7e86fcfcda26ce6f289247ef46562c589a936afec6f46ae157d8f839ebfff3",
-          "size": 5037
+          "sha256": "b1bbe031a0d7aaa64a4bf0f3fd5f763fad3e27c4be69df3c059002869b8b57c4",
+          "size": 5023
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/SKILL.md",
@@ -25234,8 +25340,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
-          "sha256": "abe2a0168a60ca7272228c3c232988bbae2fa623ca41b7d98a4abf5471fc468b",
-          "size": 12221
+          "sha256": "c2679cc5bba7f6ae42e9e979538ac43b3a3db589c6841e2f8f7e6251626557ac",
+          "size": 12460
         },
         {
           "path": ".claude/skills/hoi4-shared-git-commit/SKILL.md",
@@ -25817,8 +25923,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "55a86489e1be872c973129cfa2441fccbb7f74dfa7636b532e4b329e4d0b24e0",
-          "size": 8812
+          "sha256": "87bcf49e8a9ce0e0e52241d4598ec3a8755f7359c0e665daa16e9587c288d92d",
+          "size": 8797
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -25832,13 +25938,13 @@
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/production-guide.md",
-          "sha256": "48c83891db12ab5eac2915801f7307c8c50f993ad918027e3728fec6efc725e0",
-          "size": 82455
+          "sha256": "219a01c3502e03a7af2298bba1babbf6b7997d49d4397f2ee1fb2d43c0bef4ac",
+          "size": 82658
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/source-reference-policy.md",
-          "sha256": "3b7e86fcfcda26ce6f289247ef46562c589a936afec6f46ae157d8f839ebfff3",
-          "size": 5037
+          "sha256": "b1bbe031a0d7aaa64a4bf0f3fd5f763fad3e27c4be69df3c059002869b8b57c4",
+          "size": 5023
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/SKILL.md",
@@ -30757,8 +30863,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
-          "sha256": "abe2a0168a60ca7272228c3c232988bbae2fa623ca41b7d98a4abf5471fc468b",
-          "size": 12221
+          "sha256": "c2679cc5bba7f6ae42e9e979538ac43b3a3db589c6841e2f8f7e6251626557ac",
+          "size": 12460
         },
         {
           "path": ".claude/skills/hoi4-shared-git-commit/SKILL.md",
@@ -31340,8 +31446,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "55a86489e1be872c973129cfa2441fccbb7f74dfa7636b532e4b329e4d0b24e0",
-          "size": 8812
+          "sha256": "87bcf49e8a9ce0e0e52241d4598ec3a8755f7359c0e665daa16e9587c288d92d",
+          "size": 8797
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -31355,13 +31461,13 @@
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/production-guide.md",
-          "sha256": "48c83891db12ab5eac2915801f7307c8c50f993ad918027e3728fec6efc725e0",
-          "size": 82455
+          "sha256": "219a01c3502e03a7af2298bba1babbf6b7997d49d4397f2ee1fb2d43c0bef4ac",
+          "size": 82658
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/source-reference-policy.md",
-          "sha256": "3b7e86fcfcda26ce6f289247ef46562c589a936afec6f46ae157d8f839ebfff3",
-          "size": 5037
+          "sha256": "b1bbe031a0d7aaa64a4bf0f3fd5f763fad3e27c4be69df3c059002869b8b57c4",
+          "size": 5023
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/SKILL.md",
@@ -36280,8 +36386,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
-          "sha256": "abe2a0168a60ca7272228c3c232988bbae2fa623ca41b7d98a4abf5471fc468b",
-          "size": 12221
+          "sha256": "c2679cc5bba7f6ae42e9e979538ac43b3a3db589c6841e2f8f7e6251626557ac",
+          "size": 12460
         },
         {
           "path": ".claude/skills/hoi4-shared-git-commit/SKILL.md",

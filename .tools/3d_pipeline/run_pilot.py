@@ -19,7 +19,7 @@ REPO_ROOT = PIPELINE_ROOT.parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
 from blender_client import BlenderAdapterClient
-from lib import heavy_job
+from lib import PY, heavy_job
 from lib.mcp_stdio import MCPRouteError
 from lib.paths import (
     append_history,
@@ -146,7 +146,7 @@ def stage_vanilla_reference(job: Path, spec: Dict[str, Any]) -> Optional[Dict[st
         raise FileNotFoundError(
             f"Installed vanilla scale reference is missing: {source}. The game folder is {installed_game_dir()}: when that is "
             f"not the installed game (a local run of CI's `check.py setup --save-game-dir <temp>` writes a stand-in into "
-            f"`.tools/local_settings.json`), set it again with `py -3.13 -B .tools/check.py setup --save-game-dir <your Hearts of Iron IV folder>`"
+            f"`.tools/local_settings.json`), set it again with `{PY} .tools/check.py setup --save-game-dir <your Hearts of Iron IV folder>`"
         )
     destination = job / "blender" / "reference" / source.name
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -192,9 +192,13 @@ def require_api_key() -> None:
         raise SystemExit(2)
 
 
-def require_meshy_bootstrap(lock_path: Path = PIPELINE_ROOT / "config" / "dependencies.lock.json") -> None:
-    """Refuse Meshy work when the last bootstrap ran without Meshy (the Blender-only mode)."""
+def require_meshy_bootstrap(lock_path: Optional[Path] = None) -> None:
+    """Refuse Meshy work when the last bootstrap ran without Meshy (the Blender-only mode). The bootstrap's record is
+    config/dependencies.resolved.json; an older kit wrote it into dependencies.lock.json."""
 
+    if lock_path is None:
+        resolved = PIPELINE_ROOT / "config" / "dependencies.resolved.json"
+        lock_path = resolved if resolved.exists() else PIPELINE_ROOT / "config" / "dependencies.lock.json"
     try:
         route = read_json(lock_path).get("routes", {}).get("meshy_mcp", {})
     except (OSError, ValueError, AttributeError):
@@ -1609,7 +1613,7 @@ def tripo_generation(job: Path, spec: Dict[str, Any]) -> Tuple[str, Dict[str, An
     if not task or not manifest.is_file():
         raise RuntimeError(
             f"{spec['asset_id']} is a Tripo job with no intake yet. Export the files from Tripo into an inbox and run: "
-            f"py -3.13 -B .tools/3d_pipeline/tripo_intake.py --jobs-config <jobs.json> {job.name} --inbox <folder>"
+            f"{PY} .tools/3d_pipeline/tripo_intake.py --jobs-config <jobs.json> {job.name} --inbox <folder>"
         )
     glb = read_json(manifest)
     select_geometry_textures(job, spec, glb["file"]["relative_path"])
@@ -3893,6 +3897,18 @@ def grab_staged_attack(staged: Path, stem: str, spec: Dict[str, Any], roles: Any
                                                                      wide=pose == "grab_wide")
 
 
+def slam_staged_attack(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
+    """The attack posed as a rear-up and a two-arm slam on the staged files when the job asks (`"attack_pose": "slam"`, lib/tripo_slam.py),
+    recorded."""
+
+    if (spec.get("tripo") or {}).get("attack_pose") != "slam" or "attack" not in roles:
+        return
+    from lib import map_read, pdx_deform, tripo_slam
+
+    mesh = staged / f"{stem}.mesh"
+    records[f"{stem}_attack.anim"]["slam"] = tripo_slam.slam_attack(mesh, staged / f"{stem}_attack.anim", map_read.front_of(pdx_deform.load_mesh(mesh)))
+
+
 def pose_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
     """The role poses a job asks for on the staged files: the chest kept facing front first, then the idle's hunch (the guard turns the
     torso toward the idle's stance), the defend's guard, the retreat's look back and the attack's grab (after the lunge step is restored,
@@ -3904,6 +3920,7 @@ def pose_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any,
     guard_staged_defend(staged, stem, spec, roles, records)
     look_back_staged_retreat(staged, stem, spec, roles, records)
     grab_staged_attack(staged, stem, spec, roles, records)
+    slam_staged_attack(staged, stem, spec, roles, records)
 
 
 def amplify_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
@@ -4070,6 +4087,30 @@ def ease_staged_poses(job: Path, staged: Path, spec: Dict[str, Any], roles: List
 
     ease_staged_cloak_bends(job, staged, spec, roles, records)
     ease_staged_shoulders(job, staged, spec, roles, records)
+    untwist_staged_waists(job, staged, spec, roles, records)
+
+
+def untwist_staged_waists(job: Path, staged: Path, spec: Dict[str, Any], roles: List[str], records: Dict[str, Any]) -> None:
+    """The waist untwist on every staged clip, last of the pose eases (lib/tripo_untwist.py, TRIPO-WAIST-TWIST): Blender's untwist reads the
+    stance on its own rig and rate, and the check reads the exported clip, so what is left past the limit is turned back from the export's own
+    reading. `tripo.untwist` limits it to roles (or `false`), as the Blender untwist is."""
+
+    from lib import tripo_untwist
+
+    wanted = (spec.get("tripo") or {}).get("untwist", True)
+    if tripo_quadruped(spec) or wanted is False or wanted == []:
+        return
+    stem = spec["runtime_stem"]
+    for role in roles:
+        if isinstance(wanted, list) and role not in wanted:
+            continue
+        name = f"{stem}_{role}.anim"
+        if not (staged / name).is_file() or name not in records:
+            continue
+        result = tripo_untwist.untwist_clip(staged / f"{stem}.mesh", staged / name, staged / name, role)
+        records[name]["waist_untwist"] = dict(result.__dict__)
+        if result.changed:
+            records[name]["staged"] = file_record(staged / name, relative_to=job)
 
 
 def _smooth_and_fit(staged: Path, stem: str, roles: List[str], weapon: Any, spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -4382,10 +4423,10 @@ def job_status(slug: str, spec: Dict[str, Any], jobs_config: Path) -> Dict[str, 
 
     job = resolve_job_root(slug)
     config = jobs_config.as_posix()
-    run = f"py -3.13 -B .tools/3d_pipeline/run_pilot.py --jobs-config {config} {slug}"
+    run = f"{PY} .tools/3d_pipeline/run_pilot.py --jobs-config {config} {slug}"
     result: Dict[str, Any] = {"asset": slug, "job_root": job.as_posix(), "unit_type": spec.get("unit_type")}
     if not (job / "job.yaml").is_file():
-        result.update(state="not_initialized", next=f"py -3.13 -B .tools/3d_pipeline/init_pilot_jobs.py --jobs-config {config} {slug}")
+        result.update(state="not_initialized", next=f"{PY} .tools/3d_pipeline/init_pilot_jobs.py --jobs-config {config} {slug}")
         return result
     document = read_job_document(job / "job.yaml")
     result["state"] = document.get("status")
@@ -4409,12 +4450,12 @@ def job_status(slug: str, spec: Dict[str, Any], jobs_config: Path) -> Dict[str, 
     if uses_tripo(spec) and not existing_task(job, generation_stage_for(spec)):
         result["next"] = (
             f"Export the files from Tripo into an inbox folder as {slug}__rigged.glb (a unit) or {slug}__model.glb "
-            f"(a building or prop), then: py -3.13 -B .tools/3d_pipeline/tripo_intake.py --jobs-config {config} {slug} --inbox <folder>"
+            f"(a building or prop), then: {PY} .tools/3d_pipeline/tripo_intake.py --jobs-config {config} {slug} --inbox <folder>"
         )
     elif not preflight.is_file() or read_json(preflight).get("status") != "passed":
         result["next"] = (
             "Look at refs/original/meshy_input.png, answer the six visual checks in a JSON file, then: "
-            f"py -3.13 -B .tools/3d_pipeline/init_pilot_jobs.py --jobs-config {config} --record-visual-review {slug} "
+            f"{PY} .tools/3d_pipeline/init_pilot_jobs.py --jobs-config {config} --record-visual-review {slug} "
             "--reviewer <name> --review-file <answers.json>"
         )
     elif pending:

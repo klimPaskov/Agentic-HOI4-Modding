@@ -42,7 +42,7 @@ Each gate is defined once in the guide:
   the route in `docs/3d-units.md`: a 3D-ready picture (neutral pose, empty
   hands), model, rig, candidate presets, export, clips picked by measurement
   with the map camera's readings as advice only (`pose_check.py --map`, the
-  job's `tripo.posture`, TRIPO-MAP-*, D-140), `tripo_intake.py`,
+  job's `tripo.posture`, TRIPO-MAP-*), `tripo_intake.py`,
   `run_pilot.py`, `tripo/tripo_checks.py`. Reviewers judge each clip on the
   designer preview sheet (`tripo/weapon_sheets.py --sheet preview`, 249 px
   tiles) and in close-up, and the still model on the game-size sheet. Work out the
@@ -53,7 +53,7 @@ Each gate is defined once in the guide:
   `docs/3d-units.md` (a Tripo job needs `init_pilot_jobs.py` for its picture
   too). Write the card with `tripo/make_card.py`, never by hand. Every unit
   type of a mod has its own clips: claim them with `tripo/anim_claims.py`
-  as soon as they are picked (D-136). An armed unit names
+  as soon as they are picked. An armed unit names
   `tripo.weapon.hand` by the rig's side and gets its weapon from
   `tripo/arm_unit.py`. An unarmed soldier-sized
   unit takes `infantry_unarmed`. Every command that starts Blender waits for
