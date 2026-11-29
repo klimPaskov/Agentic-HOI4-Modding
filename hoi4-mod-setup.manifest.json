@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "6752162e9ae357e0322a8ddf071e0246dc956aa5",
+  "generated_for_revision": "f40b669ad99be03a02e30c9d421888fbcf9ffd5a",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15284,6 +15284,11 @@
           "size": 16707
         },
         {
+          "path": ".tools/3d_pipeline/lib/body_pass.py",
+          "sha256": "3d36bf99706a99b3f7d03ee403e2b65089e53f69351d95a95bbeefab53e27714",
+          "size": 4624
+        },
+        {
           "path": ".tools/3d_pipeline/lib/clip_transfer.py",
           "sha256": "dc5e95c47d768c15d05b36cafaa4641b535b976748511e826b9e7cc7859c7e77",
           "size": 21349
@@ -15394,6 +15399,11 @@
           "size": 25688
         },
         {
+          "path": ".tools/3d_pipeline/lib/retreat_gait.py",
+          "sha256": "7a9e41801545856d156a8b9b24c14c89a10d076d3634a507bb900d9436373633",
+          "size": 4264
+        },
+        {
           "path": ".tools/3d_pipeline/lib/reuse.py",
           "sha256": "3eb153205bdeae90d2fac9d3bfb01a2470b087ad9c31d043aae6a6751dd3a38b",
           "size": 9769
@@ -15437,6 +15447,11 @@
           "path": ".tools/3d_pipeline/lib/stretch_smooth.py",
           "sha256": "a8fc4c8e50b0b360413c1cd8d51dda88308b3999739c40187b56871b9da9dee3",
           "size": 29986
+        },
+        {
+          "path": ".tools/3d_pipeline/lib/strike_path.py",
+          "sha256": "7599fec3279701b27800da30c0ed0d709f184c03ab589d6b8534f1cf51120e85",
+          "size": 10668
         },
         {
           "path": ".tools/3d_pipeline/lib/texture_lineage.py",
@@ -15677,6 +15692,11 @@
           "path": ".tools/3d_pipeline/lib/video_encode.py",
           "sha256": "aeee83046cab7d57024bb6ee8e40a1d3e28f9fe134297b4b632573f985857972",
           "size": 6457
+        },
+        {
+          "path": ".tools/3d_pipeline/lib/weapon_body.py",
+          "sha256": "22ee2a9ac744e7740f776dc8578b3c351529f942a0171dd1e0f690c6e0810d10",
+          "size": 3787
         },
         {
           "path": ".tools/3d_pipeline/lib/weight_fit.py",
@@ -16604,6 +16624,11 @@
           "size": 10645
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_owner_motion_checks.py",
+          "sha256": "d9f02e417d28b20d46b32061df2bd7a2fffd0ffc057ccadf683d71382da498d4",
+          "size": 5462
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_partition_image_consumers.py",
           "sha256": "3ddd7dee7d88f6f16fb09cace8e90110bb5df9e3106469d9298ae69dbac36c42",
           "size": 9537
@@ -17219,6 +17244,11 @@
           "size": 9419
         },
         {
+          "path": ".tools/3d_pipeline/tripo/owner_motion_checks.py",
+          "sha256": "8ad84783af0a49c5cc422267e4577e9ad83e8a9c3debdb87160f715205a50ce6",
+          "size": 8517
+        },
+        {
           "path": ".tools/3d_pipeline/tripo/pick_preset.py",
           "sha256": "418ffd31717fa851e5b389814a9853a7af7787b3c16cae652c0ea2eb39687e8d",
           "size": 9048
@@ -17300,8 +17330,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/tripo_checks.py",
-          "sha256": "288c529b2b102032a30c50642dedb7fce54e581319c5f461a3ee40bc0de6466a",
-          "size": 150007
+          "sha256": "c96241b522c64c484d240e7bff839c193364e8aed57f86c1d0f1f82ccb7a26a3",
+          "size": 150687
         },
         {
           "path": ".tools/3d_pipeline/tripo/tripo_studio.js",
