@@ -176,7 +176,7 @@ class IoPdxCompatibilityTests(unittest.TestCase):
             def fake_download(_url: str, destination: Path) -> None:
                 destination.write_bytes(source)
 
-            with patch.dict(os.environ, {"APPDATA": str(appdata)}), patch.object(
+            with patch.dict(os.environ, {"APPDATA": str(appdata), "BLENDER_USER_RESOURCES": ""}), patch.object(bootstrap, "WINDOWS", True), patch.object(
                 bootstrap, "run", return_value="Blender 5.2.2"
             ), patch.object(bootstrap, "download", side_effect=fake_download), patch.object(
                 bootstrap, "safe_extract", side_effect=record_extract

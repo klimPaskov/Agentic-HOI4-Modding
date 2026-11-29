@@ -38,7 +38,7 @@ from typing import Any, Dict, List, Optional, Sequence
 PIPELINE_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from lib import body_measure, stage_verdict
+from lib import PY, body_measure, stage_verdict
 from lib.paths import read_job_document
 
 PRESETS = PIPELINE_ROOT / "config" / "body_presets.json"
@@ -176,7 +176,7 @@ def measure_body(target: Path, unit_type: Optional[str], anatomy: Dict[str, Any]
         "anatomy": anatomy,
     }
     checklist = None if anatomy else "Answer the anatomy questions in config/body_presets.json from the reference image and add them to the job as `anatomy`."
-    status = f"py -3.13 -B .tools/3d_pipeline/run_pilot.py --jobs-config <your 3d_jobs.json> --status {unit}"
+    status = f"{PY} .tools/3d_pipeline/run_pilot.py --jobs-config <your 3d_jobs.json> --status {unit}"
     if geometry.suffix.lower() == ".glb":
         # Holes the player would see are cheapest to catch here, before the paid rig.
         holes_out = (target / "evidence" / "holes").as_posix() if target.is_dir() else "<job folder>/evidence/holes"

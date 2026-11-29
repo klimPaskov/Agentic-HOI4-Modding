@@ -258,8 +258,8 @@ def initialize_one(spec: Dict[str, Any], *, require_review: bool = True) -> Dict
     reference = job_root / spec["reference_path"]
     if not reference.exists():
         raise FileNotFoundError(
-            f"Ready Meshy reference is missing: {reference}. "
-            "The approved image-generation route must create exactly one image before paid work."
+            f"The job's approved 3D-ready picture is missing: {reference}. Put the one picture the model was made from there "
+            "(the job's `reference_path`). A new picture is made from references before any paid step (docs/3d-quick-start.md, step 2)."
         )
     original_images = sorted(
         path for path in (job_root / "refs" / "original").iterdir()

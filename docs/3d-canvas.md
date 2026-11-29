@@ -21,7 +21,7 @@ Tripo's [Agentic Canvas](https://studio.tripo3d.ai/canvas) chains Tripo's tools 
 | `winged_quadruped`, `quadruped`, `mount_with_rider` (the mount) | Plain model | 30 | 45 |
 | `tank`, `plane`, `ship`, `building`, `landmark` | Static model | 20 to 120 (Smart Mesh is free while a trial lasts) | read each node before you run it |
 
-Every unit type of a mod has its own animations (D-136): a free clip another unit of the mod already holds in the mod's claims (`tripo/anim_claims.py`) is out, and the unit gets its own made clip for that state, 20 credits each on the page and on the Canvas. Make an armed unit's weapon on the page, as the card's step 2 does, and the body and rig on the Canvas: that saves 15 credits against a weapon node on the Canvas.
+Every unit type of a mod has its own animations: a free clip another unit of the mod already holds in the mod's claims (`tripo/anim_claims.py`) is out, and the unit gets its own made clip for that state, 20 credits each on the page and on the Canvas. Make an armed unit's weapon on the page, as the card's step 2 does, and the body and rig on the Canvas: that saves 15 credits against a weapon node on the Canvas.
 
 **Proven on 2026-11-22.** The armed-humanoid route test, a unit with a hand axe, ran the armed workflow this way: the Canvas body 45, the axe on the page 30, the Canvas rig 20, nine free preset clips, 95 credits in all. The joined clips passed the card's attack check (`chop`), so no made attack was needed.
 
@@ -29,7 +29,7 @@ Every unit type of a mod has its own animations (D-136): a free clip another uni
 
 Every workflow starts the same way. Write the job and the card first (`tripo/new_job.py`, then `tripo/make_card.py`, see [3D units](3d-units.md#presets)), because the Canvas nodes take their settings and sentences from the card.
 
-1. **Upload**: the subject's own reference and every researched reference from the card's Sources row, but never a private drawing (D-123): give only the 3D-ready picture made from it. By hand, the Upload node opens your file picker. An agent calls `CV.stubPicker()` from `tripo/tripo_canvas.js` first and feeds the file through its browser tool, because it cannot drive the system picker.
+1. **Upload**: the subject's own reference and every researched reference from the card's Sources row, but never a private drawing: give only the 3D-ready picture made from it. By hand, the Upload node opens your file picker. An agent calls `CV.stubPicker()` from `tripo/tripo_canvas.js` first and feeds the file through its browser tool, because it cannot drive the system picker.
 2. **Generate Image**: Nano Banana 2, the card's step 0 sentence with its pose. It is free inside the monthly picture quota. Compare the picture with the art, detail by detail.
 
 Then the workflow of the type:

@@ -19,6 +19,7 @@ import stat
 import subprocess
 import sys
 import sysconfig
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -46,6 +47,15 @@ MESHY_BALANCE_API = "https://api.meshy.ai/openapi/v1/balance"
 MAX_JSON_RESPONSE_BYTES = 1024 * 1024
 MAX_MESHY_RESPONSE_BYTES = 16 * 1024
 MAX_DOWNLOAD_BYTES = 256 * 1024 * 1024
+# The pinned Blender and uv archives are larger than the add-on downloads. Their exact sizes and SHA-256 digests are in the lock.
+MAX_RUNTIME_DOWNLOAD_BYTES = 768 * 1024 * 1024
+MAX_RUNTIME_ARCHIVE_FILES = 60000
+MAX_RUNTIME_EXPANDED_BYTES = 4 * 1024 * 1024 * 1024
+BLENDER_DOWNLOAD_HOSTS = frozenset({"download.blender.org"})
+WINDOWS = os.name == "nt"
+MACOS = sys.platform == "darwin"
+# Debian and Ubuntu packages the official Linux Blender build loads even in background mode (checked in a clean container).
+LINUX_BLENDER_PACKAGES = ("libx11-6", "libxi6", "libxxf86vm1", "libxfixes3", "libxrender1", "libxkbcommon0", "libgl1", "libsm6", "libice6")
 MAX_ARCHIVE_FILES = 4096
 MAX_ARCHIVE_ENTRY_BYTES = 64 * 1024 * 1024
 MAX_ARCHIVE_EXPANDED_BYTES = 512 * 1024 * 1024
@@ -186,21 +196,26 @@ def fetch_json(
     return value
 
 
-def download(url: str, destination: Path) -> None:
+def download(
+    url: str,
+    destination: Path,
+    allowed_hosts: frozenset = GITHUB_DOWNLOAD_HOSTS,
+    max_bytes: int = MAX_DOWNLOAD_BYTES,
+) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_name(f".{destination.name}.{os.getpid()}.tmp")
     if temporary.exists():
         temporary.unlink()
     try:
-        _validate_https_url(url, GITHUB_DOWNLOAD_HOSTS)
+        _validate_https_url(url, allowed_hosts)
         request = urllib.request.Request(url, headers={"User-Agent": "hoi4-3d-model-pipeline"})
-        opener = urllib.request.build_opener(_BoundedRedirectHandler(GITHUB_DOWNLOAD_HOSTS))
+        opener = urllib.request.build_opener(_BoundedRedirectHandler(allowed_hosts))
         with opener.open(request, timeout=300) as response, temporary.open("xb") as stream:
-            _validate_https_url(response.geturl(), GITHUB_DOWNLOAD_HOSTS)
+            _validate_https_url(response.geturl(), allowed_hosts)
             declared = response.headers.get("Content-Length")
             if declared:
                 try:
-                    if int(declared) > MAX_DOWNLOAD_BYTES:
+                    if int(declared) > max_bytes:
                         raise SetupError("The dependency download exceeds its reviewed byte limit.")
                 except ValueError as exc:
                     raise SetupError("The dependency download has an invalid Content-Length.") from exc
@@ -210,7 +225,7 @@ def download(url: str, destination: Path) -> None:
                 if not chunk:
                     break
                 total += len(chunk)
-                if total > MAX_DOWNLOAD_BYTES:
+                if total > max_bytes:
                     raise SetupError("The dependency download exceeds its reviewed byte limit.")
                 stream.write(chunk)
             stream.flush()
@@ -219,9 +234,12 @@ def download(url: str, destination: Path) -> None:
     except SetupError:
         temporary.unlink(missing_ok=True)
         raise
-    except Exception:
+    except Exception as exc:
         temporary.unlink(missing_ok=True)
-        raise SetupError("The reviewed dependency could not be downloaded safely.")
+        raise SetupError(
+            f"The reviewed dependency could not be downloaded from {url} ({type(exc).__name__}: {exc}). Check the internet "
+            "connection and any proxy or firewall, then run the 3D setup again."
+        ) from exc
 
 
 def require_meshy_key() -> str:
@@ -383,6 +401,8 @@ def discover_blender_installs() -> list[tuple[str, Path, Path | None]]:
         if root.exists():
             candidates.extend((path, None) for path in root.rglob("blender.exe"))
     candidates.extend((path, None) for path in portable_blender_executables(local_appdata / "Programs"))
+    if not WINDOWS:
+        candidates.extend((path, None) for path in posix_blender_candidates())
 
     found: list[tuple[str, Path, Path | None]] = []
     seen: set[Path] = set()
@@ -429,28 +449,206 @@ def find_blender(pipeline_root: Path = PIPELINE_ROOT) -> tuple[Path, Path | None
     return select_supported_blender(found, supported)
 
 
-def install_pinned_blender(pipeline_root: Path = PIPELINE_ROOT) -> None:
-    """Install the lock's pinned Blender with winget when no supported build is present, as Node is installed."""
+def platform_key() -> str:
+    """The lock's name for this machine: windows-x64, windows-arm64, linux-x64, linux-arm64, macos-arm64 or macos-x64."""
+    import platform
+
+    machine = platform.machine().lower()
+    arch = "arm64" if machine in {"arm64", "aarch64"} else "x64" if machine in {"amd64", "x86_64", "x64"} else machine
+    system = "windows" if WINDOWS else "macos" if MACOS else "linux" if sys.platform.startswith("linux") else sys.platform
+    return f"{system}-{arch}"
+
+
+def user_data_root() -> Path:
+    """The per-user folder for the kit's own runtimes (never inside the mod, never needing admin rights)."""
+    home = Path.home()
+    if WINDOWS:
+        return Path(os.environ.get("LOCALAPPDATA", home / "AppData/Local")) / "hoi4-kit"
+    if MACOS:
+        return home / "Library/Application Support/hoi4-kit"
+    return Path(os.environ.get("XDG_DATA_HOME", home / ".local/share")) / "hoi4-kit"
+
+
+LAB_SKIPPED = {"skipped": True, "reason": "development aid, installed only with --with-blender-lab"}
+ADAPTER_WRAPPER = "wrappers/run_blender_hoi4_adapter.cmd" if WINDOWS else "wrappers/run_blender_hoi4_adapter.sh"
+ADAPTER_ROUTE_COMMAND = "cmd.exe" if WINDOWS else "/bin/sh"
+ADAPTER_ROUTE_ARGS = (
+    ["/d", "/c", "call", ".tools/3d_pipeline/wrappers/run_blender_hoi4_adapter.cmd"]
+    if WINDOWS
+    else [".tools/3d_pipeline/wrappers/run_blender_hoi4_adapter.sh"]
+)
+
+
+def adapter_command(wrapper: Path) -> list[str]:
+    """The argv that starts the Blender adapter wrapper on this machine."""
+    return ["cmd.exe", "/d", "/c", "call", str(wrapper)] if WINDOWS else ["/bin/sh", str(wrapper)]
+
+
+def default_game_root() -> Path:
+    """Steam's default Hearts of Iron IV folder on this machine (HOI4_GAME_ROOT overrides it)."""
+    home = Path.home()
+    if WINDOWS:
+        return Path("C:/Program Files (x86)/Steam/steamapps/common/Hearts of Iron IV")
+    if MACOS:
+        return home / "Library/Application Support/Steam/steamapps/common/Hearts of Iron IV"
+    return home / ".local/share/Steam/steamapps/common/Hearts of Iron IV"
+
+
+def blender_user_resources(minor: str) -> Path:
+    """Blender's per-user folder for one minor version (where its extensions live)."""
+    override = os.environ.get("BLENDER_USER_RESOURCES", "").strip()
+    if override:
+        return Path(override)
+    home = Path.home()
+    if WINDOWS:
+        return Path(os.environ.get("APPDATA", home / "AppData/Roaming")) / "Blender Foundation/Blender" / minor
+    if MACOS:
+        return home / "Library/Application Support/Blender" / minor
+    return Path(os.environ.get("XDG_CONFIG_HOME", home / ".config")) / "blender" / minor
+
+
+def posix_blender_candidates() -> list[Path]:
+    """Blender builds on macOS and Linux: PATH, app bundles, the kit's own pinned copy and the usual unpack folders."""
+    home = Path.home()
+    candidates: list[Path] = []
+    located = shutil.which("blender")
+    if located:
+        candidates.append(Path(located))
+    if MACOS:
+        for apps in (Path("/Applications"), home / "Applications"):
+            if apps.is_dir():
+                candidates.extend(sorted(apps.glob("Blender*.app/Contents/MacOS/Blender")))
+    for root in (user_data_root(), Path("/opt"), home / ".local/opt", home / "Applications", home):
+        if root.is_dir():
+            candidates.extend(sorted(root.glob("blender*/blender")))
+    candidates.extend(sorted(user_data_root().glob("blender-*/*/blender")))
+    candidates.extend(Path(path) for path in ("/usr/bin/blender", "/usr/local/bin/blender", "/snap/bin/blender"))
+    return candidates
+
+
+def pinned_runtime(pipeline_root: Path, name: str) -> tuple[str, dict]:
+    """The lock's pinned version and file entry of `name` ("blender" uses compatibility.blender.portable) for this machine."""
     lock = json.loads((pipeline_root / "config" / "dependencies.lock.json").read_text(encoding="utf-8"))
-    pinned = lock.get("compatibility", {}).get("blender", {}).get("winget_version")
-    winget = shutil.which("winget")
-    if not pinned or not winget:
+    section = lock.get("compatibility", {}).get(name, {})
+    section = section.get("portable", {}) if name == "blender" else section
+    key = platform_key()
+    entry = section.get("files", {}).get(key)
+    if not section.get("version") or not entry:
+        supported = ", ".join(sorted(section.get("files", {}))) or "none"
+        raise SetupError(
+            f"The kit has no pinned {name} build for this machine ({key}). Pinned builds exist for: {supported}. "
+            f"Install a supported {name} yourself and run the 3D setup again"
+            + (" (set BLENDER_EXE to its executable if it is not found)." if name == "blender" else ".")
+        )
+    return str(section["version"]), entry
+
+
+def download_verified(url: str, destination: Path, sha256: str, allowed_hosts: frozenset, size: Optional[int] = None) -> Path:
+    """Download once into the cache, then check the exact size and SHA-256 from the lock. A bad file is deleted, never used."""
+    if not destination.is_file() or sha256_path(destination).lower() != sha256.lower():
+        destination.unlink(missing_ok=True)
+        print(f"Downloading {url} ...", file=sys.stderr)
+        download(url, destination, allowed_hosts, MAX_RUNTIME_DOWNLOAD_BYTES)
+    if size is not None and destination.stat().st_size != size:
+        destination.unlink(missing_ok=True)
+        raise SetupError(f"{destination.name} has the wrong size, so it was deleted. Run the 3D setup again to download it again.")
+    actual = sha256_path(destination).lower()
+    if actual != sha256.lower():
+        destination.unlink(missing_ok=True)
+        raise SetupError(
+            f"{destination.name} failed its SHA-256 check (expected {sha256.lower()}, got {actual}), so it was deleted. "
+            "Run the 3D setup again. If it fails again, the download was changed on the way: tell the kit maintainers."
+        )
+    return destination
+
+
+def _safe_member_path(destination: Path, name: str) -> Path:
+    target = (destination / name).resolve()
+    if target != destination.resolve() and destination.resolve() not in target.parents:
+        raise SetupError(f"The archive has an entry outside its folder: {name}")
+    return target
+
+
+def extract_runtime_archive(archive: Path, destination: Path) -> None:
+    """Unpack a pinned zip or tar archive with path, count and size limits."""
+    import tarfile
+
+    destination.mkdir(parents=True, exist_ok=True)
+    if archive.name.endswith(".zip"):
+        with zipfile.ZipFile(archive) as bundle:
+            members = bundle.infolist()
+            if len(members) > MAX_RUNTIME_ARCHIVE_FILES or sum(item.file_size for item in members) > MAX_RUNTIME_EXPANDED_BYTES:
+                raise SetupError(f"{archive.name} is larger than the reviewed limit.")
+            for item in members:
+                _safe_member_path(destination, item.filename)
+            bundle.extractall(destination)
         return
-    run(
-        [
-            winget,
-            "install",
-            "--id",
-            "BlenderFoundation.Blender",
-            "--exact",
-            "--version",
-            str(pinned),
-            "--silent",
-            "--disable-interactivity",
-            "--accept-source-agreements",
-            "--accept-package-agreements",
-        ]
-    )
+    with tarfile.open(archive) as bundle:
+        members = bundle.getmembers()
+        if len(members) > MAX_RUNTIME_ARCHIVE_FILES or sum(item.size for item in members) > MAX_RUNTIME_EXPANDED_BYTES:
+            raise SetupError(f"{archive.name} is larger than the reviewed limit.")
+        for item in members:
+            _safe_member_path(destination, item.name)
+            if item.issym() or item.islnk():
+                _safe_member_path(destination, str(PurePosixPath(item.name).parent / item.linkname))
+            elif not (item.isfile() or item.isdir()):
+                raise SetupError(f"{archive.name} has an unsupported entry: {item.name}")
+        if hasattr(tarfile, "data_filter"):
+            bundle.extractall(destination, filter="data")
+        else:  # Python 3.11 before 3.11.4: the checks above stand in for the filter
+            bundle.extractall(destination)
+
+
+def install_pinned_blender(pipeline_root: Path = PIPELINE_ROOT) -> Optional[Path]:
+    """Install the lock's pinned Blender for this user when no supported build is present: the official archive from
+    download.blender.org, checked against its exact size and SHA-256, unpacked where the discovery looks. No admin rights."""
+    version, entry = pinned_runtime(pipeline_root, "blender")
+    minor = ".".join(version.split(".")[:2])
+    url = f"https://download.blender.org/release/Blender{minor}/{entry['name']}"
+    cache = user_data_root() / "downloads" / entry["name"]
+    print(f"No supported Blender was found. Installing Blender {version} for this user (about {entry['size'] // 1_000_000} MB).", file=sys.stderr)
+    download_verified(url, cache, entry["sha256"], BLENDER_DOWNLOAD_HOSTS, entry.get("size"))
+    if MACOS:
+        target = Path.home() / "Applications" / f"Blender {version}.app"
+        if not target.exists():
+            mount = Path(tempfile.mkdtemp(prefix="hoi4-blender-dmg-"))
+            run(["hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", str(mount), str(cache)])
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                run(["ditto", str(mount / "Blender.app"), str(target)])
+            finally:
+                subprocess.run(["hdiutil", "detach", str(mount), "-quiet"], check=False)
+        executable = target / "Contents/MacOS/Blender"
+    elif WINDOWS:
+        local_appdata = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local"))
+        target = local_appdata / "Programs" / f"Blender {version}"
+        if not target.exists():
+            staging = target.with_name(f".{target.name}.{os.getpid()}")
+            extract_runtime_archive(cache, staging)
+            staging.replace(target)
+        executable = next(iter(sorted(target.glob("*/blender.exe"))), target / "blender.exe")
+    else:
+        target = user_data_root() / f"blender-{version}"
+        if not target.exists():
+            staging = target.with_name(f".{target.name}.{os.getpid()}")
+            extract_runtime_archive(cache, staging)
+            staging.replace(target)
+        executable = next(iter(sorted(target.glob("*/blender"))), target / "blender")
+    if not executable.is_file():
+        raise SetupError(f"Blender {version} was unpacked to {target}, but its executable is missing. Delete that folder and run the 3D setup again.")
+    cache.unlink(missing_ok=True)  # the unpacked copy is kept; the archive is not needed again
+    probe = subprocess.run([str(executable), "--version"], capture_output=True, text=True, check=False, timeout=300)
+    if probe.returncode != 0 or "Blender" not in probe.stdout:
+        reason = (probe.stderr or probe.stdout).strip().splitlines()[-1:] or ["no output"]
+        hint = (
+            " On Linux, Blender needs the desktop libraries even without a screen. On Debian or Ubuntu run: "
+            f"sudo apt-get install {' '.join(LINUX_BLENDER_PACKAGES)}"
+            if sys.platform.startswith("linux")
+            else ""
+        )
+        raise SetupError(f"Blender {version} was installed at {executable} but does not start: {reason[0]}.{hint}")
+    os.environ.setdefault("BLENDER_EXE", str(executable))
+    return executable
 
 
 def ensure_npx() -> Path:
@@ -472,24 +670,35 @@ def ensure_npx() -> Path:
     )
 
 
-def ensure_uv() -> Path:
+def ensure_uv(pipeline_root: Path = PIPELINE_ROOT) -> Path:
+    """uv runs the Blender adapter from its committed lock. `UV_EXE` wins, otherwise the lock's pinned uv release is
+    downloaded once for this user (checked against its SHA-256), so every machine resolves the adapter the same way."""
     explicit = os.environ.get("UV_EXE", "").strip()
-    candidates = [Path(explicit)] if explicit else []
-    located = shutil.which("uv.exe") or shutil.which("uv")
-    if located:
-        candidates.append(Path(located))
-    candidates.append(Path(site.getuserbase()) / "Scripts/uv.exe")
-    for candidate in candidates:
-        if candidate and candidate.exists():
-            return candidate.resolve()
-    run([sys.executable, "-m", "pip", "install", "--user", "uv"])
-    located = shutil.which("uv.exe") or shutil.which("uv")
-    if located:
-        return Path(located).resolve()
-    user_candidate = Path(site.getuserbase()) / "Scripts/uv.exe"
-    if user_candidate.exists():
-        return user_candidate.resolve()
-    raise SetupError("uv was installed but could not be discovered on PATH.")
+    if explicit:
+        if not Path(explicit).is_file():
+            raise SetupError(f"UV_EXE points to {explicit}, which does not exist. Unset it or point it to uv.")
+        return Path(explicit).resolve()
+    version, entry = pinned_runtime(pipeline_root, "uv")
+    target = user_data_root() / f"uv-{version}"
+    executable = target / ("uv.exe" if WINDOWS else "uv")
+    if not executable.is_file():
+        url = f"https://github.com/astral-sh/uv/releases/download/{version}/{entry['name']}"
+        cache = user_data_root() / "downloads" / entry["name"]
+        download_verified(url, cache, entry["sha256"], GITHUB_DOWNLOAD_HOSTS)
+        staging = target.with_name(f".{target.name}.{os.getpid()}")
+        shutil.rmtree(staging, ignore_errors=True)
+        extract_runtime_archive(cache, staging)
+        found = next((path for path in staging.rglob("uv.exe" if WINDOWS else "uv") if path.is_file()), None)
+        if found is None:
+            shutil.rmtree(staging, ignore_errors=True)
+            raise SetupError(f"The pinned uv archive {entry['name']} has no uv executable.")
+        target.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(found), str(executable))
+        if not WINDOWS:
+            executable.chmod(0o755)
+        shutil.rmtree(staging, ignore_errors=True)
+        cache.unlink(missing_ok=True)
+    return executable.resolve()
 
 
 def npm_for_npx(npx: Path) -> Path:
@@ -1026,8 +1235,9 @@ def materialize_hoi4_adapter(
     pyproject = adapter_root / "pyproject.toml"
     module = adapter_root / "hoi4_blender_mcp.py"
     worker = adapter_root / "blender_worker.py"
-    wrapper = pipeline_root / "wrappers/run_blender_hoi4_adapter.cmd"
-    for required in (pyproject, module, worker, wrapper):
+    wrapper = pipeline_root / ADAPTER_WRAPPER
+    uv_lock = adapter_root / "uv.lock"
+    for required in (pyproject, module, worker, wrapper, uv_lock):
         if not required.is_file():
             raise SetupError(f"Repository-owned Blender HOI4 adapter file is missing: {required}")
 
@@ -1037,18 +1247,10 @@ def materialize_hoi4_adapter(
         raise SetupError("The Blender HOI4 adapter pyproject has no version.")
     adapter_version = version_match.group(1)
     source_files_sha256 = adapter_source_hashes(adapter_root)
-    run([str(uv_executable), "lock", "--upgrade"], cwd=adapter_root)
+    # The committed uv.lock pins every adapter dependency with its hash. `--locked` refuses a lock that no longer matches.
     run([str(uv_executable), "sync", "--locked"], cwd=adapter_root)
-    uv_lock = adapter_root / "uv.lock"
-    if not uv_lock.is_file():
-        raise SetupError("uv did not materialize the Blender HOI4 adapter dependency lock.")
 
-    game_root = Path(
-        os.environ.get(
-            "HOI4_GAME_ROOT",
-            "C:/Program Files (x86)/Steam/steamapps/common/Hearts of Iron IV",
-        )
-    ).resolve()
+    game_root = Path(os.environ.get("HOI4_GAME_ROOT", "") or default_game_root()).resolve()
     job_root = Path(os.environ.get("HOI4_3D_JOB_ROOT", str(root / "docs/assets"))).resolve()
     try:
         job_root.relative_to(root.resolve())
@@ -1118,7 +1320,8 @@ def materialize_hoi4_adapter(
 
 def resolve_io_pdx_mesh(pipeline_root: Path = PIPELINE_ROOT) -> dict:
     _validate_https_url(IO_PDX_DOWNLOAD_URL, GITHUB_DOWNLOAD_HOSTS)
-    lock = json.loads((pipeline_root / "config" / "dependencies.lock.json").read_text(encoding="utf-8"))
+    lock_path = pipeline_root / "config" / "dependencies.lock.json"
+    lock = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else {}
     compatibility = lock.get("compatibility", {}).get("io_pdx_mesh")
     if not isinstance(compatibility, dict):
         raise SetupError("The io_pdx_mesh compatibility evidence is missing from the dependency lock.")
@@ -1233,8 +1436,7 @@ def ensure_io_pdx_mesh(pipeline_root: Path, blender_executable: Path, resolution
     if not match:
         raise SetupError("Unable to determine Blender minor version for io_pdx_mesh installation.")
     minor = f"{match.group(1)}.{match.group(2)}"
-    appdata = Path(os.environ.get("APPDATA", Path.home() / "AppData/Roaming"))
-    extension_root = appdata / "Blender Foundation/Blender" / minor / "extensions/user_default"
+    extension_root = blender_user_resources(minor) / "extensions/user_default"
     install_root = extension_root / "io_pdx_mesh"
 
     safe_release = re.sub(r"[^A-Za-z0-9._-]+", "_", resolution["release"])
@@ -1324,8 +1526,8 @@ THREE_D_MCP_ROUTES = {
     "blender_hoi4": {
         "enabled": True,
         "required": True,
-        "command": "cmd.exe",
-        "args": ["/d", "/c", "call", ".tools/3d_pipeline/wrappers/run_blender_hoi4_adapter.cmd"],
+        "command": ADAPTER_ROUTE_COMMAND,
+        "args": ADAPTER_ROUTE_ARGS,
         "cwd": ".",
         "env_vars": [],
         "startup_timeout_sec": 120.0,
@@ -1347,6 +1549,18 @@ THREE_D_MCP_ROUTES = {
 
 
 def parse_reviewed_mcp_routes(config_text: str) -> dict[str, dict]:
+    """The `[mcp_servers.*]` tables of a Codex config. Python 3.11+ reads it with tomllib, so inline tables and arrays of other
+    servers (such as an `env = { ... }` line) parse. The line reader below is the fallback for older Pythons."""
+    try:
+        import tomllib
+    except ImportError:  # Python 3.10
+        tomllib = None
+    if tomllib is not None:
+        try:
+            servers = tomllib.loads(config_text).get("mcp_servers", {})
+        except tomllib.TOMLDecodeError as exc:
+            raise SetupError(f"The Codex config (.codex/config.toml) is not valid TOML: {exc}") from exc
+        return {name: dict(value) for name, value in servers.items() if isinstance(value, dict)}
     routes: dict[str, dict] = {}
     current: dict | None = None
     for line in config_text.splitlines():
@@ -1375,7 +1589,9 @@ def verify_reviewed_config(root: Path, *, with_meshy: bool = True) -> Path:
     routes = parse_reviewed_mcp_routes(config_path.read_text(encoding="utf-8"))
     for route_id, expected in THREE_D_MCP_ROUTES.items():
         if route_id == "meshy" and not with_meshy:
-            continue  # Blender-only setup: a Meshy route Setup wrote is neither verified nor used
+            continue
+        if route_id == "blender_lab" and not WINDOWS:
+            continue  # the disabled development route has only a Windows wrapper  # Blender-only setup: a Meshy route Setup wrote is neither verified nor used
         actual = routes.get(route_id)
         if actual is None:
             raise SetupError(f"The reviewed Codex config is missing mcp_servers.{route_id}.")
@@ -1428,8 +1644,8 @@ default_tools_approval_mode = "auto"
 {meshy_route}[mcp_servers.blender_hoi4]
 enabled = true
 required = true
-command = "cmd.exe"
-args = ["/d", "/c", "call", ".tools/3d_pipeline/wrappers/run_blender_hoi4_adapter.cmd"]
+command = {json.dumps(ADAPTER_ROUTE_COMMAND)}
+args = {json.dumps(ADAPTER_ROUTE_ARGS)}
 cwd = "."
 env_vars = []
 startup_timeout_sec = 120.0
@@ -1519,6 +1735,12 @@ def explain_outcomes(claude_registration: str, template_removed: bool) -> list[s
         )
     elif claude_registration.startswith("registered:"):
         lines.append(f"Claude Code registration done for: {claude_registration.split(':', 1)[1]}.")
+    elif claude_registration == "not_requested":
+        lines.append(
+            "No MCP routes written: the Tripo route needs none, because the kit's scripts start Blender themselves. Run again with "
+            "--write-mcp-config to add the blender_hoi4 route to .codex/config.toml, and --register-claude to add it to Claude Code's "
+            "local settings for this project."
+        )
     elif claude_registration == "no_routes":
         lines.append("Claude Code registration found no reviewed routes to add.")
     if template_removed:
@@ -1531,7 +1753,7 @@ def explain_outcomes(claude_registration: str, template_removed: bool) -> list[s
 
 def write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
 def verify_generation_profiles(pipeline_root: Path) -> None:
@@ -1555,11 +1777,14 @@ def verify_generation_profiles(pipeline_root: Path) -> None:
 
 
 def write_dependency_record(root: Path, payload: dict) -> Path:
-    lock_path = root / ".tools/3d_pipeline/config/dependencies.lock.json"
+    """Write what this machine resolved to config/dependencies.resolved.json (git-ignored). The committed
+    dependencies.lock.json holds only the pinned inputs and is never rewritten, so an installed kit stays unmodified."""
+    pinned_path = root / ".tools/3d_pipeline/config/dependencies.lock.json"
+    lock_path = root / ".tools/3d_pipeline/config/dependencies.resolved.json"
     previous = {}
-    if lock_path.exists():
+    if pinned_path.exists():
         try:
-            previous = json.loads(lock_path.read_text(encoding="utf-8"))
+            previous = json.loads(pinned_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             previous = {}
     previous_policy = previous.get("policy", {})
@@ -1621,12 +1846,30 @@ def write_dependency_record(root: Path, payload: dict) -> Path:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--json", action="store_true", help="print the full machine record as JSON at the end")
     parser.add_argument("--project-root", type=Path)
     parser.add_argument("--trusted-launcher", type=Path)
     parser.add_argument(
         "--verify-reviewed-config",
         action="store_true",
         help="Validate the transaction-reviewed MCP routes instead of rewriting Codex config.",
+    )
+    parser.add_argument(
+        "--write-mcp-config",
+        action="store_true",
+        help="Also write the blender_hoi4 MCP route to the project's .codex/config.toml. The Tripo route does not need it.",
+    )
+    parser.add_argument(
+        "--register-claude",
+        action="store_true",
+        help="Also register the written routes in Claude Code's local settings for this project (claude mcp add-json --scope "
+        "local, stored in your user's Claude Code settings). Implies nothing without --write-mcp-config or a Meshy setup.",
+    )
+    parser.add_argument(
+        "--with-blender-lab",
+        action="store_true",
+        help="Also install the unrestricted Blender Lab MCP and its bridge, a development aid for kit maintainers. The Tripo "
+        "route never needs it, so a normal setup skips it.",
     )
     parser.add_argument(
         "--without-meshy",
@@ -1674,14 +1917,17 @@ def prepare_meshy_runtime(without_meshy: bool, pipeline_root: Path, npx_executab
     return meshy, meshy_tool_contract
 
 
-def write_config_texts(pipeline_root: Path, blender_mcp_project: Path, uv_executable: Path, blender_bridge: dict) -> None:
-    """The one-line config files other tools read: the Blender MCP project, uv, and the bridge host and port."""
+def write_config_texts(pipeline_root: Path, blender_mcp_project: Optional[Path], uv_executable: Path, blender_bridge: dict) -> None:
+    """The one-line config files other tools read: uv, and with `--with-blender-lab` the Blender MCP project and the bridge."""
 
+    # The Windows wrapper reads this line with `set /p`, so it keeps native separators there.
+    (pipeline_root / "config/uv_executable.txt").write_text(
+        f"{uv_executable if WINDOWS else uv_executable.as_posix()}\n", encoding="utf-8"
+    )
+    if blender_mcp_project is None or blender_bridge.get("skipped"):
+        return
     (pipeline_root / "config/blender_mcp_project.txt").write_text(
         f"{blender_mcp_project.as_posix()}\n", encoding="utf-8"
-    )
-    (pipeline_root / "config/uv_executable.txt").write_text(
-        f"{uv_executable.as_posix()}\n", encoding="utf-8"
     )
     (pipeline_root / "config/blender_mcp_host.txt").write_text(
         f"{blender_bridge['host']}\n", encoding="utf-8"
@@ -1691,11 +1937,15 @@ def write_config_texts(pipeline_root: Path, blender_mcp_project: Path, uv_execut
     )
 
 
-def load_heavy_job():
+def load_heavy_job(pipeline_root: Path = PIPELINE_ROOT):
     """The machine-wide Blender gate (lib/heavy_job.py), read by its path: it needs nothing else, and the pipeline's `lib` package must not
-    join `sys.path` (the kit's own `.tools/lib` shares its name)."""
+    join `sys.path` (the kit's own `.tools/lib` shares its name). HOI4 Mod Setup runs a private copy of this script, so the gate
+    is read from the selected project's pipeline, not from beside the script."""
 
-    spec = importlib.util.spec_from_file_location("kit_heavy_job", PIPELINE_ROOT / "lib" / "heavy_job.py")
+    path = pipeline_root / "lib" / "heavy_job.py"
+    if not path.is_file():
+        raise SetupError(f"The selected project has no installed 3D workflow: {path} is missing.")
+    spec = importlib.util.spec_from_file_location("kit_heavy_job", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -1703,7 +1953,10 @@ def load_heavy_job():
 
 def main() -> int:
     try:
-        heavy_job = load_heavy_job()
+        early = argparse.ArgumentParser(add_help=False)
+        early.add_argument("--project-root", type=Path)
+        selected = early.parse_known_args()[0].project_root
+        heavy_job = load_heavy_job((selected or repository_root()).resolve() / ".tools/3d_pipeline")
         parser = build_parser()
         heavy_job.add_argument(parser)
         args = parser.parse_args()
@@ -1714,14 +1967,22 @@ def main() -> int:
         if not (pipeline_root / "bootstrap_3d_workflow.py").is_file():
             raise SetupError(f"The selected project has no installed 3D workflow: {pipeline_root}")
         pipeline_root.joinpath("config").mkdir(parents=True, exist_ok=True)
+        # HOI4 Mod Setup runs a private copy with `python -I`, so the pipeline's helper modules are imported from the project.
+        if str(pipeline_root) not in sys.path:
+            sys.path.insert(0, str(pipeline_root))
 
         npx_executable = None if without_meshy else ensure_npx()
         blender_executable, blender_shortcut, blender_version = find_blender(pipeline_root)
-        uv_executable = ensure_uv()
+        uv_executable = ensure_uv(pipeline_root)
         meshy, meshy_tool_contract = prepare_meshy_runtime(without_meshy, pipeline_root, npx_executable)
         verify_generation_profiles(pipeline_root)
-        blender_mcp = resolve_blender_mcp()
-        blender_mcp_project = ensure_blender_mcp(pipeline_root, blender_mcp)
+        with_lab = args.with_blender_lab
+        if with_lab:
+            blender_mcp = resolve_blender_mcp()
+            blender_mcp_project = ensure_blender_mcp(pipeline_root, blender_mcp)
+        else:
+            blender_mcp = dict(LAB_SKIPPED)
+            blender_mcp_project = None
         io_resolution = resolve_io_pdx_mesh(pipeline_root)
         # These steps start Blender several times (add-on checks, the bridge probe): wait for any other kit Blender and for free RAM first.
         with heavy_job.hold("bootstrap_3d_workflow"):
@@ -1733,25 +1994,35 @@ def main() -> int:
                 blender_executable,
                 io_pdx_mesh,
             )
-            addon_source = pipeline_root / "vendor" / "blender_mcp" / "addon" / "blender_mcp_addon"
-            bridge = resolve_blender_bridge_settings(addon_source)
-            blender_mcp_addon = ensure_blender_mcp_addon(
-                pipeline_root,
-                blender_executable,
-                blender_mcp_project,
-                blender_mcp,
-                io_pdx_mesh,
-                bridge,
-            )
-            blender_bridge = ensure_blender_bridge(blender_executable, bridge)
-        config_path = (
-            verify_reviewed_config(root, with_meshy=not without_meshy)
-            if args.verify_reviewed_config
-            else materialize_config(root, args.trusted_launcher, with_meshy=not without_meshy)
-        )
-        claude_registration = register_claude_routes(root, config_path)
+            if with_lab:
+                addon_source = pipeline_root / "vendor" / "blender_mcp" / "addon" / "blender_mcp_addon"
+                bridge = resolve_blender_bridge_settings(addon_source)
+                blender_mcp_addon = ensure_blender_mcp_addon(
+                    pipeline_root,
+                    blender_executable,
+                    blender_mcp_project,
+                    blender_mcp,
+                    io_pdx_mesh,
+                    bridge,
+                )
+                blender_bridge = ensure_blender_bridge(blender_executable, bridge)
+            else:
+                blender_mcp_addon = dict(LAB_SKIPPED)
+                blender_bridge = dict(LAB_SKIPPED)
+        # The Tripo route needs no MCP route: the kit's scripts start Blender themselves. So a plain run changes no project
+        # config and no user-level client settings. Setup reviews its own config (--verify-reviewed-config), a Meshy setup
+        # needs its route, and --write-mcp-config or --register-claude add the routes on request.
+        config_path: Optional[Path] = None
+        if args.verify_reviewed_config:
+            config_path = verify_reviewed_config(root, with_meshy=not without_meshy)
+        elif args.write_mcp_config or not without_meshy:
+            config_path = materialize_config(root, args.trusted_launcher, with_meshy=not without_meshy)
+        if args.register_claude and config_path is not None:
+            claude_registration = register_claude_routes(root, config_path)
+        else:
+            claude_registration = "not_requested"
         if not args.quiet:
-            for line in explain_outcomes(claude_registration, True):
+            for line in explain_outcomes(claude_registration, config_path is not None and not args.verify_reviewed_config):
                 print(line, file=sys.stderr)
         resolved_at = utc_now()
 
@@ -1763,7 +2034,7 @@ def main() -> int:
             "blender_version": blender_version,
             "npx_executable": npx_executable.as_posix() if npx_executable else None,
             "uv_executable": uv_executable.as_posix(),
-            "blender_mcp_project": blender_mcp_project.as_posix(),
+            "blender_mcp_project": blender_mcp_project.as_posix() if blender_mcp_project else None,
             "meshy": meshy,
             "meshy_tool_contract": meshy_tool_contract,
             "blender_mcp": blender_mcp,
@@ -1771,7 +2042,7 @@ def main() -> int:
             "blender_bridge": blender_bridge,
             "io_pdx_mesh": io_pdx_mesh,
             "blender_hoi4_adapter": blender_hoi4_adapter,
-            "config_path": config_path.as_posix(),
+            "config_path": config_path.as_posix() if config_path else None,
             "claude_registration": claude_registration,
             "template_removed": True,
         }
@@ -1785,8 +2056,11 @@ def main() -> int:
         runtime_path = pipeline_root / "config/runtime.json"
         write_json(runtime_path, runtime)
         write_config_texts(pipeline_root, blender_mcp_project, uv_executable, blender_bridge)
-        if not args.quiet:
+        if args.json:
             print(json.dumps(runtime, indent=2))
+        elif not args.quiet:
+            print(f"3D setup complete: Blender {blender_version}, record in {runtime_path}.")
+            print(f"Next: run the check, {'py -3.13' if WINDOWS else 'python'} .tools/3d_pipeline/doctor.py")
         return 0
     except SetupError as exc:
         print(f"3D workflow setup blocked: {exc}", file=sys.stderr)
