@@ -94,8 +94,8 @@ def look_back(mesh_path: Path, anim_path: Path) -> Dict[str, object]:
     return result
 
 
-def hold_waist(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, channels: Dict, keyed) -> Dict[str, object]:
-    """Keep the turned retreat's waist within TRIPO-WAIST-TWIST's limit, in place on `channels`.
+def hold_waist(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, channels: Dict, keyed, role: str = "retreat") -> Dict[str, object]:
+    """Keep the turned clip's waist within TRIPO-WAIST-TWIST's limit for `role`, in place on `channels`.
 
     The chest's share of the look-back turns the shoulders against the feet, and where both feet stand that reads as a wrung waist. The
     prepare stage untwists each clip to vanilla's worst for its role before the export (`untwist_waist` in tripo/prepare_tripo_unit.py),
@@ -103,10 +103,11 @@ def hold_waist(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, channel
     of his run from 25 to 29 degrees (limit 24.5). So when a standing frame passes the limit, the bones below the turned ones (`WAIST_BONES`)
     turn back about the world's up axis by the excess over vanilla's worst retreat, the same rule and target as the prepare stage's untwist:
     frames where a foot does not stand take the excess of the standing frames around them (`tripo_pose.untwist_excess`), split evenly over
-    the bones, so the turn back has no step."""
+    the bones, so the turn back has no step. `lib/tripo_face_front.py` uses the same hold for its role, because its turn of the spine
+    comes after the untwist too."""
 
-    limit = tripo_pose.WAIST_TWIST_LIMITS.get("retreat")
-    target = tripo_pose.VANILLA_WAIST_TWIST_DEGREES.get("retreat")
+    limit = tripo_pose.WAIST_TWIST_LIMITS.get(role)
+    target = tripo_pose.VANILLA_WAIST_TWIST_DEGREES.get(role)
     bones = [name for name in WAIST_BONES if name in mesh.bones and name in keyed]
     twist = tripo_pose.stance_twist(mesh, pdx_deform.Animation(anim.fps, anim.frames, channels))
     if limit is None or not bones or twist is None or np.all(np.isnan(twist)):
