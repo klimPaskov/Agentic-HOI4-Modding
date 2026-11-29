@@ -88,6 +88,18 @@ class Slam(Biped):
         hips = names.index("Hips")
         np.testing.assert_allclose(after[-1, arms] - after[-1, hips], stance[arms] - stance[hips], atol=1e-5)
 
+    def test_a_tilted_hips_does_not_tip_the_torso_and_head_at_rest(self) -> None:
+        # the Beast's made attack tilted its hips back and lowered them: the idle's local turns alone would lean the whole upper body with them
+        idle = self.clip("idle", 20, lambda frame: {})
+        stance = pdx_motion.posed_joints(self.mesh, self.load(idle))[0]
+        path = self.clip("attack", FRAMES, lambda frame: {"Hips": ((0.0, 0.52, 0.0), turn("x", 8.0))})
+        S.slam_attack(self.mesh_path, path, FRONT, idle)
+        after = pdx_motion.posed_joints(self.mesh, self.load(path))
+        names = self.mesh.bones
+        head, chest = names.index("Head"), names.index("Spine02")
+        for frame in (0, FRAMES - 1):
+            np.testing.assert_allclose(after[frame, head] - after[frame, chest], stance[head] - stance[chest], atol=1e-5)
+
     def test_the_legs_keep_the_clips_own_motion(self) -> None:
         _result, before, after = self.posed()
         names = self.mesh.bones
