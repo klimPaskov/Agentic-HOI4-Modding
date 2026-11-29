@@ -6,8 +6,9 @@
 /.tools/3d_pipeline/vendor/
 /.tools/3d_pipeline/**/__pycache__/
 /.tools/3d_pipeline/adapter/.venv/
-/.tools/3d_pipeline/adapter/uv.lock
+# adapter/uv.lock is committed: it pins the adapter dependencies with hashes.
 /.tools/3d_pipeline/config/runtime.json
+/.tools/3d_pipeline/config/dependencies.resolved.json
 /.tools/3d_pipeline/config/meshy_mcp_version.txt
 /.tools/3d_pipeline/config/blender_mcp_project.txt
 /.tools/3d_pipeline/config/uv_executable.txt

@@ -4,6 +4,9 @@ from the last finished step, not from the intake.
     py -3.13 -B .tools/3d_pipeline/tripo/unit_run.py --jobs-config <3d_jobs.json> <unit> --rigged <export.glb> --run <run folder>
         [--weapon-bone <bone>] [--unit-type <type>] [--gate "<command prefix>"] [--only STEP ...] [--again STEP ...] [--status]
 
+The run folder must be inside the repository (the run's copy of the jobs file is read by run_pilot, which refuses a jobs file outside it):
+`.tmp/<unit>_run` is git-ignored and does.
+
 The steps are the route's steps 8 to 10 (`docs/3d-units.md`): `intake`, `pilot` (run_pilot), `files` (the runtime files copied into
 `<run>/unit_files`), `tripo_checks`, `unit_checks` (check_unit_files, with `--unit-type`), `review` (review_unit), `preview` (the
 designer-size sheet), `game` (the game-size sheet) and `death` (the death from the side). The heavy ones (those that start Blender) run
@@ -266,6 +269,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--status", action="store_true", help="print which steps are finished and stop")
     args = parser.parse_args(argv)
     run = args.run.resolve()
+    if not run.is_relative_to(REPO.resolve()):
+        # the run's copy of the jobs file is an input, and run_pilot refuses a jobs file outside the repository (the goblin's run in a
+        # folder under another checkout failed at the intake after three hours in the gate queue, 2026-11-29)
+        print(f"unit run: refused: the run folder {run} is outside the repository {REPO}: the run's jobs file must stay inside it, "
+              "so give a --run folder inside the checkout, such as .tmp/<unit>_run (git-ignored)")
+        return 2
     run.mkdir(parents=True, exist_ok=True)
     try:
         manifest = take_inputs(run, {"jobs": args.jobs_config.resolve(), "rigged": args.rigged.resolve()})

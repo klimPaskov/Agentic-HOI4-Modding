@@ -30,7 +30,7 @@ While the ledger's `state` is `building`, the gate fails when:
   localisation value, lorem ipsum, or a localisation value that only repeats its key), outside the paths the ledger
   lists under `placeholders_allowed` with a reason;
 - `check.py quick` finds an error in the changed files;
-- every feature has passed but `check.py full --only localisation asset-wiring script-rules gui-rules` finds an error;
+- every feature has passed but `check.py full --only localisation asset-wiring script-rules load-rules gui-rules` finds an error;
 - the in-game testing answer is not recorded in `live_testing` (`run`: `yes`, `manual` or `no`), or it is not `no` and
   `live_testing.smoke` has not passed with existing evidence covering every passed feature once all have passed, or,
   with `when: phases`, every feature of the earlier phases once a later phase has a passed feature
@@ -78,7 +78,7 @@ DEFAULT_MAX_BLOCKS = 30
 DEFAULT_MAX_IDLE = 3
 QUICK_TIMEOUT = 900
 FULL_TIMEOUT = 1800
-FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "gui-rules")
+FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules", "gui-rules")
 MOD_TEXT_DIRS = ("common", "events", "history", "localisation", "interface", "map")
 MOD_TEXT_SUFFIXES = (".txt", ".yml", ".gui", ".gfx", ".asset")
 SCRIPT_MARKER = re.compile(r"#.*\b(TODO|FIXME|TBD|PLACEHOLDER)\b")
@@ -354,11 +354,13 @@ def check_kept(agreed: str, current: List[str]) -> bool:
 
 def lock_snapshot(ledger: Ledger) -> Dict[str, Any]:
 	"""What the user agreed: every feature's acceptance lines and machine checks, the surfaces and the phases."""
-	scope = ledger.get("scope") if isinstance(ledger.get("scope"), dict) else {}
+	raw_scope = ledger.get("scope")
+	scope: Dict[str, Any] = raw_scope if isinstance(raw_scope, dict) else {}
+	surfaces = scope.get("surfaces")
 	return {
 		"features": {str(row.get("id")): {"title": row.get("title"), "acceptance": text_list(row.get("acceptance")),
 			"checks": check_list(row.get("checks"))} for row in features_of(ledger)},
-		"surfaces": [str(item) for item in scope.get("surfaces", [])] if isinstance(scope.get("surfaces"), list) else [],
+		"surfaces": [str(item) for item in surfaces] if isinstance(surfaces, list) else [],
 		"phases": phase_ids(ledger),
 	}
 
@@ -420,7 +422,8 @@ def lock_problems(root: Path, ledger: Ledger) -> Tuple[List[str], List[str]]:
 		return [], [f"the plan the user agreed is recorded in {LOCK.as_posix()}; a feature's acceptance and checks cannot be "
 			"weakened from now on without the user's OK"]
 	problems: List[str] = []
-	pending = lock.get("pending") if isinstance(lock.get("pending"), dict) else {}
+	raw_pending = lock.get("pending")
+	pending: Dict[str, Any] = raw_pending if isinstance(raw_pending, dict) else {}
 	for target, lines in lock_differences(lock, ledger).items():
 		label = "the scope" if target == "scope" else f"feature `{target}`"
 		note = " (waiting for the user's answer)" if target in pending else ""

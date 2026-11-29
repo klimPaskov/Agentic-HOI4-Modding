@@ -263,7 +263,11 @@ def _json_lines(output: str) -> Iterable[Dict[str, Any]]:
 
 def _is_repository_blender_adapter(command: Sequence[str]) -> bool:
     """Select only the canonical repository adapter; other routes stay unchanged."""
-    expected = Path(__file__).resolve().parents[1] / "wrappers" / "run_blender_hoi4_adapter.cmd"
+    wrappers = Path(__file__).resolve().parents[1] / "wrappers"
+    if len(command) == 2 and str(command[0]) == "/bin/sh":
+        expected = wrappers / "run_blender_hoi4_adapter.sh"
+        return os.path.normcase(str(Path(command[1]).resolve())) == os.path.normcase(str(expected.resolve()))
+    expected = wrappers / "run_blender_hoi4_adapter.cmd"
     return (
         len(command) == 5
         and [str(value).casefold() for value in command[:4]] == ["cmd.exe", "/d", "/c", "call"]

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "about": "One preset per kind of model a modder can make with Tripo (D-120). A preset holds what is Tripo-specific for its type: the Tripo steps and their settings, the picture rules, the free clip candidates per role, the paid clip that may be needed, the checks, the credit cap and the Agentic Canvas workflow. It never copies what another file already holds: the body, rig and Blender clips come from the unit type in unit_types.json and its body in body_presets.json, a static model's size, triangle budget and clips from its kind in static_kinds.json. `tripo/new_job.py` writes a job entry from a preset, `tripo/make_card.py` writes the card from the job and its preset, and `lib/tripo_presets.py` reads this file and refuses a preset that names a unit type, body, kind, step or Canvas workflow that does not exist. Prices were read on the buttons of a Pro account in November 2026: the card asks to read each one again before the press.",
+  "about": "One preset per kind of model a modder can make with Tripo. A preset holds what is Tripo-specific for its type: the Tripo steps and their settings, the picture rules, the free clip candidates per role, the paid clip that may be needed, the checks, the credit cap and the Agentic Canvas workflow. It never copies what another file already holds: the body, rig and Blender clips come from the unit type in unit_types.json and its body in body_presets.json, a static model's size, triangle budget and clips from its kind in static_kinds.json. `tripo/new_job.py` writes a job entry from a preset, `tripo/make_card.py` writes the card from the job and its preset, and `lib/tripo_presets.py` reads this file and refuses a preset that names a unit type, body, kind, step or Canvas workflow that does not exist. Prices were read on the buttons of a Pro account in November 2026: the card asks to read each one again before the press.",
   "prices": {
     "picture": {"credits": 0, "what": "Image tool, Nano Banana 2, inside the free monthly picture quota"},
     "hd_model": {"credits": 30, "what": "Model, HD Model, H3.1, Ultra Mesh off, Texture on 2K, Remove Lighting on, PBR on, Triangle, 20,000, Generate in Parts off"},
@@ -24,7 +24,7 @@
     "smart_mesh_texture": "Texture on the picked Smart Mesh variant (card step 2)"
   },
   "never_fitting": {
-    "about": "Clips that never fit a HOI4 unit, whatever its type (D-127): modern sport, dance and everyday moves. A free preset that passes every check is still refused when its name matches one of these patterns (fnmatch, lower case). A preset adds its own with `never_fitting`. A made clip is written to fit on the first try, so its name is checked by the same patterns.",
+    "about": "Clips that never fit a HOI4 unit, whatever its type: modern sport, dance and everyday moves. A free preset that passes every check is still refused when its name matches one of these patterns (fnmatch, lower case). A preset adds its own with `never_fitting`. A made clip is written to fit on the first try, so its name is checked by the same patterns.",
     "patterns": ["box_*", "*boxing*", "*jab*", "*uppercut*", "front_kick_*", "*kick*", "*karate*", "*kung_fu*", "*dance*", "*dancing*", "*hip_hop*", "*breakdance*", "*salsa*", "*twerk*", "*moonwalk*", "*celebrat*", "*cheer*", "*selfie*", "*phone*", "*texting*", "*guitar*", "*push_up*", "*pushup*", "*sit_up*", "*yoga*", "*jumping_jack*", "*jog*", "*skate*", "*wave_hello*"]
   },
   "presets": {
@@ -56,7 +56,7 @@
         "retreat": "turns and runs away in fear, looking back over its shoulder, arms pumping",
         "death": "is struck down, sinks to its knees, then falls forward onto its front and lies still"
       },
-      "paid_clip": {"role": "attack", "when": "from the start unless an earlier made clip of this kind of unit fits: the free library has no unarmed attack that fits a soldier of the past, a monster or a beast (D-127)", "prompt": "lunges one huge fast step, both hands thrust straight forward at chest height to grab, then jerks back"},
+      "paid_clip": {"role": "attack", "when": "from the start unless an earlier made clip of this kind of unit fits: the free library has no unarmed attack that fits a soldier of the past, a monster or a beast", "prompt": "lunges one huge fast step, both hands thrust straight forward at chest height to grab, then jerks back"},
       "checks": ["clip_check", "pose_check_map", "tripo_checks", "check_unit_files", "review"],
       "expected_credits": [50, 170],
       "cap": 180,
@@ -135,7 +135,7 @@
         "retreat": "turns and lumbers away with heavy hurried steps, looking back over its shoulder",
         "death": "staggers, falls heavily onto its knees, then topples onto its side and lies still"
       },
-      "paid_clip": {"role": "attack", "when": "the card's step 6 prints `attack: none passes`, and from the start for a creature with empty hands: the free library has no blow that fits one (D-127)", "prompt": "A huge heavy brute raises the <weapon> in its own <hand words> high over its head, then smashes it down hard in front of it, torso leaning forward, feet planted.", "prompt_unarmed": "A huge heavy creature raises both fists high over its head, then smashes them down together onto the ground in front of it, crushing, torso leaning forward, feet planted."},
+      "paid_clip": {"role": "attack", "when": "the card's step 6 prints `attack: none passes`, and from the start for a creature with empty hands: the free library has no blow that fits one", "prompt": "A huge heavy brute raises the <weapon> in its own <hand words> high over its head, then smashes it down hard in front of it, torso leaning forward, feet planted.", "prompt_unarmed": "A huge heavy creature raises both fists high over its head, then smashes them down together onto the ground in front of it, crushing, torso leaning forward, feet planted."},
       "checks": ["clip_check", "pose_check_map", "arm_unit", "tripo_checks", "check_unit_files", "review"],
       "expected_credits": [50, 200],
       "cap": 200,
@@ -176,8 +176,8 @@
         "retreat": "turns away and runs, wings beating hard behind it, looking back over its shoulder",
         "death": "is struck, its wings collapse, it falls to its knees and then onto its side and lies still"
       },
-      "never_fits": {"clips": ["box_01", "box_02", "box_03", "front_kick_01", "front_kick_02"], "why": "D-127: a clip fits the unit's era, weapon and kind of creature. A winged creature never boxes or kicks, however well the clip passes the strike test. The free library (96 presets, 2026-11-22) has no claw, grab, lunge, swipe, bite or pounce: slash and chop, done empty-handed, read as a raking strike"},
-      "paid_clip": {"role": "attack", "when": "the card's step 6 prints `attack: none passes`, or slash and chop do not read as the creature's raking strike at map size (D-127)", "prompt": "A winged creature rakes both hands down hard across the target in front of it, one after the other, torso lunging forward, wings flaring wide behind it, then recovers."},
+      "never_fits": {"clips": ["box_01", "box_02", "box_03", "front_kick_01", "front_kick_02"], "why": "a clip fits the unit's era, weapon and kind of creature. A winged creature never boxes or kicks, however well the clip passes the strike test. The free library (96 presets, 2026-11-22) has no claw, grab, lunge, swipe, bite or pounce: slash and chop, done empty-handed, read as a raking strike"},
+      "paid_clip": {"role": "attack", "when": "the card's step 6 prints `attack: none passes`, or slash and chop do not read as the creature's raking strike at map size", "prompt": "A winged creature rakes both hands down hard across the target in front of it, one after the other, torso lunging forward, wings flaring wide behind it, then recovers."},
       "checks": ["span_check", "rig_check", "clip_check", "pose_check_map", "tripo_checks", "check_unit_files", "review"],
       "expected_credits": [50, 200],
       "cap": 200,
@@ -295,7 +295,7 @@
       "asks_reason": "size_reference: the vanilla light tank of the same nation (USA_tank_light for a US tank), so the model is that tank’s size and the game-size sheet draws it. Left out, the model is sized to the kind’s median (ITA_tank_light).",
       "picture": {
         "pose": "Three-quarter front view from slightly above, the whole vehicle in frame, turret facing forward, plain light grey background, even soft lighting with no cast shadows.",
-        "rules": ["Made from real reference photos of the vehicle (public-domain or openly licensed) when it is a real vehicle, never from a prompt alone, each one listed in reference_sources (D-110).", "Tripo’s Image tool takes at most three reference pictures: a side view, a front three-quarter view and the other side.", "All hatches and vision flaps closed, no crew, no markings, the vehicle’s own paint, aspect 4:3.", "Before any paid step, check the picture against the photos: road wheel count, bogies, sprocket and idler, turret shape, gun.", "Smart Mesh makes the road wheels solid discs with the spokes painted on. That is accepted (D-130): pick the variant whose wheels are round, sprocket toothed and fittings whole."]
+        "rules": ["Made from real reference photos of the vehicle (public-domain or openly licensed) when it is a real vehicle, never from a prompt alone, each one listed in reference_sources.", "Tripo’s Image tool takes at most three reference pictures: a side view, a front three-quarter view and the other side.", "All hatches and vision flaps closed, no crew, no markings, the vehicle’s own paint, aspect 4:3.", "Before any paid step, check the picture against the photos: road wheel count, bogies, sprocket and idler, turret shape, gun.", "Smart Mesh makes the road wheels solid discs with the spokes painted on. That is accepted: pick the variant whose wheels are round, sprocket toothed and fittings whole."]
       },
       "tripo_steps": ["picture", "smart_mesh", "smart_mesh_texture", "export_model"],
       "checks": ["static_model", "check_unit_files", "static_sheets", "review"],
@@ -303,7 +303,7 @@
       "cap": 150,
       "canvas": "static_model",
       "effects": ["tank_cannon", "heavy_cannon", "tank_wreck"],
-      "proven": "Proven on the M2A4 light tank (November 2026): every check, and two fresh reviews at the D-83 bar in each of two runs, sized to vanilla's US light tank. Known limits of a Smart Mesh source in close-up, not cuts to the design: small hatch and flap blocks on the glacis, thin machine-gun barrels, fender flanges, open-edge marks, blotchy painted spokes, and track links that do not read at game size (as vanilla's)."
+      "proven": "Proven on the M2A4 light tank (November 2026): every check, and two fresh reviews at the review bar in each of two runs, sized to vanilla's US light tank. Known limits of a Smart Mesh source in close-up, not cuts to the design: small hatch and flap blocks on the glacis, thin machine-gun barrels, fender flanges, open-edge marks, blotchy painted spokes, and track links that do not read at game size (as vanilla's)."
     },
     "plane": {
       "label": "Plane",

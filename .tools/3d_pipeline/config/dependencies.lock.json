@@ -10,20 +10,81 @@
   },
   "compatibility": {
     "blender": {
-      "supported_minors": ["5.1", "5.2"],
-      "winget_version": "5.2.3"
+      "supported_minors": [
+        "5.1",
+        "5.2"
+      ],
+      "portable": {
+        "version": "5.2.3",
+        "source": "https://download.blender.org/release/Blender5.2/blender-5.2.3.sha256",
+        "files": {
+          "windows-x64": {
+            "name": "blender-5.2.3-windows-x64.zip",
+            "sha256": "723f08a4401502561eb763cdeacf8745b31e5f3f154d287d3830d97cf75dc2fb",
+            "size": 405839452
+          },
+          "windows-arm64": {
+            "name": "blender-5.2.3-windows-arm64.zip",
+            "sha256": "a539e484b1200e4a2e463560eb1672b60de846850af0e867b52a08607b910698",
+            "size": 274053356
+          },
+          "linux-x64": {
+            "name": "blender-5.2.3-linux-x64.tar.xz",
+            "sha256": "78486c018b4443efe5e75ab54c290ed8c15abafd249b862c2c9ce2530a918eec",
+            "size": 385331224
+          },
+          "macos-arm64": {
+            "name": "blender-5.2.3-macos-arm64.dmg",
+            "sha256": "acc05374485a272342d4b323c15ac01953e7f697da2f1bad8af9c3bf087267a4",
+            "size": 346295881
+          }
+        }
+      }
     },
     "io_pdx_mesh": {
       "source_sha256": "A683DF08318CB700014C7FE9A3D15139E5FB2313C7E98715204263E48931F7C2",
       "source_size": 235195,
       "builder": ".tools/3d_pipeline/build_io_pdx_py313_compat.py",
-      "blender_minors": ["5.1", "5.2"],
+      "blender_minors": [
+        "5.1",
+        "5.2"
+      ],
       "archive_sha256": "A0ED30187494889B5415D579C823D888CFEAF197A3D4FC6A2D024E6BB0E10697",
       "archive_size": 244643,
       "installed_patch_files_sha256": {
         "__init__.py": "F2C70DB6465AEB2E0E32EB8096255ADF78A7A12B09E1724BB3D4AAC09784F8F4",
         "pdx_maya/maya_ui.py": "3ADE7A263A0475B4270254DB2323B0E0958A34648F9632024FD304B49B8E2ED7",
         "pdx_blender/blender_import_export.py": "CA396896F1B963C86C33F75ADC9B27E10C2C35200D0C691FAE265B4DE22DFF57"
+      }
+    },
+    "uv": {
+      "version": "0.13.10",
+      "source": "https://github.com/astral-sh/uv/releases/tag/0.13.10",
+      "files": {
+        "windows-x64": {
+          "name": "uv-x86_64-pc-windows-msvc.zip",
+          "sha256": "297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683"
+        },
+        "windows-arm64": {
+          "name": "uv-aarch64-pc-windows-msvc.zip",
+          "sha256": "f223bcd3fa010174ffeeb885cc1d5334bb81388640c65baa5b8b42b47017337e"
+        },
+        "linux-x64": {
+          "name": "uv-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c"
+        },
+        "linux-arm64": {
+          "name": "uv-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2"
+        },
+        "macos-arm64": {
+          "name": "uv-aarch64-apple-darwin.tar.gz",
+          "sha256": "e419bf07533bdbf48795fc793601c834dd79db57a8c49ce8e25cfe3a8639958d"
+        },
+        "macos-x64": {
+          "name": "uv-x86_64-apple-darwin.tar.gz",
+          "sha256": "153e03197588204c04fc4c81cc4bafbfa4280222a385e4ee36a87aeec0ae63b4"
+        }
       }
     }
   },

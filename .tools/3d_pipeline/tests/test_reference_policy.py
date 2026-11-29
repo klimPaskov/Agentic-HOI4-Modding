@@ -35,7 +35,7 @@ class ReferencePolicy(unittest.TestCase):
     def test_both_texts_let_a_real_subject_follow_real_references(self):
         for name, text in (("policy", POLICY.read_text(encoding="utf-8")), ("guide", gate_text())):
             with self.subTest(text=name):
-                self.assertIn("never from a text prompt alone (D-110)", text)
+                self.assertIn("never from a text prompt alone", text)
                 self.assertIn("public-domain or openly licensed", text)
                 for kind in ("photographs", "plans", "museum pieces", "period art"):
                     self.assertIn(kind, text)
@@ -48,7 +48,6 @@ class ReferencePolicy(unittest.TestCase):
                 self.assertIn("follows designed art", text)
                 self.assertIn("the owner's drawings or the mod's existing art", text)
                 self.assertIn("never leave the mod's private folder", text)
-                self.assertIn("D-123", text)
 
     def test_no_text_forbids_every_photograph_or_museum_work(self):
         for name, text in (("policy", POLICY.read_text(encoding="utf-8")), ("guide", gate_text())):

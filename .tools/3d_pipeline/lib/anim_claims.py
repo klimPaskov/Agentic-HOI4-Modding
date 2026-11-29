@@ -223,8 +223,8 @@ def job_conflicts(spec: Dict[str, Any], unit: str, jobs_config: Optional[Path] =
 
 def conflict_message(found: Dict[str, Dict[str, Any]]) -> str:
     listed = ", ".join(f"{clip} (held by {owner['unit']} for {owner.get('role', '?')})" for clip, owner in found.items())
-    return (f"UNIT-ANIM-SHARED: another unit type of this mod already holds {listed}. Every distinct unit type has its own animations "
-            f"(D-136): pick another fitting clip, or make one, then claim it with tripo/anim_claims.py. A reskin of that unit sets "
+    return (f"UNIT-ANIM-SHARED: another unit type of this mod already holds {listed}. Every distinct unit type has its own animations. "
+            f"Pick another fitting clip, or make one, then claim it with tripo/anim_claims.py. A reskin of that unit sets "
             f"`reskin_of` in its job")
 
 

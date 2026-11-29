@@ -26,7 +26,7 @@ One card per unit or static model. Write it with `py -3.13 -B .tools/3d_pipeline
 The picture is made from existing references, never from a text prompt alone. Every reference is already in the Sources row and the job's `reference_sources`.
 
 1. Open **Image**, model Nano Banana 2.
-2. Add the subject's own reference and every researched reference from the Sources row, except a source marked `private, never uploaded`: an owner's drawing never goes to Tripo or any other online service (D-123). Its 3D-ready picture is made offline or by the mod's own image lane, and only that picture comes here.
+2. Add the subject's own reference and every researched reference from the Sources row, except a source marked `private, never uploaded`: an owner's drawing never goes to Tripo or any other online service. Its 3D-ready picture is made offline or by the mod's own image generation job, and only that picture comes here.
 3. Write the redraw instruction below. Fill each part in angle brackets.
 4. Check that the button reads 0, then press it.
 5. Compare the result with the art, detail by detail, before you go on.
@@ -116,7 +116,7 @@ Each press of **Auto Rig** locks the asset on Tripo's side for about 6 minutes, 
 **The wings.** Tripo's rig has no wing bones. The route adds them and moves the wings by fixed rules per role (`docs/3d-units.md`, Secondary chains: cloaks and wings), so pick each clip for the body alone. The job keeps `"chains": [{"region": "wings"}]`, `"defend_pose": "guard"` (the guard is posed by rule, the wings wrap forward) and `"retreat_pose": "look_back"` (the wings fold along the back, the head looks back) in its `tripo` block. A burn death (`"death_kind": "burn"`) takes a standing reaction, so its row lists `hit_to_stomach`.
 <!-- /winged -->
 
-Every clip must fit the unit: its era, its weapon and its kind of creature. Never a modern boxing, kick or dance preset, even when it passes the checks (D-127). The table lists only presets that may fit, and `make_card.py` and the intake refuse a job whose roles name one of the `never_fitting` patterns in `config/tripo_presets.json`.
+Every clip must fit the unit: its era, its weapon and its kind of creature. Never a modern boxing, kick or dance preset, even when it passes the checks. The table lists only presets that may fit, and `make_card.py` and the intake refuse a job whose roles name one of the `never_fitting` patterns in `config/tripo_presets.json`.
 
 <!-- unarmed -->
 Text-to-motion (20), <paid clip when>: name the motion, both hands, their height and the stance, written to fit the unit on the first try, for example `<paid clip>`. Write the blow outward to the side, with the arm swung away from the body, never across the body, overhead or toward the front, because a map camera sees the blow only when it moves sideways. At most 266 characters.
@@ -124,7 +124,7 @@ Text-to-motion (20), <paid clip when>: name the motion, both hands, their height
 Make a text-to-motion clip on the motion donor, not on this unit's page. The donor is a light model, so its page does not freeze the browser as a heavy unit's page can (`docs/3d-units.md`, made clips on the motion donor). Open the donor's Animate page, apply one free clip so the model is loaded, make the clip, export only that clip (step 5), and save it as `<job folder>/inbox/<asset_slug>__donor.glb`. The intake carries it onto this unit's rig beside its own clips. Make it on this unit's own page only when the account has no donor yet, or when the intake refuses the donor file.
 <!-- /unarmed -->
 <!-- armed -->
-The free library has no overhead weapon blow. Searches for `attack`, `smash`, `swing`, `slam` and `hammer` find nothing (2026-11-22). The boxing and kick presets never fit a unit (D-127). For a hammer, a club, a mallet or an axe swung overhead, plan one text-to-motion attack (20) from the start.
+The free library has no overhead weapon blow. Searches for `attack`, `smash`, `swing`, `slam` and `hammer` find nothing (2026-11-22). The boxing and kick presets never fit a unit. For a hammer, a club, a mallet or an axe swung overhead, plan one text-to-motion attack (20) from the start.
 
 Text-to-motion (20): `<paid clip>` Change the body words to fit the unit. Name the hand by the character's own side, which is the rig's `<hand>`. At most 266 characters.
 
@@ -181,7 +181,7 @@ When a fresh rig is needed (the asset's rig is lost or its retries degenerate: o
 
 ## 7. Clip choice (free)
 
-A player watches a unit's animations in the game's designer preview, a frame 249 pixels square, so each clip is judged there and in Blender close-ups (D-140). The map camera, where the unit is about 60 pixels tall, judges only the still model beside vanilla. The map readings below are advice: they help choose between candidates that pass, and none of them blocks a clip.
+A player watches a unit's animations in the game's designer preview, a frame 249 pixels square, so each clip is judged there and in Blender close-ups. The map camera, where the unit is about 60 pixels tall, judges only the still model beside vanilla. The map readings below are advice: they help choose between candidates that pass, and none of them blocks a clip.
 
 1. Write the idle posture into the job: `"posture": "upright"` or `"posture": "hunched"` in its `tripo` block. A soldier stands upright. An undead, a beast-man or a cowering creature is hunched. For hunched, also set `"idle_pose": "hunch"` when no Tripo idle hunches enough.
 2. A first run has no earlier `.mesh` of this body. Then write each role into the job's `tripo.roles` by the step 6 numbers (the candidate with the lowest stretch that passes), finish the card once, and come back to this step with that run's mesh, `<job folder>/runtime/files/<runtime_stem>.mesh`.
