@@ -7,6 +7,7 @@ import hashlib
 import json
 import struct
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -53,6 +54,18 @@ class Config(unittest.TestCase):
         self.assertTrue(any("fired as it is" in p for p in E.check_config(data)))
 
 
+class FireGap(unittest.TestCase):
+    def test_a_fire_creature_without_effects_is_stopped_before_its_approval_videos(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            entry = {"asset_brief": "A dragon that breathes fire.", "runtime_stem": "zin_dragon"}
+            self.assertIn("effects_stage.py", E.fire_gap(entry, folder, "zin_dragon") or "")
+            self.assertIsNone(E.fire_gap({**entry, "no_fire_effects": "an ice dragon"}, folder, "zin_dragon"))
+            self.assertIsNone(E.fire_gap({"asset_brief": "A medieval cog."}, folder, "zin_cog"))
+            (folder / "zin_dragon_effects.json").write_text("{}", encoding="utf-8")
+            self.assertIsNone(E.fire_gap(entry, folder, "zin_dragon"))
+
+
 class Fit(unittest.TestCase):
     def test_a_world_without_gunpowder_never_gets_a_muzzle_flash(self) -> None:
         problems = E.fit_problems(["tank_cannon"], ["magic"], E.load())
@@ -90,6 +103,22 @@ class Biped(WingedBiped):
         props = E.mesh_locators(read(self.mesh_path))["fire_hand_r"]
         self.assertEqual(props["pa"], ["RightHand"])
         self.assertEqual(E.findings(self.folder, "unit", plan), [])
+
+    def test_a_fire_locator_is_aimed_along_the_front_and_an_unaimed_one_is_found(self) -> None:
+        # A particle's velocity_pitch 90 sends it along the locator's +Y. Vanilla's flame tank hangs its flamethrower that way, and an
+        # identity locator sent the fire up the arm or the neck (devil, dragon and demon, 2026-11-29).
+        self.strike(peak=12)
+        plan = E.make_plan(self.folder, "unit", FIRE)
+        props = E.mesh_locators(read(self.mesh_path))["fire_hand_r"]
+        axis = E.quaternion_axis_y(self.mesh, props["pa"][0], props["q"])
+        self.assertGreater(float(axis @ E.front(self.mesh)), 0.99)
+        self.assertNotEqual([round(v, 3) for v in props["q"]], [0.0, 0.0, 0.0, 1.0])
+        root = read(self.mesh_path)
+        for node in root.child("locator").children:
+            if node.name == "fire_hand_r":
+                node.properties["q"] = [0.0, 0.0, 0.0, 1.0]
+        write(self.mesh_path, root)
+        self.assertIn("EFFECT-AIM", [f["rule"] for f in E.findings(self.folder, "unit", plan)])
 
     def test_the_front_comes_from_the_toes(self) -> None:
         self.assertGreater(float(E.front(self.mesh)[2]), 0.9)

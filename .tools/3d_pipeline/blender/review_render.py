@@ -570,7 +570,7 @@ for event in (effects_plan or {}).get("events", []):
         kind = "gunsmoke" if event["standin"] == "smoke" and event.get("role") != "death" else event["standin"]  # a shot's puff, not a wreck's plume
         emitters.append({"clip": event["clip"], "locator": event["node"], "bone": event.get("bone"), "time": float(event["time"]),
                          "duration_s": float(event["duration_s"]), "kind": kind, "height": True, "still": bool(event.get("loop")),
-                         "sprite": _sprites.get(event["particle"]), "world": event["particle"] in _released,
+                         "sprite": _sprites.get(event["particle"]), "world": event["particle"] in _released, "aim": bool(event.get("aim")),
                          "streams": _subsystems.get(event["particle"], 1),
                          "colour": [c / 255.0 for c in event["colour"]] if event.get("colour") else None, "scale": _scales.get(event["particle"], 1.0)})
 _unique = {}
@@ -661,6 +661,22 @@ def _locator_world(emitter):
     return (rest_low + rest_high) / 2
 
 
+AIM_SIZE = {"fire": (0.09, 0.21), "smoke": (0.10, 0.30)}  # a jet widens as it travels: beads in a row read as a string of sparks, not a flame
+AIM_TAPER = 0.6  # the share of its life after which an aimed puff shrinks
+AIM_SPEED = {"fire": 1.1, "smoke": 0.4}  # an aimed jet travels this many heights a second along its locator's +Y (a particle's velocity_pitch 90)
+
+
+def _locator_aim(emitter):
+    """The world direction an aimed locator sends its particles: its mesh +Y axis, which io_pdx_mesh's frame change puts on the empty's local Z.
+    None when the locator is no empty (the stand-in then rises, as before)."""
+
+    empty = next((o for o in scene.objects if o.type == "EMPTY" and o.name.split(".")[0] == emitter.get("locator")), None)
+    if empty is None:
+        return None
+    direction = empty.matrix_world.to_3x3() @ Vector((0.0, 0.0, 1.0))
+    return direction.normalized() if direction.length > 1e-9 else None
+
+
 if emitters:
     import random
 
@@ -693,6 +709,7 @@ if emitters:
 
 
 tracks = {}  # (clip, locator) -> {frame: the locator's world point}, for particles released into the world
+aim_tracks = {}  # (clip, locator) -> {frame: the direction an aimed locator sends its particles}: a jet keeps the direction it left in
 
 
 def prepare_tracks(clip, frames):
@@ -700,12 +717,15 @@ def prepare_tracks(clip, frames):
     its locator's place at its birth. Runs before the clip's tiles, which set their own frames again."""
 
     for emitter in emitters:
-        if emitter.get("world") and emitter["clip"] == clip and (clip, emitter["locator"]) not in tracks:
-            track = {}
+        if (emitter.get("world") or emitter.get("aim")) and emitter["clip"] == clip and (clip, emitter["locator"]) not in tracks:
+            track, directions = {}, {}
             for frame in range(1, max(frames) + 1):
                 scene.frame_set(frame)
                 track[frame] = _locator_world(emitter)
+                if emitter.get("aim"):
+                    directions[frame] = _locator_aim(emitter)
             tracks[(clip, emitter["locator"])] = track
+            aim_tracks[(clip, emitter["locator"])] = directions
 
 
 def _billboard_age(rule, phase, number, seconds, start, duration, streams=1):
@@ -739,7 +759,7 @@ def update_standin(clip, frame):
             continue
         age, born = alive
         key = emitter["locator"]
-        if emitter.get("world") and (clip, key) in tracks:
+        if (emitter.get("world") or emitter.get("aim")) and (clip, key) in tracks:  # a flame is released into the world (local_space no)
             track = tracks[(clip, key)]
             centre = track.get(1 + int(round(born * 30.0)), track[max(track)]).copy()
         else:
@@ -748,14 +768,24 @@ def update_standin(clip, frame):
             centre = centres[key]
         grow = emitter.get("scale", 1.0)
         measure = (rest_high.z - rest_low.z) if emitter.get("height") else span
-        size = measure * grow * (rule["size"][0] + (rule["size"][1] - rule["size"][0]) * age)
+        low_size, high_size = AIM_SIZE[emitter["kind"]] if emitter.get("aim") and emitter["kind"] in AIM_SIZE else rule["size"]
+        size = measure * grow * (low_size + (high_size - low_size) * age)
+        if emitter.get("aim") and age > AIM_TAPER:  # the jet's last puffs thin out: a lone full-size ball after the jet read as a fireball
+            size *= max(0.25, 1.0 - 0.75 * (age - AIM_TAPER) / (1.0 - AIM_TAPER))
         spread = rule.get("spread", 0.06) + rule.get("drift", 0.0) * age
         if rule.get("to_ground"):
             # gathering speed, on the ground three quarters into its life (a slow drift read as feathers stuck to the wing)
             fall = -(centre.z - ground_z) * min(1.0, 1.6 * age * (0.6 + 0.4 * age))
         else:
             fall = 0.0 if emitter.get("still") else rule["rise"] * measure * grow * age * rule["life"]
-        obj.location = centre + offset * measure * spread * grow + Vector((0.0, 0.0, fall))
+        push = Vector((0.0, 0.0, fall))
+        if emitter.get("aim") and emitter["kind"] in AIM_SPEED:
+            born_frame = 1 + int(round(born * 30.0))
+            directions = aim_tracks.get((clip, key), {})
+            aim = directions.get(born_frame, directions[max(directions)] if directions else None) if directions else _locator_aim(emitter)
+            if aim is not None:  # a jet leaves along its locator, not up
+                push = aim * AIM_SPEED[emitter["kind"]] * measure * grow * age * rule["life"]
+        obj.location = centre + offset * measure * spread * grow + push
         obj.scale = (size, size, size)
         obj.hide_render = False
         shown = True

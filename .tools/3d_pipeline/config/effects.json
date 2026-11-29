@@ -464,6 +464,7 @@
    "slots": [
     {
      "locator": "fire_hand_r",
+     "aim": "front",
      "spot": "hand_tip",
      "bone": "RightHand",
      "roles": [
@@ -477,6 +478,7 @@
     },
     {
      "locator": "fire_hand_l",
+     "aim": "front",
      "spot": "hand_tip",
      "bone": "LeftHand",
      "roles": [
@@ -490,6 +492,7 @@
     },
     {
      "locator": "fire_mouth",
+     "aim": "front",
      "spot": "head_front",
      "bone": "Head",
      "roles": [
@@ -511,6 +514,7 @@
    "slots": [
     {
      "locator": "fire_mouth",
+     "aim": "front",
      "spot": "head_front",
      "bone": "Head",
      "roles": [
@@ -524,6 +528,7 @@
     },
     {
      "locator": "fire_hand_r",
+     "aim": "front",
      "spot": "hand_tip",
      "bone": "RightHand",
      "roles": [
@@ -536,6 +541,7 @@
     },
     {
      "locator": "fire_hand_l",
+     "aim": "front",
      "spot": "hand_tip",
      "bone": "LeftHand",
      "roles": [
@@ -730,6 +736,7 @@
    "slots": [
     {
      "locator": "fire_mouth",
+     "aim": "front",
      "spot": "head_front",
      "bone": "Head",
      "roles": [

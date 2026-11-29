@@ -312,7 +312,7 @@ def add_locators(mesh_path: Path, locators: Sequence[Dict[str, Any]]) -> List[st
         if locator.get("existing"):
             continue
         node.children = [child for child in node.children if child.name != locator["name"]]
-        props: Dict[str, Any] = {"p": [float(v) for v in locator["p"]], "q": [0.0, 0.0, 0.0, 1.0]}
+        props: Dict[str, Any] = {"p": [float(v) for v in locator["p"]], "q": [float(v) for v in locator.get("q", [0.0, 0.0, 0.0, 1.0])]}
         if locator.get("bone"):
             props["pa"] = [locator["bone"]]
         node.children.append(PdxNode(locator["name"], 2, props))
@@ -448,6 +448,54 @@ def _particle_entry(stem: str, key: str, spec: Dict[str, Any], colour: Optional[
     return entry
 
 
+def aim_quaternion(mesh: pdx_deform.SkinnedMesh, bone: str, target: np.ndarray) -> List[float]:
+    """(x, y, z, w) for a locator hung from `bone`, whose local +Y axis points along `target` in the mesh. A particle's `velocity_pitch`
+    of 90 degrees sends it along the locator's +Y: vanilla's flame tank hangs `flamethrower` with a quarter turn about x, which turns
+    +Y to the tank's front (-z). An identity locator sends the flame along the bone's own +Y, up the arm or the neck, not out of the
+    hand or the mouth."""
+
+    world = bind_world(mesh)[mesh.bones.index(bone)][:3, :3]
+    u, _, vt = np.linalg.svd(world)
+    bone_rotation = u @ vt
+    if np.linalg.det(bone_rotation) < 0:
+        bone_rotation = -bone_rotation
+    up = np.array([0.0, 1.0, 0.0])
+    want = np.asarray(target, dtype=float) / max(float(np.linalg.norm(target)), 1e-12)
+    axis = np.cross(up, want)
+    sine, cosine = float(np.linalg.norm(axis)), float(up @ want)
+    if sine < 1e-9:
+        turn = np.eye(3) if cosine > 0 else np.diag([1.0, -1.0, -1.0])
+    else:
+        k = axis / sine
+        cross = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+        turn = np.eye(3) + sine * cross + (1.0 - cosine) * (cross @ cross)
+    local = bone_rotation.T @ turn
+    w = float(np.sqrt(max(0.0, 1.0 + local[0, 0] + local[1, 1] + local[2, 2])) / 2.0)
+    if w < 1e-6:  # a half turn: take the largest diagonal term
+        i = int(np.argmax(np.diag(local)))
+        j, k2 = (i + 1) % 3, (i + 2) % 3
+        q = np.zeros(4)
+        q[i] = np.sqrt(max(0.0, local[i, i] - local[j, j] - local[k2, k2] + 1.0)) / 2.0
+        q[j] = (local[j, i] + local[i, j]) / (4.0 * q[i])
+        q[k2] = (local[k2, i] + local[i, k2]) / (4.0 * q[i])
+        q[3] = (local[k2, j] - local[j, k2]) / (4.0 * q[i])
+    else:
+        q = np.array([(local[2, 1] - local[1, 2]) / (4 * w), (local[0, 2] - local[2, 0]) / (4 * w), (local[1, 0] - local[0, 1]) / (4 * w), w])
+    return [round(float(v), 6) for v in q / np.linalg.norm(q)]
+
+
+def quaternion_axis_y(mesh: pdx_deform.SkinnedMesh, bone: str, q: Sequence[float]) -> np.ndarray:
+    """Where a locator with local rotation `q` on `bone` points its +Y axis, in the mesh's space (the inverse of `aim_quaternion`)."""
+
+    x, y, z, w = (float(v) for v in q)
+    rotation = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                         [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                         [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+    world = bind_world(mesh)[mesh.bones.index(bone)][:3, :3]
+    u, _, vt = np.linalg.svd(world)
+    return (u @ vt) @ rotation @ np.array([0.0, 1.0, 0.0])
+
+
 def _place(mesh: pdx_deform.SkinnedMesh, slot: Dict[str, Any], existing: Dict[str, Dict[str, Any]], profile: str) -> Tuple[Dict[str, Any], Optional[str], np.ndarray]:
     """The slot's locator entry, the bone its frame is measured on and its rest point."""
 
@@ -469,6 +517,8 @@ def _place(mesh: pdx_deform.SkinnedMesh, slot: Dict[str, Any], existing: Dict[st
     local = (np.linalg.inv(bind_world(mesh)[mesh.bones.index(hang)]) @ np.append(rest, 1.0))[:3] if hang else rest
     entry = {"name": slot["locator"], "bone": hang, "measure_bone": bone, "existing": False, "spot": slot["spot"],
              "p": [round(float(v), 5) for v in local]}
+    if slot.get("aim") == "front" and hang:
+        entry["q"] = aim_quaternion(mesh, hang, front(mesh))
     return entry, bone, rest
 
 
@@ -516,7 +566,8 @@ class _Planner:
                 self.events.append({"profile": profile, "role": role, "clip": path.stem, "node": slot["locator"], "bone": entry["bone"],
                                     "measure_bone": bone, "frame": frame, "time": round(seconds, 3), "particle": particle["name"],
                                     "standin": particle["standin"], "duration_s": particle["duration_s"], "loop": particle["loop"],
-                                    "colour": particle.get("colour"), "measured": how})
+                                    "colour": particle.get("colour"), "measured": how,
+                                    "aim": bool(slot.get("aim"))})
             if slot.get("sound"):
                 self.sounds.append({"role": role, "soundeffect": slot["sound"], "frame": int(round(seconds * fps))})
 
@@ -755,6 +806,48 @@ def _particle_findings(plan: Dict[str, Any], vanilla: Dict[str, Any], game: Opti
     return out
 
 
+AIM_LIMIT_DEGREES = 25.0  # EFFECT-AIM: how far an aimed locator's +Y axis may turn from the unit's front
+
+
+def _aim_findings(plan: Dict[str, Any], present: Dict[str, Dict[str, Any]], mesh: pdx_deform.SkinnedMesh) -> List[Dict[str, Any]]:
+    """EFFECT-AIM: a locator that fires a jet (fire from a hand or a mouth, `aim` in its slot) points its +Y axis along the unit's front.
+    Vanilla's flame tank hangs its `flamethrower` locator that way, and a particle's `velocity_pitch` of 90 sends it along +Y. An identity
+    locator sent the flame up the arm or the neck (found while adding fire to the devil, dragon and demon, 2026-11-29)."""
+
+    out = []
+    ahead = front(mesh)
+    for node in sorted({event["node"] for event in plan.get("events", []) if event.get("aim")}):
+        props = present.get(node)
+        if not props or not props.get("pa"):
+            continue
+        axis = quaternion_axis_y(mesh, str(props["pa"][0]), props.get("q", [0.0, 0.0, 0.0, 1.0]))
+        angle = float(np.degrees(np.arccos(np.clip(float(axis @ ahead), -1.0, 1.0))))
+        if angle > AIM_LIMIT_DEGREES:
+            out.append(_finding("EFFECT-AIM", f"locator {node} points its flame {angle:.0f} degrees away from the unit's front (limit {AIM_LIMIT_DEGREES:.0f}); "
+                                f"rerun the effects step so the locator is aimed"))
+    return out
+
+
+FIRE_WORDS = re.compile(r"\b(fire|fiery|flame|flames|flaming|lava|inferno|dragon|breathes?)\b", re.IGNORECASE)
+
+
+def fire_gap(entry: Dict[str, Any], folder: Path, stem: str) -> Optional[str]:
+    """A message when a unit that looks like a fire creature has no effects plan beside its mesh, else None. A job entry whose brief names
+    fire, flame, lava or a dragon (or the unit's own name does) needs the effects step before its attack is filmed for approval: the owner
+    refused the devil's, the dragon's and the demon's attacks until they breathed and shot fire (2026-11-29), and a clip without its fire
+    reads as a broken attack. `no_fire_effects` in the entry, with a reason, says the creature is no fire creature (an ice dragon)."""
+
+    if entry.get("no_fire_effects"):
+        return None
+    text = " ".join(str(entry.get(key, "")) for key in ("asset_brief", "name", "runtime_stem")) + " " + stem.replace("_", " ")
+    word = FIRE_WORDS.search(text)
+    if word is None or (Path(folder) / f"{stem}{PLAN_SUFFIX}").is_file():
+        return None
+    return (f"{stem} looks like a fire creature ({word.group(0)!r} in its job) but has no {stem}{PLAN_SUFFIX}: add an `effects` block "
+            f"(`fire_breath`, `hand_mouth_fire` or `heavy_fire` with setting `fire_creature`) and run tripo/effects_stage.py first (docs/3d-effects.md), "
+            f"or give the job entry `no_fire_effects` with the reason")
+
+
 def findings(folder: Path, stem: str, plan: Optional[Dict[str, Any]] = None, *, data: Optional[Dict[str, Any]] = None,
              vanilla: Optional[Dict[str, Any]] = None, game: Optional[Path] = None, allowed: Optional[Sequence[str]] = None) -> List[Dict[str, Any]]:
     """Check a plan against the files: the profiles fit (EFFECT-FIT), each locator is in the mesh on its bone (EFFECT-LOCATOR), each
@@ -772,6 +865,7 @@ def findings(folder: Path, stem: str, plan: Optional[Dict[str, Any]] = None, *, 
     present = mesh_locators(read(mesh_path))
     out = [_finding("EFFECT-FIT", text) for text in fit_problems(plan["profiles"], plan.get("setting", []), data, allowed)]
     out += _locator_findings(plan, present)
+    out += _aim_findings(plan, present, mesh)
     out += _event_findings(folder, plan, mesh, present, data)
     out += _particle_findings(plan, vanilla, game)
     out += sprite_findings(plan)
