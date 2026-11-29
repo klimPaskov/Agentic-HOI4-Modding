@@ -488,7 +488,8 @@
      "particles": [
       "hand_fire",
       "fire_smoke"
-     ]
+     ],
+     "frame_from": "fire_hand_r"
     },
     {
      "locator": "fire_mouth",
@@ -501,7 +502,8 @@
      "frame": "strike",
      "particles": [
       "hand_fire"
-     ]
+     ],
+     "frame_from": "fire_hand_r"
     }
    ],
    "vanilla": "no vanilla unit shoots fire from hand or mouth. The flame is vanilla's flamethrower_particle (flame tanks, at the barrel tip), recoloured orange-red, with the flame tank's own smoke"
@@ -512,20 +514,6 @@
     "fire_creature"
    ],
    "slots": [
-    {
-     "locator": "fire_mouth",
-     "aim": "front",
-     "spot": "head_front",
-     "bone": "Head",
-     "roles": [
-      "attack"
-     ],
-     "frame": "strike",
-     "particles": [
-      "heavy_flame",
-      "dark_smoke"
-     ]
-    },
     {
      "locator": "fire_hand_r",
      "aim": "front",
@@ -540,6 +528,21 @@
      ]
     },
     {
+     "locator": "fire_mouth",
+     "aim": "front",
+     "spot": "head_front",
+     "bone": "Head",
+     "roles": [
+      "attack"
+     ],
+     "frame": "strike",
+     "particles": [
+      "heavy_flame",
+      "dark_smoke"
+     ],
+     "frame_from": "fire_hand_r"
+    },
+    {
      "locator": "fire_hand_l",
      "aim": "front",
      "spot": "hand_tip",
@@ -550,7 +553,8 @@
      "frame": "strike",
      "particles": [
       "heavy_flame"
-     ]
+     ],
+     "frame_from": "fire_hand_r"
     }
    ],
    "vanilla": "the flame tank's flamethrower_particle, recoloured a deeper lava orange and larger, and its smoke tinted near black"
