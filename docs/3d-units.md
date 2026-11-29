@@ -508,6 +508,20 @@ A welded non-manifold edge (an edge shared by more than two faces) stops `run_pi
 
 The export lands in the job's `runtime/files` folder under its final names, next to `runtime/registration.md`, which holds the `.gfx`, `.asset` and entity text. The newest copy that passed its check is the one you review. Put it into the mod only after a fresh reviewer passes it, with step 12. Then you, or your live-testing setup, place the unit in game and look at it idle, moving and fighting.
 
+**Approval step (the default).** Showing the unit to the user is a step of every 3D route, in this order:
+
+1. The automatic checks pass (`tripo/tripo_checks.py`, `check_unit_files.py`, `check_holes.py`).
+2. A basic reviewer with a fresh context looks at the review sheets (see [Independent review](#independent-review)). The agent fixes every real, obvious flaw it names. Nothing a reviewer or the agent can see is left for the user to find.
+3. Only then the user gets the final pass: the still image and short videos of the animations. The user passes the unit or returns a list of what fails, and the agent fixes that list and shows the unit again.
+
+One command makes both, and sends nothing by itself (it runs on demand, never inside `unit_run.py` and never for the fresh reviewer):
+
+```
+py -3.13 -B .tools/3d_pipeline/tripo/clip_videos.py <unit folder> --out <approval folder> --jobs-config <3d_jobs.json> --unit <slug> --sheet
+```
+
+`<approval folder>/sheets/preview_size.png` is the still image: every clip in six frames at the size of the game's designer preview, beside vanilla's unit of the class, so it judges size. It has the videos' look (a plain sky, a lit ground with a soft shadow); the reviewers' sheet from `weapon_sheets.py --sheet preview` keeps the magenta world, where a hole shows, and `--owner-look` gives that command the user's look. The videos are one per clip, never duplicates: `<unit>_<role>_closeup.mp4`, a front three-quarter view raised to 20 degrees, 720 px tall, for the unit's `attack`, `death` and `move` clips (`--roles` names others, for example all six; `--designer` and `--grid` add the designer-size videos and an all-clips grid when someone asks). The ground fills the frame under a plain sky and takes a soft shadow from the unit, so feet that are down read as down. Each video runs at least 8 seconds so the motion can be judged: a looping clip (idle, move, retreat) repeats whole, and a one-shot clip (attack, defend, death) plays at least three times with half a second held on its last frame after each play (`--min-seconds`, `--plays`, `--hold`). The videos run at 15 frames a second (every second frame of the game's 30, `--step`) and are a few megabytes at most, so they go straight into a message. `strips/` holds a filmstrip PNG read back from each video: look at it yourself before you send the videos, since a video that is wrong in an obvious way must not reach the user. The tool needs ffmpeg. It looks at `FFMPEG_EXE`, the PATH and the folders package managers use, and otherwise says to run `winget install Gyan.FFmpeg`, `brew install ffmpeg` or `sudo apt install ffmpeg`. The same command answers any request from the user to see a model move.
+
 ### 12. Wire the unit into the mod (free)
 
 Run this only after the fresh review passes. `wire_unit.py` puts the job's registration into your mod and says what the mod still lacks:
