@@ -146,7 +146,7 @@ Run it again after each fix until it ends with "Ready for 3D units." Your agent 
 
 - **A particular Blender.** Set `BLENDER_EXE` to its executable before the setup. It must be Blender 5.1 or 5.2. The setup refuses any other version, because the HOI4 mesh add-on is checked only on those.
 - **Your own uv.** Set `UV_EXE` to it before the setup.
-- **The game folder.** The size checks compare your unit with vanilla's units. The setup looks in Steam's default folder. If your game is elsewhere, set `HOI4_GAME_ROOT` to its folder (in Steam, right-click the game, then Manage, then Browse local files) and run the setup again.
+- **The game folder.** The size checks compare your unit with vanilla's units. The kit finds the game in your Steam libraries. If it is elsewhere, set `HOI4_GAME_DIR` to its folder (in Steam, right-click the game, then Manage, then Browse local files), or record it once with `.tools/check.py setup --save-game-dir <folder>`, and run the setup again.
 - **Meshy.** Only old Meshy jobs need a Meshy key, and Meshy is not recommended for new units. Without a key the setup skips Meshy, which is all the Tripo route needs.
 
 ## When the setup fails

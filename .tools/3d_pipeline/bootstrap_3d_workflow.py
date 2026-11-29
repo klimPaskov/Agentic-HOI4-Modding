@@ -485,13 +485,32 @@ def adapter_command(wrapper: Path) -> list[str]:
 
 
 def default_game_root() -> Path:
-    """Steam's default Hearts of Iron IV folder on this machine (HOI4_GAME_ROOT overrides it)."""
+    """Steam's default Hearts of Iron IV folder on this machine (kit_game_dir looks further first)."""
     home = Path.home()
     if WINDOWS:
         return Path("C:/Program Files (x86)/Steam/steamapps/common/Hearts of Iron IV")
     if MACOS:
         return home / "Library/Application Support/Steam/steamapps/common/Hearts of Iron IV"
     return home / ".local/share/Steam/steamapps/common/Hearts of Iron IV"
+
+
+def kit_game_dir(root: Path) -> Path:
+    """The game folder by the kit's one rule (`.tools/lib/game.py`: HOI4_GAME_DIR, then the folder recorded by
+    `check.py setup --save-game-dir`, then the Steam libraries). Read from the selected project, because HOI4 Mod Setup
+    runs a private copy of this script. HOI4_GAME_ROOT, the older name, still wins when set."""
+    older = os.environ.get("HOI4_GAME_ROOT", "").strip()
+    if older:
+        return Path(older)
+    path = root / ".tools" / "lib" / "game.py"
+    if path.is_file():
+        try:
+            spec = importlib.util.spec_from_file_location("kit_game_folder", path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return Path(module.game_dir())
+        except Exception:  # noqa: BLE001 - a broken helper falls back to Steam's default folder
+            pass
+    return default_game_root()
 
 
 def blender_user_resources(minor: str) -> Path:
@@ -1250,7 +1269,7 @@ def materialize_hoi4_adapter(
     # The committed uv.lock pins every adapter dependency with its hash. `--locked` refuses a lock that no longer matches.
     run([str(uv_executable), "sync", "--locked"], cwd=adapter_root)
 
-    game_root = Path(os.environ.get("HOI4_GAME_ROOT", "") or default_game_root()).resolve()
+    game_root = kit_game_dir(root).resolve()
     job_root = Path(os.environ.get("HOI4_3D_JOB_ROOT", str(root / "docs/assets"))).resolve()
     try:
         job_root.relative_to(root.resolve())

@@ -163,8 +163,7 @@ def check_uv_and_adapter(report: Report, bootstrap: Any) -> None:
 
 
 def check_game(report: Report, bootstrap: Any) -> None:
-    explicit = os.environ.get("HOI4_GAME_ROOT", "").strip()
-    root = Path(explicit) if explicit else bootstrap.default_game_root()
+    root = bootstrap.kit_game_dir(REPO_ROOT)
     if (root / "gfx").is_dir() and (root / "common").is_dir():
         report.add("PASS", "hearts of iron iv", str(root))
     else:
@@ -172,8 +171,9 @@ def check_game(report: Report, bootstrap: Any) -> None:
             "WARN",
             "hearts of iron iv",
             f"no game folder at {root}. The checks that compare a unit with vanilla's size need it.",
-            "Set HOI4_GAME_ROOT to your Hearts of Iron IV folder (Steam: right-click the game, Manage, Browse local files), then "
-            f"run {setup_command()} again.",
+            "Set HOI4_GAME_DIR to your Hearts of Iron IV folder (Steam: right-click the game, Manage, Browse local files), or "
+            f"record it once with {python_command()} .tools/check.py setup --save-game-dir <folder>, then run "
+            f"{setup_command()} again.",
         )
 
 
