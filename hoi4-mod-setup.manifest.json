@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "b6addfed3495cd85fd65d9895c7183333a1fd675",
+  "generated_for_revision": "36cc87b9823fbcfe946a524d4a2d7ea9f9767bc6",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -567,8 +567,8 @@
         },
         {
           "path": ".tools/tests/test_sync.py",
-          "sha256": "594a8f20f0bd29c639e2b3c8a617ab00a28033b4d9a94bceb61c25ae00390ac9",
-          "size": 31243
+          "sha256": "3d1cf16693a463cc9acc5e50d6fa47f626affbbeaf0efb8a1ee486867d9f40d0",
+          "size": 31428
         },
         {
           "path": ".tools/tests/test_validate_scripts_mcp.py",
