@@ -3853,6 +3853,20 @@ def face_front_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles
             records[f"{stem}_{role}.anim"]["face_front"] = tripo_face_front.face_front(staged / f"{stem}.mesh", staged / f"{stem}_{role}.anim", role)
 
 
+def knees_forward_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
+    """The roles whose backward knees the job turns toward the toes (`"knees_forward": [role, ...]`, lib/tripo_knee.py) on the staged
+    files, recorded."""
+
+    asked = (spec.get("tripo") or {}).get("knees_forward") or []
+    if not asked:
+        return
+    from lib import tripo_knee
+
+    for role in asked:
+        if role in roles and (staged / f"{stem}_{role}.anim").is_file():
+            records[f"{stem}_{role}.anim"]["knees_forward"] = tripo_knee.knees_forward(staged / f"{stem}.mesh", staged / f"{stem}_{role}.anim")
+
+
 def hunch_staged_idle(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
     """The idle posed hunched with the head forward on the staged files when the job asks (`"idle_pose": "hunch"`, lib/tripo_hunch.py),
     recorded."""
@@ -3885,6 +3899,7 @@ def pose_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any,
     which it follows)."""
 
     face_front_staged_roles(staged, stem, spec, roles, records)
+    knees_forward_staged_roles(staged, stem, spec, roles, records)
     hunch_staged_idle(staged, stem, spec, roles, records)
     guard_staged_defend(staged, stem, spec, roles, records)
     look_back_staged_retreat(staged, stem, spec, roles, records)
