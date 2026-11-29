@@ -115,7 +115,7 @@ def new_job_command(name: str, answers: Dict[str, Any], references: List[str], s
 def run(answers: Dict[str, Any], references: List[str], private: List[str], slug: str) -> Dict[str, Any]:
     if not [item for item in references if item.strip()]:
         raise PickError("give the subject's own reference first (the mod's art, an approved picture or a drawing), and for a real-world "
-                        "subject the real references you found. A 3D picture is never made from a text prompt alone (D-110)")
+                        "subject the real references you found. A 3D picture is never made from a text prompt alone")
     if answers.get("weapon") and answers.get("hand") not in HANDS:
         raise PickError("name the hand that holds the weapon by the character's own side: --hand LeftHand when the weapon is on the "
                         "viewer's right in a front view, --hand RightHand when it is on the viewer's left")
@@ -128,7 +128,7 @@ def run(answers: Dict[str, Any], references: List[str], private: List[str], slug
         "costs": costs(name, bool(answers.get("weapon"))),
         "fitting_clips": clips,
         "private_references": private,
-        "private_note": ("These references are private and never go to Tripo or any other online service (D-123). Make the 3D-ready "
+        "private_note": ("These references are private and never go to Tripo or any other online service. Make the 3D-ready "
                          "picture from them offline or with the mod's own image lane, and give Tripo only that picture.") if private else "",
         "next": new_job_command(name, answers, references, slug, private),
     }
