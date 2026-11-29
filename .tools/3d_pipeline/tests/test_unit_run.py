@@ -141,5 +141,30 @@ class Resume(unittest.TestCase):
         self.assertFalse(self.run.exists())
 
 
+class HumanoidTemplate(unittest.TestCase):
+    def build(self, body_plan):
+        import argparse
+
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder)
+            (run / "inputs").mkdir()
+            (run / "inputs" / "jobs.json").write_text(json.dumps({"jobs": {"u": {"asset_id": "unit.u"}}}), encoding="utf-8")
+            args = argparse.Namespace(unit="u", blender=None, reingest=False, weapon_bone="", unit_type="", only=[], body_plan=body_plan)
+            return U.build_steps(args, run, {"jobs": {"file": "jobs.json"}, "rigged": {"file": "u.glb"}})
+
+    def test_the_humanoid_plan_fits_and_gates_the_skin_from_the_exported_files_before_the_checks(self):
+        steps = self.build("humanoid")
+        order = [step.name for step in steps]
+        self.assertEqual(order[order.index("files") + 1], "skin")
+        self.assertLess(order.index("skin"), order.index("tripo_checks"))
+        skin = steps[order.index("skin")]
+        self.assertTrue(skin.command[2].endswith("skin_template.py"))
+        self.assertEqual(Path(skin.command[3]).parts[-2:], ("runtime", "files"))  # the export's own skin, so a rerun never refits a fit
+        self.assertFalse(skin.heavy)
+
+    def test_without_a_body_plan_there_is_no_skin_step(self):
+        self.assertNotIn("skin", [step.name for step in self.build("")])
+
+
 if __name__ == "__main__":
     unittest.main()

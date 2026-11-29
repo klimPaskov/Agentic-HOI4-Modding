@@ -19,6 +19,7 @@ Numpy only: no Blender, no heavy slot.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
@@ -289,12 +290,47 @@ def retarget(source: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, target:
     return out
 
 
-def clip_set(mesh_path: Path) -> Tuple[pdx_deform.SkinnedMesh, Dict[str, pdx_deform.Animation]]:
-    """An exported unit's skeleton and its clips (`<stem>_<clip>.anim` beside the `.mesh`)."""
+SKELETON_SUFFIX = ".skeleton.json"
+LIBRARY = Path(__file__).resolve().parents[1] / "assets" / "motion" / "humanoid"
 
-    mesh = pdx_deform.load_mesh(mesh_path)
-    anims = {p.stem[len(mesh_path.stem) + 1:]: pdx_deform.load_anim(p) for p in sorted(mesh_path.parent.glob(mesh_path.stem + "_*.anim"))}
+
+def _set_stem(path: Path) -> str:
+    return path.name[: -len(SKELETON_SUFFIX)] if path.name.endswith(SKELETON_SUFFIX) else path.stem
+
+
+def skeleton_record(mesh: pdx_deform.SkinnedMesh) -> dict:
+    """What a clip set needs of its unit to be carried onto another skin: the bones, their parents, the inverse bind matrices and the
+    height. No vertex, triangle or texture (D-191: the kit's motion library ships clip sets and bind-pose skeletons, never meshes)."""
+
+    return {"bones": list(mesh.bones), "parents": [int(p) for p in mesh.parents], "height": round(mesh.height, 6),
+            "inverse_bind": [[round(float(v), 7) for v in m.ravel()] for m in mesh.inverse_bind]}
+
+
+def load_skeleton(path: Path) -> pdx_deform.SkinnedMesh:
+    """A `.skeleton.json` as a SkinnedMesh with two marker vertices spanning its height and no triangles."""
+
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    height = float(data["height"])
+    return pdx_deform.SkinnedMesh(positions=np.array([[0.0, 0.0, 0.0], [0.0, height, 0.0]]), triangles=np.zeros((0, 3), np.int64),
+                                  joints=np.full((2, 4), -1, np.int32), weights=np.zeros((2, 4), np.float32), bones=list(data["bones"]),
+                                  parents=[int(p) for p in data["parents"]],
+                                  inverse_bind=np.array(data["inverse_bind"], float).reshape(-1, 4, 4))
+
+
+def clip_set(mesh_path: Path) -> Tuple[pdx_deform.SkinnedMesh, Dict[str, pdx_deform.Animation]]:
+    """A clip set: an exported unit's `.mesh` or a library `<set>.skeleton.json`, and its clips (`<stem>_<clip>.anim` beside it)."""
+
+    mesh_path = Path(mesh_path)
+    stem = _set_stem(mesh_path)
+    mesh = load_skeleton(mesh_path) if mesh_path.name.endswith(SKELETON_SUFFIX) else pdx_deform.load_mesh(mesh_path)
+    anims = {p.stem[len(stem) + 1:]: pdx_deform.load_anim(p) for p in sorted(mesh_path.parent.glob(stem + "_*.anim"))}
     return mesh, anims
+
+
+def library_sets(root: Path = LIBRARY, leave_out: Sequence[str] = ()) -> List[Path]:
+    """The motion library's clip sets (`<set>.skeleton.json`, D-183's motion base and the skin fit's training set), minus `leave_out`."""
+
+    return [p for p in sorted(Path(root).glob("*" + SKELETON_SUFFIX)) if _set_stem(p) not in set(leave_out)]
 
 
 # ---- the gate --------------------------------------------------------------------------------------------------------------
@@ -320,7 +356,7 @@ def stress(mesh: pdx_deform.SkinnedMesh, extra: Sequence[Path] = (), rom: bool =
         report.rows += measure(mesh, rom_clips(mesh), "rom")
     for path in extra:
         source, anims = clip_set(path)
-        report.rows += measure(mesh, {c: retarget(source, a, mesh) for c, a in anims.items()}, path.stem)
+        report.rows += measure(mesh, {c: retarget(source, a, mesh) for c, a in anims.items()}, _set_stem(Path(path)))
     return report
 
 

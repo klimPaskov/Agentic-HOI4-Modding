@@ -2,13 +2,14 @@
 from the last finished step, not from the intake.
 
     py -3.13 -B .tools/3d_pipeline/tripo/unit_run.py --jobs-config <3d_jobs.json> <unit> --rigged <export.glb> --run <run folder>
-        [--weapon-bone <bone>] [--unit-type <type>] [--gate "<command prefix>"] [--only STEP ...] [--again STEP ...] [--status]
+        [--weapon-bone <bone>] [--unit-type <type>] [--body-plan humanoid] [--gate "<command prefix>"] [--only STEP ...] [--again STEP ...] [--status]
 
 The run folder must be inside the repository (the run's copy of the jobs file is read by run_pilot, which refuses a jobs file outside it):
 `.tmp/<unit>_run` is git-ignored and does.
 
 The steps are the route's steps 8 to 10 (`docs/3d-units.md`): `intake`, `pilot` (run_pilot), `files` (the runtime files copied into
-`<run>/unit_files`), `tripo_checks`, `unit_checks` (check_unit_files, with `--unit-type`), `review` (review_unit), `preview` (the
+`<run>/unit_files`), `skin` (with `--body-plan humanoid`: the humanoid template's skin, lib/skin_template.py, which stops the run when
+the skin stress gate fails), `tripo_checks`, `unit_checks` (check_unit_files, with `--unit-type`), `review` (review_unit), `preview` (the
 designer-size sheet), `game` (the game-size sheet) and `death` (the death from the side). The heavy ones (those that start Blender) run
 behind `--gate` when it is given (or `HOI4_KIT_GATE`), a machine's own gate script such as one that waits for a free slot of a heavy-job
 pool. Every kit command that starts Blender waits for the machine by itself as well (`lib/heavy_job.py`).
@@ -232,6 +233,11 @@ def build_steps(args: argparse.Namespace, run: Path, manifest: Dict[str, dict]) 
         Step("intake", intake, heavy=True, cwd=REPO),
         Step("pilot", tool("run_pilot.py") + ["--jobs-config", str(jobs), unit], heavy=True, cwd=REPO),
         Step("files", [], action=copy_files),
+    ]
+    if args.body_plan == "humanoid":  # the humanoid template's skin (lib/skin_template.py), judged by the skin stress gate
+        steps.append(Step("skin", tool("tripo", "skin_template.py") + [str(root / "runtime" / "files"), "--out", str(files),
+                                                                      "--json", str(run / "skin_template.json")], cwd=REPO))
+    steps += [
         Step("tripo_checks", tool("tripo", "tripo_checks.py") + [str(files), *weapon, "--jobs-config", str(jobs), "--slug", unit,
                                                                    "--json", str(run / "tripo_checks.json")], cwd=REPO),
     ]
@@ -261,6 +267,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--run", type=Path, required=True, help="the run's own folder, where its inputs, state, logs and results live")
     parser.add_argument("--weapon-bone", default="")
     parser.add_argument("--unit-type", default="", help="check_unit_files' unit type; leave out to skip that step")
+    parser.add_argument("--body-plan", default="", choices=["", "humanoid"],
+                        help="the body plan's template: humanoid fits the skin to the motion library and gates it (the skin step)")
     parser.add_argument("--blender", type=Path)
     parser.add_argument("--gate", default=os.environ.get(GATE_ENV, ""), help=f"a command prefix for the heavy steps (default ${GATE_ENV})")
     parser.add_argument("--again", nargs="*", default=[], help="forget these steps and every step after them, and run them again")
