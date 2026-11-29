@@ -3785,7 +3785,7 @@ def ground_exported_clip(mesh: Path, anim: Path, role: str, weapon: Any, humanoi
     weapon or shield the unit has let go of never deciding where it is. A death whose thighs split apart past vanilla's deaths has its knees swung together first (lib/tripo_splay.py, TRIPO-DEATH-SPLAY), one whose hips hold themselves up while it falls has them brought down in a free fall first (lib/tripo_fall.py, TRIPO-DEATH-HOVER), one whose boots hang above the ground has its legs settled next, one
     whose boot kicks up again once the hips are down has that leg laid across the kick (lib/tripo_kick.py, TRIPO-DEATH-LEG-KICK), and one whose chest, head or hands stay up once the hips are down has its upper body settled next, both judged on the body as the ground pass will lift it. In a death the wing chains never decide where the body is, and each wing sunk under the ground is turned up about its root last (lib/tripo_chain_lift.py). `weapon` is the job's weapon block or the list of held parts (`lib.tripo.held_parts`)."""
 
-    from lib import pdx_ground, tripo_fall, tripo_kick, tripo_pose, tripo_splay
+    from lib import pdx_ground, tripo_fall, tripo_kick, tripo_plant, tripo_pose, tripo_splay
 
     released = released_bones(_parts(weapon), role)
     record: Dict[str, Any] = {}
@@ -3808,6 +3808,10 @@ def ground_exported_clip(mesh: Path, anim: Path, role: str, weapon: Any, humanoi
         upper = tripo_pose.settle_death_upper(mesh, anim, anim, exclude_bones=released)
         record["upper_body"] = {"changed": upper.changed, "turns_degrees": upper.turns, "from_frame": upper.from_frame, "ramp_frames": upper.frames,
                                 "heights_before": upper.heights_before, "heights_after": upper.heights_after, "note": upper.note}
+        # Last of the legs' rules: one boot planted on the ground when both are still in the air at the end (lib/tripo_plant.py, TRIPO-DEATH-FEET).
+        plant = tripo_plant.plant_death_boot(mesh, anim, anim, exclude_bones=released)
+        record["plant"] = {"changed": plant.changed, "joint": plant.joint, "degrees": plant.degrees, "from_frame": plant.from_frame,
+                           "boots_height_before": round(plant.height_before, 4), "boots_height_after": round(plant.height_after, 4), "note": plant.note}
     if role == "death":
         lift = tripo_chain_lift.lift_death_chains(mesh, anim, anim)
         if lift.changed or lift.sunk_before:

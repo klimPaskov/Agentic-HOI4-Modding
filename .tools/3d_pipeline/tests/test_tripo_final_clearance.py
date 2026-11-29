@@ -180,5 +180,80 @@ class Drop(unittest.TestCase):
         self.assertIsNone(weights)
 
 
+class SpinFallback(unittest.TestCase):
+    def written(self, radii):
+        frames = 60
+        world = np.tile(np.eye(4), (frames, 2, 1, 1))
+        q = np.tile(np.array([0.0, 0.0, 0.0, 1.0]), (frames, 1))
+        mesh = SimpleNamespace(parents=[-1, 0])
+        anim = SimpleNamespace(channels={"Hand": {"q": q}, "Weapon": {"q": q}, "Arm": {"q": q}})
+        wrists = np.zeros((frames, 3))
+        wrists[30] = [0.0, 0.0, np.radians(90.0)]  # a one-frame snap of 90 degrees
+        zeros = np.zeros((frames, 3))
+        saved = F.SMOOTH_RADII
+        F.SMOOTH_RADII = radii
+        try:
+            channels, _smooth, radius = F._written_turns(mesh, anim, world, [("Hand", 1)], {"hand": "Hand", "part": "Weapon", "upper": "Arm"}, (wrists, zeros, zeros))
+        finally:
+            F.SMOOTH_RADII = saved
+        qs = channels["Hand"]["q"]
+        from lib import tripo_pose
+
+        return max(tripo_pose.quaternion_turn(qs[i], qs[i + 1]) for i in range(frames - 1)), radius
+
+    def test_a_step_the_near_smoothing_leaves_over_the_spin_limit_is_smoothed_over_the_whole_series(self) -> None:
+        # The goblin's attack (2026-11-29): the hand still turned 38.2 degrees in one frame after the near-only smoothing, and the pilot failed.
+        step, radius = self.written((0,))
+        self.assertLessEqual(step, F.MAX_HAND_STEP_DEGREES)
+        self.assertIn(radius, F.WHOLE_RADII)
+
+    def test_a_step_the_near_smoothing_fixes_keeps_the_near_smoothing(self) -> None:
+        step, radius = self.written((0, 1, 2, 3, 4, 6, 8))
+        self.assertLessEqual(step, F.MAX_HAND_STEP_DEGREES)
+        self.assertNotIn(radius, F.WHOLE_RADII[1:])
+
+
+class DroppedPartLift(unittest.TestCase):
+    """A part the unit has let go of never lies under the ground (the goblin's axe, 2026-11-29: 11% of the height under the floor)."""
+
+    def lifted(self, dips):
+        from unittest import mock
+
+        frames = len(dips)
+        positions = np.zeros((60, 3))
+        positions[:, 1] = np.linspace(0.0, 1.0, 60)  # the mesh stands from the ground up: its lowest point is 0
+        mesh = SimpleNamespace(bones=["Hips", "Weapon"], parents=[-1, 0], positions=positions, height=1.0, inverse_bind=np.tile(np.eye(4), (2, 1, 1)))
+        anim = SimpleNamespace(fps=30, frames=frames, channels={"Weapon": {"t": np.zeros((frames, 3)), "q": np.tile([0.0, 0.0, 0.0, 1.0], (frames, 1))}})
+        held = np.zeros(60, bool)
+        held[:55] = True
+
+        def skin(_mesh, matrix):
+            frame = int(round(float(matrix[0, 0, 0])))  # the test's matrices carry the frame number in their first cell
+            moved = positions.copy()
+            moved[:, 1] += 0.5 - dips[frame]
+            return moved
+
+        matrices = np.tile(np.eye(4), (frames, 2, 1, 1))
+        matrices[:, :, 0, 0] = np.arange(frames)[:, None]
+        with mock.patch.object(F, "part_split", return_value=(held, None, ~held)),                 mock.patch.object(F.pdx_deform, "skinning_matrices", return_value=matrices),                 mock.patch.object(F.pdx_deform, "skin", side_effect=skin),                 mock.patch.object(F.np.linalg, "pinv", side_effect=lambda x: np.tile(np.eye(4), (2, 1, 1))):
+            return F.lift_dropped_part(mesh, anim, "Weapon", [], ["Weapon"])
+
+    def test_a_part_that_never_goes_under_the_ground_is_left_alone(self) -> None:
+        anim, record, weights = self.lifted([0.0] * 20)
+        self.assertFalse(record.changed)
+        self.assertIsNone(weights)
+
+    def test_each_frames_missing_height_is_added_and_never_taken_away(self) -> None:
+        # The part's lowest point is 0.5 up, so a dip of 0.6 puts it 0.1 under the floor (and 0.11 short of the lifted margin).
+        dips = [0.0] * 10 + [0.6, 0.8, 0.6] + [0.0] * 7
+        anim, record, weights = self.lifted(dips)
+        self.assertTrue(record.changed)
+        lift = anim.channels["Weapon"]["t"][:, 1]
+        for frame, dip in enumerate(dips):
+            self.assertGreaterEqual(lift[frame], max(dip - 0.5 + F.LIFT_MARGIN_SHARE, 0.0) - 1e-6, frame)
+            self.assertGreaterEqual(lift[frame], -1e-9)
+        self.assertGreater(lift[11], lift[10])  # the lift is eased in
+
+
 if __name__ == "__main__":
     unittest.main()

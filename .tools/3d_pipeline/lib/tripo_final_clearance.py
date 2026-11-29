@@ -34,6 +34,7 @@ RAMP_DEGREES = 8.0  # the turn added to a hand grows or fades by at most this ma
 # the frames the smoothing leaves in the body are reported and judged by TRIPO-WEAPON-IN-BODY, which fails loudly where a run that stopped would hide it.
 MAX_HAND_STEP_DEGREES = 35.0
 SMOOTH_RADII = (0, 1, 2, 3, 4, 6, 8)
+WHOLE_RADII = (8, 12, 16, 24)  # the whole turn series smoothed when the near-only smoothing leaves a step over the limit
 # A weapon the unit has let go of is cleared by moving it, never by turning the hand: from the frame it came to rest it sits at one place on
 # the ground, and the body that settles after it (a death's chest and head laid down) can come to lie in it. The weapon's own bone is shifted
 # along the ground by the smallest distance that clears every frame from the ramp on, eased in over the `DROP_RAMP_FRAMES` before it lands.
@@ -45,6 +46,8 @@ DROP_REST_SHARE = 0.01  # the weapon has landed once its centre stays within thi
 # The grip stage turns the hand by at most 60 degrees. On the exported files a frame the swing carries through the body can need more: the round 4
 # dwarf's idle had its glaive 31% inside the body at frame 73 with the 60 degrees spent. The smallest turn that clears is still the one taken.
 MAX_TURN_DEGREES = 90.0
+LIFT_MARGIN_SHARE = 0.01  # the lifted part's lowest point rests this share of the height over the ground
+LIFT_SMOOTH = 3  # frames each side the dropped part's lift is eased over
 MAX_PASSES = 2  # a hand turned for one part can move the other part's frames a little: one more pass
 
 
@@ -205,8 +208,15 @@ def _written_turns(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, wor
     count = len(turns[0])
     channels = {name: dict(channel) for name, channel in anim.channels.items()}
     fast: List[int] = []
-    for radius in SMOOTH_RADII:
-        smooth = [_smoothed_near(np.asarray(v, float), fast, radius) for v in turns]
+    # The smoothing near the fast steps comes first. A step it leaves over the limit (the ZIN goblin's attack, 2026-11-29: the hand turned 38.2
+    # degrees in one frame at frame 46 after the near-only smoothing over 8 frames, so the pilot failed UNIT-ANIM-SPIN) is then answered by
+    # smoothing the whole turn series over `WHOLE_RADII` frames, the fewest that bring every step under the limit.
+    schedule = [(radius, False) for radius in SMOOTH_RADII] + [(radius, True) for radius in WHOLE_RADII]
+    for radius, whole in schedule:
+        if whole:
+            smooth = [CL.smooth_rotations(np.asarray(v, float), radius=radius) for v in turns]
+        else:
+            smooth = [_smoothed_near(np.asarray(v, float), fast, radius) for v in turns]
         # the roll is solved about the haft as the wrist carries it, and the part's bone hangs from the hand: its own turn is that roll
         # taken back through the wrist's turn
         local_roll = np.array([CL.rotvec_matrix(smooth[0][i]).T @ smooth[1][i] for i in range(count)])
@@ -393,6 +403,41 @@ def clear_dropped_part(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation,
     return pdx_deform.Animation(anim.fps, anim.frames, channels), record, weights
 
 
+def lift_dropped_part(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, bone: str, others: Sequence[str], moved: Sequence[str]):
+    """(the clip with the dropped part lifted, the record, the frames to write). A part the unit has let go of lies on the ground: in no frame
+    may its lowest point be under the ground (the mesh's own lowest point at rest). The ZIN goblin's axe (2026-11-29) tumbled to 11% of the height
+    under the floor and lay 4% under it for 80 frames (TRIPO-WEAPON-BELOW-GROUND). Each frame's missing height is added to the bone's world
+    height, eased over `LIFT_SMOOTH` frames each side so it never snaps, and only upward. The clip itself when the part never goes under."""
+
+    record = PropClearance(bone, "")
+    if bone not in moved or bone not in mesh.bones or mesh.parents[mesh.bones.index(bone)] < 0:
+        record.note = "the part's bone has no location keys"
+        return anim, record, None
+    held, _triangles, _body = part_split(mesh, bone, others)
+    if held.sum() < 50:
+        record.note = "fewer than 50 vertices"
+        return anim, record, None
+    matrices = pdx_deform.skinning_matrices(mesh, anim)
+    world = matrices @ np.linalg.pinv(mesh.inverse_bind)[None]
+    index = mesh.bones.index(bone)
+    ground = float(mesh.positions[:, UP_AXIS].min()) + LIFT_MARGIN_SHARE * float(mesh.height)  # a hair over the floor: a body that lies a little above it never reads it as under
+    count = _frames_of(anim)
+    lows = np.array([float(pdx_deform.skin(mesh, matrices[frame])[held][:, UP_AXIS].min()) for frame in range(count)])
+    missing = np.maximum(ground - lows, 0.0)
+    if float(missing.max()) <= 1e-6:
+        return anim, record, None
+    smooth = CL.smooth_rotations(np.stack([missing, np.zeros(count), np.zeros(count)], axis=1), radius=LIFT_SMOOTH)[:, 0]
+    lift = np.maximum(missing, smooth)
+    shift = np.zeros(3)
+    shift[UP_AXIS] = 1.0
+    t, weights = _shifted_translations(mesh, anim, world, index, shift, lift)
+    channels = {name: dict(channel) for name, channel in anim.channels.items()}
+    channels[bone] = dict(channels[bone], t=t)
+    record.changed, record.frames_changed = True, int((weights > 0).sum())
+    record.max_degrees = round(float(lift.max()) / max(float(mesh.height), 1e-9), 4)  # the largest lift, a share of the height
+    return pdx_deform.Animation(anim.fps, anim.frames, channels), record, weights
+
+
 def clear_clip_file(mesh_path: Path, anim_path: Path, out_path: Path, parts: Sequence[Dict[str, str]], role: str = "") -> Dict[str, dict]:
     """Write `out_path`: `anim_path` with every held part kept out of the body. `parts` lists {"bone", "release_roles"} for the weapon, then the
     shield. A part the unit lets go of in `role` is left to its fall. Returns the record per part."""
@@ -438,6 +483,12 @@ def clear_clip_file(mesh_path: Path, anim_path: Path, out_path: Path, parts: Seq
         if record.changed:
             anim = result
             tripo_pose._write_translations(data, moved, [bone], anim, weights)
+        # a part that has been let go lies on the ground, never under it
+        result, lifted, weights = lift_dropped_part(mesh, anim, bone, [b for b in everyone if b != bone], moved)
+        if lifted.changed:
+            anim = result
+            tripo_pose._write_translations(data, moved, [bone], anim, weights)
+            records[bone]["lifted_share_of_height"] = lifted.max_degrees
     if changed_hands:
         everything = np.ones(max(anim.frames, 1))
         tripo_pose._write_rotations(data, keyed, changed_hands, anim, everything)

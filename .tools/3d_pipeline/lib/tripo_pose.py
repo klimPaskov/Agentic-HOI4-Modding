@@ -369,34 +369,47 @@ def settle_death_legs(mesh_path: Path, anim_path: Path, out_path: Path, limit: f
     bind = pdx_deform._bind_locals(mesh)
     rest = {mesh.bones[i]: _quaternion_from_matrix(bind[i]) for i in range(len(mesh.bones))}
     onset = _lying_frame(mesh, anim, legs.pelvis)
-    share, joints = _search_leg_settle(mesh, anim, groups, rest, before, target, exclude_bones)
-    if share == 0.0:
-        Path(out_path).write_bytes(bytes(data))
-        return LegSettle(False, height_before=before, height_after=before, note="turning the knees or the thighs does not lower the boots")
     # The turn toward rest brings the boots down but can swing a boot up again once the hips are down (the goblin's made death, 2026-11-28:
-    # the left boot's rise went from 0.026 to 0.070 against the kick limit 0.034 and TRIPO-DEATH-LEG-KICK failed a clip that passed
-    # before this settle). A share that makes the kick worse than the limit is stepped down, and none is taken when no share keeps it.
+    # the left boot's rise went from 0.026 to 0.070 against the kick limit 0.034 and TRIPO-DEATH-LEG-KICK failed a clip that passed before
+    # this settle). So each candidate turn, in the form it would be written (the ramp from the hips-down frame), is judged on its kick as well,
+    # and a group and share that kick a boot up are passed over for the next: the knees, then the thighs, then both.
     from . import tripo_kick
 
     def kick_rise(clip: pdx_deform.Animation) -> float:
         numbers = tripo_kick.kick_numbers(mesh, clip, exclude_bones)
         return max((leg["rise"] for leg in (numbers or {}).get("legs", {}).values()), default=0.0)
 
-    kick_before = kick_rise(anim)
-    ceiling = max(kick_before, tripo_kick.BOOT_RISE_LIMIT)
-    result = weights = None
-    while share > 0.0:
+    ceiling = max(kick_rise(anim), tripo_kick.BOOT_RISE_LIMIT)
+
+    def written(joints: List[str], share: float):
         turn = max(turn_to_target_degrees(anim.channels[joint]["q"][onset:], rest[joint], share) for joint in joints)
         length = int(min(max(tripo_trim.settle_frames(turn), LEG_SETTLE_MIN_FRAMES), max(anim.frames - 1 - onset, 1)))
         weights = _onset_ramp(anim.frames, onset, length)
-        result = _turned_toward_rest(anim, joints, rest, share, weights)
-        if kick_rise(result) <= ceiling + 1e-6:
+        return _turned_toward_rest(anim, joints, rest, share, weights), weights, length
+
+    best = None  # (height, joints, share, result, weights, length) of the lowest boots whose turn does not kick
+    kicked = False
+    for joints in groups:
+        for share in np.linspace(0.05, 1.0, 20):
+            result, weights, length = written(joints, float(share))
+            height = lifted_death_feet_height(mesh, result, exclude_bones)
+            reaches = height <= target
+            if not (reaches or height < (best[0] if best else before) - 1e-6):
+                continue
+            if kick_rise(result) > ceiling + 1e-6:
+                kicked = True
+                continue
+            best = (height, joints, float(share), result, weights, length)
+            if reaches:
+                break
+        if best is not None and best[0] <= target:
             break
-        share = round(share - LEG_SETTLE_SHARE_STEP, 4)
-        result = None
-    if result is None:
+    if best is None:
         Path(out_path).write_bytes(bytes(data))
-        return LegSettle(False, height_before=before, height_after=before, note="turning the legs toward rest makes a boot kick up once the body lies, so the legs are left as they are")
+        note = ("turning the legs toward rest makes a boot kick up once the body lies, so the legs are left as they are" if kicked
+                else "turning the knees or the thighs does not lower the boots")
+        return LegSettle(False, height_before=before, height_after=before, note=note)
+    _height, joints, share, result, weights, length = best
     _write_rotations(data, keyed, joints, result, weights)
     Path(out_path).write_bytes(bytes(data))
     after = lifted_death_feet_height(mesh, result, exclude_bones)
