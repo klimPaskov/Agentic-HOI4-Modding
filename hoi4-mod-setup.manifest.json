@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "4bba8e86648cdf96f51dbc5a8dc7fe0a6f666329",
+  "generated_for_revision": "f236c978a81334bb43110717b7cec3f81f565686",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15485,8 +15485,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_chains.py",
-          "sha256": "00cee8e620264067dbaf39649a918f3f037b101281139b3cbd85ab27c23cda99",
-          "size": 136216
+          "sha256": "91013c4abd3d8da2c16810821195cd3722edff1f9fe3facf61b69ffb8bf1e2ba",
+          "size": 138155
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_checks.py",
@@ -15512,6 +15512,11 @@
           "path": ".tools/3d_pipeline/lib/tripo_extra_joints.py",
           "sha256": "3a580b1618f3219993014dd345d11c36f148f1a8455547c17697e8651bd5f846",
           "size": 13917
+        },
+        {
+          "path": ".tools/3d_pipeline/lib/tripo_face_front.py",
+          "sha256": "d0c813e7447a19bee8878bc5caee5263cd814c97c7d9948d169e1f9fec345d6a",
+          "size": 4534
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_fall.py",
@@ -15554,9 +15559,14 @@
           "size": 23170
         },
         {
+          "path": ".tools/3d_pipeline/lib/tripo_knee.py",
+          "sha256": "4792bd22f014fed765fc98c6131d0d0e3c9cb5715fb4b94f2498014c2c8afa15",
+          "size": 7560
+        },
+        {
           "path": ".tools/3d_pipeline/lib/tripo_look_back.py",
-          "sha256": "006b4bafadb411bc07cb948bf51a709ecb04abd4b8e98ce42f3b17c84bfada9f",
-          "size": 3933
+          "sha256": "b31738da9d3c0048a4904bd3447e172ebd1cc824ffe008b3861613bd820533e2",
+          "size": 11138
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_loop.py",
@@ -15705,8 +15715,8 @@
         },
         {
           "path": ".tools/3d_pipeline/run_pilot.py",
-          "sha256": "ee0af9ec4d210ffa2f3054cd548d80ec17e7f3c3413c3a7af94bc96cb055be0b",
-          "size": 208833
+          "sha256": "a53a31dc551fdba702f149dd7b2730c2c52e0f3e2420373aae0c71389dca1778",
+          "size": 210304
         },
         {
           "path": ".tools/3d_pipeline/tests/blender_export_clip_integration.py",
@@ -16520,8 +16530,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_map_read_humanoid.py",
-          "sha256": "8552a542ea1980ddeccf9540f215e8a1341444a589eea0e45cdb04d8c0d8885f",
-          "size": 7371
+          "sha256": "d2429aa77031042c38af9a06759b0f68a6bfed708798cfbf66c1d9b519b6e97b",
+          "size": 9090
         },
         {
           "path": ".tools/3d_pipeline/tests/test_material_visibility_probe.py",
@@ -16865,8 +16875,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_guard.py",
-          "sha256": "9db55140dfc3651513588527bea58387b64a0a3091c7153f19743bcb99d4bb74",
-          "size": 4237
+          "sha256": "bf493b239fc3ecfcac505dc041d6a8115e94efbcd6ef13c6e3591ae4b5aaf379",
+          "size": 13265
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_job_entry.py",
@@ -17060,8 +17070,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/chain_replay.py",
-          "sha256": "bd01c6caaccc0989470c79660ea29ef9a964eb4d5664353ca893bae74c407a6b",
-          "size": 13060
+          "sha256": "82e3f99d3778d6cc2d8d603f06c849ac569baf4b571faf5f306e080f174b28d9",
+          "size": 13381
         },
         {
           "path": ".tools/3d_pipeline/tripo/chain_stage.py",
@@ -17175,8 +17185,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/prepare_tripo_unit.py",
-          "sha256": "4ea6c5aeb890b57a816cbac4659cba035365ff1d57f7d9c89f1bec41ce87a46d",
-          "size": 84550
+          "sha256": "2494674de150883a48e49442cfad4168622b0b1d644fd3969b7b7af05c9d5a3e",
+          "size": 84965
         },
         {
           "path": ".tools/3d_pipeline/tripo/proportion_check.py",
@@ -17265,8 +17275,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo_intake.py",
-          "sha256": "5f261155a322be959db65befba23190f26d57d11934d0276450e1e7c45e3eaa2",
-          "size": 33941
+          "sha256": "d957a0284a491e7b7259e47776493a4411d1bdce1991095b5ade3f8fd2848418",
+          "size": 34335
         },
         {
           "path": ".tools/3d_pipeline/verify_environment.py",
