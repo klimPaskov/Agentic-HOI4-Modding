@@ -13,7 +13,12 @@ The skin method, measured 2026-11-29 on eight exported Tripo humanoids (slim and
    hobgoblin failed 13 of 24 other units' clips), while a fit to varied whole-body motion keeps passing motion it never saw.
 3. The fit penalises the girdle's triangles' area growth as well as edge strain (`weight_fit.AreaTerm` on `tripo_shoulder.girdle_regions`),
    because the gate's girdle tear is area growth. Without it the bulky builds failed a held-out defend or death at the girdle.
-`fit_skin` does all three. `tripo/skin_template.py` writes the result into the unit's `.mesh` and runs the gate.
+4. Hard rounds. After the first fit the gate runs on the whole stress set (and the unit's own clips). When clips still fail, every
+   `HARD_STRIDE`th frame of each failing clip joins the training frames at `HARD_WEIGHT`, and the fit runs again from its own result, at
+   most `HARD_ROUNDS` times. A round is kept only when it leaves fewer failing clips (then less excess past the limits). The limits never
+   change. The bulky builds (wide shoulders, a deep chest) failed on poses the farthest-point sample of the library had left out.
+5. The unit's own exported clips (its made attack and death, which it plays in game) train the fit beside the library when given (`own`).
+`fit_skin` does all five. `tripo/skin_template.py` writes the result into the unit's `.mesh` and runs the gate.
 """
 
 from __future__ import annotations
@@ -34,6 +39,9 @@ LIBRARY_FRAMES = 400  # about the frames of the 6 sets the method was measured w
 ITERATIONS = 400  # 150 left orc run2's own attack at girdle 0.173, 400 passes it (2026-11-29)
 AREA_WEIGHT = 4.0
 AREA_TOLERANCE = 1.2
+HARD_ROUNDS = 2
+HARD_WEIGHT = 3.0
+HARD_STRIDE = 2
 LOCK_SHARE = 0.01  # a row with more than this weight on a bone outside the standard set keeps its weights
 
 
@@ -102,9 +110,37 @@ def _girdle_triangles(mesh: pdx_deform.SkinnedMesh, canon: np.ndarray) -> np.nda
     return np.unique(np.sort(tri, axis=1), axis=0) if len(tri) else np.zeros((0, 3), np.int64)
 
 
+def _excess(row: skin_stress.ClipStress) -> float:
+    girdle, swell, edges = row.limits()
+    over = max(row.girdle - girdle, 0.0) + max(row.swell - swell, 0.0)
+    if edges is not None:
+        over += max(max(row.stretched_share, row.squashed_share) - edges, 0.0)
+    return over
+
+
+def _score(report: skin_stress.StressReport) -> tuple:
+    failing = [row for row in report.rows if row.failures()]
+    return len(failing), round(sum(_excess(row) for row in failing), 6)
+
+
+def _clip_frames(mesh: pdx_deform.SkinnedMesh, row: skin_stress.ClipStress, sets: Dict[str, Path], stride: int) -> List[np.ndarray]:
+    """Every `stride`th frame (and the worst one) of one stress clip on `mesh`, as skinning matrices."""
+
+    if row.source == "rom":
+        anim = skin_stress.rom_clips(mesh)[row.clip]
+    else:
+        source, clips = skin_stress.clip_set(sets[row.source])
+        anim = skin_stress.retarget(source, clips[row.clip], mesh)
+    matrices = pdx_deform.skinning_matrices(mesh, anim)
+    keep = sorted(set(range(0, len(matrices), max(stride, 1))) | {min(max(row.worst_frame, 0), len(matrices) - 1)})
+    return [matrices[i] for i in keep]
+
+
 def fit_skin(mesh: pdx_deform.SkinnedMesh, sets: Optional[Sequence[Path]] = None, iterations: int = ITERATIONS,
-             area_weight: float = AREA_WEIGHT, area_tolerance: float = AREA_TOLERANCE) -> pdx_deform.SkinnedMesh:
-    """`mesh` with its standard-bone weights fitted to the stress set (`sets`: the motion library's sets when None)."""
+             area_weight: float = AREA_WEIGHT, area_tolerance: float = AREA_TOLERANCE, own: Sequence[Path] = (),
+             rounds: int = HARD_ROUNDS, log=None) -> pdx_deform.SkinnedMesh:
+    """`mesh` with its standard-bone weights fitted to the stress set (`sets`: the motion library's sets when None), plus the clip sets in
+    `own` (the unit's own exported `.mesh`, whose clips it plays), then up to `rounds` hard rounds (step 4 above)."""
 
     missing = [b for b in STANDARD_BONES if b not in mesh.bones]
     if missing:
@@ -114,6 +150,7 @@ def fit_skin(mesh: pdx_deform.SkinnedMesh, sets: Optional[Sequence[Path]] = None
     sets = skin_stress.library_sets() if sets is None else list(sets)
     if not sets:
         raise TemplateError(f"the motion library is empty ({skin_stress.LIBRARY})")
+    own = [Path(p) for p in own]
     canon = pdx_deform.weld(mesh.positions, max(mesh.height, 1e-6) * 1e-5)
     edges = pdx_deform.mesh_edges(mesh)
     dense = stretch_smooth.dense_weights(mesh)
@@ -126,6 +163,41 @@ def fit_skin(mesh: pdx_deform.SkinnedMesh, sets: Optional[Sequence[Path]] = None
     allowed = np.zeros_like(dense, dtype=bool)
     allowed[:, standard] = True
     area = weight_fit.AreaTerm(_girdle_triangles(mesh, canon), area_weight, area_tolerance)
-    fitted = weight_fit.fit_dense(mesh, stress_matrices(mesh, sets), edges, region, allowed=allowed, iterations=iterations, area=area)
-    joints, weights = stretch_smooth.sparse_rows(fitted[canon])
-    return replace(mesh, joints=joints.astype(mesh.joints.dtype), weights=weights.astype(mesh.weights.dtype))
+
+    def once(start: pdx_deform.SkinnedMesh, matrices: List[np.ndarray], weights: np.ndarray) -> pdx_deform.SkinnedMesh:
+        fitted = weight_fit.fit_dense(start, matrices, edges, region, allowed=allowed, iterations=iterations, area=area,
+                                      frame_weights=weights)
+        joints, weights_ = stretch_smooth.sparse_rows(fitted[canon])
+        return replace(mesh, joints=joints.astype(mesh.joints.dtype), weights=weights_.astype(mesh.weights.dtype))
+
+    base = stress_matrices(mesh, sets)
+    for path in own:
+        source, clips = skin_stress.clip_set(path)
+        for anim in clips.values():
+            matrices = pdx_deform.skinning_matrices(mesh, skin_stress.retarget(source, anim, mesh))
+            base.extend(matrices[np.unique(np.linspace(0, len(matrices) - 1, FRAMES_PER_CLIP).round().astype(int))])
+    fitted = once(mesh, base, np.ones(len(base)))
+    named = {skin_stress._set_stem(p): p for p in [*sets, *own]}
+    best, best_score = fitted, _score(skin_stress.stress(fitted, [*sets, *own]))
+    if log:
+        log(f"fit round 1: {best_score[0]} failing clips (excess {best_score[1]})")
+    hard: List[np.ndarray] = []
+    for number in range(rounds):
+        report = skin_stress.stress(best, [*sets, *own])
+        failing = [row for row in report.rows if row.failures()]
+        if not failing:
+            break
+        for row in failing:
+            hard.extend(_clip_frames(mesh, row, named, HARD_STRIDE))
+        frames = base + hard
+        weights = np.concatenate([np.ones(len(base)), np.full(len(hard), HARD_WEIGHT)])
+        candidate = once(best, frames, weights)
+        score = _score(skin_stress.stress(candidate, [*sets, *own]))
+        if log:
+            log(f"hard round {number + 1}: {len(hard)} hard frames, {score[0]} failing clips (excess {score[1]})"
+                + ("" if score < best_score else ", not kept"))
+        if score < best_score:
+            best, best_score = candidate, score
+        else:
+            break
+    return best
