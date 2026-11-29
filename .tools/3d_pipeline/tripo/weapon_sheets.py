@@ -42,19 +42,35 @@ LABEL = 20
 CAPTION_BREAK = "|"  # a caption's lines are split here
 
 
+def frame_step(fps: float, floor: float = 15.0) -> int:
+    """Keep every this-many-th frame of a clip at `fps`: the most that still leaves `floor` frames a second or more (30 gives 2, 24 gives 1)."""
+
+    return max(int(float(fps or 30.0) // floor), 1)
+
+
 def evenly(frames: int, count: int) -> List[int]:
     last = max(frames - 1, 0)
     return sorted({round(last * k / max(count - 1, 1)) for k in range(count)})
 
 
+# The look of the sheets and videos made for the user (not for a reviewer): a plain sky instead of the magenta world, which reads as a broken
+# texture, a ground that fills the frame, and a lit ground under a wide sun, so the unit casts a soft shadow where its feet meet it. The
+# reviewer sheets keep the magenta world, where a hole shows. `LOOK` holds the keys every render adds to its request (`--owner-look`).
+OWNER_LOOK: Dict = {"backdrop": [0.30, 0.36, 0.44], "ground_radius": 6.0, "ground_lit": [0.035, 0.07, 0.035], "sun_angle": 12.0}
+LOOK: Dict = {}
+MOD_ROOT: Optional[Path] = None  # a mod whose `.gfx` meshsettings name each shape's diffuse map (set by clip_videos --mod-root); None: the folder's own map
 RIDER: Dict = {}  # the `attach` block for a mount's rider (review_unit.rider_attach), set by --rider
 
 
-def render_tiles(folder: Path, out: Path, wanted: List[str], count: int, views: List[str], angles: Dict, size: int, share: float,
-                 ortho: Optional[float] = None, tiles_name: str = "weapon_tiles", reference: Optional[Dict] = None) -> dict:
+def render_tiles(folder: Path, out: Path, wanted: List[str], count: Optional[int], views: List[str], angles: Dict, size: int, share: float,
+                 ortho: Optional[float] = None, tiles_name: str = "weapon_tiles", reference: Optional[Dict] = None,
+                 view_sizes: Optional[Dict[str, int]] = None, tile_format: Optional[str] = None, view_formats: Optional[Dict[str, str]] = None,
+                 view_ortho: Optional[Dict[str, float]] = None, view_share: Optional[Dict[str, float]] = None, step: Optional[int] = 1, extra: Optional[Dict] = None) -> dict:
     """Render the tiles through the review renderer. `ortho` fixes the frame's width in the mesh's own units instead of fitting the
     unit (`share` times its largest extent). `reference` renders a vanilla mesh in place instead, in its rest pose only: `{"mesh": path,
-    "diffuse": maps, "specular": maps}` (`reference_maps`)."""
+    "diffuse": maps, "specular": maps}` (`reference_maps`). `count` None renders every frame of each clip (the videos), `view_sizes` gives
+    a view its own tile size (`size` is the rest), its own format (`view_formats`; `tile_format` "jpg" writes JPEG tiles by default), its own
+    fixed frame width (`view_ortho`) or frame share (`view_share`). With `count` None, `step` keeps every `step`th frame (None: each clip's own, the most frames that keep 15 a second or more, `frame_step`). `extra` adds keys to the renderer's request (`backdrop`, `ground_radius`)."""
 
     if reference:
         mesh_path, owned = Path(reference["mesh"]), []
@@ -67,11 +83,13 @@ def render_tiles(folder: Path, out: Path, wanted: List[str], count: int, views: 
         role = anim.stem[len(mesh_path.stem) + 1 :]
         if wanted and role not in wanted:
             continue
-        clips.append({"name": anim.stem, "path": str(anim.resolve()), "frames": evenly(pdx_deform.load_anim(anim).frames, count)})
+        loaded = pdx_deform.load_anim(anim)
+        every = frame_step(loaded.fps) if step is None else max(step, 1)
+        clips.append({"name": anim.stem, "path": str(anim.resolve()), "frames": evenly(loaded.frames, count) if count else list(range(0, loaded.frames, every))})
     request = {
         "out": str((out / tiles_name).resolve()),
         "mesh": str(mesh_path.resolve()),
-        "diffuse": reference["diffuse"] if reference else review_unit.diffuse_maps(mesh_path.resolve(), review_unit.gfx_texts(None)),
+        "diffuse": reference["diffuse"] if reference else review_unit.diffuse_maps(mesh_path.resolve(), review_unit.gfx_texts(MOD_ROOT)),
         "specular": reference["specular"] if reference else review_unit.specular_maps(mesh_path.resolve()),
         "pbr": PBR,
         "clips": clips,
@@ -83,6 +101,14 @@ def render_tiles(folder: Path, out: Path, wanted: List[str], count: int, views: 
     }
     if ortho:
         request["ortho_scale"] = float(ortho)
+    if view_sizes:
+        request["view_sizes"] = dict(view_sizes)
+    if tile_format:
+        request["tile_format"] = tile_format
+    for key, value in (("view_formats", view_formats), ("view_ortho", view_ortho), ("view_share", view_share)):
+        if value:
+            request[key] = dict(value)
+    request.update({**LOOK, **(extra or {})})
     if RIDER:
         request["attach"] = review_unit.rider_attach(Path(RIDER["folder"]), RIDER.get("stem"), RIDER["scale"], RIDER["roles"], [c["name"] for c in clips])
     out.mkdir(parents=True, exist_ok=True)
@@ -271,6 +297,7 @@ def main() -> int:
     parser.add_argument("folder", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--sheet", choices=tuple(SHEETS), required=True)
+    parser.add_argument("--owner-look", action="store_true", help="the sheet in the look made for the user: a sky backdrop and a lit ground with a soft shadow, not the reviewers' magenta world")
     parser.add_argument("--rider", type=Path, help="a mount's rider folder, drawn on the mount's Saddle_Node (as review_unit.py --rider)")
     parser.add_argument("--rider-stem")
     parser.add_argument("--rider-scale", type=float, default=1.0)
@@ -283,6 +310,8 @@ def main() -> int:
     heavy_job.add_argument(parser)
     args = parser.parse_args()
     heavy_job.apply(args)
+    if args.owner_look:
+        LOOK.update(OWNER_LOOK)
     if args.rider:
         RIDER.update(folder=str(args.rider), stem=args.rider_stem, scale=args.rider_scale, roles=dict(pair.split("=", 1) for pair in args.rider_roles))
     if args.sheet == "preview":

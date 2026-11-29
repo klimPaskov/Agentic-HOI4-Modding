@@ -74,7 +74,7 @@ user's own browser, by hand from a card or by an agent through Claude in Chrome.
 Everything else is on the PC: the preset (`tripo/pick_preset.py`,
 `tripo/new_job.py`, `config/tripo_presets.json`), the card (`tripo/make_card.py`),
 the intake (`tripo_intake.py`), the Blender stage (`run_pilot.py`), the checks
-(`tripo/tripo_checks.py`) and the review (`review_unit.py`). The modder guide
+(`tripo/tripo_checks.py`) and the review (`review_unit.py`). The user's approval gets a still image and short videos of the animations, made on demand by `tripo/clip_videos.py` (`docs/3d-units.md`, step 11). The modder guide
 `docs/3d-units.md` walks through each step. Which kinds of model are proven is
 written once, in each preset's `proven` text; `tripo/proven_types.py` prints it
 and keeps the table in that guide equal to it.
