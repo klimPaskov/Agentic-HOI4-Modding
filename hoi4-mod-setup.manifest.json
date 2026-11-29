@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "36cc87b9823fbcfe946a524d4a2d7ea9f9767bc6",
+  "generated_for_revision": "6a89f18cc5efda21450b95f707a221b6bab630d0",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -197,8 +197,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "ffdf19ae10dafe6965cc4a3386082e6955dc072055f7c94ac310b88f049a815d",
-          "size": 20909
+          "sha256": "92fde155ec5fc722d1604a982c22d571c4a6613be9368f73a20d800d2626f178",
+          "size": 21052
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -212,8 +212,8 @@
         },
         {
           "path": ".tools/audits/audit_load_rules.py",
-          "sha256": "94737053e9c8f4ac49b0db513cd9ba49754a380fc0005d3b060629dd24d801b4",
-          "size": 7464
+          "sha256": "1582ac465b579b62d32ceb72e6ad7ec396786c231fcf187a1b8a664d38a51ee2",
+          "size": 7979
         },
         {
           "path": ".tools/audits/audit_localisation_static.py",
@@ -527,8 +527,8 @@
         },
         {
           "path": ".tools/tests/test_load_rules.py",
-          "sha256": "42ecbe1978dee44656f92462d407991f0bba7ef38c5e30b7e5b3cbda96b6d534",
-          "size": 4259
+          "sha256": "5e5fcd71bb66cb44ab4f85a1c1018db8f4cca1a1dbc5d2e827e5aa45cf430001",
+          "size": 4465
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
