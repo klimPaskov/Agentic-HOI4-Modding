@@ -3910,7 +3910,8 @@ def slam_staged_attack(staged: Path, stem: str, spec: Dict[str, Any], roles: Any
     from lib import map_read, pdx_deform, tripo_slam
 
     mesh = staged / f"{stem}.mesh"
-    records[f"{stem}_attack.anim"]["slam"] = tripo_slam.slam_attack(mesh, staged / f"{stem}_attack.anim", map_read.front_of(pdx_deform.load_mesh(mesh)))
+    records[f"{stem}_attack.anim"]["slam"] = tripo_slam.slam_attack(mesh, staged / f"{stem}_attack.anim", map_read.front_of(pdx_deform.load_mesh(mesh)),
+                                                                   staged / f"{stem}_idle.anim")
 
 
 def pose_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:

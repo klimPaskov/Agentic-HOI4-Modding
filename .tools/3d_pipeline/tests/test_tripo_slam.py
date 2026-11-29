@@ -76,6 +76,18 @@ class Slam(Biped):
         np.testing.assert_allclose(after[-1, upper] - after[-1, hips], before[0, upper] - before[0, hips], atol=1e-5)  # the loop holds
         self.assertGreater(float(abs(after[wind, head, 2] - after[impact, head, 2])), 0.03, "the torso leans back and then forward")
 
+    def test_the_arms_and_torso_rest_on_the_idles_first_frame_not_the_clips_own(self) -> None:
+        idle = self.clip("idle", 20, lambda frame: {"LeftArm": (local("LeftArm"), turn("z", 25.0)), "Spine": (local("Spine"), turn("x", 10.0))})
+        stance = pdx_motion.posed_joints(self.mesh, self.load(idle))[0]
+        path = self.clip("attack", FRAMES, gesture)
+        S.slam_attack(self.mesh_path, path, FRONT, idle)
+        after = pdx_motion.posed_joints(self.mesh, self.load(path))
+        names = self.mesh.bones
+        arms = [names.index(n) for n in ("LeftArm", "LeftHand", "Spine", "Spine02", "Head")]
+        np.testing.assert_allclose(after[0, arms], stance[arms], atol=1e-5)
+        hips = names.index("Hips")
+        np.testing.assert_allclose(after[-1, arms] - after[-1, hips], stance[arms] - stance[hips], atol=1e-5)
+
     def test_the_legs_keep_the_clips_own_motion(self) -> None:
         _result, before, after = self.posed()
         names = self.mesh.bones
@@ -98,6 +110,7 @@ class Hook(unittest.TestCase):
         with mock.patch.object(S, "slam_attack", return_value={"changed": True}) as slam, mock.patch("lib.pdx_deform.load_mesh"), mock.patch("lib.map_read.front_of", return_value=FRONT):
             run_pilot.slam_staged_attack(Path("s"), "u", {"tripo": {"attack_pose": "slam"}}, ["attack", "idle"], records)
             self.assertEqual(records["u_attack.anim"]["slam"], {"changed": True})
+            self.assertEqual(slam.call_args.args[3], Path("s") / "u_idle.anim", "the idle is the stance")
             slam.reset_mock()
             run_pilot.slam_staged_attack(Path("s"), "u", {"tripo": {"attack_pose": "grab"}}, ["attack"], {"u_attack.anim": {}})
             run_pilot.slam_staged_attack(Path("s"), "u", {"tripo": {"attack_pose": "slam"}}, ["idle"], {})
