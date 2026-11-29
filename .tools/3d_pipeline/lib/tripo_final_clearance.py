@@ -34,6 +34,7 @@ RAMP_DEGREES = 8.0  # the turn added to a hand grows or fades by at most this ma
 # the frames the smoothing leaves in the body are reported and judged by TRIPO-WEAPON-IN-BODY, which fails loudly where a run that stopped would hide it.
 MAX_HAND_STEP_DEGREES = 35.0
 SMOOTH_RADII = (0, 1, 2, 3, 4, 6, 8)
+WHOLE_RADII = (8, 12, 16, 24)  # the whole turn series smoothed when the near-only smoothing leaves a step over the limit
 # A weapon the unit has let go of is cleared by moving it, never by turning the hand: from the frame it came to rest it sits at one place on
 # the ground, and the body that settles after it (a death's chest and head laid down) can come to lie in it. The weapon's own bone is shifted
 # along the ground by the smallest distance that clears every frame from the ramp on, eased in over the `DROP_RAMP_FRAMES` before it lands.
@@ -205,8 +206,15 @@ def _written_turns(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, wor
     count = len(turns[0])
     channels = {name: dict(channel) for name, channel in anim.channels.items()}
     fast: List[int] = []
-    for radius in SMOOTH_RADII:
-        smooth = [_smoothed_near(np.asarray(v, float), fast, radius) for v in turns]
+    # The smoothing near the fast steps comes first. A step it leaves over the limit (the ZIN goblin's attack, 2026-11-29: the hand turned 38.2
+    # degrees in one frame at frame 46 after the near-only smoothing over 8 frames, so the pilot failed UNIT-ANIM-SPIN) is then answered by
+    # smoothing the whole turn series over `WHOLE_RADII` frames, the fewest that bring every step under the limit.
+    schedule = [(radius, False) for radius in SMOOTH_RADII] + [(radius, True) for radius in WHOLE_RADII]
+    for radius, whole in schedule:
+        if whole:
+            smooth = [CL.smooth_rotations(np.asarray(v, float), radius=radius) for v in turns]
+        else:
+            smooth = [_smoothed_near(np.asarray(v, float), fast, radius) for v in turns]
         # the roll is solved about the haft as the wrist carries it, and the part's bone hangs from the hand: its own turn is that roll
         # taken back through the wrist's turn
         local_roll = np.array([CL.rotvec_matrix(smooth[0][i]).T @ smooth[1][i] for i in range(count)])

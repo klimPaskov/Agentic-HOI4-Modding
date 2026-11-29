@@ -180,5 +180,38 @@ class Drop(unittest.TestCase):
         self.assertIsNone(weights)
 
 
+class SpinFallback(unittest.TestCase):
+    def written(self, radii):
+        frames = 60
+        world = np.tile(np.eye(4), (frames, 2, 1, 1))
+        q = np.tile(np.array([0.0, 0.0, 0.0, 1.0]), (frames, 1))
+        mesh = SimpleNamespace(parents=[-1, 0])
+        anim = SimpleNamespace(channels={"Hand": {"q": q}, "Weapon": {"q": q}, "Arm": {"q": q}})
+        wrists = np.zeros((frames, 3))
+        wrists[30] = [0.0, 0.0, np.radians(90.0)]  # a one-frame snap of 90 degrees
+        zeros = np.zeros((frames, 3))
+        saved = F.SMOOTH_RADII
+        F.SMOOTH_RADII = radii
+        try:
+            channels, _smooth, radius = F._written_turns(mesh, anim, world, [("Hand", 1)], {"hand": "Hand", "part": "Weapon", "upper": "Arm"}, (wrists, zeros, zeros))
+        finally:
+            F.SMOOTH_RADII = saved
+        qs = channels["Hand"]["q"]
+        from lib import tripo_pose
+
+        return max(tripo_pose.quaternion_turn(qs[i], qs[i + 1]) for i in range(frames - 1)), radius
+
+    def test_a_step_the_near_smoothing_leaves_over_the_spin_limit_is_smoothed_over_the_whole_series(self) -> None:
+        # The goblin's attack (2026-11-29): the hand still turned 38.2 degrees in one frame after the near-only smoothing, and the pilot failed.
+        step, radius = self.written((0,))
+        self.assertLessEqual(step, F.MAX_HAND_STEP_DEGREES)
+        self.assertIn(radius, F.WHOLE_RADII)
+
+    def test_a_step_the_near_smoothing_fixes_keeps_the_near_smoothing(self) -> None:
+        step, radius = self.written((0, 1, 2, 3, 4, 6, 8))
+        self.assertLessEqual(step, F.MAX_HAND_STEP_DEGREES)
+        self.assertNotIn(radius, F.WHOLE_RADII[1:])
+
+
 if __name__ == "__main__":
     unittest.main()
