@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "397344e066b643bec21c37cd59ca1f43ec30937d",
+  "generated_for_revision": "6c5db05feb6ca89856c115cf7727cb024344297e",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15625,8 +15625,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_slam.py",
-          "sha256": "8bacf519f42506a733388378f69f36b642623ded7fdaed947fb1f4d678faf802",
-          "size": 7931
+          "sha256": "acd2a1df3f365a2e58e919f2377ea734202a3481988c144313c4af61338bbdbe",
+          "size": 8476
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_splay.py",
@@ -15735,8 +15735,8 @@
         },
         {
           "path": ".tools/3d_pipeline/run_pilot.py",
-          "sha256": "c7a430043b1b50f509c877bf030a15e38ca53687e98bf5a16db2774fb59061fe",
-          "size": 212794
+          "sha256": "050468c60d23062dd80659c0c74c9f51e8e18fbd4894c6ff6a614d4088780939",
+          "size": 214320
         },
         {
           "path": ".tools/3d_pipeline/tests/blender_export_clip_integration.py",
@@ -16689,6 +16689,11 @@
           "size": 3166
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_refit_after_ease.py",
+          "sha256": "68c8766a38752b35cade71ee1dfb28f43a796a00725a6212af78d04b801e9b59",
+          "size": 2139
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_reimport_promotion_contract.py",
           "sha256": "272194534cf77f86ee053aae6469c2137ae10ae139f1a3f6e49ac4b8b931ae18",
           "size": 31850
@@ -16980,8 +16985,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_slam.py",
-          "sha256": "6c6493dbaac60e78e31e80f923a5bc1c8986472c6ec56b3ee983eb8dde6aa5fd",
-          "size": 5888
+          "sha256": "1fda038ade5f1d7d20f816be4d07e403137dbbce7564b7a3887698a50d026bb3",
+          "size": 6830
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_splay.py",
