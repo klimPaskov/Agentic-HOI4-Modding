@@ -134,6 +134,28 @@ class Burn(WingedBiped):
         posed = pdx_deform.skin(mesh, pdx_deform.skinning_matrices(mesh, pdx_deform.load_anim(idle))[0])[heap]
         self.assertLess(float(np.ptp(posed, axis=0).max()), 0.01 * mesh.height)
 
+    def test_the_torso_settles_onto_the_ground(self) -> None:
+        plan, death, _idle = self.burnt()
+        mesh = pdx_deform.load_mesh(self.mesh_path)
+        found, numbers = B.burn_findings(mesh, pdx_deform.load_anim(death), plan, "unit_death", B.mesh_locators(self.mesh_path))
+        self.assertEqual(found, [], numbers)
+        self.assertLessEqual(numbers["torso_hover"], B.HOVER_TOLERANCE)
+        self.assertLessEqual(numbers["torso_sink"], B.SINK_LIMIT)
+
+    def test_a_torso_that_hangs_over_the_heap_fails_the_hover(self) -> None:
+        """Run l2 of the demon (2026-11-29): the legs and wings melted and the bent torso hung on their stumps over the heap, 1.5 to 2.4 s.
+        Without the settle the hips only keep the legs on the ground."""
+
+        real = B.settle_weight
+        B.settle_weight = lambda t: np.zeros(len(np.asarray(t)))
+        try:
+            plan, death, _idle = self.burnt()
+        finally:
+            B.settle_weight = real
+        mesh = pdx_deform.load_mesh(self.mesh_path)
+        found, numbers = B.burn_findings(mesh, pdx_deform.load_anim(death), plan, "unit_death", B.mesh_locators(self.mesh_path))
+        self.assertIn("BURN-HOVER", [item["rule"] for item in found], numbers)
+
     def test_a_body_that_lies_down_fails_the_stand(self) -> None:
         plan, death, _idle = self.burnt(lie=True)
         mesh = pdx_deform.load_mesh(self.mesh_path)

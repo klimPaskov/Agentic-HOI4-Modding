@@ -740,6 +740,8 @@ The kit writes and reads the PDX files itself for this (`lib/pdx_write.py`, whic
 | BURN-IN-PLACE | The hips travel more than 0.1 hip heights up to the burn's start, the in-place limit of the intake. The slide of hips that stand behind the feet toward the ground point as the body shrinks is reported as `collapse_pull`, not judged |
 | BURN-SHRINK | After the burn starts, the body's top, its outline in the map view or the hips' scale grows again by more than 1% between two frames |
 | BURN-GROUNDED | The lowest point goes more than 1% of the height off or under the ground in any frame |
+| BURN-HOVER | From 60% of the burn on, the torso's lowest quarter stands more than 1.5% of the height above the ground: the body hangs over the ash heap |
+| BURN-SINK | The torso sinks more than 12% of the height under the ground |
 | BURN-NO-FLYOFF | A part moves more than 1% of the height farther from the burn's ground point between two frames |
 | BURN-END | In the last 15 frames the body is over 0.07 of its size, or the heap is not grown, not on the ground or wider than the standing body |
 | BURN-PARTICLE | The mesh lacks the locator, or the fire does not start by the burn or the smoke does not last past the clip |
