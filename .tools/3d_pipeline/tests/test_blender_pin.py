@@ -256,7 +256,7 @@ class InstalledIoPdxHashTests(unittest.TestCase):
         def fake_download(_url: str, destination: Path) -> None:
             destination.write_bytes(self.source)
 
-        with patch.dict(os.environ, {"APPDATA": str(self.root / "appdata")}), patch.object(
+        with patch.dict(os.environ, {"APPDATA": str(self.root / "appdata"), "BLENDER_USER_RESOURCES": ""}), patch.object(bootstrap, "WINDOWS", True), patch.object(
             bootstrap, "run", return_value=f"Blender {minor}.{patch_level}"
         ), patch.object(bootstrap, "download", side_effect=fake_download), patch.object(
             bootstrap, "safe_extract", side_effect=record_extract
@@ -339,7 +339,7 @@ class InstalledIoPdxHashTests(unittest.TestCase):
         cache = self.root / "pipeline/vendor/io_pdx_mesh/0.91-io_pdx_mesh.zip"
         cache.parent.mkdir(parents=True)
         cache.write_bytes(b"tampered")
-        with patch.dict(os.environ, {"APPDATA": str(self.root / "appdata")}), patch.object(
+        with patch.dict(os.environ, {"APPDATA": str(self.root / "appdata"), "BLENDER_USER_RESOURCES": ""}), patch.object(bootstrap, "WINDOWS", True), patch.object(
             bootstrap, "run", return_value="Blender 5.1.2"
         ), self.assertRaisesRegex(bootstrap.SetupError, "size"):
             bootstrap.ensure_io_pdx_mesh(self.root / "pipeline", Path("blender.exe"), self.resolution)
