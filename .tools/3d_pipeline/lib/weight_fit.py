@@ -98,6 +98,16 @@ FIT_PREFIX_LOCK_SHARES = {"Cloak": 0.7, "Wing": stretch_smooth.PREFIX_LOCK_SHARE
 
 
 @dataclass
+class AreaTerm:
+    """A penalty on triangles whose area grows past `tolerance` times rest (triangles: (T, 3) canonical vertex indices, the same welded
+    indices as the fit's edges), `weight` times the squared excess of the log growth."""
+
+    triangles: np.ndarray
+    weight: float = 4.0
+    tolerance: float = 1.2
+
+
+@dataclass
 class FitResult:
     changed: bool
     step: float = 0.0
@@ -179,7 +189,8 @@ class _Problem:
     of the vertices outside the region that anchor it."""
 
     def __init__(self, mesh: pdx_deform.SkinnedMesh, matrices: Sequence[np.ndarray], edges: np.ndarray, rows: np.ndarray,
-                 order: np.ndarray, caps: Optional[np.ndarray], frame_weights: Optional[np.ndarray] = None):
+                 order: np.ndarray, caps: Optional[np.ndarray], frame_weights: Optional[np.ndarray] = None,
+                 area: Optional["AreaTerm"] = None):
         positions = mesh.positions
         self.height = max(mesh.height, 1e-6)
         self.caps, self.order, self.bones = caps, order, len(mesh.bones)
@@ -203,6 +214,40 @@ class _Problem:
             self.moved[f] = np.einsum("rkij,rj->rki", m[..., :3, :3], positions[rows]) + m[..., :3, 3]
             if len(outside):
                 self.fixed[f, outside] = stretch_smooth._skin_subset(positions[outside], mesh.joints[outside], mesh.weights[outside], frame)
+        self.area = None
+        if area is not None and len(area.triangles):
+            tri = np.asarray(area.triangles)
+            rest = 0.5 * np.linalg.norm(np.cross(positions[tri[:, 1]] - positions[tri[:, 0]], positions[tri[:, 2]] - positions[tri[:, 0]]), axis=1)
+            keep = (rest > 1e-12) & (slot[tri] >= 0).any(axis=1)
+            tri = tri[keep]
+            corners = np.unique(tri[slot[tri] < 0])
+            posed = np.zeros((self.frames, max(len(corners), 1), 3), np.float32)  # one spare row when every corner is fitted
+            for f, frame in enumerate(matrices):
+                if len(corners):
+                    posed[f] = stretch_smooth._skin_subset(positions[corners], mesh.joints[corners], mesh.weights[corners], frame)
+            local = np.full(len(positions), -1)
+            local[corners] = np.arange(len(corners))
+            self.area = (tri, rest[keep], slot[tri], local[tri], posed, area.weight, float(np.log(area.tolerance)))
+
+    def _area_gradient(self, weights: np.ndarray, grad: np.ndarray) -> None:
+        """Adds the area term's gradient: `weight * excess ** 2` per triangle and frame, the excess being how far the log of its area's
+        growth passes the log of `tolerance` (the girdle's tear is triangle area growth, which edge strain alone does not target)."""
+
+        tri, rest, slots, local, posed, weight, tolerance = self.area
+        placed = np.einsum("rk,frkc->frc", weights.astype(np.float32), self.moved)
+        a, b, c = (np.where((slots[:, k] >= 0)[None, :, None], placed[:, np.clip(slots[:, k], 0, None)], posed[:, np.clip(local[:, k], 0, None)])
+                   for k in range(3))
+        normal = np.cross(b - a, c - a)
+        size = np.linalg.norm(normal, axis=2) + 1e-12
+        area = 0.5 * size
+        excess = np.maximum(np.log(area / rest) - tolerance, 0.0)
+        coef = (2.0 * weight * excess / area * (self.frame_weight / self.frames)[:, None])[..., None]
+        unit = normal / size[..., None]
+        for k, (p, q) in enumerate(((b, c), (c, a), (a, b))):
+            live = slots[:, k] >= 0
+            if live.any():
+                pull = (coef * 0.5 * np.cross(unit, q - p))[:, live]  # d(area)/d(corner k) = n x (opposite edge) / 2
+                np.add.at(grad, slots[live, k], np.einsum("ftc,ftkc->tk", pull, self.moved[:, slots[live, k]]))
 
     def gradient(self, weights: np.ndarray, start: np.ndarray) -> np.ndarray:
         """The penalty's gradient with respect to the region's candidate weights (step 3 of the rule)."""
@@ -223,21 +268,26 @@ class _Problem:
         grad += 2.0 * PULL * (weights - start)
         full = np.zeros((len(weights), self.bones))  # smoothness over the region's own edges, in the shared bone space
         np.put_along_axis(full, self.order, weights, axis=1)
-        return grad + 2.0 * SMOOTH * np.take_along_axis(self.smooth_gather(full[self.inner[0]] - full[self.inner[1]]), self.order, axis=1)
+        grad = grad + 2.0 * SMOOTH * np.take_along_axis(self.smooth_gather(full[self.inner[0]] - full[self.inner[1]]), self.order, axis=1)
+        if self.area is not None:
+            self._area_gradient(weights, grad)
+        return grad
 
 
 def fit_dense(mesh: pdx_deform.SkinnedMesh, matrices: Sequence[np.ndarray], edges: np.ndarray, region: np.ndarray,
-              allowed: Optional[np.ndarray] = None, iterations: int = ITERATIONS, caps: Optional[np.ndarray] = None, frame_weights: Optional[np.ndarray] = None) -> np.ndarray:
+              allowed: Optional[np.ndarray] = None, iterations: int = ITERATIONS, caps: Optional[np.ndarray] = None, frame_weights: Optional[np.ndarray] = None,
+              area: Optional["AreaTerm"] = None) -> np.ndarray:
     """(V, B) dense weights with the `region` rows (canonical vertices, the ends of `edges`) fitted to the frames in `matrices` (a list
     of (B, 4, 4) skinning matrices) by step 3 of the rule. `allowed` (V, B) marks the bones each row may take. `caps` (one per frame)
-    is the growth, as a share of the height, past which an edge is penalised for growing (`CAP_SHARE` of its clip's worst before)."""
+    is the growth, as a share of the height, past which an edge is penalised for growing (`CAP_SHARE` of its clip's worst before). `area`
+    adds a penalty on the growth of some triangles' area (`AreaTerm`)."""
 
     dense = stretch_smooth.dense_weights(mesh)
     rows = np.nonzero(region)[0]
     if not len(rows) or not len(matrices):
         return dense
     order, usable, start = _candidates(dense, edges, rows, allowed)
-    problem = _Problem(mesh, matrices, edges, rows, order, caps, frame_weights)
+    problem = _Problem(mesh, matrices, edges, rows, order, caps, frame_weights, area)
     weights = start.copy()
     mean, square = np.zeros_like(weights), np.zeros_like(weights)
     for step in range(iterations):

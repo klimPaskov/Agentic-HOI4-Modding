@@ -802,6 +802,16 @@ py -3.13 -B .tools/3d_pipeline/tripo/skin_stress.py <unit folder>/<unit>.mesh [-
 - A failure (TRIPO-SKIN-STRESS, exit code 1) is the skin method's fault, not the clip's. Do not answer it with a rule for one creature or a clip that avoids the pose. Fix the body plan's skin method, then run the gate again on every earlier unit of that plan.
 - Run it on every humanoid's export before the clips are judged. A unit whose skin fails is not sent to review.
 
+## Humanoid template
+
+Every humanoid gets one skeleton and one skin method, so a new humanoid needs no rule of its own (`lib/skin_template.py`).
+
+- **Skeleton.** The 22 kit bones that both Tripo rigs map onto (`lib/tripo_rig.py`), plus the weapon bone when the unit holds a weapon and the chains its job names (a cloak, a robe's skirt, wings). `skin_template.skeleton_plan` names them.
+- **Motion library.** The humanoid's motion base and the skin fit's training set: clip sets exported from real units, each a `<set>.skeleton.json` (bones, parents, inverse bind matrices, height, no vertices) and its `.anim` files. It is a separate, versioned download. `assets/motion/humanoid.json` names its version, URL, size and SHA-256, and `py -3.13 -B .tools/3d_pipeline/tripo/motion_library.py fetch` downloads and checks it into `assets/motion/humanoid/`. HOI4 Mod Setup offers the same step. `motion_library.py add <unit>.mesh --name <set>` adds a set to a library folder.
+- **Skin.** `tripo/skin_template.py <unit folder or .mesh> [--out ...]` starts from the unit's own exported skin and fits its standard-bone weights to the range of motion plus the library. It keeps at most 400 of the library's frames, picked as its most varied poses. The fit penalises the girdle's area growth as well as edge strain, because the gate's girdle tear is area growth. Rows on a weapon or chain bone keep their weights. It then runs the skin stress gate on the range of motion, every library set and the unit's own clips. Exit code 1 means the method failed on this body: report it, and never add a rule for one creature.
+- **Why this method.** A fit to the unit's own clips passes them and fails other motion. The bulky hobgoblin failed 13 of 24 other units' clips that way. A fit to varied whole-body motion keeps passing motion it never saw. A copied donor skin also passed, but it needs the donor's mesh, which the kit does not ship.
+- **In a run.** `tripo/unit_run.py --body-plan humanoid` adds the `skin` step after `files`. It reads the pilot's runtime files and writes the run's `unit_files`, so a rerun starts from the export's own skin. A failing gate stops the run before the checks and sheets. About 10 to 25 minutes, numpy only, no Blender.
+
 ## Tripo checks
 
 `tripo/tripo_checks.py` reads the unit's runtime files and fails what a viewer fails on a Tripo unit. Each limit is measured on vanilla clips or on clips a reviewer failed.
