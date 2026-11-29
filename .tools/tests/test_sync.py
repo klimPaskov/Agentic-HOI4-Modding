@@ -613,6 +613,7 @@ class ContextBudget(unittest.TestCase):
 		forced = subprocess.run([sys.executable, "-B", str(mod.path(".tools/sync/check_guidance_size.py")), "--root", str(mod.root), "--strict"], capture_output=True, text=True)
 		self.assertEqual(forced.returncode, 1)
 
+	@unittest.skipUnless((SYNC.parents[1] / "hoi4-mod-setup.manifest.json").is_file(), "only the kit's source package has its package manifest; an installed mod reports a different line")
 	def test_the_real_package_stays_inside_the_budget(self):
 		result = subprocess.run([sys.executable, "-B", str(SYNC / "check_guidance_size.py"), "--root", str(SYNC.parents[1])], capture_output=True, text=True)
 		self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
