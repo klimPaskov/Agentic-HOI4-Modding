@@ -767,6 +767,22 @@ What this means for a new unarmed unit: TRIPO-MAP-READ and TRIPO-MAP-ALIKE count
 
 The flail and the long bow of run d's attack draw no outline finding: its arm flung to the side shows 11 px outside the body and spreads 0.53. A pose that reads from the map camera changes the whole body's outline (its height, its lean or its place), not only where the arms point. Look at the `hoi4` tiles of `game_size_x3.png` yourself before the reviews, and ask whether each clip's key frame would read as its role from above and in front.
 
+## Skin stress gate
+
+A skin that passes its own clips can still fail the next clip it plays. The route fits each unit's weights to that run's clips, so a skin can pass its own clips and still fail others. Five exported Tripo humanoids were tested with every unit's clips played on every unit's skin. The failures followed the skin, not the clips. One skin failed none of the five clip sets, another failed all five, and a skin that passed its own gentle clips failed three foreign sets. A skin that holds under a wide range of motion keeps holding under clips it never saw.
+
+`tripo/skin_stress.py` plays a fixed stress set on the exported skin and judges it with the kit's own skin measures: the shoulder swell, the girdle's tear and the share of edges stretched or squashed in the worst frame. It needs no Blender and no heavy slot, and it takes a few seconds per unit.
+
+```
+py -3.13 -B .tools/3d_pipeline/tripo/skin_stress.py <unit folder>/<unit>.mesh [--with <other unit>.mesh ...] [--json skin_stress.json]
+```
+
+- The stress set is the humanoid range of motion (`lib/skin_stress.ROM`): side and front raises, an overhead strike with a turn of the hips, a guard, arms across the chest, a lunge, a bend with a twist and a fall backward. It is aimed in the body's own axes, so an A or T rest pose gives the same poses. It needs the standard humanoid bone names.
+- `--with` adds another exported unit's clips, carried onto this skin by each bone's world turn from rest. Use the other units of the same mod and body plan. Added clips are judged by the clip limits of TRIPO-SHOULDER-TEAR and TRIPO-SHOULDER-SWELL.
+- The range of motion has its own, lower limits, because it moves one limb at a time. They were calibrated on skins that held and skins that failed under foreign clips (`lib/skin_stress.py` gives the numbers).
+- A failure (TRIPO-SKIN-STRESS, exit code 1) is the skin method's fault, not the clip's. Do not answer it with a rule for one creature or a clip that avoids the pose. Fix the body plan's skin method, then run the gate again on every earlier unit of that plan.
+- Run it on every humanoid's export before the clips are judged. A unit whose skin fails is not sent to review.
+
 ## Tripo checks
 
 `tripo/tripo_checks.py` reads the unit's runtime files and fails what a viewer fails on a Tripo unit. Each limit is measured on vanilla clips or on clips a reviewer failed.
