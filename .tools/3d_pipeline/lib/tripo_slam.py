@@ -27,12 +27,13 @@ from .pdx_binary import read
 
 ARMS = tripo_guard.ARMS
 TORSO = tripo_guard.TORSO
+HEAD = ("neck", "Neck", "Head")
 SLAM_SHARE = 0.075  # of the clip: the move from the wind-up to the impact (0.4 s of a 5.3 s clip)
 # Directions in the frame (the unit's front, up, out toward the arm's side). The arms stay out beside the head, so the head is seen between them.
 WIND = ((-0.1, 0.7, 0.7), (0.35, 0.8, 0.3))  # (upper arm, forearm): up and out wide, a little back; the forearm up and forward
 IMPACT = ((0.8, -0.5, 0.35), (0.85, -0.45, 0.15))  # forward and down, the claws striking in front
 LEAN_WIND = 22.0  # degrees the torso leans back in the wind-up
-LEAN_IMPACT = -30.0  # and forward at the impact
+LEAN_IMPACT = -22.0  # and forward at the impact (further and the shoulder hump covers the head)
 # (share of the clip, weight of the pose against the clip's first frame, torso lean back in degrees, arm directions, easing)
 KEYS: List[Tuple[float, float, float, tuple, str]] = [
     (0.00, 0.0, 0.0, WIND, "out"),
@@ -86,12 +87,21 @@ def slam_attack(mesh_path: Path, anim_path: Path, front: np.ndarray, idle_path: 
         outward[side] = tripo_guard._unit(away) if np.linalg.norm(away) > 1e-9 else (lateral if side == "Left" else -lateral)
     bind = np.linalg.inv(mesh.inverse_bind)[chest][:3, :3]
     chest_rest = bind / np.cbrt(abs(np.linalg.det(bind)))
-    held = torso + [bone for side in ARMS.values() for bone in side]
+    upright = torso + [name for name in HEAD if name in mesh.bones]  # held by their world turn: the clip's own hips may be tilted
+    held = upright + [bone for side in ARMS.values() for bone in side]
     channels = {name: {key: value.copy() for key, value in channel.items()} for name, channel in anim.channels.items()}
     stance = pdx_deform.load_anim(idle_path) if idle_path and Path(idle_path).is_file() else None
     for name in held:  # 1. the clip's own gesture goes: the idle's first frame (the clip's own when there is no idle) is held
         source = stance.channels[name]["q"][0] if stance is not None and name in stance.channels else channels[name]["q"][0]
         channels[name]["q"][:] = source
+    if stance is not None:
+        # The clip's own hips are tilted and lowered (the Beast's made attack: the torso leaned back 5% of the height, the head 6% lower and behind
+        # the shoulder hump), so the torso, neck and head hold the idle's own turn in the world, not its turn against the hips.
+        idle_world, _ = tripo_pose._world_rotations(mesh, stance)
+        for name in upright:
+            rotations, _positions = tripo_pose._world_rotations(mesh, pdx_deform.Animation(anim.fps, anim.frames, channels))
+            for frame in range(anim.frames):
+                tripo_guard._set_world(channels, mesh, name, frame, idle_world[0, mesh.bones.index(name)], rotations)
     # the first frame's own arm directions, in each arm's frame: the pose is blended against them
     rotations, positions = tripo_pose._world_rotations(mesh, pdx_deform.Animation(anim.fps, anim.frames, channels))
     base = {}
