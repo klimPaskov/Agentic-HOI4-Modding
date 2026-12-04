@@ -67,7 +67,7 @@ A profile is one effect of a unit, in `.tools/3d_pipeline/config/effects.json`. 
 | `eye_glow` | magic | `glow_eye_l`, `glow_eye_r` | every state but death | start, looping | a faint glow, purple by default, copied from vanilla's map lamp |
 | `spell_cast` | magic | `cast_hand_r` | attack, support_attack | peak | a swirl with dark wisps, purple by default |
 | `smoke_death` | magic | `smoke_body` | death | start | coloured smoke for the whole death, with the swirl, purple by default |
-| `fire_breath` | fire_creature | `fire_mouth` | attack | strike | vanilla's flamethrower flame and smoke as they are |
+| `fire_breath` | fire_creature | `fire_mouth` | attack | strike | copies of vanilla's flamethrower flame and smoke, emitting for the breath alone |
 
 Vanilla has no spells and no creature that shoots fire. Those effects copy the nearest vanilla particle and change only its colour and its size: the flame tank's `flamethrower_particle` for fire and spells, its smoke for wisps, the map lamp `lamp_red_particle` for the eyes, the power line `sparks_effect` for embers, `city_smoke_particle` for a death in smoke. Each coloured subsystem takes the new hue at its own brightness. Grey ones (smoke) keep their colour, unless the particle is marked `tint_grey` (dark or coloured smoke). The size is the `scale` of the registration. Nothing else of the particle changes.
 
@@ -152,10 +152,10 @@ Run the step again whenever the unit's clips change. EFFECT-FRAME fails a plan w
 
 ## Fire creatures: a fire attack needs its fire before it is shown
 
-A creature that breathes or shoots fire (a dragon, a devil, a demon) gets its fire in this step, before its attack is filmed for approval. The owner refused the devil, the dragon and the Chaos demon until their attacks breathed and shot fire (2026-11-29), and the three jobs had no `effects` block, so no clip carried any.
+A creature that breathes or shoots fire (a dragon, a devil, a demon) gets its fire in this step, before its attack is filmed for approval. A job without an `effects` block carries no fire in any clip, and a fire creature's attack without its fire does not pass.
 
-1. Name the profile the creature's attack fits, with the setting `fire_creature`: `fire_breath` for a mouth only (the dragon), `heavy_fire` for the mouth and both hands (the devil), `hand_mouth_fire` for both hands and the mouth (the demon). The mod's canon says which creature has which.
-2. Run `effects_stage.py` on a copy of the unit's files, then `effects_sheet.py`. The mouth and the left hand fire on the same frame as the right hand's strike (`frame_from`), so the creature breathes and strikes together. The fire slots carry `"aim": "front"`: the step hangs each fire locator so its +Y axis points along the unit's front (`unit_effects.aim_quaternion`), and EFFECT-AIM checks it. The effects sheet draws the flame as a jet that leaves along that axis and widens, so a locator that points up the arm shows as flame rising from the hand.
+1. Name the profile the creature's attack fits, with the setting `fire_creature`: `fire_breath` for a mouth only, `heavy_fire` for a heavy gout from the mouth and both hands, `hand_mouth_fire` for a lighter orange-red fire from both hands and the mouth. The mod's canon says which creature has which.
+2. Run `effects_stage.py` on a copy of the unit's files, then `effects_sheet.py`. The mouth and the left hand fire on the same frame as the right hand's strike (`frame_from`), so the creature breathes and strikes together. The fire slots carry `"aim": "front"`: the step hangs each fire locator so its +Y axis points along the unit's front **over the frames of its burst** (`unit_effects.aim_quaternion`), so a hand that swings on after a slam still shoots forward, and EFFECT-AIM checks the mean angle over those frames. A copied flame emits for the stand-in's `duration_s` alone: vanilla's flamethrower emits for 10 s and its smoke for 12 s, so every fire particle is a copy (`from`), never fired as it is. The effects sheet draws the flame as a jet that leaves along that axis and widens, so a locator that points up the arm shows as flame rising from the hand.
 3. `tripo/clip_videos.py` with `--jobs-config` and `--unit` stops with FIRE-EFFECTS-MISSING when the job's brief, name or stem names fire, flame, lava or a dragon and no `<stem>_effects.json` lies beside the mesh. Give the job entry `no_fire_effects` with the reason when the creature is no fire creature (an ice dragon). The approval videos then show the stand-in fire on the attack.
 4. Only the game draws the real flame. Its length and thickness against the creature are an in-game check: the flame tank's flame is a short jet at its barrel tip, and a dragon is much larger, so the profile's `scale` is the dial.
 
@@ -171,7 +171,7 @@ Sounds stay with the `sound_plan`. A profile's slot may name a vanilla soundeffe
 | --- | --- |
 | EFFECT-FIT | A profile needs a setting tag the job lacks, or the preset does not list it for the type |
 | EFFECT-LOCATOR | The mesh lacks a plan's locator, or it hangs from another bone |
-| EFFECT-AIM | A fire locator (`aim` in its slot: a hand or the mouth) points its +Y axis more than 25 degrees away from the unit's front. A particle's `velocity_pitch` of 90 sends it along the locator's +Y, as vanilla's flame tank hangs `flamethrower` (a quarter turn about x), so an identity locator sent the flame up the arm or the neck |
+| EFFECT-AIM | A fire locator (`aim` in its slot: a hand or the mouth) points its +Y axis more than 25 degrees away from the unit's front on average while it fires. A particle's `velocity_pitch` of 90 sends it along the locator's +Y, as vanilla's flame tank hangs `flamethrower` (a quarter turn about x), so an identity locator sent the flame up the arm or the neck |
 | EFFECT-FRAME | An event's frame is outside its clip, or its rule now measures another frame (a clip was changed after the step: run it again) |
 | EFFECT-ON-PART | In a clip that fires it, a locator's distance to the nearest vertices of its part changes by more than 3% of the model's height. The part bends away from the locator, so the effect would hang in the air. Deaths are left out, since parts fly off there |
 | EFFECT-PARTICLE | A vanilla particle is not a registered one, or a copied particle's vanilla file is not in the game folder |

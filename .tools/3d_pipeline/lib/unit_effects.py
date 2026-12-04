@@ -496,6 +496,21 @@ def quaternion_axis_y(mesh: pdx_deform.SkinnedMesh, bone: str, q: Sequence[float
     return (u @ vt) @ rotation @ np.array([0.0, 1.0, 0.0])
 
 
+def bone_turn(mesh: pdx_deform.SkinnedMesh, matrices: np.ndarray, bone: str, frame: int) -> np.ndarray:
+    """The rotation that takes a direction on `bone` from the rest pose to `frame` of a clip (its skinning matrix, scale removed)."""
+
+    m = matrices[max(0, min(int(frame), len(matrices) - 1)), mesh.bones.index(bone), :3, :3]
+    u, _, vt = np.linalg.svd(m)
+    return u @ vt
+
+
+def burst_frames(count: int, first: int, seconds: float, fps: float) -> List[int]:
+    """The clip's frames during which a burst starting on `first` and lasting `seconds` is born, ending with the clip."""
+
+    start = max(0, min(int(first), count - 1))
+    return list(range(start, min(count, start + int(round(seconds * fps)) + 1)))
+
+
 def _place(mesh: pdx_deform.SkinnedMesh, slot: Dict[str, Any], existing: Dict[str, Dict[str, Any]], profile: str) -> Tuple[Dict[str, Any], Optional[str], np.ndarray]:
     """The slot's locator entry, the bone its frame is measured on and its rest point."""
 
@@ -518,7 +533,7 @@ def _place(mesh: pdx_deform.SkinnedMesh, slot: Dict[str, Any], existing: Dict[st
     entry = {"name": slot["locator"], "bone": hang, "measure_bone": bone, "existing": False, "spot": slot["spot"],
              "p": [round(float(v), 5) for v in local]}
     if slot.get("aim") == "front" and hang:
-        entry["q"] = aim_quaternion(mesh, hang, front(mesh))
+        entry["q"] = aim_quaternion(mesh, hang, front(mesh))  # the rest aim, kept when no clip fires it; the planner re-aims at the fire's frame
     return entry, bone, rest
 
 
@@ -541,6 +556,19 @@ class _Planner:
             anim = pdx_deform.load_anim(path)
             self.cache[path.name] = (anim, pdx_deform.skinning_matrices(self.mesh, anim))
         return self.cache[path.name]
+
+    def aim_at(self, name: str, matrices: np.ndarray, frames: Sequence[int], clip: str) -> None:
+        """Turn the locator so that it points along the unit's front over the frames of its burst. A jet leaves in the direction the
+        locator has when each part of it is born, and a hand often swings on after the strike: aimed on the first frame alone, the rest
+        of the burst went into the ground."""
+
+        locator = next(known for known in self.locators if known["name"] == name)
+        if not locator.get("bone") or locator.get("existing") or locator.get("aimed_at"):
+            return
+        ahead = front(self.mesh)
+        wanted = sum(bone_turn(self.mesh, matrices, locator["bone"], frame).T @ ahead for frame in frames)
+        locator["q"] = aim_quaternion(self.mesh, locator["bone"], wanted)
+        locator["aimed_at"] = {"clip": clip, "frames": [int(frames[0]), int(frames[-1])]}
 
     def slot(self, profile: str, slot: Dict[str, Any], entry: Dict[str, Any], bone: Optional[str], rest: np.ndarray, frames: Dict[Tuple[str, str], int]) -> None:
         entry["rest"] = [round(float(v), 4) for v in rest]
@@ -568,6 +596,10 @@ class _Planner:
                                     "standin": particle["standin"], "duration_s": particle["duration_s"], "loop": particle["loop"],
                                     "colour": particle.get("colour"), "measured": how,
                                     "aim": bool(slot.get("aim"))})
+            if slot.get("aim") == "front":
+                burst = max((self.data["particles"][key] for key in slot.get("particles", []) if self.data["particles"][key]["standin"] == "fire"),
+                            key=lambda spec: float(spec.get("duration_s", 1.0)), default={})
+                self.aim_at(entry["name"], matrices, burst_frames(len(matrices), frame, float(burst.get("duration_s", 0.0)), fps), path.stem)
             if slot.get("sound"):
                 self.sounds.append({"role": role, "soundeffect": slot["sound"], "frame": int(round(seconds * fps))})
 
@@ -684,7 +716,28 @@ def adapted_particle(text: str, source_type: Optional[str], new_type: str, colou
         out = recolour(out, colour, tint_grey)
     if duration is not None:
         out = re.sub(r"\bduration\s*=\s*-1(\.0+)?", f"duration={duration:.3f}", out)
+        out = _cap_emitters(out, duration)
     return out.rstrip() + "\n"
+
+
+def _cap_emitters(text: str, duration: float) -> str:
+    """Each subsystem's own `duration` cut to at most `duration` seconds. Vanilla's flamethrower emits for 10 s and its smoke for 12 s, so
+    a copy that kept them burned on long after the attack, which the review stand-in (`duration_s`) never showed (2026-12-04). The
+    `duration` of a curve (`animation = {...}`) is left alone."""
+
+    parts, done = [], 0
+    for match in re.finditer(r"\bsubsystem\s*=\s*\{", text):
+        depth, index = 0, match.end() - 1
+        while index < len(text):
+            depth += {"{": 1, "}": -1}.get(text[index], 0)
+            if depth == 0:
+                break
+            index += 1
+        block = re.sub(r"(?<![A-Za-z_])(duration\s*=\s*)(\d+(?:\.\d+)?)",
+                       lambda m: m.group(1) + (f"{duration:.3f}" if float(m.group(2)) > duration else m.group(2)), text[match.start(): index + 1])
+        parts.append(text[done:match.start()] + block)
+        done = index + 1
+    return "".join(parts) + text[done:]
 
 
 def _particle_blocks(text: str) -> List[Tuple[Optional[str], str]]:
@@ -809,22 +862,39 @@ def _particle_findings(plan: Dict[str, Any], vanilla: Dict[str, Any], game: Opti
 AIM_LIMIT_DEGREES = 25.0  # EFFECT-AIM: how far an aimed locator's +Y axis may turn from the unit's front
 
 
-def _aim_findings(plan: Dict[str, Any], present: Dict[str, Dict[str, Any]], mesh: pdx_deform.SkinnedMesh) -> List[Dict[str, Any]]:
-    """EFFECT-AIM: a locator that fires a jet (fire from a hand or a mouth, `aim` in its slot) points its +Y axis along the unit's front.
-    Vanilla's flame tank hangs its `flamethrower` locator that way, and a particle's `velocity_pitch` of 90 sends it along +Y. An identity
-    locator sent the flame up the arm or the neck (found while adding fire to the devil, dragon and demon, 2026-11-29)."""
+def _aim_findings(folder: Path, plan: Dict[str, Any], present: Dict[str, Dict[str, Any]], mesh: pdx_deform.SkinnedMesh) -> List[Dict[str, Any]]:
+    """EFFECT-AIM: a locator that fires a jet (fire from a hand or a mouth, `aim` in its slot) points its +Y axis along the unit's front
+    while it fires. Vanilla's flame tank hangs its `flamethrower` locator that way, and a particle's `velocity_pitch` of 90 sends it
+    along +Y. The angle is the mean over the frames of the burst: an identity locator sent the flame up the arm or the neck, and a
+    locator aimed at one frame of a swinging hand sent most of the flame into the ground."""
 
     out = []
     ahead = front(mesh)
-    for node in sorted({event["node"] for event in plan.get("events", []) if event.get("aim")}):
+    clips: Dict[str, Tuple[np.ndarray, float]] = {}
+    bursts: Dict[Tuple[str, str], Tuple[int, float]] = {}
+    for event in plan.get("events", []):
+        if event.get("aim") and event.get("standin") == "fire":
+            key = (event["node"], event["clip"])
+            frame, seconds = bursts.get(key, (event["frame"], 0.0))
+            bursts[key] = (frame, max(seconds, float(event.get("duration_s") or 0.0)))
+    for (node, clip), (first, seconds) in bursts.items():
         props = present.get(node)
-        if not props or not props.get("pa"):
+        path = Path(folder) / f"{clip}.anim"
+        if not props or not props.get("pa") or not path.is_file():
             continue
-        axis = quaternion_axis_y(mesh, str(props["pa"][0]), props.get("q", [0.0, 0.0, 0.0, 1.0]))
-        angle = float(np.degrees(np.arccos(np.clip(float(axis @ ahead), -1.0, 1.0))))
+        if clip not in clips:
+            anim = pdx_deform.load_anim(path)
+            clips[clip] = (pdx_deform.skinning_matrices(mesh, anim), anim.fps or FPS)
+        matrices, fps = clips[clip]
+        bone = str(props["pa"][0])
+        axis = quaternion_axis_y(mesh, bone, props.get("q", [0.0, 0.0, 0.0, 1.0]))
+        angles = [float(np.degrees(np.arccos(np.clip(float((bone_turn(mesh, matrices, bone, frame) @ axis) @ ahead), -1.0, 1.0))))
+                  for frame in burst_frames(len(matrices), first, seconds, fps)]
+        angle = float(np.mean(angles))
         if angle > AIM_LIMIT_DEGREES:
-            out.append(_finding("EFFECT-AIM", f"locator {node} points its flame {angle:.0f} degrees away from the unit's front (limit {AIM_LIMIT_DEGREES:.0f}); "
-                                f"rerun the effects step so the locator is aimed"))
+            out.append(_finding("EFFECT-AIM", f"locator {node} points its flame {angle:.0f} degrees away from the unit's front on average while it "
+                                f"fires in {clip} (limit {AIM_LIMIT_DEGREES:.0f}); rerun the effects step, give clips that fire it at different "
+                                "poses their own locators, or shorten the burst (`duration_s`) when the limb swings away while it fires"))
     return out
 
 
@@ -833,8 +903,8 @@ FIRE_WORDS = re.compile(r"\b(fire|fiery|flame|flames|flaming|lava|inferno|dragon
 
 def fire_gap(entry: Dict[str, Any], folder: Path, stem: str) -> Optional[str]:
     """A message when a unit that looks like a fire creature has no effects plan beside its mesh, else None. A job entry whose brief names
-    fire, flame, lava or a dragon (or the unit's own name does) needs the effects step before its attack is filmed for approval: the owner
-    refused the devil's, the dragon's and the demon's attacks until they breathed and shot fire (2026-11-29), and a clip without its fire
+    fire, flame, lava or a dragon (or the unit's own name does) needs the effects step before its attack is filmed for approval: a fire creature's attack without its fire does not pass,
+    and a clip without its fire
     reads as a broken attack. `no_fire_effects` in the entry, with a reason, says the creature is no fire creature (an ice dragon)."""
 
     if entry.get("no_fire_effects"):
@@ -865,7 +935,7 @@ def findings(folder: Path, stem: str, plan: Optional[Dict[str, Any]] = None, *, 
     present = mesh_locators(read(mesh_path))
     out = [_finding("EFFECT-FIT", text) for text in fit_problems(plan["profiles"], plan.get("setting", []), data, allowed)]
     out += _locator_findings(plan, present)
-    out += _aim_findings(plan, present, mesh)
+    out += _aim_findings(folder, plan, present, mesh)
     out += _event_findings(folder, plan, mesh, present, data)
     out += _particle_findings(plan, vanilla, game)
     out += sprite_findings(plan)

@@ -611,10 +611,20 @@ def _sprite_nodes(tree, coords, alpha, emission, sprite, colour):
         tree.links.new(tint.outputs["Color"], emission.inputs["Color"])
 
 
-def _standin_material(kind, colour=None, sprite=None):
+# an aimed jet (fire from a hand or a mouth, and its smoke) reads as one stream: many soft puffs, not a row of beads, and a thin haze of
+# smoke, not a few grey bubbles
+AIM_RULE = {"fire": {"count": 80, "alpha": 0.55}, "smoke": {"count": 40, "alpha": 0.22}}
+
+
+def standin_rule(emitter):
+    rule = STANDIN[emitter["kind"]]
+    return {**rule, **AIM_RULE[emitter["kind"]]} if emitter.get("aim") and emitter["kind"] in AIM_RULE else rule
+
+
+def _standin_material(kind, colour=None, sprite=None, rule=None):
     """A soft round billboard, or the particle's own sprite (a feather) tinted by its colour when it has one."""
 
-    rule = STANDIN[kind]
+    rule = rule or STANDIN[kind]
     colour = tuple(colour) if colour else rule["colour"]
     material = bpy.data.materials.new(f"standin_{kind}")
     material.diffuse_color = (*colour, rule["alpha"])
@@ -637,6 +647,15 @@ def _standin_material(kind, colour=None, sprite=None):
     emission.inputs["Color"].default_value = (*colour, 1.0)
     _sprite_nodes(tree, coords, alpha, emission, sprite, colour)
     emission.inputs["Strength"].default_value = max(rule["strength"], 1.0)
+    if kind == "fire" and sprite is None:
+        # its own colour on screen: the tile's exposure is cancelled, since any boost clipped an orange flame to flat yellow balls.
+        # Each puff's colour comes from its object, which `update_standin` sets by its age (`flame_colour`)
+        info = tree.nodes.new("ShaderNodeObjectInfo")
+        tree.links.new(info.outputs["Color"], emission.inputs["Color"])
+        emission.inputs["Strength"].default_value = 1.0 / (2.0 ** EXPOSURE)
+        material["flame_colour"] = list(colour)
+    elif kind == "smoke" and sprite is None:
+        emission.inputs["Strength"].default_value = 1.0 / (2.0 ** EXPOSURE)  # dark smoke stays dark: the exposure made it pale
     clear = tree.nodes.new("ShaderNodeBsdfTransparent")
     mix = tree.nodes.new("ShaderNodeMixShader")
     tree.links.new(alpha.outputs["Value"], mix.inputs["Fac"])
@@ -649,6 +668,21 @@ def _standin_material(kind, colour=None, sprite=None):
     else:
         material.blend_method = "BLEND"
     return material
+
+
+FLAME_HOT = (1.0, 0.86, 0.36)  # a flame's core where it leaves the hand or the mouth
+FLAME_COOL = 0.45  # how much of its colour a puff keeps at the end of its life
+
+
+def flame_colour(colour, age):
+    """A flame puff's colour at `age` (0 to 1): near white-yellow where it is born, the particle's colour from 0.35, darker toward its end."""
+
+    hot = [c + (h - c) * 0.75 for c, h in zip(colour, FLAME_HOT)]
+    if age < 0.35:
+        share = age / 0.35
+        return [h + (c - h) * share for h, c in zip(hot, colour)]
+    share = min(1.0, (age - 0.35) / 0.65)
+    return [c * (1.0 - (1.0 - FLAME_COOL) * share) for c in colour]
 
 
 def _locator_world(emitter):
@@ -682,8 +716,8 @@ if emitters:
 
     chance = random.Random(11)
     for number, emitter in enumerate(emitters):
-        rule = STANDIN[emitter["kind"]]
-        material = _standin_material(emitter["kind"], emitter.get("colour"), emitter.get("sprite"))
+        rule = standin_rule(emitter)
+        material = _standin_material(emitter["kind"], emitter.get("colour"), emitter.get("sprite"), rule)
         for k in range(rule["count"]):
             plane = bpy.data.meshes.new(f"standin_{emitter['kind']}_{number}_{k}")
             corners = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]
@@ -749,7 +783,7 @@ def update_standin(clip, frame):
     centres = {}
     counted = {}
     for emitter, obj, phase, offset in standin:
-        rule = STANDIN[emitter["kind"]]
+        rule = standin_rule(emitter)
         number = counted.get(id(emitter), 0)
         counted[id(emitter)] = number + 1
         start, duration = emitter["time"], emitter["duration_s"]
@@ -787,6 +821,9 @@ def update_standin(clip, frame):
                 push = aim * AIM_SPEED[emitter["kind"]] * measure * grow * age * rule["life"]
         obj.location = centre + offset * measure * spread * grow + push
         obj.scale = (size, size, size)
+        material = obj.data.materials[0] if obj.data.materials else None
+        if material is not None and material.get("flame_colour") is not None:
+            obj.color = (*flame_colour(list(material["flame_colour"]), age), 1.0)
         obj.hide_render = False
         shown = True
     stamp = scene.render

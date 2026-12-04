@@ -500,7 +500,7 @@ def placement(points: np.ndarray, kind: str, contract: dict) -> Tuple[float, np.
     if kind == "ship":
         # The beam rule finds the waterline of a hull with upright sides. A round-bottomed hull (a cog) is widest at its rail, so the rule
         # puts the waterline there and sinks nearly the whole hull, which the route then cut at vanilla's draft: the cog showed mast and
-        # sail standing in the sea (owner's verdict, 2026-11-29). The keel never goes deeper than vanilla's draft below the waterline,
+        # sail standing in the sea. The keel never goes deeper than vanilla's draft below the waterline,
         # so the waterline never rises above the keel plus that draft, and the hull above it is kept.
         waterline = waterline_height(scaled, contract["waterline"]["width_share"])
         draft = contract["waterline"]["draft_share"] * size["source"]

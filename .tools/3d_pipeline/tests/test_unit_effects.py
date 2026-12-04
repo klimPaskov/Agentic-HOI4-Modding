@@ -58,12 +58,12 @@ class FireGap(unittest.TestCase):
     def test_a_fire_creature_without_effects_is_stopped_before_its_approval_videos(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            entry = {"asset_brief": "A dragon that breathes fire.", "runtime_stem": "zin_dragon"}
-            self.assertIn("effects_stage.py", E.fire_gap(entry, folder, "zin_dragon") or "")
-            self.assertIsNone(E.fire_gap({**entry, "no_fire_effects": "an ice dragon"}, folder, "zin_dragon"))
-            self.assertIsNone(E.fire_gap({"asset_brief": "A medieval cog."}, folder, "zin_cog"))
-            (folder / "zin_dragon_effects.json").write_text("{}", encoding="utf-8")
-            self.assertIsNone(E.fire_gap(entry, folder, "zin_dragon"))
+            entry = {"asset_brief": "A dragon that breathes fire.", "runtime_stem": "mod_dragon"}
+            self.assertIn("effects_stage.py", E.fire_gap(entry, folder, "mod_dragon") or "")
+            self.assertIsNone(E.fire_gap({**entry, "no_fire_effects": "an ice dragon"}, folder, "mod_dragon"))
+            self.assertIsNone(E.fire_gap({"asset_brief": "A medieval cog."}, folder, "mod_cog"))
+            (folder / "mod_dragon_effects.json").write_text("{}", encoding="utf-8")
+            self.assertIsNone(E.fire_gap(entry, folder, "mod_dragon"))
 
 
 class Fit(unittest.TestCase):
@@ -80,11 +80,11 @@ class Fit(unittest.TestCase):
 
 
 class Biped(WingedBiped):
-    def strike(self, peak: int = 12, frames: int = 30) -> Path:
-        """The right arm swings from out to the side to straight forward (+z) by `peak` and back."""
+    def strike(self, peak: int = 12, frames: int = 30, hold: bool = False) -> Path:
+        """The right arm swings from out to the side to straight forward (+z) by `peak` and back, or stays there with `hold`."""
 
         def pose(frame: int):
-            share = max(0.0, 1.0 - abs(frame - peak) / peak)
+            share = 1.0 if hold and frame >= peak else max(0.0, 1.0 - abs(frame - peak) / peak)
             return {"RightArm": (local("RightArm"), turn("y", -90.0 * share))}
 
         path = self.folder / "unit_attack.anim"
@@ -92,7 +92,7 @@ class Biped(WingedBiped):
         return path
 
     def test_a_fire_locator_goes_on_the_hand_tip_and_fires_at_the_strike(self) -> None:
-        self.strike(peak=12)
+        self.strike(peak=12, hold=True)
         plan = E.make_plan(self.folder, "unit", FIRE)
         hand = next(l for l in plan["locators"] if l["name"] == "fire_hand_r")
         self.assertEqual(hand["bone"], "RightHand")
@@ -104,21 +104,32 @@ class Biped(WingedBiped):
         self.assertEqual(props["pa"], ["RightHand"])
         self.assertEqual(E.findings(self.folder, "unit", plan), [])
 
-    def test_a_fire_locator_is_aimed_along_the_front_and_an_unaimed_one_is_found(self) -> None:
-        # A particle's velocity_pitch 90 sends it along the locator's +Y. Vanilla's flame tank hangs its flamethrower that way, and an
-        # identity locator sent the fire up the arm or the neck (devil, dragon and demon, 2026-11-29).
-        self.strike(peak=12)
+    def test_a_fire_locator_is_aimed_over_its_burst_and_an_unaimed_one_is_found(self) -> None:
+        # A particle's velocity_pitch 90 sends it along the locator's +Y. An identity locator sent the fire up the arm or the neck, a
+        # locator aimed at the rest pose sent a slam's fire into the ground, and one aimed on the first frame of a swinging hand sent the
+        # rest of the burst there.
+        clip = self.strike(peak=12, hold=True)
         plan = E.make_plan(self.folder, "unit", FIRE)
         props = E.mesh_locators(read(self.mesh_path))["fire_hand_r"]
+        anim = E.pdx_deform.load_anim(clip)
+        matrices = E.pdx_deform.skinning_matrices(self.mesh, anim)
+        seconds = max(e["duration_s"] for e in plan["events"] if e["node"] == "fire_hand_r" and e["standin"] == "fire")
+        frames = E.burst_frames(len(matrices), 12, seconds, anim.fps or E.FPS)
+        self.assertGreater(len(frames), 1)
         axis = E.quaternion_axis_y(self.mesh, props["pa"][0], props["q"])
-        self.assertGreater(float(axis @ E.front(self.mesh)), 0.99)
-        self.assertNotEqual([round(v, 3) for v in props["q"]], [0.0, 0.0, 0.0, 1.0])
+        wanted = sum(E.bone_turn(self.mesh, matrices, props["pa"][0], f).T @ E.front(self.mesh) for f in frames)
+        self.assertGreater(float(axis @ (wanted / np.linalg.norm(wanted))), 0.999)
+        self.assertNotIn("EFFECT-AIM", [f["rule"] for f in E.findings(self.folder, "unit", plan)])
         root = read(self.mesh_path)
         for node in root.child("locator").children:
             if node.name == "fire_hand_r":
                 node.properties["q"] = [0.0, 0.0, 0.0, 1.0]
         write(self.mesh_path, root)
         self.assertIn("EFFECT-AIM", [f["rule"] for f in E.findings(self.folder, "unit", plan)])
+
+    def test_a_burst_ends_with_the_clip(self) -> None:
+        self.assertEqual([8, 9], E.burst_frames(10, 8, 5.0, 30.0))
+        self.assertEqual([3], E.burst_frames(10, 3, 0.0, 30.0))
 
     def test_the_front_comes_from_the_toes(self) -> None:
         self.assertGreater(float(E.front(self.mesh)[2]), 0.9)
@@ -347,6 +358,16 @@ class Particles(unittest.TestCase):
     def test_a_looping_copy_stays_endless(self) -> None:
         out = E.adapted_particle(self.TEXT, "flame_file", "u_eye_file", [176, 64, 255], None)
         self.assertIn("duration=-1", out)
+
+    def test_a_copy_emits_only_as_long_as_its_stand_in(self) -> None:
+        text = ('particle={\n name="f"\n subsystem={\n  duration=10.000\n  emission_pulse_duration=10.000\n  color={ x=255 y=0 z=0 }\n }\n'
+                ' subsystem={\n  duration=0.100\n }\n animation={\n  duration=1.000\n }\n}\n')
+        out = E.adapted_particle(text, "f", "u_f", None, 0.6)
+        self.assertIn("duration=0.600", out)
+        self.assertIn("emission_pulse_duration=10.000", out)
+        self.assertIn("duration=0.100", out, "a shorter emitter stays")
+        self.assertIn("duration=1.000", out, "a curve's duration stays")
+        self.assertNotIn("\n  duration=10.000", out)
 
     def test_a_tinted_smoke_takes_the_hue(self) -> None:
         out = E.adapted_particle(self.TEXT, "flame_file", "u_smoke_file", [110, 40, 170], 1.0, tint_grey=True)
