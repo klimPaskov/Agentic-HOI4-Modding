@@ -78,6 +78,7 @@ LIVE_RUNS = ("yes", "manual", "no")
 DEFAULT_MAX_BLOCKS = 30
 DEFAULT_MAX_IDLE = 3
 QUICK_TIMEOUT = 900
+LEARN_TIMEOUT = 30
 FULL_TIMEOUT = 1800
 FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules", "gui-rules")
 MOD_TEXT_DIRS = ("common", "events", "history", "localisation", "interface", "map")
@@ -817,8 +818,33 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	return 0
 
 
+def learn_digest(root: Path) -> str:
+	"""What `learn.py` carries into a session (its weekly curate, then the digest); a failure is one warning line, never an error."""
+	script = root / ".tools" / "learn" / "learn.py"
+	if not script.is_file():
+		return ""
+	lines: List[str] = []
+	for command in ("curate", "digest"):
+		try:
+			done = subprocess.run([sys.executable, "-B", str(script), "--root", str(root), command], cwd=root, capture_output=True,
+				text=True, encoding="utf-8", errors="replace", timeout=LEARN_TIMEOUT)
+		except (OSError, subprocess.SubprocessError) as error:
+			return f"learn: could not run, so learned preferences and lessons were not loaded ({type(error).__name__})"
+		if done.returncode != 0:
+			tail = [line for line in (done.stderr + done.stdout).splitlines() if line.strip()][-1:]
+			return f"learn: `learn.py {command}` exited {done.returncode}, so learned preferences and lessons were not loaded {' '.join(tail)}".strip()
+		lines += done.stdout.splitlines()
+	return "\n".join(lines).strip()
+
+
+def print_learned(root: Path) -> None:
+	digest = learn_digest(root)
+	if digest:
+		print(digest)
+
+
 def hook_session_start(root: Path) -> int:
-	"""Claude Code `SessionStart` hook: put the session-start routine into the context."""
+	"""Claude Code `SessionStart` hook: put the session-start routine, then the learned digest, into the context."""
 	if gate_off():
 		return 0
 	ledger, error = load_ledger(root)
@@ -828,6 +854,7 @@ def hook_session_start(root: Path) -> int:
 		print(summary(ledger))
 		level, origin = mod_plan.resolve_level(ledger, load_state(root))
 		print(mod_plan.level_line(level, origin))
+	print_learned(root)
 	return 0
 
 
@@ -976,6 +1003,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 	if arguments.next:
 		ledger, error = load_ledger(root)
 		print(error or (summary(ledger) if ledger is not None else f"gate: no {LEDGER.as_posix()}"))
+		print_learned(root)
 		return 2 if error else 0
 	if arguments.wait is not None:
 		return set_state(root, "wait", arguments.wait)

@@ -142,15 +142,20 @@ class Resume(unittest.TestCase):
 
 
 class HumanoidTemplate(unittest.TestCase):
-    def build(self, body_plan):
+    def build(self, body_plan, job=None, library=True):
         import argparse
+        from unittest import mock
+
+        from lib import skin_stress
 
         with tempfile.TemporaryDirectory() as folder:
             run = Path(folder)
             (run / "inputs").mkdir()
-            (run / "inputs" / "jobs.json").write_text(json.dumps({"jobs": {"u": {"asset_id": "unit.u"}}}), encoding="utf-8")
+            spec = {"asset_id": "unit.u", **(job or {})}
+            (run / "inputs" / "jobs.json").write_text(json.dumps({"jobs": {"u": spec}}), encoding="utf-8")
             args = argparse.Namespace(unit="u", blender=None, reingest=False, weapon_bone="", unit_type="", only=[], body_plan=body_plan)
-            return U.build_steps(args, run, {"jobs": {"file": "jobs.json"}, "rigged": {"file": "u.glb"}})
+            with mock.patch.object(skin_stress, "library_sets", return_value=[Path("a.skeleton.json")] if library else []):
+                return U.build_steps(args, run, {"jobs": {"file": "jobs.json"}, "rigged": {"file": "u.glb"}})
 
     def test_the_humanoid_plan_fits_and_gates_the_skin_from_the_exported_files_before_the_checks(self):
         steps = self.build("humanoid")
@@ -162,8 +167,34 @@ class HumanoidTemplate(unittest.TestCase):
         self.assertEqual(Path(skin.command[3]).parts[-2:], ("runtime", "files"))  # the export's own skin, so a rerun never refits a fit
         self.assertFalse(skin.heavy)
 
+    def test_the_motion_base_follows_the_skin_and_reads_the_exports_own_clips(self):
+        steps = self.build("humanoid", {"unit_type": "infantry_melee"})
+        order = [step.name for step in steps]
+        self.assertEqual(order[order.index("skin") + 1], "motion_base")
+        base = steps[order.index("motion_base")].command
+        self.assertTrue(base[2].endswith("motion_base.py"))
+        self.assertEqual(Path(base[base.index("--own") + 1]).parts[-2:], ("runtime", "files"))  # a rerun never builds on an earlier base
+        self.assertEqual(base[base.index("--unit-type") + 1], "infantry_melee")
+
+    def test_a_plain_humanoid_job_uses_the_template_by_default(self):
+        plain = {"unit_type": "infantry_melee", "anatomy": {"legs": 2, "arms": 2, "wings": False, "tail": False}}
+        self.assertIn("motion_base", [step.name for step in self.build("auto", plain)])
+        self.assertEqual(U.body_plan({**plain, "anatomy": {**plain["anatomy"], "wings": True}}), "none")
+        self.assertEqual(U.body_plan({"unit_type": "heavy_brute"}), "none")
+        self.assertEqual(U.body_plan({**plain, "body_plan": "none"}), "none")
+
+    def test_a_seated_rider_keeps_the_skin_and_skips_the_standing_motion_base(self):
+        names = [step.name for step in self.build("auto", {"unit_type": "rider"})]
+        self.assertIn("skin", names)
+        self.assertNotIn("motion_base", names)
+
     def test_without_a_body_plan_there_is_no_skin_step(self):
-        self.assertNotIn("skin", [step.name for step in self.build("")])
+        self.assertNotIn("skin", [step.name for step in self.build("none")])
+
+    def test_the_template_without_a_fetched_library_refuses_with_the_fetch_command(self):
+        with self.assertRaises(U.RunRefused) as raised:
+            self.build("humanoid", library=False)
+        self.assertIn("motion_library.py fetch", str(raised.exception))
 
 
 if __name__ == "__main__":

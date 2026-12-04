@@ -191,6 +191,18 @@ class PlanTest(unittest.TestCase):
 		Path(self.home.name, "user.md").write_text("- [U-001] Autonomy: balanced. (origin: user, status: archived)\n", encoding="utf-8")
 		self.assertEqual(mod_plan.resolve_level(None)[0], "interactive")
 
+	def test_everywhere_stores_the_level_through_the_learning_system(self):
+		learn = Path(__file__).resolve().parents[1] / "learn" / "learn.py"
+		if not learn.is_file():
+			self.skipTest("the learning system is not installed")
+		(self.root / ".tools" / "learn").mkdir(parents=True)
+		(self.root / ".tools" / "learn" / "learn.py").write_bytes(learn.read_bytes())
+		self.say("From now on work autonomously in every mod.")
+		code, out = self.plan("--autonomy", "autonomous", "--user-said", "work autonomously in every mod", "--everywhere")
+		self.assertEqual(code, 0, out)
+		self.assertIn("Autonomy: autonomous.", Path(self.home.name, "user.md").read_text(encoding="utf-8"))
+		self.assertEqual(mod_plan.user_level(), "autonomous")
+
 	def test_detection_of_stated_levels(self):
 		self.assertEqual(mod_plan.detect_level("just build it, no questions"), "autonomous")
 		self.assertEqual(mod_plan.detect_level("let me choose the details"), "interactive")

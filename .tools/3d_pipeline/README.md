@@ -11,7 +11,7 @@ dependencies are generated on demand and are not starter files.
 
 The Tripo route, the default for every new unit, needs no key: Tripo runs in
 its web app under the user's own sign-in and the kit calls no Tripo API. Only an
-old Meshy job (a job without `"provider": "tripo"`) needs a non-blank
+Meshy job (a job without `"provider": "tripo"`) needs a non-blank
 `MESHY_API_KEY` before provider preparation, balance checks, or provider calls;
 the exact command that sets it is in the [3D agent's hard start gate](../../.claude/agents/hoi4-3d-model-pipeline.md).
 The account must be on a paid Meshy plan: on the free plan every task create
