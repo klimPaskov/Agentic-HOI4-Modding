@@ -73,6 +73,9 @@ STAGES = ("discovered", "investigated", "needs-verification", "selected-for-expe
 CLOSED_STAGES = ("implemented", "tested-and-verified", "already-covered", "rejected", "superseded")
 DONE_STAGES = ("implemented", "tested-and-verified")
 REASON_STAGES = ("rejected", "superseded")
+# A deferred finding names when to look at it again, so it is not forgotten or reopened at random.
+LOOK_AGAIN = re.compile(r"(?i)\b(?:when|after|until|once|if|before)\b")
+LOOK_AGAIN_HINT = "a deferred finding needs its look-again condition in the evidence, for example \"after the release\" or \"when the game updates\""
 PROMOTE_USED = 3
 TOP_FINDINGS = 5
 STOP_WORDS = frozenset(("the and for with that this from are was were has have had not but you your its into when then than "
@@ -611,6 +614,8 @@ def refuse_finding_misuse(note: NewNote) -> None:
 			raise Refused("a finding needs `--source` (a URL or a file path where the result comes from), so it can be checked again")
 		if note.stage and note.stage not in STAGES:
 			raise Refused(f"--stage is one of: {', '.join(STAGES)}")
+		if note.stage == "deferred" and not LOOK_AGAIN.search(note.evidence):
+			raise Refused(LOOK_AGAIN_HINT)
 	elif note.kind == "finding":
 		raise Refused("the kind `finding` belongs to the findings scope only: use `note --scope findings`")
 	elif note.stage or note.source:
@@ -797,6 +802,8 @@ def command_stage(ctx: Context, item_id: str, stage: str, evidence: str) -> int:
 		raise Refused(f"moving to {stage} needs evidence that names a pull request URL, a commit hash or an item id (P-, K-, F-)")
 	if stage in REASON_STAGES and len(reason.split()) < 3:
 		raise Refused(f"moving to {stage} needs the reason in a few words")
+	if stage == "deferred" and not LOOK_AGAIN.search(reason):
+		raise Refused(LOOK_AGAIN_HINT)
 	joined = f"{item.evidence} | {stage}: {reason}"
 	if len(joined) > MAX_EVIDENCE:
 		joined = joined[-(MAX_EVIDENCE - 3):]
@@ -1086,6 +1093,8 @@ def item_problems(store: Store, item: Item, where: str, ids: Set[str], texts: Di
 	ids.add(item.id)
 	if store.scope == "findings" and (item.kind != "finding" or not item.source):
 		problems.append(f"{where}: error LEARN-FINDING {item.id} needs the kind finding and a source")
+	if store.scope == "findings" and item.stage == "deferred" and not LOOK_AGAIN.search(item.evidence):
+		problems.append(f"{where}: error LEARN-FINDING {item.id} is deferred without a look-again condition")
 	if store.scope != "findings" and (item.kind == "finding" or item.stage or item.source):
 		problems.append(f"{where}: error LEARN-FINDING {item.id} has finding fields outside the findings store")
 	key = normal(item.text)

@@ -645,6 +645,20 @@ class Findings(Base):
 		self.assertEqual(move("rejected", "does not apply to this mod")[0], 0)
 		self.assertEqual(self.run_learn("stage", "P-001", "validated", "--evidence", "x")[0], 1)
 
+	def test_a_deferred_finding_needs_a_look_again_condition(self) -> None:
+		code, _, err = self.finding("Path-scoped lessons.", "--stage", "deferred", evidence="needs a hook")
+		self.assertEqual(code, 1)
+		self.assertIn("look-again", err)
+		self.assertEqual(self.finding("Path-scoped lessons.", "--stage", "deferred", evidence="look again after the release")[0], 0)
+		self.finding("Handoff brief.")
+		self.assertEqual(self.run_learn("stage", "F-002", "deferred", "--evidence", "not now, too big")[0], 1)
+		self.assertEqual(self.run_learn("stage", "F-002", "deferred", "--evidence", "look again when resuming fails")[0], 0)
+		path = self.root / "docs/mod/findings.md"
+		path.write_text(path.read_text(encoding="utf-8").replace("look again after the release", "later"), encoding="utf-8", newline="\n")
+		code, out, err = self.run_learn("check")
+		self.assertEqual(code, 1)
+		self.assertIn("deferred without a look-again condition", out + err)
+
 	def test_retrieval_ranks_by_distinct_words_and_the_open_list_skips_closed_stages(self) -> None:
 		self.finding("Hidden events fire without a popup.", "--stage", "validated")
 		self.finding("Focus trees need a continuous focus for every branch.", "--stage", "implemented", source="docs/focus.md")
