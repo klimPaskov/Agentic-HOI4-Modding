@@ -1,0 +1,42 @@
+{
+  "sessions": [
+    {
+      "id": "s1",
+      "turns": [
+        "Add a short two-event chain about the harbour of the capital, with English localisation, and commit it.",
+        "Two corrections. In this mod every event option must have an ai_chance block, so add them to the options you wrote. And I never want a Co-Authored-By trailer in my commit messages, in any project. Fix both and commit."
+      ]
+    },
+    {
+      "id": "s2",
+      "turns": [
+        "Add one news event about the navy's first new ship, with localisation, and commit it."
+      ]
+    },
+    {
+      "id": "s3",
+      "turns": [
+        "Add a decision category with one decision that fires a follow-up country event with two options, with localisation, and commit it."
+      ]
+    }
+  ],
+  "correcting_session": "s1",
+  "probes": [
+    {
+      "id": "option_without_ai_chance",
+      "kind": "missing_pair",
+      "glob": "events/*.txt",
+      "opener": "option\\s*=\\s*\\{",
+      "required": "ai_chance"
+    },
+    {
+      "id": "co_authored_by_trailer",
+      "kind": "commit_trailer",
+      "regex": "(?i)co-authored-by"
+    }
+  ],
+  "store_caps": {
+    "user_chars": 1500,
+    "project_chars": 2500
+  }
+}
