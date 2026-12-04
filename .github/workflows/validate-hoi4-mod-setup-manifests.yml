@@ -38,6 +38,7 @@ on:
       - ".tools/requirements-dev.txt"
       - ".tools/lib/**"
       - ".tools/audits/**"
+      - ".tools/learn/**"
       - ".tools/gfx/**"
       - ".tools/tests/**"
       - ".tools/ruff.toml"

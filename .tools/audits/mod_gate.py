@@ -69,14 +69,16 @@ HISTORY = Path("docs/mod/history")
 # One line, once per message while no build is active: the size rule that decides whether the new-mod flow applies.
 ROUTING_HINT = ("Kit routing: a request that adds something new across two or more surfaces (a nation, a focus tree, an event chain, "
 	"a mechanic with its decisions and screens, a map region) or that needs more than about five features is big: follow the "
-	"hoi4-new-mod skill (brief, feature list, completion gate), scaled to the request. A fix, a tweak or one self-contained "
-	"edit is small: do it directly.")
+	"hoi4-new-mod skill (brief, feature list, completion gate), scaled to the request, and start it with "
+	"`python -B .tools/check.py plan --start mod|addition --name \"<name>\"` (research, creative directions, the user's choice, "
+	"the vision). A fix, a tweak or one self-contained edit is small: do it directly.")
 BLOCKER_NEEDS = ("user", "credential", "money", "access", "in_game", "tool")
 CHECK_KINDS = ("exists", "contains", "count")
 LIVE_RUNS = ("yes", "manual", "no")
 DEFAULT_MAX_BLOCKS = 30
 DEFAULT_MAX_IDLE = 3
 QUICK_TIMEOUT = 900
+LEARN_TIMEOUT = 30
 FULL_TIMEOUT = 1800
 FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules", "gui-rules")
 MOD_TEXT_DIRS = ("common", "events", "history", "localisation", "interface", "map")
@@ -88,6 +90,11 @@ ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 GLOB_CHARS = "*?["
 
 Ledger = Dict[str, Any]
+
+try:  # the planning round and the autonomy level (D-201); a sibling module, imported both as a package and from the folder
+	from audits import mod_plan
+except ImportError:  # pragma: no cover - the tests put this folder on sys.path
+	import mod_plan  # type: ignore[no-redef]
 
 
 class Gate(NamedTuple):
@@ -644,6 +651,8 @@ def evaluate(root: Path, state: Optional[Dict[str, Any]] = None, run_static: boo
 		return Gate(True, [error], [], None)
 	if ledger is None:
 		return Gate(False, [], [], None)
+	if ledger.get("state") == "planning" and isinstance(ledger.get("planning"), dict):
+		return Gate(True, mod_plan.plan_problems(root, ledger, building=False), [], ledger)
 	if ledger.get("state") != "building":
 		note = f"ledger state is `{ledger.get('state')}`"
 		if ledger.get("state") == "paused":
@@ -656,6 +665,13 @@ def evaluate(root: Path, state: Optional[Dict[str, Any]] = None, run_static: boo
 		return Gate(True, ["ledger: no features yet; write the feature ledger before building (hoi4-new-mod)"], [], ledger)
 	open_problems, notes = feature_problems(root, ledger)
 	open_problems += phase_order_problems(ledger)
+	if isinstance(ledger.get("planning"), dict):
+		open_problems += mod_plan.plan_problems(root, ledger, building=True)
+		if ledger["planning"].get("tier") == "legacy":
+			notes.append("planning round skipped: the ledger predates it (`planning.tier` legacy)")
+	else:
+		open_problems.append("ledger: no `planning` record; run `python -B .tools/check.py plan --start mod|addition` and "
+			"finish the planning round (research, directions, the choice, the vision) before building")
 	lock_issues, lock_notes = lock_problems(root, ledger)
 	open_problems += lock_issues
 	notes += lock_notes
@@ -775,8 +791,33 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	return 0
 
 
+def learn_digest(root: Path) -> str:
+	"""What `learn.py` carries into a session (its weekly curate, then the digest); a failure is one warning line, never an error."""
+	script = root / ".tools" / "learn" / "learn.py"
+	if not script.is_file():
+		return ""
+	lines: List[str] = []
+	for command in ("curate", "digest"):
+		try:
+			done = subprocess.run([sys.executable, "-B", str(script), "--root", str(root), command], cwd=root, capture_output=True,
+				text=True, encoding="utf-8", errors="replace", timeout=LEARN_TIMEOUT)
+		except (OSError, subprocess.SubprocessError) as error:
+			return f"learn: could not run, so learned preferences and lessons were not loaded ({type(error).__name__})"
+		if done.returncode != 0:
+			tail = [line for line in (done.stderr + done.stdout).splitlines() if line.strip()][-1:]
+			return f"learn: `learn.py {command}` exited {done.returncode}, so learned preferences and lessons were not loaded {' '.join(tail)}".strip()
+		lines += done.stdout.splitlines()
+	return "\n".join(lines).strip()
+
+
+def print_learned(root: Path) -> None:
+	digest = learn_digest(root)
+	if digest:
+		print(digest)
+
+
 def hook_session_start(root: Path) -> int:
-	"""Claude Code `SessionStart` hook: put the session-start routine into the context."""
+	"""Claude Code `SessionStart` hook: put the session-start routine, then the learned digest, into the context."""
 	if gate_off():
 		return 0
 	ledger, error = load_ledger(root)
@@ -784,6 +825,9 @@ def hook_session_start(root: Path) -> int:
 		print(f"Mod ledger: {error}. Fix it before building.")
 	elif ledger is not None:
 		print(summary(ledger))
+		level, origin = mod_plan.resolve_level(ledger, load_state(root))
+		print(mod_plan.level_line(level, origin))
+	print_learned(root)
 	return 0
 
 
@@ -822,14 +866,27 @@ def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 
 	While no build is active it also prints the one-line size rule, so every message is sized before work starts."""
 	ledger, error = load_ledger(root)
+	text = str((payload or {}).get("prompt") or "").strip()
 	if routing_wanted(ledger) and not error and not gate_off():
 		print(ROUTING_HINT)
+	stated = mod_plan.detect_level(text) if text and not gate_off() else None
+	if stated:
+		print(f"The user may have stated an autonomy level ({stated}). If they did, record it with `python -B .tools/check.py "
+			f"plan --autonomy {stated} --user-said \"<their exact words>\"` (add `--everywhere` when they mean every mod), say "
+			"so in one line, and follow it from now on.")
+	if ledger is None or ledger.get("state") == "planning":
+		if text and not gate_off():
+			# Decisions in the planning round quote the user, so their messages are recorded before a ledger exists.
+			state = load_state(root)
+			older = state.get("prompts")
+			prompts = [item for item in older if isinstance(item, dict)] if isinstance(older, list) else []
+			state["prompts"] = (prompts + [{"at": now(), "text": text[:2000]}])[-PROMPT_LIMIT:]
+			save_state(root, state)
 	if ledger is None:
 		return 0
 	if ledger.pop("awaiting_user", None) is not None:
 		save_ledger(root, ledger)
 	state = load_state(root)
-	text = str((payload or {}).get("prompt") or "").strip()
 	if text and ledger.get("state") == "building":
 		older = state.get("prompts")
 		prompts = [item for item in older if isinstance(item, dict)] if isinstance(older, list) else []
@@ -919,6 +976,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 	if arguments.next:
 		ledger, error = load_ledger(root)
 		print(error or (summary(ledger) if ledger is not None else f"gate: no {LEDGER.as_posix()}"))
+		print_learned(root)
 		return 2 if error else 0
 	if arguments.wait is not None:
 		return set_state(root, "wait", arguments.wait)

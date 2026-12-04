@@ -2,14 +2,15 @@
 from the last finished step, not from the intake.
 
     py -3.13 -B .tools/3d_pipeline/tripo/unit_run.py --jobs-config <3d_jobs.json> <unit> --rigged <export.glb> --run <run folder>
-        [--weapon-bone <bone>] [--unit-type <type>] [--body-plan humanoid] [--gate "<command prefix>"] [--only STEP ...] [--again STEP ...] [--status]
+        [--weapon-bone <bone>] [--unit-type <type>] [--body-plan auto|humanoid|none] [--gate "<command prefix>"] [--only STEP ...] [--again STEP ...] [--status]
 
 The run folder must be inside the repository (the run's copy of the jobs file is read by run_pilot, which refuses a jobs file outside it):
 `.tmp/<unit>_run` is git-ignored and does.
 
 The steps are the route's steps 8 to 10 (`docs/3d-units.md`): `intake`, `pilot` (run_pilot), `files` (the runtime files copied into
-`<run>/unit_files`), `skin` (with `--body-plan humanoid`: the humanoid template's skin, lib/skin_template.py, which stops the run when
-the skin stress gate fails), `tripo_checks`, `unit_checks` (check_unit_files, with `--unit-type`), `review` (review_unit), `preview` (the
+`<run>/unit_files`), `skin` (the humanoid template's skin, lib/skin_template.py, which stops the run when the skin stress gate fails),
+`motion_base` (the humanoid motion base, lib/motion_base.py: idle, move, retreat and defend from the motion library, distinct from the
+mod's other types, over the export's own; its attack and death stay), `tripo_checks`, `unit_checks` (check_unit_files, with `--unit-type`), `review` (review_unit), `preview` (the
 designer-size sheet), `game` (the game-size sheet) and `death` (the death from the side). The heavy ones (those that start Blender) run
 behind `--gate` when it is given (or `HOI4_KIT_GATE`), a machine's own gate script such as one that waits for a free slot of a heavy-job
 pool. Every kit command that starts Blender waits for the machine by itself as well (`lib/heavy_job.py`).
@@ -59,6 +60,30 @@ CHECK_STEPS = ("tripo_checks", "unit_checks")
 
 class RunRefused(RuntimeError):
     pass
+
+
+def seated(job: dict) -> bool:
+    """A seated type (a rider): its legs take the riding pose in Blender, so the standing motion base does not apply to it."""
+
+    types = json.loads((PIPELINE / "config" / "unit_types.json").read_text(encoding="utf-8"))["types"]
+    return bool(types.get(job.get("unit_type", ""), {}).get("seated"))
+
+
+def body_plan(job: dict, asked: str = "auto") -> str:
+    """The job's body plan template: `asked` when it is `humanoid` or `none`, else the job's `body_plan`, else `humanoid` for a job whose
+    unit type has the humanoid body and whose anatomy adds nothing to it (no wings, tail or extra limbs; a rider is seated on its mount
+    in Blender and keeps the plan). Every such run uses the humanoid template by default (D-182)."""
+
+    if asked in ("humanoid", "none"):
+        return asked
+    if job.get("body_plan") in ("humanoid", "none"):
+        return job["body_plan"]
+    types = json.loads((PIPELINE / "config" / "unit_types.json").read_text(encoding="utf-8"))["types"]
+    if types.get(job.get("unit_type", ""), {}).get("body") != "humanoid":
+        return "none"
+    anatomy = job.get("anatomy") or {}
+    extras = ("wings", "tail", "extra_limbs", "vehicle")
+    return "none" if any(anatomy.get(k) for k in extras) or anatomy.get("legs", 2) != 2 or anatomy.get("arms", 2) != 2 else "humanoid"
 
 
 def sha256(path: Path) -> str:
@@ -234,9 +259,28 @@ def build_steps(args: argparse.Namespace, run: Path, manifest: Dict[str, dict]) 
         Step("pilot", tool("run_pilot.py") + ["--jobs-config", str(jobs), unit], heavy=True, cwd=REPO),
         Step("files", [], action=copy_files),
     ]
-    if args.body_plan == "humanoid":  # the humanoid template's skin (lib/skin_template.py), judged by the skin stress gate
+    job = json.loads(jobs.read_text(encoding="utf-8"))["jobs"][unit]
+    plan = body_plan(job, args.body_plan)
+    if plan == "humanoid":
+        sys.path.insert(0, str(PIPELINE))
+        from lib import anim_claims, skin_stress
+
+        if not skin_stress.library_sets():
+            raise RunRefused(f"the humanoid template needs the motion library, and {skin_stress.LIBRARY} holds none: run "
+                             "`py -3.13 -B .tools/3d_pipeline/tripo/motion_library.py fetch` (6.5 MB, once), or give --body-plan none")
+        # the template's skin (lib/skin_template.py), judged by the skin stress gate, then the motion base (lib/motion_base.py)
         steps.append(Step("skin", tool("tripo", "skin_template.py") + [str(root / "runtime" / "files"), "--out", str(files),
                                                                       "--json", str(run / "skin_template.json")], cwd=REPO))
+        # the mod's record sits beside its clip claims, found from the jobs file the run was started with (the run's copy lives in the kit)
+        original = getattr(args, "jobs_config", None)
+        claims = anim_claims.registry_for(job, Path(original).resolve()) if original else None
+        record = Path(claims).parent / "motion_base.json" if claims is not None else run / "motion_base.json"
+        unit_type = args.unit_type or job.get("unit_type", "")
+        reskin = ["--reskin-of", job["reskin_of"]] if job.get("reskin_of") else []
+        if not seated(job):
+            steps.append(Step("motion_base", tool("tripo", "motion_base.py") + [
+                str(files), "--unit", unit, "--unit-type", unit_type, "--own", str(root / "runtime" / "files"), "--record", str(record),
+                *reskin, "--json", str(run / "motion_base_report.json")], cwd=REPO))
     steps += [
         Step("tripo_checks", tool("tripo", "tripo_checks.py") + [str(files), *weapon, "--jobs-config", str(jobs), "--slug", unit,
                                                                    "--json", str(run / "tripo_checks.json")], cwd=REPO),
@@ -267,8 +311,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--run", type=Path, required=True, help="the run's own folder, where its inputs, state, logs and results live")
     parser.add_argument("--weapon-bone", default="")
     parser.add_argument("--unit-type", default="", help="check_unit_files' unit type; leave out to skip that step")
-    parser.add_argument("--body-plan", default="", choices=["", "humanoid"],
-                        help="the body plan's template: humanoid fits the skin to the motion library and gates it (the skin step)")
+    parser.add_argument("--body-plan", default="auto", choices=["auto", "humanoid", "none"],
+                        help="the body plan's template (default auto: humanoid for a plain humanoid job): the skin and motion_base steps")
     parser.add_argument("--blender", type=Path)
     parser.add_argument("--gate", default=os.environ.get(GATE_ENV, ""), help=f"a command prefix for the heavy steps (default ${GATE_ENV})")
     parser.add_argument("--again", nargs="*", default=[], help="forget these steps and every step after them, and run them again")

@@ -79,7 +79,7 @@ Each gate is defined once in the guide:
   new picture and model, or ask the user. See the rules in `docs/3d-units.md`.
 - **Dependencies**: every job needs the reviewed dependency lock, Blender bridge
   and pinned io_pdx_mesh export support ([Hard start gates](references/production-guide.md#hard-start-gates)).
-  A Tripo job needs no key and never stops for one. Only an old Meshy job
+  A Tripo job needs no key and never stops for one. Only a Meshy job
   (a job without `"provider": "tripo"`) needs a nonblank `MESHY_API_KEY`.
 - **Credits**: one `credit_budget` per job, approved by the user once at job
   start; no paid retries ([Credits and attempts](references/production-guide.md#credits-and-attempts)).

@@ -1,0 +1,47 @@
+name: Clean install end to end
+
+# A new user's manual install on a fresh machine: empty mod, kit, HOI4 Agent
+# Tools, the Claude Code hooks and a small mod task through the MCP server.
+on:
+  pull_request:
+    paths:
+      - ".claude/settings.json"
+      - ".mcp.json"
+      - "CLAUDE_template.md"
+      - "docs/manual-setup.md"
+      - ".tools/check.py"
+      - ".tools/py.sh"
+      - ".tools/audits/**"
+      - ".tools/lib/**"
+      - ".tools/sync/**"
+      - ".tools/mcp/**"
+      - "scripts/e2e_clean_install.py"
+      - ".github/workflows/clean-install.yml"
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clean-install:
+    name: Clean install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Install, build a small mod and check it
+        run: python -B scripts/e2e_clean_install.py

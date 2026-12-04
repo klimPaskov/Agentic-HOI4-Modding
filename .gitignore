@@ -54,6 +54,10 @@
 /.tools/local_settings.json
 /.tmp/
 
+# Learning store state and the queue for user preferences that could not reach the home folder (personal, never committed).
+/.hoi4-agent/learning/state.json
+/.hoi4-agent/learning/user-outbox.md
+
 # Blender adapter config written by the bootstrap (machine paths)
 /.tools/3d_pipeline/config/blender_hoi4_adapter.json
 # Machine-local tooling files (check.py setup).
