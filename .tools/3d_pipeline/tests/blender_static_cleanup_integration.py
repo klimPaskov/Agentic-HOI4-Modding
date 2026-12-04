@@ -21,7 +21,7 @@ from mathutils import Matrix
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, bm_arrays, card_cost, crease_shading, remove_slivers, snap_to_source, thicken_cards
+from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, bm_arrays, card_cost, crease_shading, line_long_rims, remove_slivers, snap_to_source, thicken_cards
 
 from lib import static_kinds as sk
 
@@ -99,7 +99,54 @@ def main() -> None:
     expect(weighted == len(marked), "the marks reach the mesh's vertex group")
     shading = check_shading()
     snap = check_snap()
-    print("STATIC_CLEANUP_INTEGRATION_OK", sliver, cards["thickened"], round(thickness, 4), shading, snap)
+    folded = check_folded_card()
+    lined = check_lined_rims()
+    print("STATIC_CLEANUP_INTEGRATION_OK", sliver, cards["thickened"], round(thickness, 4), shading, snap, folded, lined)
+
+
+def check_folded_card() -> dict:
+    """A card whose faces turn against each other: the solidify offsets some vertex far along a near-cancelled normal,
+    which the mitre limit pulls back, so the thickened card stays within the sheet's own bounds."""
+
+    bm = bmesh.new()
+    centre = bm.verts.new((0.0, 0.0, 0.0))
+    ring = [bm.verts.new((0.0, 0.3 * math.cos(a), 0.3 * math.sin(a))) for a in [k * math.tau / 12 for k in range(12)]]
+    for k in range(12):
+        face = (centre, ring[k], ring[(k + 1) % 12])
+        bm.faces.new(face if k not in (3, 4) else (face[0], face[2], face[1]))
+    flap = bm.verts.new((0.004, 0.0, 0.0))
+    bm.faces.new((centre, ring[0], flap))
+    sheet = [v.co.copy() for v in bm.verts]
+    found = thicken_cards(bm, 1.0)
+    far = max(min((v.co - p).length for p in sheet) for v in bm.verts)
+    thickness = found["cards"][0]["thickness"]
+    expect(found["thickened"] == 1 and far <= 2.0 * thickness + 1e-6, f"no vertex shoots off the folded card, got {far} for thickness {thickness}: {found}")
+    bm.free()
+    return {"far": round(far, 4), "thickness": thickness}
+
+
+def check_lined_rims() -> dict:
+    """An open grid sheet gets a back side when its rim is longer than the limit, and is left when it is not."""
+
+    def grid():
+        bm = bmesh.new()
+        bmesh.ops.create_grid(bm, x_segments=8, y_segments=8, size=1.0)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        return bm
+
+    bm = grid()
+    faces = len(bm.faces)
+    kept = line_long_rims(bm, 64, 10000)
+    expect(len(bm.faces) == faces and kept["longest_after"] == 32, f"a rim under the limit is left, got {kept}")
+    done = line_long_rims(bm, 24, 10000)
+    points, triangles = bm_arrays(bm)
+    expect(len(triangles) == 2 * faces and done["longest_before"] == 32 and done["longest_after"] == 0, f"the whole sheet gets a back side, got {done}")
+    bm.free()
+    bm = grid()
+    done = line_long_rims(bm, 24, 70)
+    expect(len(bm.faces) <= faces + 70 and done["sheet_faces"] == 0 and done["rim_faces"] > 0, f"without room only the rim faces are lined, got {done}")
+    bm.free()
+    return done
 
 
 def worst_lean(mesh) -> float:

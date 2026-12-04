@@ -420,6 +420,15 @@ def registration_markdown(name: str, kind: str, files: Dict[str, str], checks: S
                       "## Entities (`gfx/entities/<mod>_units.asset`)", "", "```", files[f"gfx/entities/{name}.asset"].strip(), "```", ""])
 
 
+def open_rim_limit(kind: str) -> Optional[int]:
+    """UNIT-HOLE's largest open rim for the kind's calibration group, which the Blender stage lines past (None without a calibration)."""
+
+    import check_unit_files
+
+    limits = check_unit_files.load_calibration(check_unit_files.MODEL_KIND_GROUP[kind])
+    return int(limits["largest_open_loop"]) if limits else None
+
+
 def job_contract(job: dict) -> tuple:
     """The kind's contract for this job and the job's raise for a tank's running gear (`running_gear_triangles`), sized
     to the vanilla model the job names (`size_reference`, sk.with_size_reference) when it names one."""
@@ -532,6 +541,7 @@ def main(argv=None) -> int:
         "report": str(out / "blender_report.json"), "blend": str(out / f"{name}.blend") if args.keep_blend else None,
         "parts": job.get("parts", "auto"), "part_shape_iou": job.get("part_shape_iou"),
         "geometry_only": bool(delight.get("geometry_only")),
+        "open_rim_limit": open_rim_limit(kind),
     }
     request_path = out / "blender_request.json"
     request_path.write_text(json.dumps(request), encoding="utf-8", newline="\n")

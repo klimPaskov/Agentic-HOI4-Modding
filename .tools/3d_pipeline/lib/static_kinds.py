@@ -1240,6 +1240,66 @@ def open_edge_count(triangles: np.ndarray) -> int:
     return sum(1 for faces in _edge_faces(triangles).values() if len(faces) == 1)
 
 
+LINING_DEGREES = 15.0  # a lined sheet takes the joined faces this close to its rim face's facing (the vehicle sheets' angle)
+
+
+def long_rim_faces(points: np.ndarray, triangles: np.ndarray, limit: float, degrees: float = LINING_DEGREES) -> Tuple[List[int], List[int], int]:
+    """The faces on open rims longer than `limit` edges, counted as UNIT-HOLE counts them (open edges joined through
+    their vertices, coincident vertices welded): (the faces that own such an open edge, the joined faces that lie
+    within `degrees` of one of them and complete its sheet, the longest open rim's edges).
+
+    A one-sided sheet whose rim is that long (a cog's deck panels and aftercastle planking, which a Smart Mesh lays
+    against the hull without sharing an edge) shows the water through it from behind, because the game culls back faces.
+    The route gives these faces a back side."""
+
+    points, triangles = np.asarray(points, dtype=float), np.asarray(triangles, dtype=np.int64)
+    if not len(triangles):
+        return [], [], 0
+    step = max(float(np.ptp(points, axis=0).max()), 1e-9) * 1e-5
+    _unique, canon = np.unique(np.round(points / step).astype(np.int64), axis=0, return_inverse=True)
+    welded = canon.ravel()[triangles]
+    edges = {key: faces for key, faces in _edge_faces(welded).items() if key[0] != key[1]}
+    open_edges = [key for key, faces in edges.items() if len(faces) == 1]
+    parent: Dict[int, int] = {}
+
+    def find(a: int) -> int:
+        while parent.setdefault(a, a) != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b in open_edges:
+        parent[find(a)] = find(b)
+    rims: Dict[int, list] = {}
+    for key in open_edges:
+        rims.setdefault(find(key[0]), []).append(key)
+    longest = max((len(rim) for rim in rims.values()), default=0)
+    rim_faces = sorted({edges[key][0] for rim in rims.values() if len(rim) > limit for key in rim})
+    if not rim_faces:
+        return [], [], longest
+    corners = points[triangles]
+    normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    normals /= np.maximum(np.linalg.norm(normals, axis=1)[:, None], 1e-30)
+    neighbours: Dict[int, set] = {}
+    for faces in edges.values():
+        if len(faces) == 2:
+            neighbours.setdefault(faces[0], set()).add(faces[1])
+            neighbours.setdefault(faces[1], set()).add(faces[0])
+    cosine = math.cos(math.radians(degrees))
+    taken = set(rim_faces)
+    sheet: List[int] = []
+    for seed in rim_faces:
+        queue = [seed]
+        while queue:
+            face = queue.pop()
+            for other in neighbours.get(face, ()):
+                if other not in taken and float(normals[other] @ normals[seed]) >= cosine:
+                    taken.add(other)
+                    sheet.append(other)
+                    queue.append(other)
+    return rim_faces, sorted(sheet), longest
+
+
 def triangle_pieces(triangles: np.ndarray) -> np.ndarray:
     """For each triangle the index of its piece (triangles joined through shared vertices)."""
 

@@ -48,7 +48,7 @@ from lib import static_parts
 from lib import static_slab
 from lib import static_yard
 from lib import tripo_shape
-from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, double_inside_out_walls, hull_crumpled_pieces, remove_slivers, snap_to_source, thicken_cards
+from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, double_inside_out_walls, hull_crumpled_pieces, line_long_rims, remove_slivers, snap_to_source, thicken_cards
 
 request = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
 # Faces within this angle of each other count as one flat plate in the first reduction step (kit rule: a degree or two
@@ -683,6 +683,11 @@ if sheet:
     copies = [g for g in bmesh.ops.duplicate(bm, geom=list(sheet))["geom"] if isinstance(g, bmesh.types.BMFace)]
     bmesh.ops.reverse_faces(bm, faces=copies)
 parts_report["double_sided_sheets"] = {"open_edges": len(sheet_edges), "faces_copied": len(sheet) if sheet else 0}
+# Any other open rim longer than the group's vanilla maximum (UNIT-HOLE) bounds a one-sided sheet a player sees through from
+# behind (a cog's deck panels and aftercastle planking): it gets a back side, within the triangle budget (line_long_rims).
+if request.get("open_rim_limit"):
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    report["lined_rims"] = line_long_rims(bm, int(request["open_rim_limit"]), budget - len(bm.faces))
 bmesh.ops.triangulate(bm, faces=bm.faces[:])
 bm.to_mesh(model.data)
 bm.free()

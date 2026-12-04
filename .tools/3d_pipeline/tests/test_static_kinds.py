@@ -685,6 +685,21 @@ class SurfaceCleanupTests(unittest.TestCase):
 
         self.assertNotIn("scipy", (PIPELINE / "lib" / "static_kinds.py").read_text(encoding="utf-8"))
 
+    def test_a_sheet_on_a_long_open_rim_is_found_with_the_faces_that_complete_it(self):
+        # a deck panel of 8 by 8 squares (a 32-edge rim) beside a closed hull: over a limit of 24 edges, under one of 32
+        panel = plate_mesh([0, 0, 0.5], [1, 1, 0.5], cells=8)
+        points, triangles = assemble([panel, box_mesh([2, 0, 0], [3, 1, 1])])
+        rim, sheet, longest = sk.long_rim_faces(points, triangles, 24)
+        self.assertEqual(longest, 32)
+        self.assertEqual(sorted(rim + sheet), list(range(len(panel[1]))))  # the whole panel, nothing of the box
+        self.assertTrue(sheet and not set(rim) & set(sheet))
+        self.assertEqual(sk.long_rim_faces(points, triangles, 32), ([], [], 32))
+        # a wall standing on the panel's edge, welded to it, is not part of the panel's sheet (it faces another way)
+        wall = (np.array([[0, 0, 0.5], [0.125, 0, 0.5], [0.125, 0, 0.9], [0, 0, 0.9]]), np.array([(0, 1, 2), (0, 2, 3)]))
+        points, triangles = assemble([panel, wall])
+        rim, sheet, _longest = sk.long_rim_faces(points, triangles, 24)
+        self.assertFalse(set(sheet) & {len(panel[1]), len(panel[1]) + 1})
+
     def test_open_edges_and_pieces(self):
         plate = plate_mesh([0, 0, 0], [1, 1, 0], cells=2)
         self.assertEqual(sk.open_edge_count(plate[1]), 8)
