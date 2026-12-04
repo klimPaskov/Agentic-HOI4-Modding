@@ -424,6 +424,51 @@ class UserOutbox(Base):
 		self.assertIn("LEARN-OUTBOX", out)
 
 
+class Facts(Base):
+	def fact(self, rule: str, scope: str = "project") -> Tuple[int, str, str]:
+		origin = ("--origin", "user") if scope == "user" else ()
+		return self.run_learn("note", "--scope", scope, "--kind", "fact", *origin, "--evidence", "read it in the game files", rule)
+
+	def test_a_fact_needs_its_evidence_tag(self) -> None:
+		code, _, err = self.fact("A state holds at most one naval base per province.")
+		self.assertEqual(code, 1)
+		self.assertIn("evidence tag", err)
+		self.assertEqual(self.fact("A state holds at most one naval base per province [vanilla-confirmed 1.19.3].")[0], 0)
+		self.assertEqual(self.fact("Ideas without a picture show the generic icon [unverified].")[0], 0)
+		self.assertIn("[unverified]", self.run_learn("digest")[1])
+
+	def test_an_unverified_fact_never_becomes_a_kit_candidate_or_a_preference(self) -> None:
+		code, _, err = self.fact("Event pictures must be 210 by 176 pixels [unverified].", "kit")
+		self.assertEqual(code, 1)
+		self.assertIn("must be verified", err)
+		self.assertEqual(self.fact("Event pictures are 210 by 176 pixels [docs].", "kit")[0], 0)
+		code, _, err = self.fact("Event pictures are 210 by 176 pixels [docs].", "user")
+		self.assertEqual(code, 1)
+		self.assertIn("not a personal preference", err)
+
+	def test_a_patch_or_supersede_cannot_drop_the_tag(self) -> None:
+		self.fact("Ideas without a picture show the generic icon [unverified].")
+		code, _, err = self.run_learn("patch", "P-001", "Ideas without a picture show the generic icon.")
+		self.assertEqual(code, 1)
+		self.assertIn("evidence tag", err)
+		self.assertEqual(self.run_learn("supersede", "P-001", "Ideas without a picture show the generic icon [game-tested 1.19.3].")[0], 0)
+		self.assertIn("[game-tested 1.19.3]", self.run_learn("digest")[1])
+
+
+class SkillGaps(Base):
+	def test_three_lessons_on_one_skill_and_an_unknown_tag_are_flagged(self) -> None:
+		(self.root / ".claude" / "skills" / "hoi4-events").mkdir(parents=True)
+		(self.root / ".claude" / "skills" / "hoi4-events" / "SKILL.md").write_text("x", encoding="utf-8")
+		for number in range(2):
+			self.note(f"Event rule {number}.", "project", "--skill", "hoi4-events")
+		self.assertNotIn("Gap:", self.run_learn("digest")[1])
+		self.note("Event rule 2.", "project", "--skill", "hoi4-events")
+		self.note("Map rule.", "project", "--skill", "hoi4-mapz")
+		digest = self.run_learn("digest")[1]
+		self.assertIn("Gap: 3 lessons correct `hoi4-events`", digest)
+		self.assertIn("Gap: lessons are tagged `hoi4-mapz`, but no such skill is installed", digest)
+
+
 class KitCandidates(Base):
 	def setUp(self) -> None:
 		super().setUp()

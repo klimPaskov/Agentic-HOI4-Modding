@@ -224,9 +224,8 @@ Default route: `hoi4-imagegen`. Start with `hoi4.image_families { family }`, the
 ## 9. Skill Maintenance and Learning
 
 - Save a lesson only when the user corrects you or states a standing preference, an error happens twice, a failing check passes after a fix, an assumption is wrong, or a feature is done. Nothing to save is normal.
-- Route: a personal preference `user`, this mod `project`, all modders `kit`, progress nowhere. Say so in one line, then `python .tools/learn/learn.py note --scope <route> --evidence "<what failed, what fixed it>" "<rule>"`. A testable rule adds `--check`, `--bad`, `--good`.
-- Subagents propose lessons in their handoff. Only the parent writes them.
-- Repeated workflows go into the owning skill, never one-off context.
+- Route: a personal preference `user`, this mod `project`, all modders `kit`, progress nowhere. Say so in one line, then `python .tools/learn/learn.py note --scope <route> --evidence "<what failed, what fixed it>" "<rule>"`. A testable rule adds `--check`, `--bad`, `--good`. Game facts: `--kind fact` plus evidence tag.
+- Only the parent writes lessons. Never edit a kit skill in a mod: tag the lesson `--skill <name>`.
 
 Full text: `skill-maintenance.md`.
 

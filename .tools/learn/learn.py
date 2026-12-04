@@ -60,7 +60,10 @@ ITEM_LINE = re.compile(r"^- \[([UPK]-\d{3,})\] (.+)$")
 BUDGET_LINE = re.compile(r"^Budget: \d+/\d+ characters\s*$")
 VISIBLE = ("active", "disputed", "stale")
 ROOM_SHARE = 0.8
-KINDS = ("preference", "lesson", "convention")
+GAP_LESSONS = 3
+KINDS = ("preference", "lesson", "convention", "fact")
+# The kit's evidence tags for engine facts, required at the end of a `fact` item.
+FACT_TAG = re.compile(r"\[(game-tested|vanilla-confirmed|docs|unverified)(?: [0-9][0-9.]*)?\]\s*\.?$")
 ORIGINS = ("user", "agent", "untrusted")
 STATUSES = ("active", "stale", "disputed", "archived")
 PREFIX_SCOPE = {"U": "user", "P": "project", "K": "kit"}
@@ -556,6 +559,19 @@ class NewNote:
 	rule: str
 
 
+def refuse_unproven_fact(scope: str, rule: str) -> None:
+	"""A fact about the game or a tool carries the kit's evidence tag, so an unverified conclusion never reads as a standard."""
+	tag = FACT_TAG.search(rule)
+	if scope == "user":
+		raise Refused("a fact about the game or a tool is not a personal preference; note it in the project scope")
+	if tag is None:
+		raise Refused("a fact ends with its evidence tag: [game-tested <version>], [vanilla-confirmed <version>], [docs] or "
+			"[unverified]. Tag what you actually checked.")
+	if scope == "kit" and tag.group(1) == "unverified":
+		raise Refused("a kit candidate fact must be verified ([game-tested], [vanilla-confirmed] or [docs]); keep an unverified "
+			"one in the project scope until it is checked, then `supersede` it with the verified tag")
+
+
 def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Item]) -> Item:
 	"""Validate a note and make its item; raises Refused with the reason."""
 	if note.origin == "untrusted":
@@ -572,6 +588,8 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 	evidence = clean_line("evidence", note.evidence, MAX_EVIDENCE) if note.evidence.strip() else ""
 	if not evidence:
 		raise Refused("evidence is required: say what failed and what fixed it, or what the user said")
+	if note.kind == "fact":
+		refuse_unproven_fact(note.scope, rule)
 	check = bad = good = ""
 	if note.check:
 		check, bad, good = validate_check(note.check, note.bad, note.good)
@@ -661,6 +679,8 @@ def command_patch(ctx: Context, item_id: str, text: str) -> int:
 	store, doc, item = locate(ctx, item_id)
 	scan("rule", text)
 	rule = clean_line("rule", text, MAX_RULE)
+	if item.kind == "fact":
+		refuse_unproven_fact(store.scope, rule)
 	items = doc.items()
 	refuse_duplicate(items, rule, skip=item.id)
 	updated = replace(item, text=rule, contradicted=0, status="active", last=ctx.today)
@@ -777,6 +797,24 @@ def pick(items: Sequence[Item], skill: str) -> List[Item]:
 	return [item for item in shown if item.skill == "-"]
 
 
+def skill_gaps(ctx: Context, project_items: Sequence[Item]) -> List[str]:
+	"""One line per sign that a skill is missing a rule or does not exist; the agent proposes, it never edits a kit skill."""
+	counts: Dict[str, int] = {}
+	for item in project_items:
+		if item.skill != "-" and item.status in VISIBLE:
+			counts[item.skill] = counts.get(item.skill, 0) + 1
+	skills = ctx.root / ".claude" / "skills"
+	lines: List[str] = []
+	for name, count in sorted(counts.items()):
+		if skills.is_dir() and not (skills / name / "SKILL.md").is_file():
+			lines.append(f"Gap: lessons are tagged `{name}`, but no such skill is installed. Fix the tag with `patch`, or propose the "
+				"missing skill to the user as a kit candidate.")
+		elif count >= GAP_LESSONS:
+			lines.append(f"Gap: {count} lessons correct `{name}` in this mod. If they hold for every mod, propose them as one kit "
+				"candidate (`note --scope kit`) so the skill itself improves.")
+	return lines
+
+
 def command_digest(ctx: Context, skill: str) -> int:
 	table = stores(ctx)
 	user_items = open_doc(table["user"]).items() + outbox_doc(ctx).items()
@@ -798,6 +836,7 @@ def command_digest(ctx: Context, skill: str) -> int:
 	if tagged and not skill:
 		names = ", ".join(f"{name} ({count})" for name, count in sorted(tagged.items()))
 		lines.append(f"Skill-tagged lessons exist for {names}; run `learn.py digest --skill <name>` before that work.")
+	lines += skill_gaps(ctx, project_items) if not skill else []
 	if lines:
 		print("\n".join(lines))
 	return 0
