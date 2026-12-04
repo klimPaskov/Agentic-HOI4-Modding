@@ -9,6 +9,8 @@ route then makes it a burn on the exported files, which the game reads as vanill
    `landmark_hakko_ichiu_destroyed_destroy.anim` the bone `hide` scales from 1.0 to 0.07, and the landmark's `destroy` state fires
    `building_explode_effect` and `factory_smoke_particle` at timed events. Every bone shrinks with the hips, wings included, so nothing is
    left over the ashes.
+   While the limbs melt the hips sink further, so by `SETTLE_TO` of the burn the torso's lowest quarter rests on the ground and the body
+   slumps into the heap instead of hanging over it on the stumps of its legs (BURN-HOVER, BURN-SINK).
 3. A low ash heap, its own part on its own bone (`HEAP_BONE`, a child of the hips), grows from nothing over the last `HEAP_SHARE` of the
    burn and stays (`HOLD_FRAMES`). In every other clip the bone keeps its rest pose, where the heap is bound `HIDE` of its size inside the
    pelvis, so it is never seen. Its colour is the darkest texels of the unit's own diffuse map (`dark_uvs`): the unit's ash.
@@ -17,7 +19,7 @@ route then makes it a burn on the exported files, which the game reads as vanill
    `wire_unit.py` from the plan this module writes beside the files (`<stem>_burn.json`).
 
 The checks for this death (`burn_findings`) replace the lying-body ones: BURN-STANDS, BURN-IN-PLACE, BURN-SHRINK, BURN-GROUNDED,
-BURN-NO-FLYOFF, BURN-END, BURN-PARTICLE and BURN-WINGS. The kit's deformation checks read the clip up to the burn's start: after it the
+BURN-HOVER, BURN-SINK, BURN-NO-FLYOFF, BURN-END, BURN-PARTICLE and BURN-WINGS. The kit's deformation checks read the clip up to the burn's start: after it the
 pose is held and only scaled.
 """
 
@@ -66,6 +68,35 @@ STAND_LEAN_DEGREES = 60.0  # BURN-STANDS: the torso's lean from upright (the kit
 TRAVEL_LIMIT = 0.1  # BURN-IN-PLACE: hip travel up to the burn's start, hip heights (lib/glb_root.MAX_ROOT_TRAVEL_SHARE)
 END_FRAMES = 15  # BURN-END: the last frames judged
 SMOKE_AFTER_S = 1.0  # the smoke goes on this long after the clip's last frame
+# The body shrinks toward the ground point, so the hips slide by their distance from it times (1 - END_SCALE). A reaction that doubles the
+# body over holds the hips behind the feet at its peak: the demon's own made death held them 0.13 hip heights back and slid 0.12, past
+# BURN-IN-PLACE (2026-11-23). The point moves from under the feet toward under the hips until the slide is this share of the limit.
+HELD_TRAVEL_SHARE = 0.75
+# The torso settles. Once the legs and wings have melted the bent torso would hang on their stumps, its bulk a hand above the ground and
+# the heap below it (the demon, run l2, 2026-11-29: from 1.5 to 2.4 s the head and torso hovered over the heap). From `SETTLE_FROM` of
+# the burn the hips sink further, until by `SETTLE_TO` the torso's lowest quarter (`SETTLE_PERCENTILE`) is down at the ground, the torso
+# slumping into the ash as the heap grows round it. The legs and wings sink under the ground with it, where nothing shows them.
+SETTLE_FROM = 0.2
+SETTLE_TO = 0.6
+SETTLE_PERCENTILE = 25.0
+HOVER_TOLERANCE = 0.015  # BURN-HOVER: share of the height the torso's lowest quarter may stand above the ground after the settle
+SINK_LIMIT = 0.12  # BURN-SINK: share of the height the torso's lowest point may sink under the ground
+
+
+def held_point(feet_point: np.ndarray, hips: np.ndarray, rest_hips: float) -> np.ndarray:
+    """The ground point under the feet, moved toward the point under the hips just far enough that the hips slide at most
+    `HELD_TRAVEL_SHARE` of `TRAVEL_LIMIT` hip heights while the body shrinks. Unchanged when the hips are already that close."""
+
+    point = np.asarray(feet_point, float).copy()
+    offset = np.array([float(hips[0]) - point[0], float(hips[2]) - point[2]])
+    distance = float(np.linalg.norm(offset))
+    allowed = HELD_TRAVEL_SHARE * TRAVEL_LIMIT * max(rest_hips, 1e-6) / (1.0 - END_SCALE)
+    if distance <= allowed:
+        return point
+    shift = offset * (1.0 - allowed / distance)
+    point[0] += shift[0]
+    point[2] += shift[1]
+    return point
 
 
 def plan_path(folder: Path, stem: str) -> Path:
@@ -333,15 +364,47 @@ def limb_roots(mesh: pdx_deform.SkinnedMesh) -> List[str]:
     return names + chains
 
 
-def _sink(mesh: pdx_deform.SkinnedMesh, channels, frames: int, ground: float, start: int) -> np.ndarray:
-    """Per frame, how far the hips come down so the body's lowest point (the heap left out) stays on the ground while the legs shrink under it."""
+def body_masks(mesh: pdx_deform.SkinnedMesh) -> tuple:
+    """(heap, limbs, torso) vertex masks: the heap's own stream, the vertices a limb root's bones carry (arms, legs, wing chains), and the
+    rest, which is the torso, the head and whatever hangs from the hips (a tail)."""
+
+    dominant = pdx_deform.dominant_bones(mesh)
+    heap = dominant == (mesh.bones.index(HEAP_BONE) if HEAP_BONE in mesh.bones else -2)
+    roots = set(limb_roots(mesh))
+    limb_bones = []
+    for index in range(len(mesh.bones)):
+        node = index
+        while node >= 0:
+            if mesh.bones[node] in roots:
+                limb_bones.append(index)
+                break
+            node = mesh.parents[node]
+    limbs = np.isin(dominant, limb_bones) & ~heap
+    return heap, limbs, ~heap & ~limbs
+
+
+def settle_weight(t: np.ndarray) -> np.ndarray:
+    """0 before `SETTLE_FROM` of the burn, 1 from `SETTLE_TO`, a smoothstep between."""
+
+    return smoothstep((np.asarray(t, float) - SETTLE_FROM) / (SETTLE_TO - SETTLE_FROM))
+
+
+def _sink(mesh: pdx_deform.SkinnedMesh, channels, frames: int, ground: float, start: int, t: Optional[np.ndarray] = None) -> np.ndarray:
+    """Per frame, how far the hips come down: first so the body's lowest point (the heap left out) stays on the ground while the legs shrink
+    under it, then, with `t` (the burn's progress per frame) given, by the settle's share of the way the torso's lowest quarter still stands
+    above the ground (see `SETTLE_FROM`)."""
 
     anim = pdx_deform.Animation(30.0, frames, channels)
     matrices = pdx_deform.skinning_matrices(mesh, anim)
-    body = pdx_deform.dominant_bones(mesh) != (mesh.bones.index(HEAP_BONE) if HEAP_BONE in mesh.bones else -2)
+    heap, _limbs, torso = body_masks(mesh)
+    body = ~heap
+    weight = settle_weight(t) if t is not None else np.zeros(frames)
     lift = np.zeros(frames)
     for frame in range(start, frames):
-        lift[frame] = max(0.0, float(pdx_deform.skin(mesh, matrices[frame])[body, 1].min()) - ground)
+        posed = pdx_deform.skin(mesh, matrices[frame])
+        legs = max(0.0, float(posed[body, 1].min()) - ground)
+        resting = float(np.percentile(posed[torso, 1], SETTLE_PERCENTILE)) - ground - legs if torso.any() else 0.0
+        lift[frame] = legs + float(weight[frame]) * max(0.0, resting)
     return lift
 
 
@@ -365,6 +428,7 @@ def burn_death(mesh_path: Path, anim_path: Path) -> dict:
     ground = float(mesh.positions[:, 1].min())
     feet = [leg.ankle for leg in legs.legs]
     point = np.array([float(joints[start, feet, 0].mean()), ground, float(joints[start, feet, 2].mean())])
+    point = held_point(point, joints[start, legs.pelvis], float(pdx_motion.rest_joints(mesh)[legs.pelvis, 1] - ground))
     t = (np.arange(frames) - start) / float(BURN_FRAMES)
     # The burn breaks the body up: the wings and limbs shrink first and fastest (`LIMB_SCALE` by `LIMB_SHARE` of the burn), the torso and
     # head last (from `BODY_DELAY` of the burn), while the body sinks so its lowest point stays on the ground. An even shrink left a whole
@@ -377,7 +441,7 @@ def burn_death(mesh_path: Path, anim_path: Path) -> dict:
     channels[hips]["s"] = channels[hips]["s"] * scale
     for name in limb_roots(mesh):
         channels[name]["s"] = channels[name]["s"] * limb
-    channels[hips]["t"][:, 1] -= _sink(mesh, channels, frames, ground, start)
+    channels[hips]["t"][:, 1] -= _sink(mesh, channels, frames, ground, start, t)
     rest_t, rest_q, rest_s = _decompose(_rest_local(mesh, HEAP_BONE))
     heap = {"t": np.tile(rest_t, (frames, 1)), "q": np.tile(rest_q, (frames, 1)), "s": np.full(frames, rest_s)}
     # From the burn's start the hidden heap moves from where the hips carry it to the ground point and turns upright (a smoothstep up to the
@@ -537,19 +601,40 @@ def burn_findings(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, plan
         out.append(_finding("BURN-IN-PLACE", clip, f"the hips travel {travel:.2f} hip heights (limit {TRAVEL_LIMIT:g}): a burn stays where it stands", share=round(travel, 3)))
     series: Dict[str, list] = {"tops": [], "cells": [], "reach": []}
     lows = []
+    _heap_mask, _limb_mask, torso = body_masks(mesh)
+    settle_begins = start + int(round(SETTLE_FROM * BURN_FRAMES))
+    settled = start + int(round(SETTLE_TO * BURN_FRAMES))
+    resting, deepest = [], []
     for frame in range(end):
         posed = pdx_deform.skin(mesh, skinning[frame])
         lows.append(float(posed[:, 1].min() - ground) / height)
+        if frame >= start and torso.any():
+            resting.append(float(np.percentile(posed[torso, 1], SETTLE_PERCENTILE) - ground) / height)
+            deepest.append(float(posed[torso, 1].min() - ground) / height)
         if frame >= start:
             own = posed[body]
             series["tops"].append(float(own[:, 1].max() - ground) / height)
             series["cells"].append(_map_extent(own))
             series["reach"].append(float(np.linalg.norm(own - point, axis=1).max()) / height)
     _shrinks(series, scales, start, hips, clip, out, numbers)
-    low, high = min(lows), max(lows)
+    # The body stands on the ground until the settle begins, and then sinks into the ash (`SETTLE_FROM`), so its lowest point is judged
+    # from the clip's first frame to there, and its floating over all of the clip.
+    low, high = min(lows[: settle_begins + 1]), max(lows)
     numbers.update(lowest=round(low, 4), highest_lowest=round(high, 4))
     if low < -GROUND_TOLERANCE or high > GROUND_TOLERANCE:
         out.append(_finding("BURN-GROUNDED", clip, f"the lowest point goes from {low:.1%} to {high:.1%} of the height off the ground (limit {GROUND_TOLERANCE:.0%} either way): it floats or sinks"))
+    after = resting[max(settled - start, 0):]
+    if after:
+        hover = max(after)
+        numbers["torso_hover"] = round(hover, 4)
+        if hover > HOVER_TOLERANCE:
+            out.append(_finding("BURN-HOVER", clip, f"after the burn is {SETTLE_TO:.0%} through, the torso's lowest quarter stands {hover:.1%} of the height above the ground "
+                                f"(limit {HOVER_TOLERANCE:.1%}): the body hangs over the ash heap instead of slumping into it", share=round(hover, 4)))
+    if deepest:
+        sunk = -min(deepest)
+        numbers["torso_sink"] = round(max(sunk, 0.0), 4)
+        if sunk > SINK_LIMIT:
+            out.append(_finding("BURN-SINK", clip, f"the torso sinks {sunk:.1%} of the height under the ground (limit {SINK_LIMIT:.0%}): it vanishes into the ground", share=round(sunk, 4)))
     _end_state(mesh, skinning, scales, plan, (heap, body, np.isin(dominant, wing_bones)), end, start, hips, clip, out, numbers)
     locator_ok = plan.get("locator") in set(locators)
     timed = particles_cover(plan)
