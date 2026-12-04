@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "note": "The soundeffect each unit type plays when its job has no sound_plan of its own (lib/unit_sounds.py). Every name is a soundeffect the base game defines in sound/*.asset (checked against HOI4 1.19.4.1), so the default needs no sound file and fetches none. A mod's own soundeffects go in the job's sound_plan. Land units of the game play a sound on move and on attack (defend and support_attack reuse the attack's). The game's land units have no death sound, but every kit unit gets one where its body lands, because a silent death reads as a fault on a fantasy unit. defend and support_attack default to the attack's sound.",
+  "defaults": {
+    "move": "infantry_move_animation",
+    "attack": "metal_impact",
+    "death": "impact_low"
+  },
+  "types": {
+    "infantry_melee": {},
+    "infantry_unarmed": {"attack": "impact_low"},
+    "spearman": {},
+    "archer": {"attack": "missile_whoosh"},
+    "heavy_brute": {"attack": "impact_low", "death": "rock_impact"},
+    "beast_biped": {"attack": "impact_low", "death": "rock_impact"},
+    "tree_creature": {"attack": "impact_low", "death": "rock_impact"},
+    "rider": {"move": "horse_walking"},
+    "mounted_archer": {"move": "horse_walking", "attack": "missile_whoosh"},
+    "mount": {"move": "horse_walking", "attack": "impact_low"},
+    "quadruped_beast": {"move": "horse_walking", "attack": "impact_low", "death": "rock_impact"},
+    "winged_quadruped": {"move": "horse_walking", "attack": "impact_low", "death": "rock_impact"},
+    "vehicle": {"move": "motorized_unit_move_animation", "attack": "light_armour_fire", "death": "explosion_small"}
+  }
+}

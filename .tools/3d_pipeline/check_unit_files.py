@@ -128,7 +128,7 @@ import json
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 PIPELINE_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = PIPELINE_ROOT.parents[1]
@@ -666,6 +666,24 @@ def check_unit_registration(folder: Path, mod_root: Path, unit_type: Optional[di
     return check_registration(folder, mod_root, unit_type)
 
 
+def entity_sound_findings(entity: Any, mod_root: Path) -> List[Finding]:
+    """UNIT-SOUND-MISSING for each move, attack or death state of the entity that plays no sound (lib/unit_sounds.py)."""
+
+    from lib import unit_sounds
+
+    path = Path(entity.path)
+    path = path if path.is_absolute() else mod_root / path
+    try:
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return []
+    block = unit_sounds.entity_block(text, entity.name)
+    if block is None:
+        return []
+    return [Finding(item["rule"], "error", entity.path, f"entity {entity.name}: {item['message']}")
+            for item in unit_sounds.sound_findings(block, entity.name)]
+
+
 def check_registration(folder: Path, mod_root: Path, unit_type: Optional[dict]) -> List[Finding]:
     audit = _import_registration_audit()
     findings: List[Finding] = []
@@ -715,6 +733,8 @@ def check_registration(folder: Path, mod_root: Path, unit_type: Optional[dict]) 
         for state, animation, line in entity.states:
             if animation not in known:
                 findings.append(Finding("UNIT-REG-STATE", "error", entity.path, f"state {state} of {entity.name} (line {line}) plays {animation}, which pdxmesh {entity.pdxmesh} does not define"))
+        if needed_states:  # an animated land unit (a static model kind has none): its move, attack and death play a sound (D-233)
+            findings.extend(entity_sound_findings(entity, mod_root))
     showing = {entity.name for entity in entities}
     holders = {
         entity.name
