@@ -33,6 +33,7 @@ A summary in `CLAUDE.md` never replaces the full rule here.
 
 - Read the wiki and the installed game documentation through `hoi4.reference_*` before editing engine-facing source.
 - Never use `<=` or `>=`, never hard-code tunable numbers, and indent script with tabs.
+- Write for the running game, not for vanilla: choose countries and states by role, never copy a base-game file to add to it, and keep references to content you do not own in one adapter file (coding style rule 16).
 - Write localisation as UTF-8 with BOM, in the same change as the content it names.
 - Launch Hearts of Iron IV only as the in-game testing answer recorded in the consultation allows, or when the user asks, through `hoi4-live-playtest`. `hoi4-debug-playtest` still needs the user to name it.
 - A goal is complete only with evidence. Report every simplification, omission and blocker.
