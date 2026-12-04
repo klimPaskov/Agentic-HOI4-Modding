@@ -26,6 +26,10 @@ Generated source art: read [generation-and-review.md](references/generation-and-
 
 Before reporting an asset package or goal complete, read `completion-checklist.md`, which holds the coverage audit and the final checklist, and the "Super Events images" rules. Before declaring the whole feature complete, also run the workspace cleanup in `workspace-lfs-and-portrait-archive.md`.
 
+## Previews
+
+Concepts, generated assets and their in-place renders are recorded with `.tools/preview/preview.py` under their own kinds (`concept`, `generated`, `rendered`), checked against the brief and shown with the kind label: `hoi4-project-rules/references/previews.md`.
+
 ## Reference map
 
 - [Scope and subagent routing](references/scope-and-subagent-routing.md): Read before starting asset work, to confirm the scope and choose the subagent and its brief. Covers: When to use this skill; Custom subagent split.

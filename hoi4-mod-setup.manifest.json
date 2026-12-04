@@ -139,6 +139,7 @@
           "ruff.toml",
           "lib/*.py",
           "learn/*.py",
+          "preview/*.py",
           "audits/*.py",
           "gfx/*.py",
           "gfx/*.json",

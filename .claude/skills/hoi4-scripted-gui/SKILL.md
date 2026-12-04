@@ -5,11 +5,15 @@ description: Design, implement, repair, or review Hearts of Iron IV scripted GUI
 
 # HOI4 Scripted GUI
 
-Use this skill for scripted GUI composition, layout, interaction presentation, and visual acceptance, including attached decision displays and custom windows. It owns reusable GUI layout guidance.
+Use this skill for scripted GUI composition, layout, interaction presentation, visual acceptance and reusable layout guidance, including attached decision displays and custom windows.
 
-Actively use MCP live previews while building or repairing a GUI: edit, render, inspect the images, correct defects, and rerender throughout implementation. Do not postpone visual review until the whole window is built or treat a final screenshot as a substitute for this loop.
+While building or repairing a GUI, keep using MCP live previews: edit, render, look at the images, fix defects, rerender. Never leave review to a final screenshot.
 
 `hoi4-decisions-missions` retains presentation-layer choice, gameplay action integrity, costs, requirements, AI equivalents, cleanup, and balance. Use `hoi4-feature-assets` for reference-image and final asset production, and `hoi4-frame-animation` when the accepted interface needs animation.
+
+## Previews
+
+Each new or rebuilt window follows the [window quality rules](references/window-quality.md) and `hoi4-project-rules/references/previews.md`: concept, render, then a fresh reviewer beside a base-game window.
 
 ## Scope and source reading
 
@@ -20,12 +24,13 @@ For an attached visual meter, vanilla `interface/sov_paranoia_system_scripted_gu
 In a scripted GUI definition, `weight` and `ignore_lower_weights` sit beside `ai_will_do`, not inside it. [docs]
 Use `parent_window_name` for the parent window, because the documentation's `parent_window_window` is a slip. [docs] [unverified] (executable string)
 Font overrides for Chinese and Korean live in `core_chinese.gfx` and `core_korean.gfx`, not `code_chinese.gfx`. [vanilla-confirmed 1.19.3]
+After a game patch, diff each overridden vanilla `.gui` ([engine behaviour](references/engine-behaviour.md) section 7).
 
-Name the authorized window, files, entry point, parent or context, linked assets, states, resolutions, and exclusions before editing. Route a dedicated UI introduced and owned by one named event to `hoi4_event_ui_worker` under `hoi4-subagents`. Shared event logs, event-detail frameworks, settings, super-event frameworks, shared registries, and unrelated interfaces remain parent-owned and require their own task authorization. Using this skill or opening a shared window does not authorize changing it.
+Name the authorized window, files, entry point, parent or context, linked assets, states, resolutions, and exclusions before editing. Route a dedicated UI introduced and owned by one named event to `hoi4_event_ui_worker` under `hoi4-subagents`. Shared event logs, event-detail frameworks, settings, super-event frameworks, shared registries, and unrelated interfaces remain parent-owned and require their own task authorization. Opening a shared window does not authorize changing it.
 
 ## Reference image before implementation
 
-Use the [vanilla interface review shelf](../hoi4-feature-assets/assets/vanilla_reference/interface/README.md) for native hierarchy, spacing, controls, and information-density precedents. Its five `interface/vanilla/` families are reference artifacts only; inspect the exact source consumer and retain fixture and fidelity limits. They are neither approved final art nor fresh MCP evidence for the target window.
+Use the [vanilla interface review shelf](../hoi4-feature-assets/assets/vanilla_reference/interface/README.md) for native hierarchy, spacing, controls, and information-density precedents. Its five `interface/vanilla/` families are reference artifacts only, never approved final art or fresh MCP evidence for the target window. Inspect the exact source consumer and keep fixture and fidelity limits.
 
 Create reference image or images before implementing a new or redesigned scripted GUI. Use a supplied reference that already shows the intended design, or run the concept round of the asset skill's [generated source art and review](../hoi4-feature-assets/references/generation-and-review.md) through the asset workflow: one to three concepts of the whole window in place, generated over the baseline render (or a capture of the current state) at true size. The round is required when no reference exists yet, when the existing layout was rejected, and when the window has many small defects or an illogical arrangement, where it comes before further local fixes. Look at the concepts beside the baseline and choose one direction (the user chooses when they have complained about the window or must accept it), build toward it, and compare every render with it. A rejected window gets new whole-surface concepts, never a respaced copy of the old layout. A concept is a design target, never an asset. Cover materially different layouts or states with additional images where necessary. For a small repair, create a scoped reference of the intended corrected layout, such as an annotated baseline or a reference edit of the affected region. Preserve the surrounding design instead of forcing a redesign. Before a pass over several windows or the shared frame, also generate an assembled-screen mockup in the accepted design system (map view with the top bar, the outliner and one open window) and compare every capture against it as well as the per-window references, so the windows are judged as one screen. Keep references and their acceptance record in the owning task's design or asset workspace, never inside this reusable skill.
 
@@ -45,7 +50,7 @@ A file's existence, placement in specs, date, or old status label does not estab
 
 ## Required MCP visual review and optional rewrite
 
-Use the installed `hoi4_agent_tools` service and discover the live schema before use. Tool exposure alone does not establish service health. The portable GUI routes are `hoi4.gui_inspect`, `hoi4.gui_render`, and `hoi4.gui_rewrite`; runtime adapters may expose provider-specific callable names. Inspection and rendering are read-only source operations. Rewrite is an optional applying and validation route.
+Use the installed `hoi4_agent_tools` service and discover the live schema before use. Tool exposure alone does not establish service health. The portable GUI routes are `hoi4.gui_inspect`, `hoi4.gui_render`, and `hoi4.gui_rewrite`; runtime adapters may expose provider-specific callable names. Inspection and rendering only read source. Rewrite optionally applies and validates an edit.
 
 Read `visibilityStatus` and `enablement` with their unresolved reasons; dashed amber regions are potential controls, not confirmed branch coverage.
 Explicit scenario overrides are declared assumptions, not observed campaign facts.
@@ -69,7 +74,7 @@ When a render returns a linked artifact URI but the inline response is truncated
 
 For tabbed windows, prefer explicit per-control states. A global selected-state render can activate mutually exclusive tabs and create an impossible fixture. Keep fixture choices and provenance in the evidence manifest, not invented scenario fields. For exact regression fixtures, use `generatedScenarios: { enabled: false }` in the tool request alongside `scenario` when the live schema exposes that field; do not put it inside the scenario. Generated exploratory scenarios require a stable seed and do not replace explicit boundary cases. At 1920x1080 use UI scale 1; UI scale represents the game setting, not image enlargement.
 
-Where supported, add visible, hidden, containment, and centering expectations against actual element selectors. Centering checks should use rendered glyph bounds when supported so they can catch a visually off-center label inside an apparently centered text box. A successful tool call or passing validation flag does not prove visual acceptance. Warnings and rendered defects still require review and correction.
+Where supported, add visible, hidden, containment, and centering expectations against actual element selectors. Centering checks use rendered glyph bounds when supported, to catch an off-center label in an apparently centered text box. A successful tool call or passing validation flag does not prove visual acceptance. Warnings and rendered defects still require review and correction.
 
 Treat the production MCP render as the required visual-review surface. It does not execute Hearts of Iron IV, so preserve the renderer's fidelity limits and leave runtime behavior unverified when the route cannot establish it. Every visible defect in the in-scope GUI blocks completion, including warnings the tool does not classify as fatal. An offscreen or blank window, generated reference, timeout, or truncated response does not establish a successful production render. Match the exact fixture and source revision for every comparison. If a current-source final render times out, retain earlier images only as prior-source evidence and leave the final visual gate open. Never dismiss bad alignment, spacing, clipping, backgrounds, states, assets, or click regions as a renderer discrepancy. Read every capture yourself against [the visual-review checklist](references/visual-review.md) before reporting it; an unread capture is not evidence.
 
@@ -81,7 +86,7 @@ Some engine behaviour never appears in a render, because the game lays it out by
 - some grounds are set by sprite name, and a button-state effect greys a disabled ground;
 - a restyle rule must not replace certain textures.
 
-Run `python -B .tools/check.py quick --paths <changed .gui files>`: its `gui-rules` check catches the mechanical cases, and the reference names the capture that settles the rest.
+`python -B .tools/check.py quick --paths <changed .gui files>` runs `gui-rules` on the mechanical cases. The reference names the capture that settles the rest.
 
 If required inspection or render evidence, artifacts, scenarios, or dependencies are unavailable, record the exact call, selector, error, and affected evidence as blocked. Source-only review is not equivalent. An incidental defect outside authorized scope becomes a parent-owned finding, not permission to edit another interface.
 

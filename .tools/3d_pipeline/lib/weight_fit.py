@@ -79,6 +79,9 @@ STEPS = (0.25, 0.5, 0.75, 1.0)
 # of a clip does not grow further (the kit's rule keeps a step only when no edge grows past the clip's worst).
 CAP_SHARE = 0.9
 GROWTH_WEIGHT = 1.0
+# The edge gradient sums the frames in chunks of this many, so a dense mesh fitted on hundreds of frames (a hobgoblin of 53,000 vertices on
+# 540 frames) needs a chunk's arrays, not the whole stack's. The sum is the same.
+FRAME_CHUNK = 64
 # From this share of the iterations on, each row keeps only its `MAX_INFLUENCES` largest candidates, so cutting to four changes nothing.
 SPARSE_FROM = 0.6
 # Guard: an edge the fit makes grow past its clip's worst growth before, or newly deformed in a clip whose count rose, gets the weights its
@@ -252,19 +255,26 @@ class _Problem:
     def gradient(self, weights: np.ndarray, start: np.ndarray) -> np.ndarray:
         """The penalty's gradient with respect to the region's candidate weights (step 3 of the rule)."""
 
-        placed = np.einsum("rk,frkc->frc", weights.astype(np.float32), self.moved)
-        a = np.where((self.first >= 0)[None, :, None], placed[:, np.clip(self.first, 0, None)], self.fixed[:, self.touched[:, 0]])
-        b = np.where((self.second >= 0)[None, :, None], placed[:, np.clip(self.second, 0, None)], self.fixed[:, self.touched[:, 1]])
-        span = a - b
-        length = np.linalg.norm(span, axis=2) + 1e-12
-        strain = np.log(length / self.rest)
-        excess = np.maximum(np.abs(strain) - TOLERANCE, 0.0)
-        pull = 2.0 * excess * np.sign(strain) / (length * length)
-        if self.caps is not None:
-            over = np.maximum((length - self.rest) / self.height - self.caps[:, None], 0.0)
-            pull += 2.0 * GROWTH_WEIGHT * over / (self.caps[:, None] ** 2) / self.height / length
-        per_edge = np.ascontiguousarray((pull[..., None] * span * (self.frame_weight / self.frames)[:, None, None]).transpose(1, 0, 2))  # (edges, frames, 3)
-        grad = np.einsum("rfc,frkc->rk", self.gather(per_edge), self.moved).astype(float)
+        grad = np.zeros(weights.shape)
+        w32 = weights.astype(np.float32)
+        first, second = np.clip(self.first, 0, None), np.clip(self.second, 0, None)
+        for low in range(0, self.frames, FRAME_CHUNK):  # frames in chunks, so a dense mesh with many frames fits in memory
+            frames = slice(low, low + FRAME_CHUNK)
+            moved = self.moved[frames]
+            placed = np.einsum("rk,frkc->frc", w32, moved)
+            a = np.where((self.first >= 0)[None, :, None], placed[:, first], self.fixed[frames][:, self.touched[:, 0]])
+            b = np.where((self.second >= 0)[None, :, None], placed[:, second], self.fixed[frames][:, self.touched[:, 1]])
+            span = a - b
+            length = np.linalg.norm(span, axis=2) + 1e-12
+            strain = np.log(length / self.rest)
+            excess = np.maximum(np.abs(strain) - TOLERANCE, 0.0)
+            pull = 2.0 * excess * np.sign(strain) / (length * length)
+            if self.caps is not None:
+                caps = self.caps[frames, None]
+                over = np.maximum((length - self.rest) / self.height - caps, 0.0)
+                pull += 2.0 * GROWTH_WEIGHT * over / (caps ** 2) / self.height / length
+            per_edge = np.ascontiguousarray((pull[..., None] * span * (self.frame_weight[frames] / self.frames)[:, None, None]).transpose(1, 0, 2))  # (edges, frames, 3)
+            grad += np.einsum("rfc,frkc->rk", self.gather(per_edge), moved)
         grad += 2.0 * PULL * (weights - start)
         full = np.zeros((len(weights), self.bones))  # smoothness over the region's own edges, in the shared bone space
         np.put_along_axis(full, self.order, weights, axis=1)

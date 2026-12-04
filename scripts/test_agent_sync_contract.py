@@ -204,6 +204,10 @@ def main():
     assert sorted(module.RUNTIMES) == sorted(in_clients)
     assert module.verify(in_clients) == 0
     check_projections(module, agents, profiles, in_clients)
+    # OpenCode names models as provider/model: "model: inherit" resolves to a provider that does not exist.
+    for path in sorted((CLIENTS / ".opencode" / "agent").glob("*.md")):
+        frontmatter = path.read_text(encoding="utf-8").split("\n---", 1)[0]
+        assert "\nmodel:" not in frontmatter, path.name
     if tomllib is not None:
         config = tomllib.loads((ROOT / ".codex" / "config.toml").read_text(encoding="utf-8"))
         registered = {name for name in config["agents"] if isinstance(config["agents"][name], dict)}
@@ -244,7 +248,7 @@ def main():
     # in the hoi4-project-rules skill (maintainer decision R-1: a template of at most 4,000 tokens).
     rules_dir = ROOT / ".claude" / "skills" / "hoi4-project-rules" / "references"
     rules = {path.name: path.read_text(encoding="utf-8") for path in sorted(rules_dir.glob("*.md"))}
-    assert len(rules) == 14, sorted(rules)
+    assert len(rules) == 15, sorted(rules)
     for required in ("[MOD_NAME]", "[MOD_PREFIX]", "[HOI4_GAME_DIR]", "[STEAM_WORKSHOP_DIR]", "## Placeholder Guide", "## 0. Required Reading", "## 1. Coding Style", "## 5. Completion", "## 10. Git", "### Agent runtimes", "docs/runtimes.md", "sync_agents.py", "hoi4-project-rules"):
         assert required in template, required
     for name, required in (("agent-runtimes.md", "#### Claude Code runtime"), ("agent-runtimes.md", "#### DeepSeek Harness (DSH) runtime"), ("subagents.md", "| The session's model and effort (`inherit`) |")):

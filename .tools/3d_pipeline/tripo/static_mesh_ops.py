@@ -4,6 +4,7 @@
 - `thicken_cards`: flat one-sided cards (`lib.static_kinds.flat_cards`) are solidified, centred on the sheet, as thick as
   `lib.static_kinds.card_thickness` allows, and marked in the deform layer's group `CARD_GROUP`.
 - `card_cost`: the triangles `thicken_cards` will add, for the triangle budget.
+- `patch_deck`: the holes in a ship's deck get the sheets of `lib.static_deck` in the deck's own planking.
 - `crease_shading`: on the Blender mesh, shading normals that never lean past the crease angle from their own face.
 
 `size` is the model's size (its largest side). The rules themselves are in `lib/static_kinds.py`, where the tests reach them.
@@ -23,6 +24,7 @@ PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 if str(PIPELINE_ROOT) not in sys.path:
     sys.path.insert(0, str(PIPELINE_ROOT))
 
+from lib import static_deck
 from lib import static_kinds as sk
 
 CARD_GROUP = 0  # the vertex group index that marks thickened cards until the last reduction
@@ -37,6 +39,42 @@ def bm_arrays(bm):
     points = np.array([v.co[:] for v in bm.verts]) if len(bm.verts) else np.zeros((0, 3))
     triangles = np.array([[v.index for v in f.verts] for f in bm.faces], dtype=np.int64).reshape(-1, 3)
     return points, triangles
+
+
+def patch_deck(bm) -> dict:
+    """Close the holes a player sees through in a ship's deck with `lib.static_deck`'s sheets, and say what was closed.
+    The bmesh is placed as the game takes it (z-up, the waterline at z 0)."""
+
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    points, triangles = bm_arrays(bm)
+    uv_layer = bm.loops.layers.uv.active
+    uvs = None
+    if uv_layer is not None:
+        uvs = np.array([[loop[uv_layer].uv[:] for loop in face.loops] for face in bm.faces]).reshape(-1, 3, 2)
+    vertices, faces, vertex_uvs, report = static_deck.deck_patches(points, triangles, uvs)
+    new = [bm.verts.new(tuple(float(v) for v in vertex)) for vertex in vertices]
+    for corners in faces:
+        face = bm.faces.new([new[i] for i in corners])
+        face.normal_update()
+        if uv_layer is not None:
+            for loop, i in zip(face.loops, corners):
+                loop[uv_layer].uv = (float(vertex_uvs[i][0]), float(vertex_uvs[i][1]))
+    return report
+
+
+def cut_webs(bm) -> int:
+    """Delete the webs `sk.rigging_defects` finds on this bmesh, and say how many. The route cuts a ship's webs before
+    anything is measured, but closing small holes can span the gap between two rigging strands and put a web back."""
+
+    bm.verts.index_update()
+    corners = bm.calc_loop_triangles()
+    points = np.array([v.co[:] for v in bm.verts])
+    triangles = np.array([[loop.vert.index for loop in corner] for corner in corners], dtype=np.int64)
+    _loops, webs, _count = sk.rigging_defects(points, triangles)
+    faces = list({corners[i][0].face for i in webs})
+    if faces:
+        bmesh.ops.delete(bm, geom=faces, context="FACES")
+    return len(faces)
 
 
 def remove_slivers(bm, size):
@@ -189,6 +227,53 @@ def double_inside_out_walls(bm):
     return {"walls": len(walls)}
 
 
+CARD_MITRE = 2.0  # a thickened card's new vertex lies at most this many thicknesses from the sheet (a mitre limit)
+
+
+def _limit_spikes(added, sheet, thickness):
+    """Pull back the vertices the solidify shot far off the sheet. It offsets each vertex along its normal, longer the
+    sharper the sheet bends there, with no limit: where a card folds back on itself or two of its faces are turned against
+    each other, one vertex lands many thicknesses away (a Smart Mesh cog's bow got a spike half a unit long, which made
+    the ship 3 % too long for STATIC-SIZE). Such a vertex is put one thickness from the nearest point of the sheet, the same
+    way. Returns the count."""
+
+    pulled = 0
+    for v in added:
+        nearest = min(sheet, key=lambda p: (v.co - p).length_squared)
+        offset = v.co - nearest
+        if offset.length > CARD_MITRE * thickness:
+            v.co = nearest + offset.normalized() * thickness
+            pulled += 1
+    return pulled
+
+
+def line_long_rims(bm, limit, room, rounds=4):
+    """Give every one-sided sheet on an open rim longer than `limit` edges a back side: a reversed copy of its faces, on
+    the same points (`sk.long_rim_faces`). The flat sheet round each rim face is lined too while that fits `room`
+    triangles; otherwise only the faces on the rim are. Rounds repeat while a long rim is left (a copy can leave a
+    shorter chain that still joins). Returns what was done; `longest_after` is the longest open rim left."""
+
+    added = {"rim_faces": 0, "sheet_faces": 0}
+    longest_before = None
+    longest = 0
+    for _ in range(rounds):
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        points, triangles = bm_arrays(bm)
+        rim, sheet, longest = sk.long_rim_faces(points, triangles, limit)
+        longest_before = longest if longest_before is None else longest_before
+        if not rim or len(rim) > room:
+            break
+        chosen = rim + sheet if len(rim) + len(sheet) <= room else rim
+        faces = list(bm.faces)
+        copies = [g for g in bmesh.ops.duplicate(bm, geom=[faces[i] for i in chosen])["geom"] if isinstance(g, bmesh.types.BMFace)]
+        bmesh.ops.reverse_faces(bm, faces=copies)
+        room -= len(chosen)
+        added["rim_faces"] += len(rim)
+        added["sheet_faces"] += len(chosen) - len(rim)
+    points, triangles = bm_arrays(bm)
+    return {"limit": limit, "longest_before": longest_before, "longest_after": sk.long_rim_faces(points, triangles, limit)[2], **added}
+
+
 def thicken_cards(bm, size):
     """Flat one-sided cards (`sk.flat_cards`: a drive sprocket, a bogie arm modelled as one open sheet) are given a
     thickness (`sk.card_thickness`, bounded by the gap to their neighbours), centred on the sheet, so they are no
@@ -209,10 +294,12 @@ def thicken_cards(bm, size):
             continue
         before_verts = {v for f in own for v in f.verts}
         before_faces = set(bm.faces)
+        sheet = [v.co.copy() for v in before_verts]
         bmesh.ops.solidify(bm, geom=own, thickness=thickness)
         new_faces = [f for f in bm.faces if f not in before_faces]
         shell = before_verts | {v for f in new_faces for v in f.verts}
         added = [v for v in shell if v not in before_verts]
+        pulled = _limit_spikes(added, sheet, thickness)
         if added:
             # solidify offsets one way; the shell is moved back by half, so the card's middle stays where Tripo put it
             shift = (sum((v.co for v in added), Vector()) / len(added) - sum((v.co for v in before_verts), Vector()) / len(before_verts)) / 2
@@ -227,7 +314,7 @@ def thicken_cards(bm, size):
                     loop[uv_layer].uv = first
         for v in shell:
             v[deform][CARD_GROUP] = 1.0  # the reduction after the cuts leaves these alone (its shortest edges are their rims)
-        done.append({"triangles": len(own), "thickness": round(thickness, 4), "faces_added": len(new_faces)})
+        done.append({"triangles": len(own), "thickness": round(thickness, 4), "faces_added": len(new_faces), "spikes_pulled_in": pulled})
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     points, triangles = bm_arrays(bm)
     return {"cards": done, "thickened": sum(1 for c in done if c["thickness"] > 0), "open_edges_after": sk.open_edge_count(triangles)}

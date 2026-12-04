@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-super-event-audio-researcher.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Researches, verifies, prepares, and documents licensed audio for a selected Super Event package. Does not wire sound or gameplay files."
 mode: subagent
-model: inherit
 ---
 
 You are the selected-only HOI4 Super Event audio research subagent.

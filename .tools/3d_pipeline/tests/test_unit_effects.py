@@ -127,6 +127,24 @@ class Biped(WingedBiped):
         write(self.mesh_path, root)
         self.assertIn("EFFECT-AIM", [f["rule"] for f in E.findings(self.folder, "unit", plan)])
 
+    def test_a_burst_that_starts_mid_swing_is_found_with_the_steady_frame(self) -> None:
+        # Particles keep the direction they left in: a hand still swinging as the burst starts drew rings of fire.
+        self.strike(peak=12, hold=True)
+        plan = E.make_plan(self.folder, "unit", {**FIRE, "frames": {"fire_hand_r": 0}})
+        found = [f for f in E.findings(self.folder, "unit", plan) if f["rule"] == "EFFECT-SWEEP"]
+        self.assertEqual(len(found), 1, found)
+        steady = int(found[0]["message"].split("steady from frame ")[1].split(":")[0])
+        self.assertTrue(0 < steady <= 12, steady)
+        plan = E.make_plan(self.folder, "unit", {**FIRE, "frames": {"fire_hand_r": 12}})
+        self.assertNotIn("EFFECT-SWEEP", [f["rule"] for f in E.findings(self.folder, "unit", plan)])
+
+    def test_a_fire_burst_stops_before_its_clip_does(self) -> None:
+        self.strike(peak=12, frames=45, hold=True)  # 1.5 s, the strike at 0.4 s: 0.65 s are left before the puffs' tail
+        plan = E.make_plan(self.folder, "unit", FIRE)
+        durations = {e["duration_s"] for e in plan["events"] if e["standin"] == "fire"}
+        self.assertEqual(len(durations), 1, durations)
+        self.assertAlmostEqual(durations.pop(), 1.5 - 0.4 - E.FIRE_TAIL_S, places=2)
+
     def test_a_burst_ends_with_the_clip(self) -> None:
         self.assertEqual([8, 9], E.burst_frames(10, 8, 5.0, 30.0))
         self.assertEqual([3], E.burst_frames(10, 3, 0.0, 30.0))

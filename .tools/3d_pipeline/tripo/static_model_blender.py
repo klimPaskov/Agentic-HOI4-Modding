@@ -48,7 +48,7 @@ from lib import static_parts
 from lib import static_slab
 from lib import static_yard
 from lib import tripo_shape
-from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, double_inside_out_walls, hull_crumpled_pieces, remove_slivers, snap_to_source, thicken_cards
+from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, cut_webs, double_inside_out_walls, hull_crumpled_pieces, line_long_rims, patch_deck, remove_slivers, snap_to_source, thicken_cards
 
 request = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
 # Faces within this angle of each other count as one flat plate in the first reduction step (kit rule: a degree or two
@@ -281,6 +281,20 @@ if not model.data.uv_layers:
         loop.uv = (0.5, 0.5)
     report["geometry_only_uvs"] = True
 
+# A generated ship's loose rope loops and the webs stretched along its ropes are cut off before anything is measured
+# (sk.rigging_defects); real rigging, which holds something, stays.
+if kind == "ship":
+    loops, webs, count = sk.rigging_defects(*arrays(model))
+    if loops or webs:
+        bm = bmesh.new()
+        bm.from_mesh(model.data)
+        bm.faces.ensure_lookup_table()
+        cut = {model.data.loop_triangles[i].polygon_index for i in set(loops) | set(webs)}
+        bmesh.ops.delete(bm, geom=[bm.faces[i] for i in sorted(cut)], context="FACES")
+        bm.to_mesh(model.data)
+        bm.free()
+    report["rigging_defects"] = {"loose_loops": count, "loop_faces": len(loops), "web_faces": len(webs)}
+
 # ---- 1a. a map building's yard: a thin skirt close to its footprint (lib/static_yard.py), before it is sized ----
 if kind == "building":
     yard_points, yard_triangles = arrays(model)
@@ -482,6 +496,8 @@ if uv_layer is not None:
             loop[uv_layer].uv = first
 bmesh.ops.triangulate(bm, faces=closed)
 report["winding_after_holes"] = consistent_winding(bm)
+if kind == "ship":  # closing the small holes can have spanned two rigging strands with a new web
+    report["rigging_defects"]["refilled_webs"] = cut_webs(bm)
 # Flat one-sided cards get a thickness, then their winding is made consistent like any piece (a closed shell facing
 # inward is turned out).
 model.vertex_groups.clear()
@@ -683,6 +699,13 @@ if sheet:
     copies = [g for g in bmesh.ops.duplicate(bm, geom=list(sheet))["geom"] if isinstance(g, bmesh.types.BMFace)]
     bmesh.ops.reverse_faces(bm, faces=copies)
 parts_report["double_sided_sheets"] = {"open_edges": len(sheet_edges), "faces_copied": len(sheet) if sheet else 0}
+# Any other open rim longer than the group's vanilla maximum (UNIT-HOLE) bounds a one-sided sheet a player sees through from
+# behind (a cog's deck panels and aftercastle planking): it gets a back side, within the triangle budget (line_long_rims).
+if request.get("open_rim_limit"):
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    report["lined_rims"] = line_long_rims(bm, int(request["open_rim_limit"]), budget - len(bm.faces))
+if kind == "ship":  # a hole in the deck shows the water through the ship: a sheet in the deck's own planking closes it
+    report["deck_sheets"] = patch_deck(bm)
 bmesh.ops.triangulate(bm, faces=bm.faces[:])
 bm.to_mesh(model.data)
 bm.free()

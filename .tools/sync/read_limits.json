@@ -15,7 +15,10 @@
     "bytes_per_token": 4,
     "template_tokens": 4000,
     "skill_tokens": 5000,
-    "description_max_chars": 200
+    "description_max_chars": 200,
+    "session_tokens": 7600,
+    "agent_description_max_chars": 650
   },
-  "_comment": "guidance_file_tokens is the single-read ceiling for instruction files and agent prompts in every project (measured at about 3 bytes per token, the safe side); root_skill_max_bytes keeps each SKILL.md just below it in an installed mod. context_budget (maintainer decision R-1, 2026-11-06) applies in the source package, where CLAUDE_template.md exists: the instruction template holds at most template_tokens, each SKILL.md at most skill_tokens with details moved to references/, and each skill description is one sentence of at most description_max_chars characters. A token is estimated as bytes_per_token UTF-8 bytes (LF line endings); the o200k tokenizer measured 4.3 to 5.1 bytes per token on this guidance on 2026-11-06."
+  "_comment": "guidance_file_tokens is the single-read ceiling for instruction files and agent prompts in every project (measured at about 3 bytes per token, the safe side); root_skill_max_bytes keeps each SKILL.md just below it in an installed mod. context_budget (maintainer decision R-1, 2026-11-06) applies in the source package, where CLAUDE_template.md exists: the instruction template holds at most template_tokens, each SKILL.md at most skill_tokens with details moved to references/, and each skill description is one sentence of at most description_max_chars characters. A token is estimated as bytes_per_token UTF-8 bytes (LF line endings); the o200k tokenizer measured 4.3 to 5.1 bytes per token on this guidance on 2026-11-06.",
+  "_comment_session": "session_tokens holds the always-loaded guidance (the instruction template plus one listing line per skill and per subagent) so additions cannot grow every session's load unnoticed. It measured 7,463 tokens at bytes_per_token on 2026-12-04. Claude Code's own count on the same fresh install was about 10,000 input tokens more than an empty folder (about 3 bytes per token), so the real cost is about a third above the estimate. agent_description_max_chars caps each subagent description, which every session lists. Lower both when a change frees room, and raise them only with the reason in the changelog."
 }

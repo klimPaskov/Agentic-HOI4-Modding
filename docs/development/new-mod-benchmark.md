@@ -20,5 +20,8 @@ python scripts/benchmark_new_mod.py --prompts <prompts.json> --out <run folder> 
 
 - A ledger that records `live_testing.run` as `manual` with a blocker (no live-testing provider, the user checks in game) passes the smoke-test line; any other live-testing answer needs a recorded smoke result.
 - Use several prompts and keep them outside the repository, so the kit is not tuned to them. `scripts/benchmark_prompts.example.json` shows the format.
+- Atlantis is the recurring benchmark, at two autonomy levels: `scripts/benchmark_atlantis.json` runs "Make me an Atlantis mod." at the default interactive level (the scripted user answers the direction and the questions with "Use your suggestions.") and with "Work autonomously, don't ask me anything." A prompt's own `replies` replace the file's.
+- The report shows the planning round of each prompt: the autonomy level, who chose the direction (`user` or `agent default`), and how many sources, directions and vision pillars it wrote. A ledger with no planning record fails.
+- The default client sees only the public install: `--setting-sources project,local --strict-mcp-config --mcp-config .mcp.json`, so nothing from the runner's own profile (settings, skills, MCP servers) helps the agent. Start the copies outside any folder that has its own `CLAUDE.md` or `AGENTS.md`, because Claude Code also reads those from parent folders.
 - The default client is `claude -p` with permission prompts skipped, so the runner only ever works on its own copies. `--client` takes another command template.
 - Fix the kit from each run's failures as steps, rules or checks a small model can follow, and run the benchmark again.

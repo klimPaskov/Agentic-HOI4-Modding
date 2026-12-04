@@ -223,6 +223,63 @@ class Scope(unittest.TestCase):
             self.assertIn("none of the clips death, move", str(stopped.exception))
         self.assertIn("step", weapon_sheets.render_tiles.__code__.co_varnames)
 
+    def test_the_hand_close_ups_focus_each_hand_bone_from_two_mirrored_views(self):
+        self.assertEqual(V.hand_bones(["Hips", "LeftHand", "Weapon", "RightHand", "LeftHandle"]), ["LeftHand", "RightHand"])
+        self.assertEqual(V.hand_bones(["Hips", "paw_hand_l", "Tail"]), ["paw_hand_l"], "without the standard names, a bone with hand in its name")
+        self.assertEqual(V.hand_bones(["Hips", "Tail"]), [])
+        request = V.hand_request(["LeftHand", "RightHand"], 360, 0.22)
+        self.assertEqual(request["views"], ["LeftHand_front", "LeftHand_palm", "RightHand_front", "RightHand_palm"])
+        self.assertEqual(request["size"], 360)
+        self.assertEqual(request["extra"]["view_focus"], {"LeftHand_front": "LeftHand", "LeftHand_palm": "LeftHand",
+                                                          "RightHand_front": "RightHand", "RightHand_palm": "RightHand"})
+        self.assertEqual(request["extra"]["focus_share"], 0.22)
+        angles = request["angles"]
+        self.assertEqual(angles["LeftHand_front"][0], -angles["LeftHand_palm"][0], "the palm view mirrors the front view across the body")
+        self.assertEqual(angles["LeftHand_front"][0], -angles["RightHand_front"][0], "each hand's front view is from its own side")
+
+    def test_the_renderer_centres_its_camera_on_a_focus_bone_only_when_asked(self):
+        text = (PIPELINE / "blender" / "review_render.py").read_text(encoding="utf-8")
+        self.assertIn('request.get("view_focus", {}).get(view) or request.get("focus_bone")', text)
+        self.assertIn('request.get("focus_share", 0.22)', text)
+        self.assertIn("if focus is not None:", text, "a request without the key keeps the old framing")
+
+    def test_the_hands_sheet_is_made_by_hands_and_by_sheet(self):
+        text = (PIPELINE / "tripo" / "clip_videos.py").read_text(encoding="utf-8")
+        self.assertIn("if args.hands or args.sheet:", text)
+        self.assertIn('"hands_closeup.png"', text)
+        self.assertIn("hands_closeup.png", (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8"))
+
+    def test_the_weapon_close_ups_frame_the_whole_weapon_from_three_views_on_its_side(self):
+        request = V.weapon_request("RightHand", 0.4, 360)
+        self.assertEqual(request["views"], ["RightHand_front", "RightHand_side", "RightHand_high"])
+        self.assertEqual(set(request["extra"]["view_focus"].values()), {"RightHand"})
+        self.assertAlmostEqual(request["extra"]["focus_share"], V.WEAPON_MARGIN * 0.4)
+        self.assertLess(request["angles"]["RightHand_side"][0], 0, "a right-hand weapon is seen from the unit's right")
+        self.assertEqual(V.weapon_request("LeftHand", 0.05)["extra"]["focus_share"], V.WEAPON_MIN_SHARE, "a short weapon keeps a readable frame")
+
+    def test_the_weapon_sheet_is_made_by_weapons_and_by_sheet(self):
+        text = (PIPELINE / "tripo" / "clip_videos.py").read_text(encoding="utf-8")
+        self.assertIn("if args.weapons or args.sheet:", text)
+        self.assertIn("weapon_closeup.png", (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8"))
+
+    def test_a_stand_in_flame_is_not_what_approves_the_fire(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            plan = {"events": [{"role": "attack", "standin": "fire"}, {"role": "death", "standin": "smoke"}]}
+            (folder / "unit_effects.json").write_text(json.dumps(plan), encoding="utf-8")
+            self.assertIn("FIRE-NEEDS-GAME-CAPTURE", V.fire_note(folder, "unit", ["attack"]))
+            self.assertIn("attack", V.fire_note(folder, "unit", ["all"]))
+            self.assertIsNone(V.fire_note(folder, "unit", ["death", "idle"]))
+
+    def test_a_geometry_only_folder_is_not_filmed_for_approval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "GEOMETRY_ONLY.txt").write_text("placeholder\n", encoding="utf-8")
+            with mock.patch.object(V, "make_videos") as filmed, self.assertRaises(SystemExit) as refused:
+                V.main([str(folder), "--out", str(folder / "videos")])
+            self.assertIn("GEOMETRY-ONLY", str(refused.exception))
+            filmed.assert_not_called()
+
     def test_the_route_names_the_approval_step_and_its_order(self):
         text = (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8")
         self.assertIn("clip_videos.py", text)

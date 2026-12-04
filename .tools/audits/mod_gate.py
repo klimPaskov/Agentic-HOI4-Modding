@@ -30,7 +30,9 @@ While the ledger's `state` is `building`, the gate fails when:
   localisation value, lorem ipsum, or a localisation value that only repeats its key), outside the paths the ledger
   lists under `placeholders_allowed` with a reason;
 - `check.py quick` finds an error in the changed files;
-- every feature has passed but `check.py full --only localisation asset-wiring script-rules load-rules gui-rules` finds an error;
+- every feature has passed but `check.py full --only localisation asset-wiring script-rules load-rules gui-rules` finds an error,
+  or the offline load check (HOI4 Agent Tools script validation of every file under `common/`, `events/` and `history/`,
+  `audits/validate_scripts_mcp.py`) finds one; when that check cannot run, the gate says the mod is not load-checked;
 - the in-game testing answer is not recorded in `live_testing` (`run`: `yes`, `manual` or `no`), or it is not `no` and
   `live_testing.smoke` has not passed with existing evidence covering every passed feature once all have passed, or,
   with `when: phases`, every feature of the earlier phases once a later phase has a passed feature
@@ -49,6 +51,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -79,7 +82,18 @@ DEFAULT_MAX_BLOCKS = 30
 DEFAULT_MAX_IDLE = 3
 QUICK_TIMEOUT = 900
 LEARN_TIMEOUT = 30
+LEARN_SCRIPT = Path(".tools") / "learn" / "learn.py"
+# A user message that corrects the agent or states a standing rule. The benchmark showed a model answer "I'll remember"
+# without running `learn.py note`, so the hook says so the moment such a message arrives.
+CORRECTION = re.compile(r"(?i)\b(always|never|from now on|do not|don't|stop doing|i said|i told you|correction|corrections|"
+	r"in (?:any|every) (?:project|mod)|must have|that'?s wrong|you forgot)\b")
+CORRECTION_HINT = ("If this message corrects you or states a standing rule or preference, run `python -B .tools/learn/learn.py "
+	"note` for it now (`--scope user --origin user` for the person's own preference, `--scope project` for this mod) and say "
+	"so in one line. Saying you will remember is not enough: only a note reaches the next session.")
 FULL_TIMEOUT = 1800
+# The offline load check over the whole mod: HOI4 Agent Tools script validation of every script file.
+LOAD_CHECK = "audits/validate_scripts_mcp.py"
+SCRIPT_FOLDERS = ("common", "events", "history")
 FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules", "gui-rules")
 MOD_TEXT_DIRS = ("common", "events", "history", "localisation", "interface", "map")
 MOD_TEXT_SUFFIXES = (".txt", ".yml", ".gui", ".gfx", ".asset")
@@ -511,7 +525,13 @@ def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], L
 		return [], ["in-game testing: the user chose none, so the mod was not checked in game"]
 	if live.get("blocker"):
 		issue = blocker_problem(live["blocker"])
-		return ([f"live_testing: {issue}"], []) if issue else ([], [f"in-game smoke test blocked ({live['blocker']['needs']}): {live['blocker']['reason']}"])
+		if issue:
+			return [f"live_testing: {issue}"], []
+		handed = checklist_problems(root, live)
+		if handed:
+			return handed, []
+		return [], [f"in-game smoke test blocked ({live['blocker']['needs']}): {live['blocker']['reason']}. NOT TESTED IN GAME: "
+			f"lead the completion report with that and with the checklist `{live.get('checklist')}` for the user"]
 	required = smoke_required(ledger, final, live.get("when") == "phases")
 	if not required:
 		return [], []
@@ -533,6 +553,27 @@ def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], L
 	if missing:
 		problems.append("in-game smoke test: run it again, since it does not cover " + ", ".join(f"`{name}`" for name in missing))
 	return problems, []
+
+
+CHECK_STEP = re.compile(r"^\s*-\s*\[ \]\s+\S.{8,}$")
+MIN_CHECK_STEPS = 4
+
+
+def checklist_problems(root: Path, live: Dict[str, Any]) -> List[str]:
+	"""An in-game test handed to the user comes with the exact steps to try, so the user is never left to guess."""
+	blocker = live.get("blocker")
+	if not isinstance(blocker, dict) or blocker.get("needs") not in ("in_game", "user"):
+		return []
+	path = inside(root, live.get("checklist"))
+	fix = ("write the manual recipe of `hoi4-live-playtest` as a checklist file (for example `docs/mod/in-game-checklist.md`, "
+		f"at least {MIN_CHECK_STEPS} `- [ ] <step and what to look for>` lines: enable the mod, start as each playable nation, "
+		"what each feature should show, where error.log is) and name it in `live_testing.checklist`")
+	if path is None or not path.is_file():
+		return [f"live_testing: the in-game test is handed to the user without a checklist; {fix}"]
+	steps = [line for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines() if CHECK_STEP.match(line)]
+	if len(steps) < MIN_CHECK_STEPS:
+		return [f"live_testing: `{live.get('checklist')}` has {len(steps)} checklist step(s); {fix}"]
+	return []
 
 
 def smoke_required(ledger: Ledger, final: bool, per_phase: bool) -> List[str]:
@@ -607,9 +648,21 @@ def fingerprint(root: Path) -> str:
 	return digest.hexdigest()
 
 
-def run_check_py(root: Path, arguments: Sequence[str], timeout: int) -> Tuple[int, List[str]]:
-	"""Run `check.py` and return its exit code and its last error lines (2 also when it times out)."""
-	command = [sys.executable, "-B", str(root / ".tools" / "check.py"), *arguments]
+def mod_script_list(root: Path) -> Optional[Path]:
+	"""Write every script file of the mod (common/, events/, history/) to a list for the offline load check."""
+	files = sorted(path.relative_to(root).as_posix() for folder in SCRIPT_FOLDERS if (root / folder).is_dir()
+		for path in (root / folder).rglob("*.txt") if path.is_file())
+	if not files:
+		return None
+	target = root / STATE.parent / "mod-scripts.txt"
+	target.parent.mkdir(parents=True, exist_ok=True)
+	target.write_text("\n".join(files) + "\n", encoding="utf-8", newline="\n")
+	return target
+
+
+def run_check_py(root: Path, arguments: Sequence[str], timeout: int, tool: str = "check.py") -> Tuple[int, List[str]]:
+	"""Run `check.py` (or another `.tools` script) and return its exit code and its last error lines (2 also when it times out)."""
+	command = [sys.executable, "-B", str(root / ".tools" / tool), *arguments]
 	try:
 		completed = subprocess.run(command, cwd=root, capture_output=True, text=True, encoding="utf-8",
 			errors="replace", timeout=timeout)
@@ -625,18 +678,22 @@ def static_checks(root: Path, final: bool, state: Dict[str, Any], mark: str) -> 
 	"""`check.py quick` on the changed files and, once every feature passed, the final full scan; cached per fingerprint."""
 	problems: List[str] = []
 	notes: List[str] = []
-	runs: List[Tuple[str, List[str], int]] = [("quick", ["quick"], QUICK_TIMEOUT)]
+	runs: List[Tuple[str, str, List[str], int]] = [("quick", "check.py", ["quick"], QUICK_TIMEOUT)]
 	if final:
-		runs.append(("final", ["full", "--only", *FINAL_CHECKS], FULL_TIMEOUT))
+		runs.append(("final", "check.py", ["full", "--only", *FINAL_CHECKS], FULL_TIMEOUT))
+		scripts = mod_script_list(root)
+		if scripts is not None:
+			# The offline load check: every script file of the mod, not only the changed ones, through HOI4 Agent Tools.
+			runs.append(("scripts", LOAD_CHECK, ["--paths-from", scripts.relative_to(root).as_posix()], FULL_TIMEOUT))
 	cache = state.setdefault("checks", {})
-	for name, arguments, timeout in runs:
+	for name, tool, arguments, timeout in runs:
 		cached = cache.get(name)
 		if isinstance(cached, dict) and cached.get("mark") == mark:
 			code, lines = int(cached.get("code", 2)), [str(line) for line in cached.get("lines", [])]
 		else:
-			code, lines = run_check_py(root, arguments, timeout)
+			code, lines = run_check_py(root, arguments, timeout, tool)
 			cache[name] = {"mark": mark, "code": code, "lines": lines}
-		label = "check.py " + " ".join(arguments)
+		label = ("check.py " if tool == "check.py" else f".tools/{tool} ") + " ".join(arguments)
 		if code == 1:
 			problems.append(f"{label} found errors:\n  " + "\n  ".join(lines))
 		elif code != 0:
@@ -759,8 +816,78 @@ def gate_off() -> bool:
 	return os.environ.get("HOI4_MOD_GATE", "").strip().lower() in ("off", "0", "false", "no")
 
 
+AGENT_TOOLS = "hoi4_agent_tools"
+TOOLS_NAMED = re.compile(r"agent.?tools|hoi4_agent_tools|hoi4 tools|\bMCP\b", re.I)
+
+
+def transcript_rows(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+	"""The session transcript Claude Code names in a hook payload, one dict per JSON line; empty when there is none."""
+	path = str(payload.get("transcript_path") or "")
+	if not path:
+		return []
+	try:
+		lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+	except OSError:
+		return []
+	rows = []
+	for line in lines:
+		try:
+			row = json.loads(line)
+		except ValueError:
+			continue
+		if isinstance(row, dict):
+			rows.append(row)
+	return rows
+
+
+def agent_tools_failure(rows: Sequence[Dict[str, Any]]) -> Optional[str]:
+	"""Claude Code's reason when HOI4 Agent Tools failed to connect this session, or None.
+
+	Claude Code records each change of the deferred tool list as an attachment with `failedMcpServers`; the latest one wins,
+	so a server that reconnected later no longer counts as failed."""
+	failure: Optional[str] = None
+	for row in rows:
+		attachment = row.get("attachment")
+		if not isinstance(attachment, dict) or "failedMcpServers" not in attachment:
+			continue
+		failure = None
+		for server in attachment.get("failedMcpServers") or []:
+			if isinstance(server, dict) and server.get("name") == AGENT_TOOLS:
+				failure = str(server.get("error") or server.get("errorCode") or "failed to connect")
+		added = attachment.get("addedNames") or []
+		if any(str(name).startswith(f"mcp__{AGENT_TOOLS}__") for name in added):
+			failure = None
+	return failure
+
+
+def last_assistant_text(rows: Sequence[Dict[str, Any]]) -> str:
+	for row in reversed(rows):
+		message = row.get("message")
+		if row.get("type") != "assistant" or not isinstance(message, dict):
+			continue
+		parts = message.get("content")
+		text = parts if isinstance(parts, str) else " ".join(
+			str(part.get("text", "")) for part in parts or [] if isinstance(part, dict) and part.get("type") == "text")
+		if text.strip():
+			return text
+	return ""
+
+
+def agent_tools_down_line(failure: str) -> str:
+	return (f"HOI4 Agent Tools is not connected this session ({failure}). Tell the user in your first answer, suggest restarting "
+		"the session or HOI4 Mod Setup's repair, and report every check it would run (script validation, inspect, lint) as "
+		"not run. A raw file read or a local check never replaces it and is never reported as that check passing.")
+
+
 def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	"""Claude Code `Stop` hook: block with a reason while the gate fails, within the caps."""
+	rows = transcript_rows(payload)
+	failure = agent_tools_failure(rows)
+	if failure and not payload.get("stop_hook_active") and not TOOLS_NAMED.search(last_assistant_text(rows)):
+		# Once per stop: the answer never said the tools were missing, so the user would read unchecked work as checked.
+		print(json.dumps({"decision": "block", "reason": "Your answer does not say that HOI4 Agent Tools is unavailable. "
+			+ agent_tools_down_line(failure) + " Correct the answer now."}))
+		return 0
 	if gate_off() or not (root / LEDGER).is_file():
 		return 0
 	ledger, _ = load_ledger(root)
@@ -816,8 +943,28 @@ def print_learned(root: Path) -> None:
 		print(digest)
 
 
+def agent_tools_warning(root: Path) -> Optional[str]:
+	"""One line when `.mcp.json` registers HOI4 Agent Tools but its command is not installed, else None.
+
+	Without the server an agent loses lookups and validation and may fall back to reading raw files without saying so.
+	"""
+	try:
+		servers = json.loads((root / ".mcp.json").read_text(encoding="utf-8")).get("mcpServers", {})
+		command = str(servers["hoi4_agent_tools"]["command"])
+	except (OSError, ValueError, KeyError, TypeError, AttributeError):
+		return None
+	if shutil.which(command) or Path(command).is_file():
+		return None
+	return (f"HOI4 Agent Tools is registered in .mcp.json but `{command}` is not installed, so its lookups and validation "
+		"are unavailable this session. Tell the user before working without it, mark every check it would have run as "
+		"unavailable, and suggest HOI4 Mod Setup's repair or `python .tools/mcp/bootstrap_hoi4_agent_tools.py`.")
+
+
 def hook_session_start(root: Path) -> int:
-	"""Claude Code `SessionStart` hook: put the session-start routine, then the learned digest, into the context."""
+	"""Claude Code `SessionStart` hook: a missing Agent Tools install, the session-start routine, then the learned digest."""
+	warning = agent_tools_warning(root)
+	if warning:
+		print(warning)
 	if gate_off():
 		return 0
 	ledger, error = load_ledger(root)
@@ -865,10 +1012,15 @@ def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 	"""Claude Code `UserPromptSubmit` hook: a user message answers a waiting question and resets the Stop hook's counters.
 
 	While no build is active it also prints the one-line size rule, so every message is sized before work starts."""
+	failure = agent_tools_failure(transcript_rows(payload or {}))
+	if failure:
+		print(agent_tools_down_line(failure))
 	ledger, error = load_ledger(root)
 	text = str((payload or {}).get("prompt") or "").strip()
 	if routing_wanted(ledger) and not error and not gate_off():
 		print(ROUTING_HINT)
+	if text and not gate_off() and CORRECTION.search(text) and (root / LEARN_SCRIPT).is_file():
+		print(CORRECTION_HINT)
 	stated = mod_plan.detect_level(text) if text and not gate_off() else None
 	if stated:
 		print(f"The user may have stated an autonomy level ({stated}). If they did, record it with `python -B .tools/check.py "

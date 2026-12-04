@@ -380,6 +380,80 @@ def review_problems(root: Path, ledger: Dict[str, Any], level: str) -> List[str]
 	return problems
 
 
+# An independent review by the named specialist before a feature of that surface passes. The parent saves the auditor's
+# report to `docs/mod/audits/<feature id>.md`, with a line `Auditor: <agent>` per auditor and a `Verdict: pass` line once
+# every finding is fixed or answered.
+AUDITORS = {
+	"focus_tree": "hoi4-focus-tree-auditor",
+	"decisions": "hoi4-decision-mission-auditor",
+	"country": "hoi4-country-package-auditor",
+	"ai": "hoi4-ai-probability-auditor",
+	"localisation": "hoi4-localisation-auditor",
+}
+AUDITS = Path("docs/mod/audits")
+
+
+def audit_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
+	rows = [row for row in ledger.get("features", []) if isinstance(row, dict)] if isinstance(ledger.get("features"), list) else []
+	problems = []
+	for row in rows:
+		if row.get("passes") is not True or not isinstance(row.get("surfaces"), list):
+			continue
+		wanted = sorted({AUDITORS[str(item)] for item in row["surfaces"] if str(item) in AUDITORS})
+		if not wanted:
+			continue
+		report = AUDITS / f"{row.get('id')}.md"
+		text = read(root / report)
+		named = {match.lower() for match in re.findall(r"^\s*Auditor:\s*(\S+)", text, re.MULTILINE)}
+		missing = [agent for agent in wanted if agent not in named]
+		if missing:
+			problems.append(f"{row.get('id')}: passes without an independent audit; run the subagent(s) {', '.join(missing)} on it "
+				f"(hoi4-subagents), fix what they find, and save their report to {report.as_posix()} with a line `Auditor: <agent>` each")
+		elif not re.search(r"^\s*Verdict:\s*pass\b", text, re.MULTILINE | re.IGNORECASE):
+			problems.append(f"{row.get('id')}: {report.as_posix()} has no `Verdict: pass` line; fix the findings, rerun the audit, then record the verdict")
+	return problems
+
+
+SETUP_STATE = Path(".hoi4-mod-setup/state.json")
+DECISIONS = Path("docs/mod/decisions.md")
+ART_ROW = re.compile(r"^\|[^|\n]*\|\s*[^|\n]*\bart route\b", re.IGNORECASE | re.MULTILINE)
+
+
+def setup_facts(root: Path) -> Dict[str, str]:
+	"""What HOI4 Mod Setup installed for routes the build depends on: image generation and in-game testing."""
+	state = load_json(root / SETUP_STATE) or {}
+	image = state.get("image_generation") if isinstance(state.get("image_generation"), dict) else {}
+	live = state.get("live_testing") if isinstance(state.get("live_testing"), dict) else {}
+	facts: Dict[str, str] = {}
+	if state:
+		facts["image"] = str(image.get("primary_provider") or "none")
+		facts["live"] = str(live.get("provider") or "none")
+	return facts
+
+
+def facts_lines(root: Path) -> List[str]:
+	facts = setup_facts(root)
+	lines = []
+	if facts.get("image") == "none":
+		lines.append("Setup: no image-generation route is installed, so flags, portraits, icons and event pictures cannot be "
+			"generated yet. Put this to the user in the first message, with the choice: add one with HOI4 Mod Setup (the "
+			"hoi4-imagegen route signs in with their ChatGPT account), or build with vanilla art and their own pictures later. "
+			"Record the answer in docs/mod/decisions.md as a row named `Art route`.")
+	if facts.get("live") == "none":
+		lines.append("Setup: no in-game testing route is installed, so the in-game test is a checklist for the user "
+			"(`hoi4-live-playtest`, Manual recipe). Say so when you ask the in-game testing question.")
+	return lines
+
+
+def setup_problems(root: Path) -> List[str]:
+	if setup_facts(root).get("image") != "none":
+		return []
+	if ART_ROW.search(read(root / DECISIONS)):
+		return []
+	return [f"{DECISIONS.as_posix()}: no image-generation route is installed; ask the user how art is made (add a route with "
+		"HOI4 Mod Setup, or vanilla art and their own pictures later) and record the answer as a row named `Art route`"]
+
+
 def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[str]:
 	"""Everything the planning round still needs, in order. While building, also the vision coverage and reviews."""
 	if planning_of(ledger).get("tier") == "legacy":
@@ -398,7 +472,8 @@ def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[st
 		return problems + steps
 	problems += steps + vision_problems(root, tier)
 	if building:
-		problems += feature_vision_problems(root, ledger) + review_problems(root, ledger, level)
+		problems += (feature_vision_problems(root, ledger) + review_problems(root, ledger, level) + setup_problems(root)
+			+ audit_problems(root, ledger))
 	elif not problems:
 		problems.append("planning: research, directions, the choice and the vision are done; write the feature ledger "
 			"(each feature names its `vision` pillars), agree it as the level requires, and set `state` to `building`")
@@ -444,6 +519,8 @@ def start(root: Path, kind: str, name: str, request: str) -> int:
 	level, origin = resolve_level(ledger, state)
 	print(f"Planning started ({tier_of(ledger)} round). Wrote: {', '.join(made) or 'nothing new'}.")
 	print(level_line(level, origin))
+	for line in facts_lines(root):
+		print(line)
 	print("Next: research (`docs/mod/research.md`), then the directions, then the choice, then the vision. "
 		"`python -B .tools/check.py plan` names the next missing step.")
 	return 0

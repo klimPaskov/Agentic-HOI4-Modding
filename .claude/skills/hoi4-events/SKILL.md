@@ -44,6 +44,10 @@ Existing references, still current:
 - [meta-effects.md](references/meta-effects.md): read before using `meta_effect` or `meta_trigger` to feed variables into static-token effects.
 - [event-presentation.md](references/event-presentation.md) and [major-event-aftermath.md](references/major-event-aftermath.md): see the two pointer sections below.
 
+## Previews
+
+After writing or changing an event the player sees, render its window (the event-window recipe in `hoi4-project-rules/references/previews.md`), check it against the intent with `.tools/preview/preview.py` and show it labelled as an offline render.
+
 ## Reference map
 
 - [Event anatomy and classification](references/event-anatomy-and-classification.md): Read before editing an event chain, to classify each event block and keep ids, event types and stages consistent. Covers: Working model; Event anatomy; Event implementation workflow.

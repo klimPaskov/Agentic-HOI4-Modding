@@ -11,6 +11,7 @@
 	python -B .tools/check.py plan                       # the planning round of a big request and the autonomy level (audits/mod_plan.py)
 	python -B .tools/check.py gate                       # may a whole-mod build stop? (docs/mod/ledger.json; see audits/mod_gate.py)
 	python -B .tools/check.py model-ceiling              # no agent pins a model above sonnet and the ceiling hooks are registered
+	python -B .tools/check.py map-guard                  # a map write passes the baseline of a full map inspect (audits/map_guard.py)
 
 `quick` runs only the checks whose inputs the changed paths can affect and reports only
 findings located in those paths. `full` runs every check over the whole repository. Both print
@@ -34,9 +35,13 @@ Checks (rule ids and levels are defined by each tool; see `.tools/lib/report.py`
 - script-rules     `audits/audit_script_rules.py`          `<=`/`>=`, unary minus, scripted-localisation format codes
 - load-rules       `audits/audit_load_rules.py`            what the game rejects at load and the other checks pass: a byte order
                    mark in a `common/` script file, scripted-effect or trigger arguments (`$NAME$`, `name = { A = 1 }`)
+- compat-rules     `audits/audit_compat_rules.py`          avoidable fragility beside other mods (warnings and review only): a copied
+                   base-game file, a tag or state ID named without need, a vanilla ideology outside an adapter, a fixed grant
 - gui-rules        `audits/audit_gui_rules.py`             interface engine rules a render does not show: a text box
                    with an extended scrollbar, quoted lower-case words, the event window's Description and
                    picture places, negative sizes read as the parent's size (hoi4-scripted-gui)
+- previews         `preview/preview.py`                    a window file that is not committed has a render that passed
+                   its quality review after the change (the Claude Code Stop hook also covers this session's commits)
 - gfx              `gfx/gfx.py audit`                      frame strips, flag ladder, achievement size, runtime binaries,
                    profiled icon families and report-image provenance
 - shelf            `audits/audit_shelf.py`                 vanilla reference shelf, its catalog and documents, and the 40
@@ -182,6 +187,23 @@ def load_runner() -> ModuleType:
 	return module
 
 
+def run_previews(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[str]]:
+	"""A changed window file needs a reviewed render (`preview/preview.py`). The same rule as its Claude Code Stop hook,
+	here for every client, because Codex and other clients run no hooks."""
+	script = TOOLS / "preview" / "preview.py"
+	spec = importlib.util.spec_from_file_location("hoi4_preview", script)
+	if spec is None or spec.loader is None or not script.is_file():
+		return [], ".tools/preview/preview.py is missing"
+	module = importlib.util.module_from_spec(spec)
+	sys.modules[spec.name] = module
+	try:
+		spec.loader.exec_module(module)
+		found = module.check_findings(REPO_ROOT, paths)
+	except Exception as error:  # noqa: BLE001 - report any failure as a check that could not run
+		return [], f"previews: {error}"
+	return [Finding("previews", "PREVIEW-WINDOW-UNREVIEWED", "error", path, 0, message) for path, message in found], None
+
+
 def generator_prefixes() -> Tuple[str, ...]:
 	"""Path prefixes of every generator input and output, so `quick` knows when to run the generators check."""
 	try:
@@ -311,8 +333,11 @@ CHECKS = (
 		run_report_tool("script-rules", "audits/audit_script_rules.py")),
 	Check("load-rules", ("common/", "events/", "history/"), True,
 		run_report_tool("load-rules", "audits/audit_load_rules.py")),
+	Check("compat-rules", ("common/", "events/", "history/", "interface/", "map/"), True,
+		run_report_tool("compat-rules", "audits/audit_compat_rules.py")),
 	Check("gui-rules", ("interface/",), True,
 		run_report_tool("gui-rules", "audits/audit_gui_rules.py")),
+	Check("previews", ("interface/",), True, run_previews),
 	Check("gfx", ("gfx/", "interface/", "sound/", "music/"), True,
 		run_report_tool("gfx", "gfx/gfx.py", ("audit",))),
 	Check("shelf", (".claude/skills/hoi4-feature-assets/assets/", ".tools/gfx/", ".tools/audits/audit_shelf.py"), True,
@@ -424,24 +449,23 @@ def print_report(checks: Sequence[Check], outcomes: Sequence[Tuple[List[Finding]
 	return not_run
 
 
+# Modes that need no packages and run as hooks (the Stop hook at every turn's end, the tool hooks at every call), so they
+# skip the virtual-environment relaunch: the completion gate, the planning round and autonomy level, the model ceiling,
+# and the map write guard (a map write hands back the baseline of a full map inspect).
+HOOK_MODES = {"gate": "mod_gate", "plan": "mod_plan", "model-ceiling": "model_ceiling", "map-guard": "map_guard"}
+
+
 def main() -> int:
-	if sys.argv[1:2] == ["gate"]:
-		# The gate needs no packages, and its Stop hook runs at every turn's end, so it skips the virtual-environment relaunch.
-		from audits import mod_gate
-		return mod_gate.main(sys.argv[2:])
-	if sys.argv[1:2] == ["plan"]:
-		# The planning round of a big request (research, directions, the choice, the vision) and the autonomy level.
-		from audits import mod_plan
-		return mod_plan.main(sys.argv[2:])
-	if sys.argv[1:2] == ["model-ceiling"]:
-		# Like the gate, its hooks run at every shell command and need no packages, so no virtual-environment relaunch.
-		from audits import model_ceiling
-		return model_ceiling.main(sys.argv[2:])
+	module_name = HOOK_MODES.get(sys.argv[1] if len(sys.argv) > 1 else "")
+	if module_name:
+		import importlib
+		module = importlib.import_module(f"audits.{module_name}")
+		return int(module.main(sys.argv[2:]))
 	relaunched = setup.relaunch_in_project_venv(REPO_ROOT, sys.argv)
 	if relaunched is not None:
 		return relaunched
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling"))
+	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard"))
 	parser.add_argument("--paths", nargs="+", metavar="PATH", help="quick: check these paths instead of the git changes")
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")

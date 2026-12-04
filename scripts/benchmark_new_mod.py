@@ -47,6 +47,7 @@ import json
 import re
 import shlex
 import shutil
+import os
 import subprocess
 import sys
 import time
@@ -60,9 +61,17 @@ MOD_FILES = ("brief.md", "decisions.md", "canon.md", "ledger.json", "progress.md
 SESSION_TIMEOUT = 4 * 3600
 
 
+# Headless runs bill the signed-in subscription, never an API key left in the environment.
+DROPPED_ENV = ("ANTHROPIC_API_KEY",)
+
+
+def client_env() -> Dict[str, str]:
+	return {key: value for key, value in os.environ.items() if key not in DROPPED_ENV}
+
+
 def run(command: Sequence[str], cwd: Path, timeout: int = 1800, stdin: str = "") -> subprocess.CompletedProcess:
 	return subprocess.run(list(command), cwd=cwd, input=stdin, capture_output=True, text=True, encoding="utf-8",
-		errors="replace", timeout=timeout)
+		errors="replace", timeout=timeout, env=client_env())
 
 
 def client_command(template: str, prompt: str, model: str, turns: int, session: Optional[str]) -> List[str]:
