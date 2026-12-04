@@ -196,6 +196,30 @@ class GateTest(unittest.TestCase):
 		calls = (self.root / ".tmp" / "check_calls.txt").read_text(encoding="utf-8")
 		self.assertIn("full --only localisation asset-wiring script-rules load-rules gui-rules", calls)
 
+	def test_the_offline_load_check_validates_every_mod_script(self):
+		self.write("docs/evidence.md", "ok")
+		self.write("common/national_focus/t.txt", "focus_tree = { }")
+		self.write("events/t.txt", "namespace = t")
+		self.write(".tools/audits/validate_scripts_mcp.py", "\n".join([
+			"import sys", "from pathlib import Path", "root = Path(__file__).resolve().parents[2]",
+			"listed = (root / sys.argv[2]).read_text(encoding='utf-8').split()",
+			"(root / '.tmp' / 'load_listed.txt').write_text(' '.join(listed), encoding='utf-8')",
+			"code = int((root / '.tmp' / 'load_exit.txt').read_text())",
+			"print('events/t.txt:1: error MCP-SCRIPT-ERROR SCRIPT_SYNTAX unexpected }') if code == 1 else None",
+			"raise SystemExit(code)", ""]))
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])])
+		self.write(".tmp/load_exit.txt", "1")
+		problems = self.problems()
+		self.assertTrue(any("validate_scripts_mcp.py" in problem and "SCRIPT_SYNTAX" in problem for problem in problems))
+		listed = (self.root / ".tmp" / "load_listed.txt").read_text(encoding="utf-8").split()
+		self.assertEqual(listed, ["common/national_focus/t.txt", "events/t.txt"])
+		self.write(".tmp/load_exit.txt", "2")
+		gate = mod_gate.evaluate(self.root, {})
+		self.assertEqual(gate.problems, [])
+		self.assertTrue(any("validate_scripts_mcp.py" in note and "could not run" in note for note in gate.notes))
+		self.write(".tmp/load_exit.txt", "0")
+		self.assertEqual(self.problems(), [])
+
 	def test_final_scan_waits_for_every_feature(self):
 		self.ledger([feature("country")])
 		self.problems()

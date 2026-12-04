@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,7 +98,7 @@ class BenchmarkTest(unittest.TestCase):
 		self.assertEqual(Path(script["folder"]), (self.out / "good" / "mod").resolve())
 		self.assertFalse((self.out / "good" / "mod" / "docs").exists(), "no client ran")
 		fake = Path(self.folder.name) / "fake.py"
-		for number, message in enumerate(["Create a mod.", "Use your suggestions.", "Continue building."]):
+		for message in ["Create a mod.", "Use your suggestions.", "Continue building."]:
 			subprocess.run([sys.executable, str(fake), message], cwd=self.out / "good" / "mod", check=True, capture_output=True)
 		(self.out / "good" / "sessions.json").write_text(json.dumps([{"session": 1, "message": "Create a mod."}]), encoding="utf-8")
 		self.assertEqual(bench.main(["--prompts", str(self.prompts), "--out", str(self.out), "--judge", "--only", "good"]), 0)
@@ -130,6 +131,12 @@ class BenchmarkTest(unittest.TestCase):
 		command = bench.client_command('claude -p {prompt} --model {model} {resume}', "hi there", "sonnet", 5, "abc")
 		self.assertEqual(command, ["claude", "-p", "hi there", "--model", "sonnet", "--resume", "abc"])
 		self.assertNotIn("--resume", bench.client_command('claude -p {prompt} {resume}', "x", "m", 1, None))
+
+	def test_the_client_never_sees_an_api_key(self):
+		with unittest.mock.patch.dict("os.environ", {"ANTHROPIC_API_KEY": "test-value", "KEEP": "1"}):
+			env = bench.client_env()
+		self.assertNotIn("ANTHROPIC_API_KEY", env)
+		self.assertEqual(env.get("KEEP"), "1")
 
 	def test_refuses_a_template_without_the_kit(self):
 		empty = Path(self.folder.name) / "empty"

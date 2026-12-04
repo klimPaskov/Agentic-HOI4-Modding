@@ -14,8 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "audits"))
 
-import mod_gate  # noqa: E402
-import mod_plan  # noqa: E402
+import mod_gate
+import mod_plan
 
 RESEARCH = """# Research
 

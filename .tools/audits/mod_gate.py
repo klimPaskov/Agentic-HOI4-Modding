@@ -30,7 +30,9 @@ While the ledger's `state` is `building`, the gate fails when:
   localisation value, lorem ipsum, or a localisation value that only repeats its key), outside the paths the ledger
   lists under `placeholders_allowed` with a reason;
 - `check.py quick` finds an error in the changed files;
-- every feature has passed but `check.py full --only localisation asset-wiring script-rules load-rules gui-rules` finds an error;
+- every feature has passed but `check.py full --only localisation asset-wiring script-rules load-rules gui-rules` finds an error,
+  or the offline load check (HOI4 Agent Tools script validation of every file under `common/`, `events/` and `history/`,
+  `audits/validate_scripts_mcp.py`) finds one; when that check cannot run, the gate says the mod is not load-checked;
 - the in-game testing answer is not recorded in `live_testing` (`run`: `yes`, `manual` or `no`), or it is not `no` and
   `live_testing.smoke` has not passed with existing evidence covering every passed feature once all have passed, or,
   with `when: phases`, every feature of the earlier phases once a later phase has a passed feature
@@ -80,6 +82,9 @@ DEFAULT_MAX_IDLE = 3
 QUICK_TIMEOUT = 900
 LEARN_TIMEOUT = 30
 FULL_TIMEOUT = 1800
+# The offline load check over the whole mod: HOI4 Agent Tools script validation of every script file.
+LOAD_CHECK = "audits/validate_scripts_mcp.py"
+SCRIPT_FOLDERS = ("common", "events", "history")
 FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules", "gui-rules")
 MOD_TEXT_DIRS = ("common", "events", "history", "localisation", "interface", "map")
 MOD_TEXT_SUFFIXES = (".txt", ".yml", ".gui", ".gfx", ".asset")
@@ -634,9 +639,21 @@ def fingerprint(root: Path) -> str:
 	return digest.hexdigest()
 
 
-def run_check_py(root: Path, arguments: Sequence[str], timeout: int) -> Tuple[int, List[str]]:
-	"""Run `check.py` and return its exit code and its last error lines (2 also when it times out)."""
-	command = [sys.executable, "-B", str(root / ".tools" / "check.py"), *arguments]
+def mod_script_list(root: Path) -> Optional[Path]:
+	"""Write every script file of the mod (common/, events/, history/) to a list for the offline load check."""
+	files = sorted(path.relative_to(root).as_posix() for folder in SCRIPT_FOLDERS if (root / folder).is_dir()
+		for path in (root / folder).rglob("*.txt") if path.is_file())
+	if not files:
+		return None
+	target = root / STATE.parent / "mod-scripts.txt"
+	target.parent.mkdir(parents=True, exist_ok=True)
+	target.write_text("\n".join(files) + "\n", encoding="utf-8", newline="\n")
+	return target
+
+
+def run_check_py(root: Path, arguments: Sequence[str], timeout: int, tool: str = "check.py") -> Tuple[int, List[str]]:
+	"""Run `check.py` (or another `.tools` script) and return its exit code and its last error lines (2 also when it times out)."""
+	command = [sys.executable, "-B", str(root / ".tools" / tool), *arguments]
 	try:
 		completed = subprocess.run(command, cwd=root, capture_output=True, text=True, encoding="utf-8",
 			errors="replace", timeout=timeout)
@@ -652,18 +669,22 @@ def static_checks(root: Path, final: bool, state: Dict[str, Any], mark: str) -> 
 	"""`check.py quick` on the changed files and, once every feature passed, the final full scan; cached per fingerprint."""
 	problems: List[str] = []
 	notes: List[str] = []
-	runs: List[Tuple[str, List[str], int]] = [("quick", ["quick"], QUICK_TIMEOUT)]
+	runs: List[Tuple[str, str, List[str], int]] = [("quick", "check.py", ["quick"], QUICK_TIMEOUT)]
 	if final:
-		runs.append(("final", ["full", "--only", *FINAL_CHECKS], FULL_TIMEOUT))
+		runs.append(("final", "check.py", ["full", "--only", *FINAL_CHECKS], FULL_TIMEOUT))
+		scripts = mod_script_list(root)
+		if scripts is not None:
+			# The offline load check: every script file of the mod, not only the changed ones, through HOI4 Agent Tools.
+			runs.append(("scripts", LOAD_CHECK, ["--paths-from", scripts.relative_to(root).as_posix()], FULL_TIMEOUT))
 	cache = state.setdefault("checks", {})
-	for name, arguments, timeout in runs:
+	for name, tool, arguments, timeout in runs:
 		cached = cache.get(name)
 		if isinstance(cached, dict) and cached.get("mark") == mark:
 			code, lines = int(cached.get("code", 2)), [str(line) for line in cached.get("lines", [])]
 		else:
-			code, lines = run_check_py(root, arguments, timeout)
+			code, lines = run_check_py(root, arguments, timeout, tool)
 			cache[name] = {"mark": mark, "code": code, "lines": lines}
-		label = "check.py " + " ".join(arguments)
+		label = ("check.py " if tool == "check.py" else f".tools/{tool} ") + " ".join(arguments)
 		if code == 1:
 			problems.append(f"{label} found errors:\n  " + "\n  ".join(lines))
 		elif code != 0:
