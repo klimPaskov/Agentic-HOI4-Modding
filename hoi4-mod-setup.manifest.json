@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "5f29d2cc405126515cf100e2fdce6ceed531395b",
+  "generated_for_revision": "87449759c6ab8d6d011be71b90699486b11c9aa7",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -197,8 +197,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "85145521608ad5101134bdb79fd10fff92e7deb6e6e10867334874dd0cdba35f",
-          "size": 23867
+          "sha256": "d6ce972d2eddb44eba57e581d571d9ecccf7577cac7b746842b1652853454621",
+          "size": 24050
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -232,8 +232,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "f280db0d69593938c1467ef316b1d3c1f8a5323ca20dc42e2f213aa5313a4770",
-          "size": 48305
+          "sha256": "1ce2d54868a6cd01ebf6127bbe55dd71dd5d34ab3b8222aba3b22ee787a91dc8",
+          "size": 48464
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -252,8 +252,8 @@
         },
         {
           "path": ".tools/check.py",
-          "sha256": "6d28eaedf3b09807eb69296dd0a39112a40764263927add8ab6f850c989893ff",
-          "size": 24461
+          "sha256": "1d9eb1b36b63d9dd2678077a9d8285972cfe8208546c69901d018bf9c881c602",
+          "size": 26487
         },
         {
           "path": ".tools/gfx/README.md",
@@ -516,6 +516,11 @@
           "size": 19872
         },
         {
+          "path": ".tools/tests/test_check_not_run.py",
+          "sha256": "68099828820a94080f0a037057cb93e9b0fe0570ac4164e4bd5e6f9a6f55c28e",
+          "size": 4318
+        },
+        {
           "path": ".tools/tests/test_check_quick.py",
           "sha256": "426daf3d84745ceb38604a7ca07c7628cf8fa42e68f8d24a2d777d614991ab01",
           "size": 890
@@ -547,8 +552,8 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "c5d0bab21df317ade61ed0fdf7251fda5fe36669503048266efc8e2aef950410",
-          "size": 22921
+          "sha256": "e19f9508660cf42262d3b5bc0094ff5b81c1cc7a7b9981cbf9a680115fbe3a29",
+          "size": 23131
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
@@ -13046,8 +13051,8 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_agent_tools.py",
-          "sha256": "8079de7d264d8beeeec3c54e99f9c0cd6e88ffffec95da364377bc38ee5bb9da",
-          "size": 44645
+          "sha256": "94ee170f73f5f1405e03fa63c74cc80d54329daedec338d8bd8b125c46f937fb",
+          "size": 45285
         }
       ]
     },
