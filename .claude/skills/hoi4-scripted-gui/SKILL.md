@@ -20,6 +20,7 @@ For an attached visual meter, vanilla `interface/sov_paranoia_system_scripted_gu
 In a scripted GUI definition, `weight` and `ignore_lower_weights` sit beside `ai_will_do`, not inside it. [docs]
 Use `parent_window_name` for the parent window, because the documentation's `parent_window_window` is a slip. [docs] [unverified] (executable string)
 Font overrides for Chinese and Korean live in `core_chinese.gfx` and `core_korean.gfx`, not `code_chinese.gfx`. [vanilla-confirmed 1.19.3]
+After a game patch, diff each overridden vanilla `.gui` ([engine behaviour](references/engine-behaviour.md) section 7).
 
 Name the authorized window, files, entry point, parent or context, linked assets, states, resolutions, and exclusions before editing. Route a dedicated UI introduced and owned by one named event to `hoi4_event_ui_worker` under `hoi4-subagents`. Shared event logs, event-detail frameworks, settings, super-event frameworks, shared registries, and unrelated interfaces remain parent-owned and require their own task authorization. Using this skill or opening a shared window does not authorize changing it.
 

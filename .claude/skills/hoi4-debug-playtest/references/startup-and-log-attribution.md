@@ -73,6 +73,8 @@ For each launch:
    - uncertain attribution
 8. Fix only lines attributable to the selected mod, unless the user explicitly expands scope.
 
+Judge `error.log` against a baseline: the same game build and launch options, before the change or without the mod. Never judge by the raw line count, because the count changes with launch options and with what the session opened. After a focus-tree reload, lines about missing ideas or missing technologies are reload artefacts: confirm them on a fresh launch before editing anything. Reported by the Live Tools register, 2026-12-04. [unverified]
+
 A path, namespace, localisation key, sprite name, event ID, focus ID, decision ID, or script identifier from the target mod is strong attribution evidence. A generic engine line without target-mod evidence is not enough to justify editing random files.
 
 For a repeated pre-menu crash with an empty fresh `error.log`, check `common/script_constants/` category schemas early; the empty log does not prove successful startup. Read installed vanilla `common/script_constants/documentation.md` and the Script Constants section of `documentation/script_concept_documentation.md`: each category requires `schema` as its first entry, and scalar declarations use `data = int` or `data = fixed_point`, not `any_value`. Preserve valid array declarations using installed vanilla `common/script_constants/country_groups.txt` (`array = country`) and `state_groups.txt` (`array = state`) precedents; absence of scalar `data` alone is not an array-schema defect. Repair confirmed declaration defects without changing tuning values, constant names, or consumers.
@@ -88,6 +90,8 @@ For deliberately inert ordinary country templates, a comment-only history file c
 ## 8. Startup repair loop
 
 With HOI4 Live Tools, "close" is `hoi4_shutdown confirm=true` and "relaunch" is `hoi4_launch restart=true`. Restart only when the edit changed content the game reads at launch (script, localisation, ideas, focus trees); interface and texture edits reload in place with `reloadinterface` and `reload_textures` through `hoi4_console`.
+
+With `-debug` the game watches files, writes the full error log and shows the error button. `reload <type>` reloads more than interface and textures, though it is undocumented. `reloadtechnologies` crashes the game when the technology files have script errors, so fix those errors first or relaunch instead. Reported by the Live Tools register, 2026-12-04. [unverified]
 
 Before gameplay testing, reach a stable clean startup checkpoint.
 
