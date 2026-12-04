@@ -121,6 +121,24 @@ class Blow(ArmedBiped):
         for name in ("RightArm", "RightForeArm"):
             self.assertTrue(np.allclose(anim.channels[name]["q"][0], rest.channels[name]["q"][0], atol=1e-4), name)
 
+    def test_no_bone_snaps_between_two_frames(self) -> None:
+        """The keys are solved on scratch frames of the clip. A scratch frame left posed got its torso lean twice and snapped about 30
+        degrees in one frame on the ZIN goblin."""
+
+        from lib import tripo_pose
+
+        attack = self.clip("attack", 72, self.still)
+        out = self.folder / "unit_attack_chop.anim"
+        W.strike_attack(self.mesh_path, attack, strike_path.unit_front(self.mesh), "chop", self.clip("idle", 72, self.still), out_path=out)
+        rotations, _positions = tripo_pose._world_rotations(self.mesh, pdx_deform.load_anim(out))
+        for name in ("Spine", "Spine02", "neck", "Head"):  # the torso never moves fast in a blow, unlike the striking arm
+            bone = NAMES.index(name)
+            parent = BONES[bone][1]
+            local = np.einsum("fji,fjk->fik", rotations[:, parent], rotations[:, bone])
+            step = np.einsum("fji,fjk->fik", local[:-1], local[1:])
+            degrees = np.degrees(np.arccos(np.clip((np.trace(step, axis1=1, axis2=2) - 1) / 2, -1, 1)))
+            self.assertLess(float(degrees.max()), 20.0, f"{name} turns {degrees.max():.1f} degrees at frame {int(degrees.argmax())}")
+
     def test_an_unknown_style_is_refused(self) -> None:
         attack = self.clip("attack", 40, self.still)
         with self.assertRaises((KeyError, ValueError)):

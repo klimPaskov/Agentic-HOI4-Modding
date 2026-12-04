@@ -374,6 +374,10 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
         return relative(frame), wrist
 
     plan = schedule(anim.frames, fps, strike_seconds)
+    # A key is solved on a scratch frame of the clip. The torso lean is applied to the frame's own rotation, so the frame is put back before
+    # the pass below poses it, or its torso leans twice and snaps (about 30 degrees a frame on the ZIN goblin, 2026-12-04).
+    before_keys = {name: channel["q"].copy() for name, channel in channels.items()}
+    scratch: List[int] = []
     stance_rel = relative(0)
     key_rel: Dict[str, Dict[str, np.ndarray]] = {"stance": stance_rel}
     wrist_worst = 0.0
@@ -386,8 +390,12 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
         if found is None:
             continue
         key_rel[key], wrist = solve_key(found, key, previous)
+        scratch.append(found)
         wrist_worst = max(wrist_worst, min(wrist, MAX_WRIST_DEGREES))
         previous = key_rel[key]
+    for frame in scratch:
+        for name, channel in channels.items():
+            channel["q"][frame] = before_keys[name][frame]
     for frame, (a_name, b_name, t) in enumerate(plan):
         if a_name == "stance" and b_name == "stance":
             continue
