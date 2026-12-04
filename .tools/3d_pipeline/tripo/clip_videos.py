@@ -452,6 +452,20 @@ def review_anims(folder: Path, stem: str) -> List[Path]:
             max((m.stem for m in meshes if anim.stem.startswith(m.stem + "_")), key=len) == stem]
 
 
+def fire_note(folder: Path, stem: str, roles: List[str]) -> Optional[str]:
+    """FIRE-NEEDS-GAME-CAPTURE for videos that show a stand-in flame. The stand-in places and times the fire, but its puffs are not
+    the game's flame: its look, length and thickness are judged from a capture of the game."""
+
+    from lib import unit_effects
+
+    plan = unit_effects.read_plan(folder, stem) or {}
+    fired = sorted({event["role"] for event in plan.get("events", []) if event.get("standin") == "fire" and ("all" in roles or event["role"] in roles)})
+    if not fired:
+        return None
+    return (f"FIRE-NEEDS-GAME-CAPTURE: the flame in {', '.join(fired)} is a stand-in that shows where and when it fires. These videos do not "
+            "approve the fire: capture the unit attacking in the game and have that reviewed (docs/3d-effects.md)")
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("folder", type=Path, help="the folder that holds the unit's .mesh and .anim files")
@@ -483,6 +497,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--rider-roles", nargs="*", default=[], metavar="ROLE=RIDER_ROLE")
     heavy_job.add_argument(parser)
     args = parser.parse_args(argv)
+    if (args.folder / "GEOMETRY_ONLY.txt").exists():  # static_model.py --geometry-only: flat grey placeholder maps
+        raise SystemExit(f"GEOMETRY-ONLY: {args.folder} holds placeholder textures from an untextured source, so it is no model to approve. "
+                         "Texture it, rerun static_model.py without --geometry-only, then film that folder. static_sheets.py still shows its geometry.")
     heavy_job.apply(args)
     video_encode.find_ffmpeg()  # fail before the Blender start when there is no ffmpeg
     if args.rider:
@@ -504,6 +521,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         manifest = make_videos(args.folder.resolve(), args.out.resolve(), settings, args.roles, args.designer, args.grid, args.step,
                                args.closeup_px, args.keep_tiles, not args.no_strips, args.closeup_share,
                                args.min_seconds, args.plays, args.hold)
+        note = fire_note(args.folder, manifest.get("unit", ""), args.roles)
+        if note:
+            manifest["fire_review"] = note
+            (args.out / "videos.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
+            print(note)
         for entry in manifest["videos"]:
             print(f"{entry['file']}: {entry['frames']} frames at {entry['fps']:g}/s, {entry['pixels'][0]}x{entry['pixels'][1]}, {entry['mb']} MB")
     if args.hands or args.sheet:

@@ -262,6 +262,24 @@ class Scope(unittest.TestCase):
         self.assertIn("if args.weapons or args.sheet:", text)
         self.assertIn("weapon_closeup.png", (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8"))
 
+    def test_a_stand_in_flame_is_not_what_approves_the_fire(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            plan = {"events": [{"role": "attack", "standin": "fire"}, {"role": "death", "standin": "smoke"}]}
+            (folder / "unit_effects.json").write_text(json.dumps(plan), encoding="utf-8")
+            self.assertIn("FIRE-NEEDS-GAME-CAPTURE", V.fire_note(folder, "unit", ["attack"]))
+            self.assertIn("attack", V.fire_note(folder, "unit", ["all"]))
+            self.assertIsNone(V.fire_note(folder, "unit", ["death", "idle"]))
+
+    def test_a_geometry_only_folder_is_not_filmed_for_approval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "GEOMETRY_ONLY.txt").write_text("placeholder\n", encoding="utf-8")
+            with mock.patch.object(V, "make_videos") as filmed, self.assertRaises(SystemExit) as refused:
+                V.main([str(folder), "--out", str(folder / "videos")])
+            self.assertIn("GEOMETRY-ONLY", str(refused.exception))
+            filmed.assert_not_called()
+
     def test_the_route_names_the_approval_step_and_its_order(self):
         text = (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8")
         self.assertIn("clip_videos.py", text)

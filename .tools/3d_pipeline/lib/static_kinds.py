@@ -18,6 +18,7 @@ z up). Vanilla files are in PDX space (x lateral, y up, z along the model with t
 
 from __future__ import annotations
 
+import heapq
 import json
 import math
 import re
@@ -1240,6 +1241,66 @@ def open_edge_count(triangles: np.ndarray) -> int:
     return sum(1 for faces in _edge_faces(triangles).values() if len(faces) == 1)
 
 
+LINING_DEGREES = 15.0  # a lined sheet takes the joined faces this close to its rim face's facing (the vehicle sheets' angle)
+
+
+def long_rim_faces(points: np.ndarray, triangles: np.ndarray, limit: float, degrees: float = LINING_DEGREES) -> Tuple[List[int], List[int], int]:
+    """The faces on open rims longer than `limit` edges, counted as UNIT-HOLE counts them (open edges joined through
+    their vertices, coincident vertices welded): (the faces that own such an open edge, the joined faces that lie
+    within `degrees` of one of them and complete its sheet, the longest open rim's edges).
+
+    A one-sided sheet whose rim is that long (a cog's deck panels and aftercastle planking, which a Smart Mesh lays
+    against the hull without sharing an edge) shows the water through it from behind, because the game culls back faces.
+    The route gives these faces a back side."""
+
+    points, triangles = np.asarray(points, dtype=float), np.asarray(triangles, dtype=np.int64)
+    if not len(triangles):
+        return [], [], 0
+    step = max(float(np.ptp(points, axis=0).max()), 1e-9) * 1e-5
+    _unique, canon = np.unique(np.round(points / step).astype(np.int64), axis=0, return_inverse=True)
+    welded = canon.ravel()[triangles]
+    edges = {key: faces for key, faces in _edge_faces(welded).items() if key[0] != key[1]}
+    open_edges = [key for key, faces in edges.items() if len(faces) == 1]
+    parent: Dict[int, int] = {}
+
+    def find(a: int) -> int:
+        while parent.setdefault(a, a) != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b in open_edges:
+        parent[find(a)] = find(b)
+    rims: Dict[int, list] = {}
+    for key in open_edges:
+        rims.setdefault(find(key[0]), []).append(key)
+    longest = max((len(rim) for rim in rims.values()), default=0)
+    rim_faces = sorted({edges[key][0] for rim in rims.values() if len(rim) > limit for key in rim})
+    if not rim_faces:
+        return [], [], longest
+    corners = points[triangles]
+    normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    normals /= np.maximum(np.linalg.norm(normals, axis=1)[:, None], 1e-30)
+    neighbours: Dict[int, set] = {}
+    for faces in edges.values():
+        if len(faces) == 2:
+            neighbours.setdefault(faces[0], set()).add(faces[1])
+            neighbours.setdefault(faces[1], set()).add(faces[0])
+    cosine = math.cos(math.radians(degrees))
+    taken = set(rim_faces)
+    sheet: List[int] = []
+    for seed in rim_faces:
+        queue = [seed]
+        while queue:
+            face = queue.pop()
+            for other in neighbours.get(face, ()):
+                if other not in taken and float(normals[other] @ normals[seed]) >= cosine:
+                    taken.add(other)
+                    sheet.append(other)
+                    queue.append(other)
+    return rim_faces, sorted(sheet), longest
+
+
 def triangle_pieces(triangles: np.ndarray) -> np.ndarray:
     """For each triangle the index of its piece (triangles joined through shared vertices)."""
 
@@ -1281,6 +1342,197 @@ def _surface_points(points: np.ndarray, triangles: np.ndarray, per_triangle: int
     a, b, c = (points[triangles[:, k]] for k in range(3))
     samples = [a, b, c, (a + b) / 2, (b + c) / 2, (c + a) / 2, (a + b + c) / 3][: max(per_triangle, 1) + 1]
     return np.concatenate(samples)
+
+
+# A generated ship's rigging defects (ships only). All shares are of the model's longest side.
+ROPE_WIDTH = 0.005    # a face no wider than this is part of a thin strand (a rope tube)
+STRAND_SPAN = 0.08    # a strand with a smaller box diagonal is a fitting, not a rope
+LOOSE_OUTSIDE = 0.04  # a strand that swings this far outside the outline of everything else
+LOOSE_BOW = 0.01      # and bends this far off its own straight axis holds nothing: a loose loop
+WEB_LENGTH = 0.25     # a face of a rope at least this long
+WEB_WIDTH = 5.0       # and this many times wider than the rope's other faces
+WEB_CLEAR = 0.0125    # hanging this far clear of the solid parts is a web the generator stretched along the rope
+SLACK_BOW = 0.15      # a rope that leaves the line between its ends by this share of that line's length
+SLACK_DEPTH = 0.013   # and by at least this much of the model
+SLACK_DROP = 0.05     # and hangs below that line by this share of its length
+SLACK_CLEAR = 0.02    # with the bowed part this far from every solid part is a slack bight: it holds nothing
+
+
+def _outline_support(points: np.ndarray, count: int = 4000) -> Tuple[np.ndarray, np.ndarray]:
+    """`count` directions spread over the sphere and how far the points reach along each (their convex outline)."""
+
+    k = np.arange(count) + 0.5
+    z = 1.0 - 2.0 * k / count
+    turn = math.pi * (1.0 + 5.0 ** 0.5) * k
+    ring = np.sqrt(1.0 - z * z)
+    directions = np.stack([ring * np.cos(turn), ring * np.sin(turn), z], axis=1)
+    reach = np.full(count, -np.inf)
+    for start in range(0, len(points), 4096):
+        reach = np.maximum(reach, (points[start: start + 4096] @ directions.T).max(axis=0))
+    return directions, reach
+
+
+def _grid_points(points: np.ndarray, triangles: np.ndarray, spacing: float) -> np.ndarray:
+    """Points on every triangle no farther than about `spacing` apart."""
+
+    out = []
+    for a, b, c in points[triangles]:
+        steps = max(1, int(math.ceil(max(np.linalg.norm(b - a), np.linalg.norm(c - a), np.linalg.norm(c - b)) / spacing)))
+        i, j = np.meshgrid(np.arange(steps + 1), np.arange(steps + 1), indexing="ij")
+        inside = (i + j) <= steps
+        u, v = i[inside] / steps, j[inside] / steps
+        out.append(a + (b - a) * u[:, None] + (c - a) * v[:, None])
+    if not out:
+        return np.zeros((0, 3))
+    cells = np.concatenate(out)
+    _unique, first = np.unique(np.round(cells / (spacing / 2)).astype(np.int64), axis=0, return_index=True)
+    return cells[first]
+
+
+def _tube_ends(points: np.ndarray, welded: np.ndarray, triangles: np.ndarray, faces: np.ndarray) -> Tuple[np.ndarray, np.ndarray, float]:
+    """The two ends of a rope piece (the pair of its points farthest apart along its edges) and its longest side branch:
+    how much further the way from one end to the other gets by going through some third point, halved."""
+
+    position, adjacent = {}, {}
+    for f in faces:
+        for k in range(3):
+            a, b = int(welded[f][k]), int(welded[f][(k + 1) % 3])
+            position[a], position[b] = points[triangles[f][k]], points[triangles[f][(k + 1) % 3]]
+            length = float(np.linalg.norm(position[a] - position[b]))
+            adjacent.setdefault(a, {})[b] = length
+            adjacent.setdefault(b, {})[a] = length
+
+    def farthest(start):
+        reached, queue = {start: 0.0}, [(0.0, start)]
+        while queue:
+            travelled, here = heapq.heappop(queue)
+            if travelled > reached[here]:
+                continue
+            for there, length in adjacent[here].items():
+                if travelled + length < reached.get(there, math.inf):
+                    reached[there] = travelled + length
+                    heapq.heappush(queue, (travelled + length, there))
+        return reached
+
+    first = farthest(next(iter(adjacent)))
+    first = max(first, key=first.get)
+    forward = farthest(first)
+    last = max(forward, key=forward.get)
+    back = farthest(last)
+    branch = max((forward[p] + back.get(p, 0.0) - forward[last]) / 2 for p in forward)
+    return position[first], position[last], float(branch)
+
+
+def rigging_defects(points: np.ndarray, triangles: np.ndarray) -> Tuple[List[int], List[int], int]:
+    """A generated sailing ship's rigging defects: (the faces of its loose rope loops, the faces of its webs, the loops).
+    The points are z-up.
+
+    The ship's outline is the convex outline of everything but its strands and any small fitting that floats wholly outside
+    the box of the larger pieces (hull, spars, sails): that fitting is cut too, with the loops. A loose loop is a strand of thin faces that swings out past the
+    outline and is bent: rigging that holds something runs within that outline (stays, shrouds, taut sheets) or straight to its end
+    (a bowsprit stay, a yard). A slack bight is a loose loop too, inside the outline or out: a single rope (no side
+    branch) that leaves the line between its own ends in a deep curve, hangs below it, and bows through free air. A web is one very long, much wider face stretched between a rope's strands in free air (a
+    cream strip along a stay once textured). Coincident points are welded; the faces are indices into `triangles`."""
+
+    points, triangles = np.asarray(points, dtype=float), np.asarray(triangles, dtype=np.int64)
+    if not len(triangles):
+        return [], [], 0
+    size = float(np.ptp(points, axis=0).max())
+    _unique, canon = np.unique(np.round(points / (size * 1e-5)).astype(np.int64), axis=0, return_inverse=True)
+    welded = canon.ravel()[triangles]
+    a, b, c = (points[triangles[:, k]] for k in range(3))
+    longest = np.maximum.reduce([np.linalg.norm(b - a, axis=1), np.linalg.norm(c - b, axis=1), np.linalg.norm(a - c, axis=1)])
+    width = np.linalg.norm(np.cross(b - a, c - a), axis=1) / np.maximum(longest, 1e-12)
+    thin = np.flatnonzero(width <= ROPE_WIDTH * size)
+
+    # the strands: thin faces joined through shared edges
+    parent = {int(f): int(f) for f in thin}
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for faces in _edge_faces(welded[thin]).values():
+        for other in faces[1:]:
+            parent[find(int(thin[other]))] = find(int(thin[faces[0]]))
+    groups: Dict[int, List[int]] = {}
+    for f in thin:
+        groups.setdefault(find(int(f)), []).append(int(f))
+    strands = [faces for faces in groups.values()
+               if np.linalg.norm(np.ptp(points[triangles[faces].ravel()], axis=0)) >= STRAND_SPAN * size]
+
+    loops: List[int] = []
+    count = 0
+    pieces = triangle_pieces(welded)
+    in_strand = np.zeros(len(triangles), dtype=bool)
+    for faces in strands:
+        in_strand[faces] = True
+    small = np.array([np.linalg.norm(np.ptp(points[triangles[pieces == k].ravel()], axis=0)) < STRAND_SPAN * size
+                      for k in range(int(pieces.max()) + 1)])
+    floating = np.zeros(len(triangles), dtype=bool)
+    large = ~in_strand & ~small[pieces]
+    if large.any():
+        body = points[np.unique(triangles[large])]
+        low, high = body.min(axis=0) - LOOSE_OUTSIDE * size, body.max(axis=0) + LOOSE_OUTSIDE * size
+        for k in np.flatnonzero(small):
+            faces = np.flatnonzero((pieces == k) & ~in_strand)
+            own = points[np.unique(triangles[faces])]
+            if len(faces) and bool(np.any(np.all(own < low, axis=0) | np.all(own > high, axis=0))):
+                floating[faces] = True
+    loops.extend(np.flatnonzero(floating).tolist())
+    rest = points[np.unique(triangles[~in_strand & ~floating])]
+    if strands and len(rest):
+        directions, reach = _outline_support(rest)
+        for faces in strands:
+            own = points[np.unique(triangles[faces])]
+            outside = float((own @ directions.T - reach).max())
+            if outside <= LOOSE_OUTSIDE * size:
+                continue
+            centred = own - own.mean(axis=0)
+            axis = np.linalg.svd(centred, full_matrices=False)[2][0]
+            if float(np.linalg.norm(centred - np.outer(centred @ axis, axis), axis=1).max()) > LOOSE_BOW * size:
+                loops.extend(faces)
+                count += 1
+
+    median = np.array([float(np.median(width[pieces == k])) for k in range(int(pieces.max()) + 1)])
+    rope = median[pieces] <= ROPE_WIDTH * size
+    solid = _grid_points(points, triangles[~rope], WEB_CLEAR * size) if (~rope).any() else np.zeros((0, 3))
+
+    # the slack bights: rope pieces hanging in a deep curve through free air
+    cut = set(loops)
+    for k in np.flatnonzero(median <= ROPE_WIDTH * size):
+        faces = np.flatnonzero(pieces == k)
+        own = points[np.unique(triangles[faces])]
+        if not len(solid) or cut & set(faces.tolist()) or np.linalg.norm(np.ptp(own, axis=0)) < STRAND_SPAN * size:
+            continue
+        if np.percentile(width[faces], 95) > ROPE_WIDTH * size:  # a finely cut sail has narrow faces and wide ones
+            continue
+        start, end, branch = _tube_ends(points, welded, triangles, faces)
+        chord = float(np.linalg.norm(end - start))
+        if chord <= 0 or branch > STRAND_SPAN * size:  # one rope, not several shrouds joined at the masthead
+            continue
+        along = (end - start) / chord
+        off = own - start - np.outer(np.clip((own - start) @ along, 0.0, chord), along)
+        away = np.linalg.norm(off, axis=1)
+        bow = float(away.max())
+        if bow < max(SLACK_BOW * chord, SLACK_DEPTH * size) or float((-off[:, 2]).max()) < SLACK_DROP * chord:
+            continue
+        if float(np.median(_nearest(own[away > 0.6 * bow], solid, chunk=64))) > SLACK_CLEAR * size:
+            loops.extend(faces.tolist())
+            count += 1
+
+    # the webs: in a piece that is mostly rope, a long wide face away from every piece that is not rope
+    wanted = np.flatnonzero(rope & (longest > WEB_LENGTH * size) & (width > WEB_WIDTH * median[pieces]))
+    webs: List[int] = []
+    if len(wanted):
+        for f in wanted:
+            corners = points[triangles[f]]
+            probes = np.array([corners.mean(axis=0)] + [(corners[k] + corners[(k + 1) % 3]) / 2 for k in range(3)])
+            if float(np.median(_nearest(probes, solid, chunk=4))) > WEB_CLEAR * size:
+                webs.append(int(f))
+    return sorted(set(loops)), webs, count
 
 
 def _ray_hits(corners: np.ndarray, origin: np.ndarray, direction: np.ndarray, skip: int, eps: float) -> bool:
