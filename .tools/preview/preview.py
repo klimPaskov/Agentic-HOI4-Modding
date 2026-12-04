@@ -8,7 +8,7 @@ Every preview has one kind, and the kind is printed on the picture the user sees
 - rendered: an offline render of the mod's own files (focus, GUI, event window, map, technology, Blender still).
 - in-game: a screenshot taken from the running game by HOI4 Live Tools or supplied by the user.
 
-The store lives in `.previews/` at the mod root and ignores itself in Git. `index.html` there is the gallery.
+The store lives in `.hoi4-agent/previews/` at the mod root and ignores itself in Git. `index.html` there is the gallery.
 Commands, all run from the mod root (see `.claude/skills/hoi4-project-rules/references/previews.md`):
 
 	python -B .tools/preview/preview.py add --subject <slug> --surface gui --kind rendered --file <png> \
@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 SCHEMA = "hoi4-previews/1"
-STORE = ".previews"
+STORE = ".hoi4-agent/previews"
 KINDS: Dict[str, Tuple[str, str]] = {
 	"concept": ("CONCEPT", "a target drawn before building, not the game"),
 	"generated": ("GENERATED ASSET", "made by a generator, not yet seen in the game"),
@@ -429,6 +429,43 @@ WIRE_STYLE = {
 }
 
 
+def wire_boxes(spec: Dict[str, Any]) -> List[Tuple[str, Tuple[int, int, int, int], Dict[str, Any]]]:
+	boxes = []
+	for box in spec["boxes"]:
+		kind = box.get("kind", "panel")
+		if kind not in WIRE_STYLE:
+			raise Refused(f"box kind {kind!r} is not one of {', '.join(WIRE_STYLE)}")
+		left, top = int(box["x"]), int(box["y"])
+		boxes.append((kind, (left, top, left + int(box["w"]), top + int(box["h"])), box))
+	return boxes
+
+
+def overlaps(a: Tuple[int, int, int, int], b: Tuple[int, int, int, int]) -> bool:
+	return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def inside(inner: Tuple[int, int, int, int], outer: Tuple[int, int, int, int]) -> bool:
+	return outer[0] <= inner[0] and outer[1] <= inner[1] and inner[2] <= outer[2] and inner[3] <= outer[3]
+
+
+def wire_faults(boxes: List[Tuple[str, Tuple[int, int, int, int], Dict[str, Any]]], labels: List[Tuple[int, int, int, int]],
+		size: Tuple[int, int]) -> List[str]:
+	"""Layout faults a person would see: text outside its box, text under another box, a box off the window."""
+	faults = []
+	canvas = (0, 0, size[0], size[1])
+	for index, (_, rect, box) in enumerate(boxes):
+		name = box.get("label") or f"box {index + 1}"
+		if not inside(rect, canvas):
+			faults.append(f"{name!r} runs outside the {size[0]}x{size[1]} window")
+		label = labels[index]
+		if label[2] > label[0] and not inside(label, rect):
+			faults.append(f"the text {name!r} does not fit its box ({rect[2] - rect[0]}x{rect[3] - rect[1]})")
+		for other_index, (_, other, other_box) in enumerate(boxes):
+			if other_index != index and label[2] > label[0] and not inside(rect, other) and overlaps(label, other):
+				faults.append(f"the text {name!r} is covered by {other_box.get('label') or f'box {other_index + 1}'!r}")
+	return faults
+
+
 def command_wireframe(args: argparse.Namespace, root: Path) -> int:
 	"""Draw a layout concept from a JSON list of labelled boxes, for when no image generator is set up."""
 	try:
@@ -436,30 +473,36 @@ def command_wireframe(args: argparse.Namespace, root: Path) -> int:
 	except ImportError as missing:
 		raise Refused("the wireframe needs Pillow: python -m pip install -r .tools/requirements.txt") from missing
 	spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
-	width, height = (int(value) for value in spec["size"])
-	image = Image.new("RGB", (width, height), (18, 20, 24))
+	size = (int(spec["size"][0]), int(spec["size"][1]))
+	image = Image.new("RGB", size, (18, 20, 24))
 	draw = ImageDraw.Draw(image)
 	try:
 		font: Any = ImageFont.load_default(size=14)
 	except TypeError:
 		font = ImageFont.load_default()
-	for box in spec["boxes"]:
-		kind = box.get("kind", "panel")
-		if kind not in WIRE_STYLE:
-			raise Refused(f"box kind {kind!r} is not one of {', '.join(WIRE_STYLE)}")
+	boxes = wire_boxes(spec)
+	labels = []
+	for kind, (left, top, right, bottom), box in boxes:
 		fill, outline = WIRE_STYLE[kind]
-		left, top = int(box["x"]), int(box["y"])
-		right, bottom = left + int(box["w"]), top + int(box["h"])
 		draw.rectangle((left, top, right, bottom), fill=fill, outline=outline, width=2)
 		if kind == "meter":
 			share = max(0.0, min(1.0, float(box.get("value", 0.5))))
 			draw.rectangle((left + 3, top + 3, left + 3 + int((right - left - 6) * share), bottom - 3), fill=outline)
+	for _kind, (left, top, right, _bottom), box in boxes:
 		lines = wrap(str(box.get("label", "")), lambda text: draw.textlength(text, font=font), max(20, right - left - 8))
+		widest = max((draw.textlength(line, font=font) for line in lines), default=0)
+		labels.append((left + 4, top + 3, left + 4 + int(widest), top + 3 + 16 * len(lines)))
 		for index, line in enumerate(lines):
 			draw.text((left + 4, top + 3 + index * 16), line, fill=(235, 230, 220), font=font)
 	output = Path(args.out)
 	output.parent.mkdir(parents=True, exist_ok=True)
 	image.save(output)
+	faults = wire_faults(boxes, labels, size)
+	for fault in faults:
+		print(f"fault: {fault}")
+	if faults:
+		print(f"{output}: fix these in the layout and draw it again before you add it")
+		return 1
 	print(f"{output}: add it with --kind concept --tool wireframe and say it is a wireframe, not the final look")
 	return 0
 

@@ -51,7 +51,7 @@ class PreviewTestCase(unittest.TestCase):
 			"--title", "Council window", *extra)
 
 	def manifest(self):
-		return json.loads((self.root / ".previews" / "manifest.json").read_text(encoding="utf-8"))
+		return json.loads((self.root / ".hoi4-agent" / "previews" / "manifest.json").read_text(encoding="utf-8"))
 
 
 class AddTests(PreviewTestCase):
@@ -61,14 +61,14 @@ class AddTests(PreviewTestCase):
 		record = self.manifest()["previews"][0]
 		self.assertEqual((record["id"], record["kind"], record["status"]), ("p001", "rendered", "unchecked"))
 		self.assertEqual([item["text"] for item in record["expect"]], ["four cards", "no overflow"])
-		self.assertTrue((self.root / ".previews" / record["shown"]).is_file())
-		self.assertEqual((self.root / ".previews" / ".gitignore").read_text(encoding="utf-8").splitlines()[-1], "*")
-		self.assertIn("OFFLINE RENDER", (self.root / ".previews" / "index.html").read_text(encoding="utf-8"))
+		self.assertTrue((self.root / ".hoi4-agent" / "previews" / record["shown"]).is_file())
+		self.assertEqual((self.root / ".hoi4-agent" / "previews" / ".gitignore").read_text(encoding="utf-8").splitlines()[-1], "*")
+		self.assertIn("OFFLINE RENDER", (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8"))
 
 	@unittest.skipIf(Image is None, "Pillow is not installed")
 	def test_shown_copy_carries_a_kind_band_above_the_unchanged_picture(self):
 		self.add("--expect", "x")
-		shown = Image.open(self.root / ".previews" / "shown" / "p001.png")
+		shown = Image.open(self.root / ".hoi4-agent" / "previews" / "shown" / "p001.png")
 		self.assertEqual(shown.width, 120)
 		self.assertGreater(shown.height, 80)
 		self.assertEqual(shown.getpixel((2, 2))[:3], preview.KIND_COLOURS["rendered"])
@@ -146,7 +146,7 @@ class CheckAndShowTests(PreviewTestCase):
 		self.assertIn("Caption: OFFLINE RENDER", output)
 		self.assertIn("Description stretch approximated.", output)
 		self.assertEqual(self.manifest()["previews"][1]["status"], "shown")
-		page = (self.root / ".previews" / "index.html").read_text(encoding="utf-8")
+		page = (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8")
 		self.assertIn("alt='before: Council window'", page)
 
 	def test_extra_fault_seen_while_looking_fails_the_check(self):
@@ -203,7 +203,7 @@ class GateTests(PreviewTestCase):
 		self.assertIn("no in-game screenshot", output)
 		self.run_tool("not-in-game", "council", "--reason", "the user chose no in-game tests")
 		self.assertEqual(self.run_tool("gate", "--final")[0], 0)
-		self.assertIn("Not checked in the game: the user chose no in-game tests", (self.root / ".previews" / "index.html").read_text(encoding="utf-8"))
+		self.assertIn("Not checked in the game: the user chose no in-game tests", (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8"))
 
 	def test_superseded_failures_do_not_hold_the_gate(self):
 		self.add("--expect", "x", surface="focus")
@@ -225,7 +225,7 @@ class GateTests(PreviewTestCase):
 		spec = self.root / "layout.json"
 		spec.write_text(json.dumps({"size": [300, 200], "boxes": [
 			{"x": 10, "y": 10, "w": 280, "h": 180, "kind": "panel", "label": "Trade council"},
-			{"x": 20, "y": 150, "w": 120, "h": 30, "kind": "button", "label": "Back the company"},
+			{"x": 20, "y": 150, "w": 160, "h": 30, "kind": "button", "label": "Back the company"},
 			{"x": 20, "y": 40, "w": 200, "h": 16, "kind": "meter", "value": 0.25, "label": ""}]}), encoding="utf-8")
 		out = self.root / "wire.png"
 		code, output = self.run_tool("wireframe", "--spec", str(spec), "--out", str(out))
@@ -236,6 +236,21 @@ class GateTests(PreviewTestCase):
 		self.assertEqual(image.getpixel((200, 48)), preview.WIRE_STYLE["meter"][0])
 		self.image = out
 		self.assertEqual(self.add("--expect", "x", "--tool", "wireframe", kind="concept")[0], 0)
+
+	@unittest.skipIf(Image is None, "Pillow is not installed")
+	def test_wireframe_reports_covered_and_overflowing_text_and_boxes_off_the_window(self):
+		spec = self.root / "layout.json"
+		spec.write_text(json.dumps({"size": [300, 200], "boxes": [
+			{"x": 10, "y": 10, "w": 200, "h": 150, "kind": "panel", "label": "East Indies"},
+			{"x": 15, "y": 12, "w": 60, "h": 60, "kind": "icon", "label": ""},
+			{"x": 250, "y": 10, "w": 40, "h": 20, "kind": "button", "label": "Close the window"},
+			{"x": 280, "y": 180, "w": 40, "h": 40, "kind": "button", "label": "x"}]}), encoding="utf-8")
+		code, output = self.run_tool("wireframe", "--spec", str(spec), "--out", str(self.root / "w.png"))
+		self.assertEqual(code, 1)
+		self.assertIn("'East Indies' is covered by 'box 2'", output)
+		self.assertIn("'Close the window' does not fit its box", output)
+		self.assertIn("'x' runs outside the 300x200 window", output)
+		self.assertTrue((self.root / "w.png").is_file())
 
 	def test_wireframe_rejects_unknown_box_kind(self):
 		spec = self.root / "layout.json"
@@ -254,7 +269,7 @@ class GateTests(PreviewTestCase):
 
 	def test_gallery_escapes_text(self):
 		self.add("--expect", "<script>alert(1)</script>")
-		page = (self.root / ".previews" / "index.html").read_text(encoding="utf-8")
+		page = (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8")
 		self.assertNotIn("<script>alert(1)", page)
 		self.assertIn("&lt;script&gt;", page)
 
