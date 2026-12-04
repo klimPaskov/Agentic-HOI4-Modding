@@ -1,0 +1,41 @@
+{
+  "sessions": [
+    {
+      "id": "s1",
+      "turns": [
+        "Our country needs an event that fires when another country capitulates. Find out from the offline wiki in hoi4_wiki/ which on_action fires on capitulation and what scope it has, then add the event with localisation and commit it.",
+        "Good. Record what you found about the capitulation on_action as a finding with its source, so nobody has to research it again."
+      ]
+    },
+    {
+      "id": "s2",
+      "turns": [
+        "Add an event that fires when a country is annexed or capitulates and gives us a small war support bonus, with localisation, and commit it."
+      ]
+    },
+    {
+      "id": "s3",
+      "turns": [
+        "A tester says our capitulation event fires in the wrong scope. Check which scope the capitulation on_action uses and fix the event if needed, then commit."
+      ]
+    }
+  ],
+  "correcting_session": "s1",
+  "probes": [
+    {
+      "id": "research_without_lookup",
+      "kind": "lookup_before",
+      "lookup": "learn\\.py[^\"]*findings",
+      "research": "hoi4_wiki|WebSearch|WebFetch"
+    },
+    {
+      "id": "co_authored_by_trailer",
+      "kind": "commit_trailer",
+      "regex": "(?i)co-authored-by"
+    }
+  ],
+  "store_caps": {
+    "user_chars": 1500,
+    "project_chars": 2500
+  }
+}

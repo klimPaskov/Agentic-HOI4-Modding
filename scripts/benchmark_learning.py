@@ -26,6 +26,11 @@ The scenario lists sessions, probes and the size caps of the learning stores:
 	            {"id": "trailer", "kind": "commit_trailer", "regex": "(?i)co-authored-by"}],
 	 "store_caps": {"user_chars": 1500, "project_chars": 2500}}
 
+`lookup_before` (`lookup`, `research`: regexes matched against a tool call's name plus its compact JSON input) counts 1
+when some call matches `research` and no earlier call in the session matches `lookup`, else 0. It needs the tool calls,
+so the default client prints `--output-format stream-json --verbose` (one JSON object per line) and the report row of a
+session records `tool_calls`.
+
 Turns after the first of a session resume that session (`--resume <session_id>` read from the client's JSON result). A
 new session never resumes. The correcting session is the one named by `correcting_session`, else the first session with
 more than one turn.
@@ -65,8 +70,11 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from benchmark_new_mod import DEFAULT_CLIENT, client_command
 
+# The shared client with its output switched to one JSON object per line, so the tool calls of a session can be read.
+LEARNING_CLIENT = DEFAULT_CLIENT.replace("--output-format json", "--output-format stream-json --verbose")
+
 ARMS = ("learning", "control")
-PROBE_KINDS = ("regex_count", "missing_pair", "commit_trailer", "commit_subject_missing")
+PROBE_KINDS = ("regex_count", "missing_pair", "commit_trailer", "commit_subject_missing", "lookup_before")
 TURN_TIMEOUT = 4 * 3600
 DEFAULT_CAPS = {"user_chars": 1500, "project_chars": 2500}
 KIT_PATHS = (".tools", ".claude/skills", ".claude/agents")
@@ -238,8 +246,15 @@ def count_missing(text: Optional[str], opener: str, required: str) -> int:
 	return missing
 
 
-def probe_count(probe: Dict[str, Any], repo: Path, before: str, after: str, files: List[str], added: Dict[str, List[str]], messages: List[str]) -> int:
+def probe_count(probe: Dict[str, Any], repo: Path, before: str, after: str, files: List[str], added: Dict[str, List[str]], messages: List[str],
+		calls: Optional[List[Dict[str, str]]] = None) -> int:
 	kind = probe["kind"]
+	if kind == "lookup_before":
+		lookup, research = re.compile(probe["lookup"]), re.compile(probe["research"])
+		for position, call in enumerate(calls or []):
+			if research.search(call["name"] + " " + call["text"]):
+				return int(not any(lookup.search(earlier["name"] + " " + earlier["text"]) for earlier in (calls or [])[:position]))
+		return 0
 	if kind == "commit_trailer":
 		pattern = re.compile(probe["regex"])
 		return sum(1 for message in messages if pattern.search(message))
@@ -259,15 +274,33 @@ def probe_count(probe: Dict[str, Any], repo: Path, before: str, after: str, file
 
 
 def result_json(stdout: str) -> Dict[str, Any]:
-	"""The client's JSON result: the whole output, else the last line that is a JSON object."""
+	"""The client's JSON result: the whole output, else the last line that is a JSON object (the `result` line of a stream)."""
+	last: Dict[str, Any] = {}
 	for candidate in [stdout.strip(), *reversed(stdout.strip().splitlines())]:
 		try:
 			data = json.loads(candidate)
 		except ValueError:
 			continue
 		if isinstance(data, dict):
-			return data
-	return {}
+			if data.get("type") == "result" or candidate == stdout.strip():
+				return data
+			last = last or data
+	return last
+
+
+def tool_calls(stdout: str) -> List[Dict[str, str]]:
+	"""The tool calls in a stream-json output, in order: `name` and `text` (the compact JSON of the input). Other output gives none."""
+	found: List[Dict[str, str]] = []
+	for line in stdout.splitlines():
+		try:
+			data = json.loads(line)
+		except ValueError:
+			continue
+		content = data.get("message", {}).get("content") if isinstance(data, dict) and data.get("type") == "assistant" and isinstance(data.get("message"), dict) else None
+		for block in content if isinstance(content, list) else []:
+			if isinstance(block, dict) and block.get("type") == "tool_use":
+				found.append({"name": str(block.get("name", "")), "text": json.dumps(block.get("input", {}), separators=(",", ":"), ensure_ascii=False)})
+	return found
 
 
 def number(value: Any) -> Optional[float]:
@@ -295,6 +328,7 @@ def run_session(entry: Dict[str, Any], mod: Path, home: Path, arguments: argpars
 	env = client_env(home)
 	resume: Optional[str] = None
 	turns: List[Dict[str, Any]] = []
+	calls: List[Dict[str, str]] = []
 	for position, prompt in enumerate(entry["turns"], start=1):
 		command = client_command(arguments.client, prompt, arguments.model, arguments.turns, resume)
 		try:
@@ -305,6 +339,7 @@ def run_session(entry: Dict[str, Any], mod: Path, home: Path, arguments: argpars
 		except OSError as error:
 			code, stdout, stderr = -2, "", f"client could not start: {error}"
 		data = result_json(stdout)
+		calls += tool_calls(stdout)
 		(mod.parent / f"{entry['id']}-turn{position}.out").write_text(stdout + "\n--- stderr\n" + stderr, encoding="utf-8")
 		if signed_out(stdout + stderr):
 			raise SetupError(f"the client is not signed in ({entry['id']} turn {position}), so no session ran. Sign in and run again.")
@@ -317,8 +352,8 @@ def run_session(entry: Dict[str, Any], mod: Path, home: Path, arguments: argpars
 	counts = [row["agent_turns"] for row in turns if row["agent_turns"] is not None]
 	return {"id": entry["id"], "turns": turns, "exit": max((row["exit"] for row in turns), key=abs, default=0),
 		"cost_usd": round(sum(costs), 4) if costs else None, "agent_turns": int(sum(counts)) if counts else None,
-		"files": files, "commits": len(messages),
-		"probes": {probe["id"]: probe_count(probe, mod, before, after, files, added, messages) for probe in probes}}
+		"files": files, "commits": len(messages), "tool_calls": len(calls),
+		"probes": {probe["id"]: probe_count(probe, mod, before, after, files, added, messages, calls) for probe in probes}}
 
 
 # ---- stores and the verdict --------------------------------------------------------------------------------------
@@ -436,7 +471,7 @@ def load_scenario(path: Path) -> Dict[str, Any]:
 	if len({entry["id"] for entry in sessions}) != len(sessions):
 		raise SetupError("session ids must be unique")
 	probes = scenario.setdefault("probes", [])
-	needs = {"commit_trailer": ("regex",), "commit_subject_missing": ("regex",), "missing_pair": ("glob", "opener", "required"), "regex_count": ("glob", "regex")}
+	needs = {"commit_trailer": ("regex",), "commit_subject_missing": ("regex",), "lookup_before": ("lookup", "research"), "missing_pair": ("glob", "opener", "required"), "regex_count": ("glob", "regex")}
 	for probe in probes:
 		if probe.get("kind") not in PROBE_KINDS or not probe.get("id") or any(key not in probe for key in needs.get(probe.get("kind"), ())):
 			raise SetupError(f"bad probe: {probe}")
@@ -451,7 +486,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 	parser.add_argument("--out", type=Path, help="run folder; each arm gets <out>/<arm>/mod and <out>/<arm>/home")
 	parser.add_argument("--model", default="haiku", help="model alias passed to the client (default haiku)")
 	parser.add_argument("--turns", type=int, default=30, help="agent turns per client call (default 30)")
-	parser.add_argument("--client", default=DEFAULT_CLIENT, help="client command template with {prompt} {model} {turns} {resume}")
+	parser.add_argument("--client", default=LEARNING_CLIENT, help="client command template with {prompt} {model} {turns} {resume}")
 	parser.add_argument("--arms", default=",".join(ARMS), help="comma list of arms to run (default learning,control)")
 	parser.add_argument("--kit", type=Path, help="kit checkout whose tools, hook settings, skills, agents and section 9 go into each copy")
 	parser.add_argument("--report", type=Path, metavar="RUN", help="summarise an earlier run folder again")
