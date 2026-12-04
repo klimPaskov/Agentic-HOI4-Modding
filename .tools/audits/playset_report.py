@@ -205,11 +205,37 @@ TAG_TARGET_KEYS = {"target", "declare_war_on", "add_to_faction", "puppet", "rele
 	"give_military_access", "transfer_state_to", "country_exists", "tag", "original_tag"}
 
 
-def references(root: Path, known: Dict[str, Set[str]]) -> Dict[str, Dict[str, List[str]]]:
+# keys written `= yes` that are neither documented effects or triggers nor scripted calls
+STRUCTURAL = {"is_triggered_only", "hidden", "fire_only_once", "major", "fire_for_sender", "show_major", "cancel_if_invalid",
+	"is_good", "selectable_mission", "fire_on_action", "allow_branch", "cancel_if_not_visible", "timeout_effect",
+	"available_if_capitulated", "ai_hint_pp_cost", "bypass_if_unavailable", "continue_if_invalid", "search_filters"}
+
+
+def builtins(game: Path) -> Set[str]:
+	"""Effect and trigger names the installed game documents (`documentation/*_documentation.md` lists)."""
+	names: Set[str] = set()
+	for doc in ("effects_documentation.md", "triggers_documentation.md"):
+		path = game / "documentation" / doc
+		if path.is_file():
+			names |= set(re.findall(r"^\* \[([a-z_0-9]+)\]", read(path), re.M))
+	return names
+
+
+def references(root: Path, known: Dict[str, Set[str]], documented: Optional[Set[str]] = None) -> Dict[str, Dict[str, List[str]]]:
 	"""kind -> id -> ['path:line', ...] for every reference the subject mod makes. `known` gives the id universe per kind
 	(base game plus every source) so that bare scope keys can be recognised as tags, states and scripted calls."""
 	out: Dict[str, Dict[str, List[str]]] = defaultdict(lambda: defaultdict(list))
 	scripted = known.get("scripted_effect", set()) | known.get("scripted_trigger", set())
+	# a call of a scripted effect or trigger nobody in the playset defines (a parent removed it) is still a call:
+	# an undocumented `name = yes` whose prefix some scripted definition shares
+	prefixes = {name.split("_", 1)[0] for name in scripted if "_" in name}
+	documented = documented or set()
+
+	def is_call(key: str) -> bool:
+		if key in scripted:
+			return True
+		return (bool(documented) and "_" in key and key.islower() and key not in documented and key not in STRUCTURAL
+			and key.split("_", 1)[0] in prefixes)
 
 	def walk(items: List[clausewitz.Node], rel: str, parent: Optional[str]) -> None:
 		for key, op, value, line in items:
@@ -219,7 +245,7 @@ def references(root: Path, known: Dict[str, Set[str]]) -> Dict[str, Dict[str, Li
 					out["tag"][key].append(site)
 				if STATE.match(key) and isinstance(value, list) and parent not in NUMBERED_BLOCKS and not rel.startswith("history/states/"):
 					out["state"][key].append(site)
-				if key in scripted and value == "yes":
+				if value == "yes" and is_call(key):
 					out["scripted_call"][key].append(site)
 				if isinstance(value, str):
 					v = value.strip('"')
@@ -306,7 +332,7 @@ def main() -> int:
 	effective_ids["scripted_call"] = effective_ids.get("scripted_effect", set()) | effective_ids.get("scripted_trigger", set())
 	for subject in a.subject:
 		root = next(s.root for s in sources if s.name == subject)
-		refs = references(root, known)
+		refs = references(root, known, builtins(a.game))
 		base_ids: Dict[str, Set[str]] = {}
 		if a.baseline:
 			# the subject on the base game plus the parents its descriptor names in `dependencies`

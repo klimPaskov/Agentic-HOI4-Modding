@@ -95,6 +95,25 @@ class PlaysetReportTest(unittest.TestCase):
 		self.assertEqual(list(missing["tag"]["playset_breaks"]), ["RUS"])
 		self.assertEqual(missing["tag"]["already_missing_on_base_game"], [])
 
+	def test_a_call_of_a_scripted_effect_the_parent_removed_is_reported(self):
+		# found on a parent update: the new parent version dropped an effect the submod calls
+		self.put(self.games, "documentation/effects_documentation.md", "* [add_political_power](#add_political_power)\n")
+		self.put(self.games, "documentation/triggers_documentation.md", "* [has_government](#has_government)\n")
+		self.put(self.base / "parent", "common/scripted_effects/parent_effects.txt", "parent_kept_effect = {\n\tadd_political_power = 1\n}\n")
+		self.put(self.base / "subject", "descriptor.mod", 'name = "Subject"\ndependencies = { "Parent" }\n')
+		self.put(self.base / "subject", "events/s_events.txt", "\n".join([
+			"country_event = {",
+			"\tid = s.1",
+			"\tis_triggered_only = yes",
+			"\toption = {",
+			"\t\tparent_kept_effect = yes",
+			"\t\tparent_removed_effect = yes",
+			"\t}",
+			"}",
+		]) + "\n")
+		missing = self.run_tool("parent", "subject")["unresolved"]["Subject"]
+		self.assertEqual(missing["scripted_call"]["already_missing_on_base_game"], ["parent_removed_effect"])
+
 	def test_loading_the_subject_first_lets_replace_path_remove_its_events(self):
 		report = self.run_tool("subject", "parent")
 		self.assertIn("events/s_events.txt (from Subject)", report["replace_path_removed"]["Parent"])

@@ -62,7 +62,7 @@ Routine technical fixes (renames, moves, guards, load order, dependency names) a
 ## When the parent updates
 
 1. Keep the parent version you built against in the report (version string and, for a Workshop mod, the date of the folder).
-2. Compare the old and the new parent folders: files added, removed or changed, and in the changed files the definitions added, removed or renamed. Only definitions your mod overrides or references matter.
+2. Compare the old and the new parent folders: files added, removed or changed, and in the changed files the definitions added, removed or renamed. Only definitions your mod overrides or references matter. Keep a copy of the old parent folder before the update replaces it (a Workshop update overwrites it in place), then run the playset report once with the old parent and once with the new one, with the same `--subject` and `--baseline`. Every id in the new report's `unresolved` that the old report lacks is a reference the update broke.
 3. For each one: an override of a changed parent file must be re-merged from the new file, a reference to a removed id must move (rename map from the diff, or a design question), and a new parent definition that clashes with yours needs a rename.
 4. Run Step 4 again and write what changed in the report and in the mod's changelog.
 
