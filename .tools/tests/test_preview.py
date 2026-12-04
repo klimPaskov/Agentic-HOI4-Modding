@@ -203,7 +203,7 @@ class CheckAndShowTests(PreviewTestCase):
 		self.assertIn("Stop fixing alone", output)
 		code, output = self.run_tool("show", "p003", "--ask-user")
 		self.assertEqual(code, 0, output)
-		self.assertIn("Open faults to put to the user", output)
+		self.assertIn("Ask the user, with the picture", output)
 		self.assertEqual(self.manifest()["previews"][2]["status"], "asked")
 
 	def test_revision_must_stay_in_its_subject(self):
@@ -387,10 +387,53 @@ class GateTests(PreviewTestCase):
 		self.assertEqual(self.manifest()["previews"][0]["status"], "needs-fix")
 		self.add("--expect", "x", "--revises", "p001", "--reference", str(self.image), surface="gui")
 		self.run_tool("check", "p002", "--pass", "1")
-		self.review("p002")
+		code, output = self.review("p002", "--none-worse", "--fixed", "1")
+		self.assertEqual(code, 1)
+		self.assertIn("new reviewer", output)
+		code, output = self.review("p002", "--none-worse", by="second-reviewer")
+		self.assertEqual(code, 1)
+		self.assertIn("the title is pushed into the corner", output)
+		self.assertEqual(self.review("p002", "--none-worse", "--fixed", "1", by="second-reviewer")[0], 0)
 		code, output = self.run_tool("show", "p002")
 		self.assertEqual(code, 0, output)
-		self.assertIn("Items present: 1 of 1. Quality reviewed by fresh-reviewer beside 1 reference(s).", output)
+		self.assertIn("Items present: 1 of 1. Quality reviewed by second-reviewer beside 1 reference(s), no blocking finding.", output)
+
+	def build_round(self, revises=None):
+		extra = ("--revises", revises) if revises else ("--change",)
+		code, output = self.add("--expect", "x", "--reference", str(self.image), *extra, surface="gui")
+		preview_id = self.manifest()["previews"][-1]["id"]
+		self.run_tool("check", preview_id, "--pass", "1")
+		return preview_id
+
+	def test_drift_converges_when_a_re_review_raises_only_smaller_points(self):
+		first = self.build_round()
+		self.review(first, "--worse", "three icons from three sets")
+		second = self.build_round(first)
+		code, output = self.review(second, "--fixed", "1", "--worse-minor", "footer text a little small", by="reviewer-2")
+		self.assertEqual(code, 0, output)
+		self.assertEqual(self.manifest()["previews"][-1]["status"], "minor")
+		code, output = self.run_tool("show", second)
+		self.assertEqual(code, 0, output)
+		self.assertIn("Ask the user, with the picture, whether to fix these or accept them", output)
+		self.assertIn("footer text a little small", output)
+		caption = [line for line in output.splitlines() if line.startswith("Caption:")][0]
+		self.assertNotIn("footer", caption)
+		self.assertEqual(self.manifest()["previews"][-1]["status"], "asked")
+
+	def test_one_blocking_fault_still_fails_on_round_three(self):
+		first = self.build_round()
+		self.review(first, "--worse", "icons from mixed sets", "--worse-minor", "footer tight")
+		second = self.build_round(first)
+		self.review(second, "--none-worse", "--fixed", "2", "--still-open", "1:blocking", by="reviewer-2")
+		self.assertEqual(self.manifest()["previews"][-1]["status"], "needs-fix")
+		third = self.build_round(second)
+		code, output = self.review(third, "--none-worse", "--still-open", "1:minor", "--defect", "2:West Indies icon flatter",
+			by="reviewer-3")
+		self.assertEqual(code, 0, output)
+		self.assertEqual(self.manifest()["previews"][-1]["status"], "needs-fix")
+		self.assertIn("1 blocking finding", output)
+		self.assertEqual(self.run_tool("show", third)[0], 1)
+		self.assertEqual(self.review(third, "--none-worse", by="reviewer-2")[0], 1)
 
 	def test_a_focus_tree_caption_says_it_had_no_quality_review(self):
 		self.add("--expect", "x")

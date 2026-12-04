@@ -390,15 +390,50 @@ def command_check(args: argparse.Namespace, root: Path) -> int:
 	return 0
 
 
-def review_answers(args: argparse.Namespace) -> Tuple[List[int], List[Tuple[int, str]]]:
+def earlier_reviews(data: Dict[str, Any], record: Dict[str, Any]) -> List[Dict[str, Any]]:
+	"""Reviews of the earlier builds this preview revises, newest first."""
+	found, preview_id = [], record.get("revises")
+	while preview_id:
+		earlier = find(data, preview_id)
+		if earlier.get("review"):
+			found.append(earlier["review"])
+		preview_id = earlier.get("revises")
+	return found
+
+
+def severity(value: str, flag: str) -> bool:
+	if value not in ("blocking", "minor"):
+		raise Refused(f"{flag} takes blocking or minor, not {value!r}")
+	return value == "blocking"
+
+
+def review_findings(args: argparse.Namespace, previous: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
 	cleared = [number for number, _ in parse_answers(args.clear, len(DEFECTS), False)]
-	defects = parse_answers(args.defect, len(DEFECTS), True)
-	open_items = [str(n) for n in range(1, len(DEFECTS) + 1) if n not in cleared and n not in {d for d, _ in defects}]
+	blocking = parse_answers(args.defect, len(DEFECTS), True)
+	minor = parse_answers(args.minor, len(DEFECTS), True)
+	answered = set(cleared) | {n for n, _ in blocking} | {n for n, _ in minor}
+	open_items = [str(n) for n in range(1, len(DEFECTS) + 1) if n not in answered]
 	if open_items:
 		raise Refused("answer every item of the defect checklist with the reference in view; still open: " + ", ".join(open_items))
-	if not args.worse and not args.none_worse:
-		raise Refused("list every way the preview is worse than the reference with --worse, or say --none-worse")
-	return cleared, defects
+	if not args.worse and not args.worse_minor and not args.none_worse:
+		raise Refused("list every way the preview is worse than the reference with --worse (blocking) or --worse-minor, or say --none-worse")
+	findings = [{"text": f"{DEFECTS[n - 1]}: {what}", "blocking": True} for n, what in blocking]
+	findings += [{"text": f"{DEFECTS[n - 1]}: {what}", "blocking": False} for n, what in minor]
+	findings += [{"text": f"worse than the reference: {what}", "blocking": True} for what in args.worse]
+	findings += [{"text": f"worse than the reference: {what}", "blocking": False} for what in args.worse_minor]
+	earlier = (previous or {}).get("findings", [])
+	if not earlier:
+		if args.fixed or args.still_open:
+			raise Refused("--fixed and --still-open answer an earlier review's findings, and this build has none")
+		return findings
+	fixed = [number for number, _ in parse_answers(args.fixed, len(earlier), False)]
+	still = parse_answers(args.still_open, len(earlier), True)
+	unanswered = [str(n) for n in range(1, len(earlier) + 1) if n not in fixed and n not in {k for k, _ in still}]
+	if unanswered:
+		raise Refused("a re-review confirms each earlier finding with --fixed K or --still-open \"K:blocking\" (or minor); "
+			"unanswered: " + ", ".join(f"{n}. {earlier[n - 1]['text']}" for n in map(int, unanswered)))
+	findings += [{"text": f"(still open) {earlier[k - 1]['text']}", "blocking": severity(level, "--still-open")} for k, level in still]
+	return findings
 
 
 def command_review(args: argparse.Namespace, root: Path) -> int:
@@ -407,21 +442,31 @@ def command_review(args: argparse.Namespace, root: Path) -> int:
 	if args.by.lower() in BUILDER_NAMES or args.by == record.get("builtBy"):
 		raise Refused("the agent that built it does not grade it: give the picture, the reference and the defect checklist "
 			"to a fresh reviewer, and record its answer with its own --by name")
+	earlier = earlier_reviews(data, record)
+	if any(review["by"] == args.by for review in earlier):
+		raise Refused(f"{args.by} reviewed an earlier build: a re-review is done by a new reviewer, who gets the earlier findings")
 	if not record.get("references"):
 		raise Refused(f"{args.id} has no reference; add the preview again with --reference")
 	if record["status"] != "checked":
 		raise Refused(f"{args.id} is {record['status']}: its items must all hold before the quality review")
-	_cleared, defects = review_answers(args)
-	record["review"] = {"by": args.by, "at": now(), "defects": [{"item": DEFECTS[n - 1], "what": what} for n, what in defects],
-		"worse": list(args.worse), "passed": not defects and not args.worse}
-	record["status"] = "reviewed" if record["review"]["passed"] else "needs-fix"
+	findings = review_findings(args, earlier[0] if earlier else None)
+	blocking = [f for f in findings if f["blocking"]]
+	minor = [f for f in findings if not f["blocking"]]
+	record["review"] = {"by": args.by, "at": now(), "round": len(earlier) + 1, "findings": findings, "passed": not blocking}
+	record["status"] = "needs-fix" if blocking else ("minor" if minor else "reviewed")
 	replace(data, record)
 	save(root, data)
-	if record["review"]["passed"]:
-		print(f"{args.id} quality reviewed by {args.by}: no defect and nothing worse than the reference. Show it with `preview.py show {args.id}`.")
-		return 0
-	print(f"{args.id} needs a fix: {len(defects)} defect(s), {len(args.worse)} way(s) worse than the reference.")
-	print(f"Fix the source, render again and add it with --revises {args.id}, then check and review it again.")
+	if blocking:
+		print(f"{args.id} needs a fix: {len(blocking)} blocking finding(s), {len(minor)} minor.")
+		print(f"Fix the source, render again and add it with --revises {args.id}, then check it, and a new reviewer re-reviews it "
+			"with this list (`preview.py review <new id> --fixed ... --still-open ...`).")
+	elif minor:
+		print(f"{args.id}: no blocking finding, {len(minor)} minor. `preview.py show {args.id}` puts the minor points to the user as a question.")
+	else:
+		print(f"{args.id} quality reviewed by {args.by}: no finding. Show it with `preview.py show {args.id}`.")
+	print("Findings for the next reviewer:" if findings else "", end="\n" if findings else "")
+	for number, finding in enumerate(findings, 1):
+		print(f"  {number}. [{'blocking' if finding['blocking'] else 'minor'}] {finding['text']}")
 	return 0
 
 
@@ -438,6 +483,9 @@ def command_show(args: argparse.Namespace, root: Path) -> int:
 		if lineage_rounds(data, args.id) < MAX_SELF_ROUNDS:
 			raise Refused(f"fix {args.id} first; asking the user with open faults is for after {MAX_SELF_ROUNDS} rounds")
 		record["status"] = "asked"
+	elif record["status"] == "minor":
+		# Minor points never go into the caption and never pass in silence: they go to the user as a question.
+		record["status"] = "asked"
 	else:
 		record["status"] = "shown"
 	record["shownAt"] = now()
@@ -451,8 +499,8 @@ def command_show(args: argparse.Namespace, root: Path) -> int:
 	if record["status"] == "asked":
 		review = record.get("review") or {}
 		faults = [i["text"] if i["text"].startswith("(measured)") else i["note"] for i in record["expect"] if i["ok"] is False]
-		faults += [d["what"] for d in review.get("defects", [])] + list(review.get("worse", []))
-		print("Open faults to put to the user as a question: " + "; ".join(faults))
+		faults += [f["text"] for f in review.get("findings", [])]
+		print("Ask the user, with the picture, whether to fix these or accept them: " + "; ".join(faults))
 	print(f"Gallery: {store_root(root) / 'index.html'}")
 	return 0
 
@@ -462,7 +510,7 @@ def verdict_line(record: Dict[str, Any], quality: bool) -> str:
 	present = f"Items present: {sum(1 for item in items if item['ok'])} of {len(items)}."
 	review = record.get("review")
 	if review and review["passed"]:
-		return f"{present} Quality reviewed by {review['by']} beside {len(record.get('references', []))} reference(s)."
+		return f"{present} Quality reviewed by {review['by']} beside {len(record.get('references', []))} reference(s), no blocking finding."
 	if quality:
 		return f"{present} Quality not reviewed."
 	return f"{present} No quality review for this kind of preview."
@@ -503,7 +551,7 @@ def subject_findings(slug: str, subject: Dict[str, Any], records: List[Dict[str,
 			findings.append(f"{slug}: {record['id']} is {record['status']}")
 		elif record["status"] == "checked" and needs_quality(record, subject):
 			findings.append(f"{slug}: {record['id']} has its items but no quality review beside a reference (`preview.py review {record['id']}`)")
-		if final and record["status"] in ("checked", "reviewed"):
+		if final and record["status"] in ("checked", "reviewed", "minor"):
 			findings.append(f"{slug}: {record['id']} was checked but never shown to the user (`preview.py show {record['id']}`)")
 	if final and "rendered" not in kinds and "in-game" not in kinds and subject.get("surface") not in ("art",):
 		findings.append(f"{slug}: no rendered or in-game preview of the built result")
@@ -700,6 +748,7 @@ def card(record: Dict[str, Any], earlier: Optional[Dict[str, Any]] = None, later
 
 MARKS = {True: ("ok", "✓"), False: ("no", "✗"), None: ("open", "?")}
 STATUS_TEXT = {"unchecked": "not checked yet", "checked": "items present", "reviewed": "quality reviewed",
+	"minor": "minor points to ask the user",
 	"needs-fix": "needs a fix", "shown": "shown to the user", "asked": "put to the user as a question"}
 
 
@@ -712,12 +761,13 @@ def review_block(record: Dict[str, Any]) -> str:
 	review = record.get("review")
 	if not review:
 		verdict = "<div class='review'>Quality review beside the reference: not done yet.</div>"
-	elif review["passed"]:
-		verdict = f"<div class='review'>Quality review by {escape(review['by'])}: no defect, nothing worse than the reference.</div>"
+	elif not review.get("findings"):
+		verdict = f"<div class='review'>Quality review by {escape(review['by'])}: no finding beside the reference.</div>"
 	else:
-		found = [f"{d['item']}: {d['what']}" for d in review["defects"]] + [f"worse than the reference: {w}" for w in review["worse"]]
-		verdict = (f"<div class='review'>Quality review by {escape(review['by'])} failed:</div><ul class='expect'>"
-			+ "".join(f"<li class='no'><span class='mark'>{MARKS[False][1]}</span>{escape(item)}</li>" for item in found) + "</ul>")
+		state = "no blocking finding" if review["passed"] else "failed"
+		verdict = (f"<div class='review'>Quality review by {escape(review['by'])} (round {review.get('round', 1)}): {state}</div><ul class='expect'>"
+			+ "".join(f"<li class='{'no' if f['blocking'] else 'open'}'><span class='mark'>{MARKS[False if f['blocking'] else None][1]}</span>"
+				f"{'blocking' if f['blocking'] else 'minor'}: {escape(f['text'])}</li>" for f in review["findings"]) + "</ul>")
 	return f"{verdict}<div class='compare'>Reference:{thumbs}</div>"
 
 
@@ -783,8 +833,13 @@ def parser() -> argparse.ArgumentParser:
 	review.add_argument("id")
 	review.add_argument("--by", required=True, help="the reviewer, never the builder")
 	review.add_argument("--clear", nargs="*", default=[], metavar="N", help="defect checklist items that do not occur")
-	review.add_argument("--defect", nargs="*", default=[], metavar="N:WHAT", help="defect checklist items that occur")
-	review.add_argument("--worse", action="append", default=[], help="one way the preview is worse than the reference; repeat")
+	review.add_argument("--defect", nargs="*", default=[], metavar="N:WHAT",
+		help="blocking checklist items: a player would find it plainly worse than the reference at game size")
+	review.add_argument("--minor", nargs="*", default=[], metavar="N:WHAT", help="checklist items that occur but are minor")
+	review.add_argument("--worse", action="append", default=[], help="a blocking way it is worse than the reference; repeat")
+	review.add_argument("--worse-minor", action="append", default=[], help="a minor way it is worse than the reference; repeat")
+	review.add_argument("--fixed", nargs="*", default=[], metavar="K", help="re-review: earlier findings now fixed")
+	review.add_argument("--still-open", nargs="*", default=[], metavar="K:blocking|minor", help="re-review: earlier findings still open")
 	review.add_argument("--none-worse", action="store_true", help="nothing is worse than the reference")
 	show = sub.add_parser("show", help="mark a checked preview as shown and print what to show")
 	show.add_argument("id")
