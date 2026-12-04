@@ -49,6 +49,11 @@ on:
       - "scripts/shared_tools.json"
   pull_request:
 
+# A new push to a pull request cancels that pull request's older run. Other events are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

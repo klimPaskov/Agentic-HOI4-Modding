@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "40bbd784efd753141df53b0de148ac8f8382ad4d",
+  "generated_for_revision": "87449759c6ab8d6d011be71b90699486b11c9aa7",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -197,8 +197,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "85145521608ad5101134bdb79fd10fff92e7deb6e6e10867334874dd0cdba35f",
-          "size": 23867
+          "sha256": "d6ce972d2eddb44eba57e581d571d9ecccf7577cac7b746842b1652853454621",
+          "size": 24050
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -232,8 +232,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "f280db0d69593938c1467ef316b1d3c1f8a5323ca20dc42e2f213aa5313a4770",
-          "size": 48305
+          "sha256": "1ce2d54868a6cd01ebf6127bbe55dd71dd5d34ab3b8222aba3b22ee787a91dc8",
+          "size": 48464
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -252,8 +252,8 @@
         },
         {
           "path": ".tools/check.py",
-          "sha256": "6d28eaedf3b09807eb69296dd0a39112a40764263927add8ab6f850c989893ff",
-          "size": 24461
+          "sha256": "1d9eb1b36b63d9dd2678077a9d8285972cfe8208546c69901d018bf9c881c602",
+          "size": 26487
         },
         {
           "path": ".tools/gfx/README.md",
@@ -516,6 +516,11 @@
           "size": 19872
         },
         {
+          "path": ".tools/tests/test_check_not_run.py",
+          "sha256": "68099828820a94080f0a037057cb93e9b0fe0570ac4164e4bd5e6f9a6f55c28e",
+          "size": 4318
+        },
+        {
           "path": ".tools/tests/test_check_quick.py",
           "sha256": "426daf3d84745ceb38604a7ca07c7628cf8fa42e68f8d24a2d777d614991ab01",
           "size": 890
@@ -547,8 +552,8 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "c5d0bab21df317ade61ed0fdf7251fda5fe36669503048266efc8e2aef950410",
-          "size": 22921
+          "sha256": "e19f9508660cf42262d3b5bc0094ff5b81c1cc7a7b9981cbf9a680115fbe3a29",
+          "size": 23131
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
@@ -13046,8 +13051,8 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_agent_tools.py",
-          "sha256": "8079de7d264d8beeeec3c54e99f9c0cd6e88ffffec95da364377bc38ee5bb9da",
-          "size": 44645
+          "sha256": "94ee170f73f5f1405e03fa63c74cc80d54329daedec338d8bd8b125c46f937fb",
+          "size": 45285
         }
       ]
     },
@@ -15219,6 +15224,11 @@
           "size": 17637
         },
         {
+          "path": ".tools/3d_pipeline/config/benchmark_3d.example.json",
+          "sha256": "2f071a14f9d9db8d4edb6d0787063b54e29b7088df69fba96144988fc387ec4a",
+          "size": 1052
+        },
+        {
           "path": ".tools/3d_pipeline/config/body_presets.json",
           "sha256": "64dced406b15a49eedb71554a2d287191941e819dd0a7e8b7ab730032a41ffca",
           "size": 5606
@@ -15514,6 +15524,11 @@
           "size": 10668
         },
         {
+          "path": ".tools/3d_pipeline/lib/strike_sheet.py",
+          "sha256": "888914b7371e0cc40dc0740aad5d0be6f2fd3d9506e6a535cde7347419bba6e1",
+          "size": 12375
+        },
+        {
           "path": ".tools/3d_pipeline/lib/texture_lineage.py",
           "sha256": "ea7be0b25f7dec1720cc7db41fe2d7e44e2eca45e599eab1907c3c14d7c47423",
           "size": 11411
@@ -15729,6 +15744,11 @@
           "size": 6828
         },
         {
+          "path": ".tools/3d_pipeline/lib/tripo_weapon_strike.py",
+          "sha256": "04687e55ed16773a6193e86ad0b89c65962eac415ddb66616b6052e7150e8e1d",
+          "size": 27718
+        },
+        {
           "path": ".tools/3d_pipeline/lib/turned_prop.py",
           "sha256": "01e3d8189f9c439cbceec656b3cdf88e6f602594b7a0157c366303559aaa09e8",
           "size": 15889
@@ -15815,8 +15835,8 @@
         },
         {
           "path": ".tools/3d_pipeline/run_pilot.py",
-          "sha256": "050468c60d23062dd80659c0c74c9f51e8e18fbd4894c6ff6a614d4088780939",
-          "size": 214320
+          "sha256": "c502405e1200cbb0a02a86ac6db7cc92118bc2f24a1c42fd3893bcd3c65257df",
+          "size": 215593
         },
         {
           "path": ".tools/3d_pipeline/tests/blender_export_clip_integration.py",
@@ -17134,6 +17154,11 @@
           "size": 7306
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_tripo_weapon_strike.py",
+          "sha256": "f13ed085c92b3be70164f42abf6922d7e71222b3b13b6f87a0f2b01bb487787e",
+          "size": 9357
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_tripo_wing_screen.py",
           "sha256": "19de5cd2e25d1bb91199fce8e84817207439c52c24610a58b4440a79e44d17bf",
           "size": 4825
@@ -17222,6 +17247,11 @@
           "path": ".tools/3d_pipeline/tripo/assemble_separate.py",
           "sha256": "e105fc0d44f2f1980ea547d1efad7220cfdec7d0b10779c71d17c8737c3c6a80",
           "size": 77247
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/benchmark_3d.py",
+          "sha256": "6f5d47793b63eaf383682d5a2654c91e918c94d5bca518846060b940520e5273",
+          "size": 10335
         },
         {
           "path": ".tools/3d_pipeline/tripo/canvas_links.py",
@@ -17437,6 +17467,11 @@
           "path": ".tools/3d_pipeline/tripo/static_sheets.py",
           "sha256": "412883b226952ca0adffd923dd1c983131aa69a76dfe1685e7e64f34d4dd91a9",
           "size": 14402
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/strike_sheet.py",
+          "sha256": "9ad83e77a7ee6d671c0468a64ea41efb29f3483a72ee00fe52aa9097b1d39d09",
+          "size": 2518
         },
         {
           "path": ".tools/3d_pipeline/tripo/tripo_api.py",
