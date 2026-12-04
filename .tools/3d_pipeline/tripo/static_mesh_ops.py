@@ -4,6 +4,7 @@
 - `thicken_cards`: flat one-sided cards (`lib.static_kinds.flat_cards`) are solidified, centred on the sheet, as thick as
   `lib.static_kinds.card_thickness` allows, and marked in the deform layer's group `CARD_GROUP`.
 - `card_cost`: the triangles `thicken_cards` will add, for the triangle budget.
+- `patch_deck`: the holes in a ship's deck get the sheets of `lib.static_deck` in the deck's own planking.
 - `crease_shading`: on the Blender mesh, shading normals that never lean past the crease angle from their own face.
 
 `size` is the model's size (its largest side). The rules themselves are in `lib/static_kinds.py`, where the tests reach them.
@@ -23,6 +24,7 @@ PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 if str(PIPELINE_ROOT) not in sys.path:
     sys.path.insert(0, str(PIPELINE_ROOT))
 
+from lib import static_deck
 from lib import static_kinds as sk
 
 CARD_GROUP = 0  # the vertex group index that marks thickened cards until the last reduction
@@ -37,6 +39,27 @@ def bm_arrays(bm):
     points = np.array([v.co[:] for v in bm.verts]) if len(bm.verts) else np.zeros((0, 3))
     triangles = np.array([[v.index for v in f.verts] for f in bm.faces], dtype=np.int64).reshape(-1, 3)
     return points, triangles
+
+
+def patch_deck(bm) -> dict:
+    """Close the holes a player sees through in a ship's deck with `lib.static_deck`'s sheets, and say what was closed.
+    The bmesh is placed as the game takes it (z-up, the waterline at z 0)."""
+
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    points, triangles = bm_arrays(bm)
+    uv_layer = bm.loops.layers.uv.active
+    uvs = None
+    if uv_layer is not None:
+        uvs = np.array([[loop[uv_layer].uv[:] for loop in face.loops] for face in bm.faces]).reshape(-1, 3, 2)
+    vertices, faces, vertex_uvs, report = static_deck.deck_patches(points, triangles, uvs)
+    new = [bm.verts.new(tuple(float(v) for v in vertex)) for vertex in vertices]
+    for corners in faces:
+        face = bm.faces.new([new[i] for i in corners])
+        face.normal_update()
+        if uv_layer is not None:
+            for loop, i in zip(face.loops, corners):
+                loop[uv_layer].uv = (float(vertex_uvs[i][0]), float(vertex_uvs[i][1]))
+    return report
 
 
 def cut_webs(bm) -> int:

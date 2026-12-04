@@ -48,7 +48,7 @@ from lib import static_parts
 from lib import static_slab
 from lib import static_yard
 from lib import tripo_shape
-from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, cut_webs, double_inside_out_walls, hull_crumpled_pieces, line_long_rims, remove_slivers, snap_to_source, thicken_cards
+from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, cut_webs, double_inside_out_walls, hull_crumpled_pieces, line_long_rims, patch_deck, remove_slivers, snap_to_source, thicken_cards
 
 request = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
 # Faces within this angle of each other count as one flat plate in the first reduction step (kit rule: a degree or two
@@ -704,6 +704,8 @@ parts_report["double_sided_sheets"] = {"open_edges": len(sheet_edges), "faces_co
 if request.get("open_rim_limit"):
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     report["lined_rims"] = line_long_rims(bm, int(request["open_rim_limit"]), budget - len(bm.faces))
+if kind == "ship":  # a hole in the deck shows the water through the ship: a sheet in the deck's own planking closes it
+    report["deck_sheets"] = patch_deck(bm)
 bmesh.ops.triangulate(bm, faces=bm.faces[:])
 bm.to_mesh(model.data)
 bm.free()
