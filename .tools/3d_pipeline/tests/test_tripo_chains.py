@@ -856,6 +856,34 @@ class RoundFourRules(unittest.TestCase):
         self.assertAlmostEqual(C.blend_length_for(joints, positions, edges, region, 0.016), 0.15)
         self.assertAlmostEqual(C.blend_length_for(joints, positions, edges, region, 0.073), C.BLEND_THICKNESS_FACTOR * 0.073)
 
+    def test_a_membrane_wing_blends_over_a_wider_band_and_a_slab_or_cloak_does_not(self) -> None:
+        joints = np.array([[[0.0, 0.0, 0.0], [0.15, 0.0, 0.0], [0.3, 0.0, 0.0]]])
+        positions = np.array([[0.0, 0.0, 0.0], [0.01, 0.0, 0.0], [0.02, 0.0, 0.0]])
+        edges = np.array([[0, 1], [1, 2]])
+        region = np.array([True, True, True])
+        self.assertGreater(C.MEMBRANE_BLEND_FACTOR, 1.0)
+        self.assertAlmostEqual(C.blend_length_for(joints, positions, edges, region, 0.016, wing=True), C.MEMBRANE_BLEND_FACTOR * 0.15)
+        self.assertAlmostEqual(C.blend_length_for(joints, positions, edges, region, 0.016), 0.15)
+        self.assertAlmostEqual(C.blend_length_for(joints, positions, edges, region, 0.073, wing=True), C.BLEND_THICKNESS_FACTOR * 0.073)
+
+    def test_the_chain_stage_blends_a_wing_sheet_wider_than_a_cloak_sheet(self) -> None:
+        import chain_stage as S
+
+        # a flat strip of quads: the region is its first column, the rest is the body the chains fade into
+        columns = 40
+        positions = np.array([[0.02 * i, 0.02 * j, 0.0] for i in range(columns) for j in range(2)])
+        edges = np.array([[2 * i, 2 * i + 1] for i in range(columns)] + [[2 * i + j, 2 * i + 2 + j] for i in range(columns - 1) for j in range(2)])
+        mask = positions[:, 0] < 0.001
+        reached = {}
+        for region in ("wings", "cloak"):
+            sheet = {"region": region, "side": "", "mask": mask, "joints": np.array([[[0.0, 0.0, 0.0], [-0.2, 0.0, 0.0], [-0.4, 0.0, 0.0]]]),
+                     "chain_u": np.array([0.0]), "stations": np.array([[0.0, 0.2, 0.4]]), "height": 1.0, "thickness": 0.01,
+                     "coords": lambda pts: (np.zeros(len(pts)), np.zeros(len(pts)))}
+            rows = [{"Spine02": 1.0} for _ in positions]
+            new_rows, _changed = S.chain_rows(rows, positions, edges, [sheet], np.zeros(len(positions), bool), np.zeros(len(positions), bool))
+            reached[region] = max(float(positions[v, 0]) for v, row in enumerate(new_rows) if sum(w for n, w in row.items() if n != "Spine02") > 0.01)
+        self.assertGreater(reached["wings"], 1.3 * reached["cloak"])
+
     def test_a_tilt_limit_keeps_the_heading_and_lowers_every_bone_by_one_turn(self) -> None:
         rest = np.array([C.unit(np.array([-1.0, 0.0, 0.1])), C.unit(np.array([-1.0, 0.4, -0.3])), C.unit(np.array([-1.0, -0.4, -0.5]))])
         lean = C.axis_angle_matrix(np.array([0.0, 1.0, 0.0]), math.radians(50.0))  # a torso leaning over the wing, no turn about the vertical
