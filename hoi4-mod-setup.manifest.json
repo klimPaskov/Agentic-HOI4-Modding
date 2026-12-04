@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "a60d29fef4f4495dbb1361bc78e1c4241c0139b0",
+  "generated_for_revision": "40bbd784efd753141df53b0de148ac8f8382ad4d",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15295,8 +15295,8 @@
         },
         {
           "path": ".tools/3d_pipeline/doctor.py",
-          "sha256": "8fe064d2d7145f806a22fb3f8cd1205d5df90fe1f71db9b8d8f4df70fdc4a308",
-          "size": 12276
+          "sha256": "57dec6d144ee19e11f62fc44fbec6844b0ae481e1a3d75f48cb6b32f637871f3",
+          "size": 12582
         },
         {
           "path": ".tools/3d_pipeline/fit_prop.py",
@@ -15310,8 +15310,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/__init__.py",
-          "sha256": "8172c3c573a90eebfd9dd56eae5b37c5c4198fbdad05ffce64065a03cc985ffe",
-          "size": 1122
+          "sha256": "86d1cd5fb1d5a5f959b290e3d7ce6981ada2d51a5364d19c4bfbbe2e93552b7c",
+          "size": 1300
         },
         {
           "path": ".tools/3d_pipeline/lib/anim_claims.py",
@@ -16755,8 +16755,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_public_install.py",
-          "sha256": "9ffb72169a7cc9092236aa67928387da6a6d9896bcce3fa202f6bf903d01e193",
-          "size": 15394
+          "sha256": "f0fc94ab4e68a6e3a6d9dbee83c1ad18422e53c0ba38c69ec72563336e6c1d0d",
+          "size": 16285
         },
         {
           "path": ".tools/3d_pipeline/tests/test_quadruped_clips.py",
