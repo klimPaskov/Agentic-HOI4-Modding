@@ -83,6 +83,18 @@ class PlaysetReportTest(unittest.TestCase):
 		self.assertEqual(files["events/Generic.txt"]["losers"], [{"source": "base game", "identical": True}])
 		self.assertEqual(report["unresolved"]["Subject"], {})
 
+	def test_a_submod_baseline_includes_the_parents_it_depends_on(self):
+		# a submod of Parent names Parent's RUS. A third mod that replaces the tag folder breaks it: a playset break,
+		# not the submod's own gap, because the baseline holds the parent the descriptor names
+		self.put(self.base / "subject", "descriptor.mod", 'name = "Subject"\ndependencies = { "Parent" }\n')
+		self.put(self.base / "subject", "events/s_events.txt", "country_event = {\n\tid = s.1\n\toption = { RUS = { add_political_power = 1 } }\n}\n")
+		other = self.base / "other"
+		self.put(other, "descriptor.mod", 'name = "Other"\nreplace_path = "common/country_tags"\n')
+		self.put(other, "common/country_tags/00_countries.txt", 'GER = "countries/Germany.txt"\n')
+		missing = self.run_tool("parent", "other", "subject")["unresolved"]["Subject"]
+		self.assertEqual(list(missing["tag"]["playset_breaks"]), ["RUS"])
+		self.assertEqual(missing["tag"]["already_missing_on_base_game"], [])
+
 	def test_loading_the_subject_first_lets_replace_path_remove_its_events(self):
 		report = self.run_tool("subject", "parent")
 		self.assertIn("events/s_events.txt (from Subject)", report["replace_path_removed"]["Parent"])

@@ -17,8 +17,8 @@ Report:
 2. definitions: ids defined in two or more winning files of different sources, per kind.
 3. unresolved: for each `--subject` mod, references of a definition kind whose id the effective playset does not
    define (`ideology`, `tag`, `technology`, `idea`, `focus`, `scripted_effect`, `scripted_trigger`, `event`,
-   `dynamic_modifier`, `state`). With `--baseline`, ids already unresolved with the subject on the base game alone are
-   listed apart, because those are the subject's own gaps, not the playset's.
+   `dynamic_modifier`, `state`). With `--baseline`, ids already unresolved with the subject on the base game and the parents its
+   `dependencies` name are listed apart, because those are the subject's own gaps, not the playset's.
 
 usage: python -B .tools/audits/playset_report.py --game <dir> --mod <dir> [--mod <dir> ...] --subject <mod name> [--baseline] --json out.json
 """
@@ -45,14 +45,16 @@ EVENT_KEYS = {"country_event", "news_event", "state_event", "unit_leader_event",
 
 
 class Source:
-	def __init__(self, name: str, root: Path, replace: List[str]):
-		self.name, self.root, self.replace = name, root, replace
+	def __init__(self, name: str, root: Path, replace: List[str], depends: Optional[List[str]] = None):
+		self.name, self.root, self.replace, self.depends = name, root, replace, depends or []
 
 
-def descriptor(root: Path) -> Tuple[str, List[str]]:
+def descriptor(root: Path) -> Tuple[str, List[str], List[str]]:
 	text = (root / "descriptor.mod").read_text(encoding="utf-8", errors="replace") if (root / "descriptor.mod").is_file() else ""
 	name = re.search(r'^\s*name\s*=\s*"([^"]*)"', text, re.M)
-	return (name.group(1) if name else root.name), re.findall(r'replace_path\s*=\s*"([^"]+)"', text)
+	block = re.search(r"dependencies\s*=\s*\{([^}]*)\}", text)
+	depends = re.findall(r'"([^"]+)"', block.group(1)) if block else []
+	return (name.group(1) if name else root.name), re.findall(r'replace_path\s*=\s*"([^"]+)"', text), depends
 
 
 def files_of(root: Path) -> Dict[str, Path]:
@@ -276,8 +278,8 @@ def main() -> int:
 	a = ap.parse_args()
 	sources = [Source("base game", a.game, [])]
 	for root in a.mod:
-		name, replace = descriptor(root)
-		sources.append(Source(name, root, replace))
+		name, replace, depends = descriptor(root)
+		sources.append(Source(name, root, replace, depends))
 	winner, providers, removed = effective(sources)
 	defs = definitions(winner)
 	files = []
@@ -307,7 +309,9 @@ def main() -> int:
 		refs = references(root, known)
 		base_ids: Dict[str, Set[str]] = {}
 		if a.baseline:
-			bw, _, _ = effective([sources[0], next(s for s in sources if s.name == subject)])
+			# the subject on the base game plus the parents its descriptor names in `dependencies`
+			me = next(s for s in sources if s.name == subject)
+			bw, _, _ = effective([s for s in sources if s is sources[0] or s is me or s.name in me.depends])
 			bd = definitions(bw)
 			base_ids = {kind: set(ids) for kind, ids in bd.items()}
 			base_ids["scripted_call"] = base_ids.get("scripted_effect", set()) | base_ids.get("scripted_trigger", set())
