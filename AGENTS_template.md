@@ -110,7 +110,7 @@ The `hoi4-agent-tools` server (`hoi4_agent_tools`) does lookups, script validati
 
 - Specs go under `docs/specs/<feature_slug>/`. Plans and handoffs go under `docs/plans/<feature_slug>/`.
 - A date, status label or old handoff does not prove approval. Every plan needs a disposition.
-- For a new or reshaped feature, inspect the project first. Then ask the genuine open questions once, grouped, each with a suggested answer (and whether, how and when to test in game), and record the answers in `docs/specs/<feature_slug>/decisions.md`.
+- For a new or reshaped feature, inspect the project, then ask the genuine open questions once, grouped, each with a suggested answer (and whether, how and when to test in game), and record the answers in `docs/specs/<feature_slug>/decisions.md`.
 - Never ask routine implementation questions.
 - Full text: `specs-plans-consultation.md`.
 
@@ -123,7 +123,7 @@ Clausewitz script is picky. Follow these rules strictly. Markdown prose keeps ea
 3. No magic numbers. Tune through variables or `script_constants`. Constants written `@NAME` are file scoped, and `constant:category.key` is global.
 4. Temporary variables have no scope, so `ROOT.my_temp_var` does nothing. Use flags for true or false state.
 5. Move repeated logic into `scripted_effects` or `scripted_triggers`. Reuse the dynamic effects in `common/scripted_effects/[MOD_PREFIX]_dynamic_effects.txt` and document each new one in `docs/[MOD_PREFIX]_dynamic_effects.md` in the same change.
-6. `on_weekly`, `on_daily`, `on_monthly` and similar on actions iterate over all countries unless a narrower scope is required (`on_daily_TAG` is allowed). Use the all-country ones only when the user explicitly asks, and ask for permission before any whole-world iteration.
+6. `on_weekly`, `on_daily`, `on_monthly` and similar on actions iterate over all countries unless a narrower scope is required (`on_daily_TAG` is allowed). Use them, or any whole-world iteration, only with the user's explicit permission.
 7. Use `event_target:` to carry a scope across blocks, and clear the global event targets you set.
 8. Never write unary `-` on a variable token. Use `multiply_*_variable` first.
 9. If an effect or trigger rejects dynamic values, use `meta_effect` or `meta_trigger` (`hoi4-events/references/meta-effects.md`), or targeting such as `my_flag_@PREV`.
@@ -224,14 +224,15 @@ Default route: `hoi4-imagegen`. Start with `hoi4.image_families { family }`, the
 ## 9. Skill Maintenance and Learning
 
 - Save a lesson only when the user corrects you or states a standing preference, an error happens twice, a failing check passes after a fix, an assumption is wrong, or a feature is done. Nothing to save is normal.
-- Route: a personal preference `user`, this mod `project`, all modders `kit`, progress nowhere. Say so in one line, then `python .tools/learn/learn.py note --scope <route> --evidence "<what failed, what fixed it>" "<rule>"`. A testable rule adds `--check`, `--bad`, `--good`. Game facts: `--kind fact` plus evidence tag.
+- Route: a personal preference `user`, this mod `project`, all modders `kit`, research `findings` (`--source`), progress nowhere. Say so, then `python .tools/learn/learn.py note --scope <route> --evidence "<what failed, what fixed it>" "<rule>"`. A testable rule adds `--check`, `--bad`, `--good`. Facts: `--kind fact` plus evidence tag.
 - Only the parent writes lessons. Never edit a kit skill in a mod: tag the lesson `--skill <name>`.
+- Run `learn.py findings <topic>` before research. Never save to the client's own memory.
 
 Full text: `skill-maintenance.md`.
 
 ## 10. Git
 
-- After each meaningful plan, commit only that plan's changes, after reviewing the diff and verifying the implementation is complete. Use a clear message.
-- Never commit broken, unrelated or half-finished work. Report the blocker instead.
-- When the tree also holds other agents' work, commit only your own paths and hunks through `hoi4-shared-git-commit`.
+- After each plan, review the diff, check it is complete, then commit only its changes with a clear message.
+- Never commit broken, unrelated or half-finished work. Report the blocker.
+- When the tree holds others' work, commit only your own paths and hunks through `hoi4-shared-git-commit`.
 - Never use `git add -A`, a broad pathspec or `git reset --hard` in a shared checkout.
