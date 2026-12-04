@@ -205,10 +205,12 @@ TAG_TARGET_KEYS = {"target", "declare_war_on", "add_to_faction", "puppet", "rele
 	"give_military_access", "transfer_state_to", "country_exists", "tag", "original_tag"}
 
 
-# keys written `= yes` that are neither documented effects or triggers nor scripted calls
+# keys written `= yes` that are neither documented effects or triggers nor scripted calls. The call test is a heuristic:
+# measured on Chaos Redux alone and with Kaiserreich, it leaves no false call after this list (2026-12-04)
 STRUCTURAL = {"is_triggered_only", "hidden", "fire_only_once", "major", "fire_for_sender", "show_major", "cancel_if_invalid",
 	"is_good", "selectable_mission", "fire_on_action", "allow_branch", "cancel_if_not_visible", "timeout_effect",
-	"available_if_capitulated", "ai_hint_pp_cost", "bypass_if_unavailable", "continue_if_invalid", "search_filters"}
+	"available_if_capitulated", "ai_hint_pp_cost", "bypass_if_unavailable", "continue_if_invalid", "search_filters",
+	"state_target", "is_unit_template_reserves", "all_provinces", "change_scope", "destroy_unit"}
 
 
 # folders whose script runs effects and triggers. Elsewhere (ideologies, units, buildings) `x = yes` is a field
