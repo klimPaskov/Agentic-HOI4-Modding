@@ -163,6 +163,17 @@ class CompatRulesTest(unittest.TestCase):
 		]) + "\n")
 		self.assertEqual(self.found(), [])
 
+	def test_an_existence_guard_does_not_make_a_definition_country_specific(self):
+		# found on Chaos Redux event 048: a country_exists guard silenced 35 hardcoded Balkan states
+		self.write("events/x_events.txt", "\n".join([
+			"country_event = {",
+			"\tid = x.1",
+			"\ttrigger = { country_exists = POL }",
+			"\toption = { POL = { add_political_power = 1 } every_state = { limit = { state = 64 } add_core_of = POL } }",
+			"}",
+		]) + "\n")
+		self.assertEqual(self.found(), [("COMPAT-HARDCODED-STATE", "events/x_events.txt", 4)])
+
 	def test_files_read_by_name_are_review_candidates(self):
 		self.put(self.game, "map/definition.csv", "0;0;0;0;land;false;unknown;0\n")
 		self.put(self.game, "history/countries/GER - Germany.txt", "capital = 64\n")

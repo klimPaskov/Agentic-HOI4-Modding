@@ -208,15 +208,18 @@ def walk(nodes: List[Node], parent: Optional[str], visit: Callable[[Node, Option
 			walk(value, key, visit)
 
 
-def guards(nodes: List[Node]) -> Set[str]:
-	"""Tags a definition checks before use: `country_exists = X`, `X = { exists = yes }`, `tag = X`, `original_tag = X`."""
+def guards(nodes: List[Node], identity: bool = False) -> Set[str]:
+	"""Tags a definition checks before use: `country_exists = X`, `X = { exists = yes }`, `tag = X`, `original_tag = X`.
+
+	With `identity`, only the checks of which country runs it (`tag`, `original_tag`)."""
 	found: Set[str] = set()
+	keys = ("tag", "original_tag") if identity else ("country_exists", "tag", "original_tag")
 
 	def visit(node: Node, parent: Optional[str]) -> None:
 		key, _, value, _ = node
-		if key in ("country_exists", "tag", "original_tag") and isinstance(value, str):
+		if key in keys and isinstance(value, str):
 			found.add(value.strip('"'))
-		if key and TAG_TOKEN.match(key) and isinstance(value, list):
+		if not identity and key and TAG_TOKEN.match(key) and isinstance(value, list):
 			if any(k == "exists" and v == "yes" for k, _, v, _ in value):
 				found.add(key)
 
@@ -250,7 +253,7 @@ def units(name: str, nodes: List[Node]) -> List[Tuple[Node, Set[str]]]:
 	for node in nodes:
 		key, _, value, _ = node
 		if isinstance(value, list) and (name.startswith(CONTAINER_FOLDERS) or key in CONTAINER_KEYS):
-			checks = guards([child for child in value if child[0] in ("allowed", "potential", "visible", "available")])
+			checks = guards([child for child in value if child[0] in ("allowed", "potential", "visible", "available")], identity=True)
 			found += [(child, checks) for child in value if isinstance(child[2], list)]
 		elif isinstance(value, list):
 			found.append((node, set()))
@@ -267,7 +270,7 @@ def scan_definition(name: str, node: Node, known_tags: Set[str], own_tags: Set[s
 	guarded = guards(body) | set(inherited)
 	bound = name.startswith(COUNTRY_BOUND)
 	# A definition that checks which country it runs for (`tag = X`, `original_tag = X`) is about that country: its places are design.
-	country_specific = bool(guarded & known_tags)
+	country_specific = bool((guards(body, identity=True) | set(inherited)) & known_tags)
 	hits: Dict[str, List[Tuple[int, str]]] = {}
 
 	def add(rule: str, line: int, detail: str) -> None:
