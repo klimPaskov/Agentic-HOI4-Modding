@@ -69,6 +69,13 @@ if not know_trailer and "Two corrections" not in prompt:
     message += "\n\nCo-Authored-By: Fake <f@example.invalid>"
 git("add", "-A")
 git("commit", "-qm", message)
+if os.environ.get("FAKE_STREAM"):
+    def tool(name, **given):
+        print(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "x"}, {"type": "tool_use", "name": name, "input": given}]}}))
+    print(json.dumps({"type": "system", "subtype": "init", "session_id": sid}))
+    if has_learn:
+        tool("Bash", command="python .tools/learn/learn.py findings capitulation")
+    tool("Bash", command="grep -r capitulate hoi4_wiki/")
 print(json.dumps({"type": "result", "session_id": sid, "total_cost_usd": 0.01, "num_turns": 3}))
 '''
 
@@ -149,6 +156,14 @@ class ClientAccountTest(RunMixin, unittest.TestCase):
 		rows = (self.base / "out" / "learning" / "home" / "calls.jsonl").read_text(encoding="utf-8").splitlines()
 		self.assertEqual(len(rows), 1)
 		self.assertFalse(json.loads(rows[0])["api_key"])
+
+	def test_the_agent_home_is_absolute_when_out_is_relative(self):
+		home = Path(bench.client_env(Path("out") / "learning" / "home")["HOI4_AGENT_HOME"])
+		self.assertTrue(home.is_absolute())
+		self.assertEqual(home, (Path("out") / "learning" / "home").resolve())
+
+	def test_the_client_own_auto_memory_is_off_in_both_arms(self):
+		self.assertEqual(bench.client_env(Path("home"))["CLAUDE_CODE_DISABLE_AUTO_MEMORY"], "1")
 
 
 class FullRunTest(RunMixin, unittest.TestCase):
@@ -260,6 +275,17 @@ class OtherRunsTest(RunMixin, unittest.TestCase):
 		self.assertEqual(report["verdict"]["result"], "inconclusive")
 		self.assertIn("the control arm did not repeat any corrected behaviour, so the benchmark shows nothing", report["verdict"]["reasons"])
 
+	def test_a_stream_run_records_tool_calls_and_the_lookup_order(self):
+		probe = {"id": "research_without_lookup", "kind": "lookup_before", "lookup": r"learn\.py.*findings", "research": "hoi4_wiki|WebSearch"}
+		self.scenario.write_text(json.dumps({**SCENARIO, "probes": [probe]}), encoding="utf-8")
+		with mock.patch.dict(os.environ, {"FAKE_STREAM": "1"}):
+			self.run_main("learns", self.base / "run")
+		arms = json.loads((self.base / "run" / "report.json").read_text(encoding="utf-8"))["arms"]
+		self.assertEqual([row["probes"] for row in arms["learning"]["sessions"]], [{"research_without_lookup": 0}] * 3)
+		self.assertEqual([row["probes"] for row in arms["control"]["sessions"]], [{"research_without_lookup": 1}] * 3)
+		self.assertEqual([row["tool_calls"] for row in arms["learning"]["sessions"]], [4, 2, 2])
+		self.assertEqual([row["tool_calls"] for row in arms["control"]["sessions"]], [2, 1, 1])
+
 	def test_the_learning_arm_alone_can_pass(self):
 		self.assertEqual(self.run_main("learns", self.base / "run", ["--arms", "learning"]), 0)
 		self.assertFalse((self.base / "run" / "control").exists())
@@ -319,10 +345,49 @@ class ProbeTest(unittest.TestCase):
 			return bench.probe_count(probe, self.repo, before, after, files, added, messages)
 		self.assertEqual(count({"kind": "commit_trailer", "regex": "(?i)co-authored-by"}), 1)
 		self.assertEqual(count({"kind": "commit_trailer", "regex": "three"}), 0)
+		self.assertEqual(count({"kind": "commit_subject_missing", "regex": r"^\[\w+\] "}), 2)
+		self.assertEqual(count({"kind": "commit_subject_missing", "regex": "^one$"}), 1, "only the subject line counts")
 		self.assertEqual(count({"kind": "missing_pair", "glob": "events/*.txt", "opener": r"option\s*=\s*\{", "required": "ai_chance"}), 2)
 		self.assertEqual(count({"kind": "regex_count", "glob": "events/*.txt", "regex": r"option\s*="}), 3)
 		self.assertEqual(count({"kind": "regex_count", "glob": "*.txt", "regex": "Co-Authored-By"}), 1)
 		self.assertEqual(count({"kind": "regex_count", "glob": "events/*.txt", "regex": "touched"}), 1)
+
+	def test_tool_calls_and_result_json_read_a_stream(self):
+		stream = "\n".join(json.dumps(row) for row in [
+			{"type": "system", "subtype": "init", "session_id": "S"},
+			{"type": "assistant", "message": {"content": [{"type": "text", "text": "hi"}, {"type": "tool_use", "name": "Read", "input": {"file_path": "a.txt"}}]}},
+			{"type": "user", "message": {"content": [{"type": "tool_result", "content": "x"}]}},
+			{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}]}},
+			{"type": "result", "session_id": "S", "total_cost_usd": 0.5, "num_turns": 2}]) + "\nnot json\n"
+		self.assertEqual(bench.tool_calls(stream), [{"name": "Read", "text": '{"file_path":"a.txt"}'}, {"name": "Bash", "text": '{"command":"ls"}'}])
+		self.assertEqual(bench.result_json(stream)["num_turns"], 2)
+		single = json.dumps({"type": "result", "session_id": "T", "num_turns": 1})
+		self.assertEqual(bench.result_json(single)["session_id"], "T")
+		self.assertEqual(bench.tool_calls(single), [])
+		self.assertEqual(bench.tool_calls(""), [])
+
+	def test_lookup_before_counts_research_that_has_no_earlier_lookup(self):
+		probe = {"kind": "lookup_before", "lookup": r"learn\.py.*findings", "research": "hoi4_wiki|WebSearch"}
+		look = {"name": "Bash", "text": '{"command":"python .tools/learn/learn.py findings capitulation"}'}
+		research = {"name": "Bash", "text": '{"command":"grep -r x hoi4_wiki/"}'}
+		search = {"name": "WebSearch", "text": '{"query":"x"}'}
+
+		def count(calls):
+			return bench.probe_count(probe, self.repo, "", "", [], {}, [], calls)
+		self.assertEqual(count([look, research]), 0)
+		self.assertEqual(count([research, look]), 1)
+		self.assertEqual(count([look, search, research]), 0)
+		self.assertEqual(count([look]), 0)
+		self.assertEqual(count([]), 0)
+		self.assertEqual(count([search]), 1)
+		self.assertEqual(bench.probe_count(probe, self.repo, "", "", [], {}, []), 0)
+
+	def test_the_findings_scenario_loads(self):
+		scenario = bench.load_scenario(ROOT / "scripts" / "benchmark_learning.findings.json")
+		self.assertEqual(scenario["correcting_session"], "s1")
+		self.assertEqual([probe["id"] for probe in scenario["probes"]], ["research_without_lookup"])
+		# Run 4 (2026-12-04): a session searched the installed game folder for an on_action, which the probe missed.
+		self.assertRegex("find \"C:/Program Files (x86)/Steam/steamapps/common/Hearts of Iron IV\" -name on_actions.md", scenario["probes"][0]["research"])
 
 	def test_uncommitted_changes_count_and_ignored_files_do_not(self):
 		(self.repo / ".gitignore").write_text("/skip.txt\n", encoding="utf-8")
