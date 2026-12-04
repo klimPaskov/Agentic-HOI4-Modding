@@ -3914,6 +3914,30 @@ def slam_staged_attack(staged: Path, stem: str, spec: Dict[str, Any], roles: Any
                                                                    staged / f"{stem}_idle.anim")
 
 
+def strike_staged_attack(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
+    """An armed unit's attack posed as a weapon blow on the staged files when the job asks (`"attack_pose": "chop"`, `"thrust"` or
+    `"slash"`, lib/tripo_weapon_strike.py), recorded. The clip as exported is kept aside in a temporary folder, because the blow is made again
+    from it with one more strike frame when the first one turns a joint faster than UNIT-ANIM-SPIN allows."""
+
+    from lib import tripo_weapon_strike
+
+    pose = (spec.get("tripo") or {}).get("attack_pose")
+    if pose not in tripo_weapon_strike.STYLES or "attack" not in roles:
+        return
+    import shutil
+    import tempfile
+
+    from lib import pdx_deform, strike_path
+
+    mesh = staged / f"{stem}.mesh"
+    attack = staged / f"{stem}_attack.anim"
+    with tempfile.TemporaryDirectory() as scratch:
+        source = Path(scratch) / attack.name
+        shutil.copyfile(attack, source)
+        records[f"{stem}_attack.anim"]["weapon_strike"] = tripo_weapon_strike.strike_attack(
+            mesh, source, strike_path.unit_front(pdx_deform.load_mesh(mesh)), pose, staged / f"{stem}_idle.anim", out_path=attack)
+
+
 def pose_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
     """The role poses a job asks for on the staged files: the chest kept facing front first, then the idle's hunch (the guard turns the
     torso toward the idle's stance), the defend's guard, the retreat's look back and the attack's grab (after the lunge step is restored,
@@ -3926,6 +3950,7 @@ def pose_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any,
     look_back_staged_retreat(staged, stem, spec, roles, records)
     grab_staged_attack(staged, stem, spec, roles, records)
     slam_staged_attack(staged, stem, spec, roles, records)
+    strike_staged_attack(staged, stem, spec, roles, records)
 
 
 def amplify_staged_roles(staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
