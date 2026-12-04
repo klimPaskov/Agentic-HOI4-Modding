@@ -18,7 +18,7 @@ library (`lib/skin_stress.LIBRARY`, fetched by `tripo/motion_library.py fetch`),
    the ground: the hips move so the lowest foot is where it was before the layers.
 3. **Gates**, each clip on this unit's skin, with the route's own limits (nothing here loosens a check): the skin stress clip limits
    (girdle and swell, `skin_stress.measure`), TRIPO-BODY-PASS and TRIPO-LIMB-WARP (`body_pass`), TRIPO-WEAPON-IN-BODY (`weapon_body`),
-   the hips facing within `MAX_TURN` of the front in every frame (TRIPO-BASE-FACING), and the four roles distinct from each other
+   the hips facing within the role's `MAX_TURN` of the front in every frame (TRIPO-BASE-FACING), and the four roles distinct from each other
    (UNIT-ANIM-SAME's rule, `pdx_motion.SAME_RATIO`).
 4. **Distinct in the mod.** The mod's record (`<mod root>/.hoi4_3d/motion_base.json`, beside the clip claims of `lib/anim_claims.py`)
    lists every earlier unit's source clip and layers. Each of them is rebuilt on this unit's skeleton, and a candidate must differ from
@@ -68,7 +68,9 @@ MAX_LIMB_CHANGE = 0.10
 MAX_WEAPON_INSIDE = 0.49
 MAX_BACKWARD_SHARE = 0.35
 MIN_RETREATS = 3
-MAX_TURN = 40.0  # degrees the hip line may turn from the front in any frame of a base clip; the exported Tripo units' own clips turn up to 32
+# Degrees the hip line may turn from the front in any frame of a base clip, per role: a stance may stand side-on more than a loop that
+# plays all the time. The exported Tripo units' own clips turn up to 32.
+MAX_TURN = {"idle": 20.0, "move": 20.0, "defend": 40.0, "retreat": 40.0}
 
 
 class BaseError(RuntimeError):
@@ -307,7 +309,7 @@ def _gate(mesh: pdx_deform.SkinnedMesh, role: str, anim: pdx_deform.Animation, a
     faults, numbers = [], {}
     turn = float(np.abs(hip_turn(mesh, anim)).max())
     numbers["turn"] = round(turn, 1)
-    if turn > MAX_TURN:
+    if turn > MAX_TURN[role]:
         faults.append(f"TRIPO-BASE-FACING hips turn {turn:.0f} degrees from the front")
         return faults, numbers
     change, bone = body_pass.limb_warp(mesh, anim)

@@ -71,9 +71,9 @@ class Layers(unittest.TestCase):
             self.assertLess(abs(float(after.mean())), 1.0, degrees)
 
     def test_a_clip_that_turns_past_the_limit_is_refused_by_the_facing_gate(self):
-        faults, numbers = M._gate(self.mesh, "defend", self.turned(M.MAX_TURN + 15.0), armed=False)
+        faults, numbers = M._gate(self.mesh, "defend", self.turned(M.MAX_TURN["defend"] + 15.0), armed=False)
         self.assertTrue(faults and faults[0].startswith("TRIPO-BASE-FACING"), faults)
-        self.assertGreater(numbers["turn"], M.MAX_TURN)
+        self.assertGreater(numbers["turn"], M.MAX_TURN["defend"])
 
     def test_every_frame_is_put_back_on_the_ground(self):
         before = M._lowest_feet(self.mesh, self.anim)
