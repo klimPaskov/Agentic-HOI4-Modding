@@ -1,0 +1,70 @@
+# Project rules: Previews
+
+Part of the [hoi4-project-rules](../SKILL.md) skill. Read before planning or building anything the player sees, and before showing the user any picture.
+
+A preview is a picture of what the player will see. Make previews without being asked, at the moments below, check each one against what it should show, and only then show it to the user. Every preview goes through `.tools/preview/preview.py`, which labels it, keeps it in the project gallery and refuses to show a preview that was not checked.
+
+## The four kinds
+
+Every preview has exactly one kind. The tool prints the kind on the picture and in the caption. Never call one kind by another kind's name.
+
+| Kind | What it is | Made by | What it proves |
+|---|---|---|---|
+| `concept` | A picture of the intended look, made before building | `hoi4-imagegen` over a real capture or render (`hoi4-feature-assets`, generation and review) | Nothing about the game. It is a target to build toward and compare with. |
+| `generated` | A generated or drawn asset before it is seen in place: icon, portrait, event picture, texture | `hoi4-imagegen`, the portrait route | What the asset looks like on its own |
+| `rendered` | An offline render of the mod's own files | HOI4 Agent Tools renderers, Blender stills of the 3D route | What the files draw, as far as the renderer models the engine. Read its fidelity notes. |
+| `in-game` | A screenshot of the running game | HOI4 Live Tools (`hoi4_screenshot`, `hoi4_screen`), or a screenshot the user sends | What the game showed at that moment |
+
+When no image route is set up, a concept of a window or a mechanic's screen is a wireframe: write its layout as labelled boxes (`panel`, `button`, `text`, `icon`, `meter`, `picture`) in a JSON file, draw it with `preview.py wireframe --spec <file.json> --out <png>`, and add it as `concept` with `--tool wireframe`. Size it at the window's real pixel size. Tell the user it shows the layout, not the final look.
+
+Only a real capture is `in-game`. When no game check is possible, record that honestly with `preview.py not-in-game <subject> --reason "<why>"` and say "not checked in the game" in the report.
+
+## When a preview is due
+
+Scale to the task. Make the previews in the row that matches the task, and none beyond it.
+
+| Task | Before building | After building | At the end |
+|---|---|---|---|
+| A tiny fix (one icon, one tooltip, a typo, a value) | none | one `rendered` preview of the changed place when it is visible on screen | none |
+| A new or changed piece of content (an event, a branch of a focus tree, a decision category, a set of icons) | none | `rendered` previews of each changed surface, checked | in-game answer for big features |
+| A new interface, scripted GUI, mechanic with its own window, map look, 3D unit, or a new art direction | one to three `concept` previews (`hoi4-feature-assets`), the user picks one when the look is theirs to choose | `rendered` preview, checked against the chosen concept | `in-game` screenshot or the recorded reason |
+| A whole mod or a big request (`hoi4-new-mod`) | concepts for each surface judged by eye as a whole (the style round) | a `rendered` preview per feature that the player sees | `in-game` screenshots as the user's testing answer allows |
+
+Also make a preview whenever the user asks how something will look, when a reviewer or a check reports a visual fault, and before and after a layout fix so the two can be compared.
+
+## Making a preview of each surface
+
+Use the matching tool, then add the picture with `preview.py add`. A `hoi4-agent://` link from a tool result can be passed to `--file` directly. Give one `--subject` slug per thing being built, and use it for every preview of that thing. A render of a new window, mechanic screen, 3D unit or art direction is refused until the subject has a concept. When you change something that already exists, add `--change`.
+
+- **Scripted GUI, custom window, super event:** `hoi4.gui_render` with the window name and a scenario that sets the values the player would see (`hoi4-scripted-gui`). Add the `cropped` image. Add one preview per meaningful state, such as empty and full, locked and unlocked.
+- **Focus tree:** `hoi4.focus_render` with `view: "game"`. Add the PNG and read the layout verdict (`hoi4-focus-trees`).
+- **Event window:** use `hoi4.event_render` with `view: "window"` when the server offers it. Otherwise call `hoi4.gui_render` on the base game's `EventWindow` (`EventWindow_News` for a news event) with `generatedScenarios: {"enabled": false}` and this scenario, filled from the event:
+
+  ```json
+  {"id": "<event id>", "values": {"Title.text": "<title key>", "Description.text": "<desc key>", "event_picture.image": "<picture GFX>"},
+   "lists": {"options_grid": [{"id": "a", "entryContainer": "event_option_entry", "Name.text": "<option name key>"}]}}
+  ```
+
+  Add one list row per option. A `GUI_SPRITE_MISSING` on `event_picture` means the picture is not defined. Fix it, do not caption it. Add the note "The game stretches the text section to fit the text, which this render approximates."
+- **Map and states:** `hoi4.map_inspect` with `layer` (`owner`, `state`, `terrain`), `overlays` and `area: {"stateIds": [...]}`. It shows the data, not the game's shading, so add the note "Map data render, not the game's map look."
+- **Technology:** `hoi4.tech_render` with `view: "folder"`.
+- **Icons, portraits, event pictures:** the processed native-size image from `hoi4-imagegen` as `generated`. Once it is wired, add a `rendered` preview of it in place, such as the focus tree, the decision category or the event window.
+- **3D units:** the approval stills and game-size sheet of `hoi4-3d-model-pipeline` as `rendered`, with tool `blender`.
+- **A mechanic:** the window, decisions and event windows that the player uses for it, one preview each, under one subject. Add the `hoi4.mechanic_test` result as a note, never as a picture.
+
+## Check before showing
+
+Do this for every preview before the user sees it. Looking at the picture is the check. A passing tool result is not.
+
+1. When adding, write 2 to 6 `--expect` items from the intent: the user's words, the chosen concept, the spec. Each item is a yes or no fact that can be seen, such as "four ring cards in a two by two grid" or "no text runs outside its box". "Looks good" is not an item.
+2. Open the shown picture at full size. For a tall render, also open the close-ups.
+3. Answer every item with `preview.py check <id> --pass ... --fail "N:<what it shows instead>"`. Add `--extra-fault "<fault>"` for each fault no item covers: clipped or overflowing text, `[X]` or raw keys, missing pictures, misalignment, anatomy, a look that clashes with the approved style.
+4. When something fails, fix the source, render again and add the new picture with `--revises <id>`. Change the part that fails. Do not rebuild what passed.
+5. After 3 failed rounds on the same picture, stop fixing alone. Show it with `preview.py show <id> --ask-user`, name what still fails as a question, and ask how to go on. Never show a known fault as finished.
+6. When every item passes, run `preview.py show <id>`. It prints the file to show and the caption. Show the picture in chat (open the file so the client displays it) with that caption, and give the user the gallery path once per session.
+
+A concept is checked against the user's request and what the engine can build. A render is checked against the chosen concept or the spec. An in-game screenshot is checked against the render.
+
+## Feedback and the gallery
+
+Record what the user says about a preview with `preview.py feedback <id> --text "<their words>" [--verdict accepted|rejected]`, and act on it before the next preview. `.previews/index.html` at the mod root is the gallery. It groups previews by subject, shows each kind's label and lets the user filter by kind. `preview.py status` lists what is due. `preview.py gate` fails while a preview is unchecked or a built surface had no concept. `preview.py gate --final` also needs a built-result preview and an in-game answer for every subject, so run it before the final report of a feature the player sees.

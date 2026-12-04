@@ -10,6 +10,10 @@ evidence handoff. It does not own final gameplay, GFX/entity/sound wiring or the
 overall in-game completion claim. Route portraits and other 2D art through their
 dedicated skills; frame sheets use `hoi4-frame-animation`, not skeletal `.anim`.
 
+## Previews
+
+Add the approval stills and game-size sheet to the project gallery as `rendered` previews (tool `blender`) after the review gates pass: `hoi4-project-rules/references/previews.md`.
+
 ## Required mode reading
 
 Read [the production guide](references/production-guide.md) before job intake,

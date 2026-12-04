@@ -1,0 +1,623 @@
+#!/usr/bin/env python3
+"""Previews for a mod: labelled records, a self-check against the intent, and one gallery page.
+
+Every preview has one kind, and the kind is printed on the picture the user sees:
+
+- concept: a picture of what a surface should look like, made before building. A target, never the game.
+- generated: a generated or drawn asset (icon, portrait, event picture, texture) before it is seen in place.
+- rendered: an offline render of the mod's own files (focus, GUI, event window, map, technology, Blender still).
+- in-game: a screenshot taken from the running game by HOI4 Live Tools or supplied by the user.
+
+The store lives in `.previews/` at the mod root and ignores itself in Git. `index.html` there is the gallery.
+Commands, all run from the mod root (see `.claude/skills/hoi4-project-rules/references/previews.md`):
+
+	python -B .tools/preview/preview.py add --subject <slug> --surface gui --kind rendered --file <png> \
+		--title "Council window" --expect "four ring cards in a 2x2 grid" --expect "no text overflow"
+	python -B .tools/preview/preview.py check <id> --pass 1 --fail "2:summary line overflows"
+	python -B .tools/preview/preview.py show <id>
+	python -B .tools/preview/preview.py status
+	python -B .tools/preview/preview.py gate
+
+`--file` also takes an HOI4 Agent Tools link (`hoi4-agent://workspace/...`), resolved to the stored file and
+checked against the hash in the link. Exit status: 0 ok, 1 refused or gate failure, 2 bad input.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as _dt
+import hashlib
+import html
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+SCHEMA = "hoi4-previews/1"
+STORE = ".previews"
+KINDS: Dict[str, Tuple[str, str]] = {
+	"concept": ("CONCEPT", "a target drawn before building, not the game"),
+	"generated": ("GENERATED ASSET", "made by a generator, not yet seen in the game"),
+	"rendered": ("OFFLINE RENDER", "drawn from the mod files without the game, the game may differ"),
+	"in-game": ("IN-GAME SCREENSHOT", "captured from the running game"),
+}
+KIND_COLOURS = {"concept": (150, 90, 200), "generated": (40, 130, 160), "rendered": (200, 140, 30), "in-game": (40, 150, 70)}
+SURFACES = ("gui", "focus", "event", "map", "tech", "icon", "portrait", "3d", "mechanic", "art", "other")
+# Surfaces whose look is judged as a whole: a concept comes before the first build (previews.md, "When").
+CONCEPT_FIRST = ("gui", "mechanic", "art", "3d")
+IN_GAME_TOOLS = ("hoi4_screenshot", "hoi4_screen", "user")
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
+MAX_SELF_ROUNDS = 3
+AGENT_LINK = re.compile(r"^hoi4-agent://workspace/(?P<ws>[^/]+)/artifact/(?P<sha>[0-9a-f]{64})/[^/]+/(?P<name>[^/]+)$")
+
+
+class Refused(Exception):
+	"""A request the rules do not allow; the message says what to do instead."""
+
+
+def now() -> str:
+	return _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat()
+
+
+def store_root(root: Path) -> Path:
+	return root / STORE
+
+
+def load(root: Path) -> Dict[str, Any]:
+	path = store_root(root) / "manifest.json"
+	if not path.is_file():
+		return {"schema": SCHEMA, "subjects": {}, "previews": []}
+	data: Dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+	if data.get("schema") != SCHEMA:
+		raise Refused(f"{path} is not a {SCHEMA} manifest")
+	return data
+
+
+def save(root: Path, data: Dict[str, Any]) -> None:
+	folder = store_root(root)
+	folder.mkdir(parents=True, exist_ok=True)
+	ignore = folder / ".gitignore"
+	if not ignore.exists():
+		ignore.write_text("# Previews are local working pictures. Remove this file to commit them.\n*\n", encoding="utf-8", newline="\n")
+	text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
+	temporary = folder / "manifest.json.tmp"
+	temporary.write_text(text, encoding="utf-8", newline="\n")
+	os.replace(temporary, folder / "manifest.json")
+	write_gallery(root, data)
+
+
+def find(data: Dict[str, Any], preview_id: str) -> Dict[str, Any]:
+	for record in data["previews"]:
+		if record["id"] == preview_id:
+			return dict(record)
+	raise Refused(f"no preview {preview_id}; run `preview.py status` to list them")
+
+
+def replace(data: Dict[str, Any], record: Dict[str, Any]) -> None:
+	data["previews"] = [record if item["id"] == record["id"] else item for item in data["previews"]]
+
+
+def sha256(path: Path) -> str:
+	digest = hashlib.sha256()
+	with path.open("rb") as handle:
+		for block in iter(lambda: handle.read(1 << 20), b""):
+			digest.update(block)
+	return digest.hexdigest()
+
+
+# --- HOI4 Agent Tools links -------------------------------------------------------------------------
+
+def agent_tools_config() -> Optional[Path]:
+	explicit = os.environ.get("HOI4_AGENT_CONFIG")
+	if explicit:
+		return Path(explicit)
+	if os.environ.get("APPDATA"):
+		return Path(os.environ["APPDATA"]) / "hoi4-agent-tools" / "config.json"
+	base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+	return Path(base) / "hoi4-agent-tools" / "config.json"
+
+
+def storage_roots(mod_root: Path) -> List[Path]:
+	roots: List[Path] = []
+	config = agent_tools_config()
+	if config and config.is_file():
+		try:
+			value = json.loads(config.read_text(encoding="utf-8")).get("workspaceStorageRoot")
+		except (OSError, ValueError):
+			value = None
+		if value:
+			roots.append(Path(value))
+	for variable, tail in (("XDG_DATA_HOME", ""), ("LOCALAPPDATA", "")):
+		if os.environ.get(variable):
+			roots.append(Path(os.environ[variable]) / "hoi4-agent-tools" / "workspaces" / tail)
+	roots.append(Path.home() / ".local" / "share" / "hoi4-agent-tools" / "workspaces")
+	roots.append(mod_root / ".hoi4-agent")
+	return roots
+
+
+def resolve_link(link: str, mod_root: Path) -> Path:
+	match = AGENT_LINK.match(link)
+	if not match:
+		raise Refused(f"not an HOI4 Agent Tools artifact link: {link}")
+	sha, name = match.group("sha"), match.group("name")
+	for root in storage_roots(mod_root):
+		folders = [root / match.group("ws") / "artifacts", root / "artifacts"]
+		for folder in folders:
+			for candidate in folder.glob(f"*/{sha}/{name}") if folder.is_dir() else []:
+				if sha256(candidate) == sha:
+					return candidate
+	raise Refused(f"cannot find {name} from {link} on this machine; save the image and pass its path with --file")
+
+
+def source_file(value: str, mod_root: Path) -> Path:
+	if value.startswith("hoi4-agent://"):
+		return resolve_link(value, mod_root)
+	path = Path(value)
+	if not path.is_absolute():
+		path = (mod_root / path).resolve()
+	if not path.is_file():
+		raise Refused(f"no file at {path}")
+	if path.suffix.lower() not in IMAGE_EXTENSIONS:
+		raise Refused(f"{path.name} is not a picture file ({', '.join(IMAGE_EXTENSIONS)}); use the PNG a renderer writes beside its SVG")
+	return path
+
+
+# --- labelled copy ----------------------------------------------------------------------------------
+
+def labelled_copy(source: Path, target: Path, kind: str, title: str) -> bool:
+	"""Write the picture with a band that names its kind. Returns False when Pillow is missing."""
+	try:
+		from PIL import Image, ImageDraw, ImageFont
+	except ImportError:
+		shutil.copyfile(source, target.with_suffix(source.suffix))
+		return False
+	with Image.open(source) as opened:
+		image = opened.convert("RGBA")
+	label, meaning = KINDS[kind]
+	size = max(14, min(26, image.width // 40))
+	try:
+		font: Any = ImageFont.load_default(size=size)
+	except TypeError:
+		font = ImageFont.load_default()
+	measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+	lines = wrap(f"{label}: {meaning}. {title}", lambda text: measure.textlength(text, font=font), image.width - 16)
+	line_height = int(size * 1.3)
+	band = line_height * len(lines) + 10
+	canvas = Image.new("RGBA", (image.width, image.height + band), KIND_COLOURS[kind] + (255,))
+	canvas.paste(image, (0, band), image)
+	draw = ImageDraw.Draw(canvas)
+	for index, line in enumerate(lines):
+		draw.text((8, 5 + index * line_height), line, fill=(255, 255, 255, 255), font=font)
+	canvas.convert("RGB").save(target.with_suffix(".png"))
+	return True
+
+
+def wrap(text: str, width_of: Any, limit: int) -> List[str]:
+	"""Break text into lines no wider than limit pixels; a single long word keeps its own line."""
+	lines: List[str] = []
+	current = ""
+	for word in text.split():
+		trial = f"{current} {word}".strip()
+		if current and width_of(trial) > limit:
+			lines.append(current)
+			current = word
+		else:
+			current = trial
+	return lines + ([current] if current else [])
+
+
+# --- commands ---------------------------------------------------------------------------------------
+
+def next_id(data: Dict[str, Any]) -> str:
+	return f"p{len(data['previews']) + 1:03d}"
+
+
+def validate_add(args: argparse.Namespace, data: Dict[str, Any]) -> None:
+	if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", args.subject):
+		raise Refused("--subject is a short slug such as ring-council (lower case, digits, - and _)")
+	if args.kind == "in-game" and args.tool not in IN_GAME_TOOLS:
+		raise Refused("an in-game preview needs --tool hoi4_screenshot, hoi4_screen or user; an offline render is --kind rendered")
+	if args.kind != "in-game" and args.tool in IN_GAME_TOOLS:
+		raise Refused(f"{args.tool} captures the game; use --kind in-game")
+	if not args.expect and args.kind != "in-game":
+		raise Refused("say what the picture must show: one --expect per item of the intent (2 to 6 short yes/no items)")
+	if args.revises:
+		earlier = find(data, args.revises)
+		if earlier["subject"] != args.subject:
+			raise Refused(f"{args.revises} belongs to {earlier['subject']}, not {args.subject}")
+	subject = data["subjects"].get(args.subject, {})
+	surface = args.surface or subject.get("surface")
+	has_concept = any(r["kind"] == "concept" for r in data["previews"] if r["subject"] == args.subject)
+	if args.kind == "rendered" and surface in CONCEPT_FIRST and not has_concept and not (args.change or subject.get("change")):
+		raise Refused(f"no concept for {args.subject}. A new {surface} gets a concept before it is built (previews.md): "
+			"make one and add it with --kind concept. For a change to something that already exists, add --change.")
+
+
+def lineage_rounds(data: Dict[str, Any], preview_id: Optional[str]) -> int:
+	rounds = 0
+	while preview_id:
+		rounds += 1
+		preview_id = find(data, preview_id).get("revises")
+	return rounds
+
+
+def command_add(args: argparse.Namespace, root: Path) -> int:
+	data = load(root)
+	validate_add(args, data)
+	source = source_file(args.file, root)
+	preview_id = next_id(data)
+	files = store_root(root) / "files"
+	shown = store_root(root) / "shown"
+	files.mkdir(parents=True, exist_ok=True)
+	shown.mkdir(parents=True, exist_ok=True)
+	original = files / f"{preview_id}{source.suffix.lower()}"
+	shutil.copyfile(source, original)
+	labelled = labelled_copy(source, shown / preview_id, args.kind, args.title)
+	shown_name = next(path.name for path in shown.glob(f"{preview_id}.*"))
+	subjects = data["subjects"]
+	subject = subjects.setdefault(args.subject, {"surface": args.surface, "title": args.subject, "inGame": None})
+	if args.surface:
+		subject["surface"] = args.surface
+	if args.change:
+		subject["change"] = True
+	record = {
+		"id": preview_id, "subject": args.subject, "kind": args.kind, "title": args.title, "stage": args.stage,
+		"tool": args.tool, "source": args.file, "sha256": sha256(original), "file": f"files/{original.name}",
+		"shown": f"shown/{shown_name}", "labelled": labelled, "expect": [{"text": text, "ok": None, "note": ""} for text in args.expect],
+		"notes": args.note, "revises": args.revises, "status": "unchecked", "created": now(), "feedback": [],
+	}
+	if args.kind == "in-game":
+		record["status"] = "checked" if not args.expect else "unchecked"
+		subject["inGame"] = {"state": "captured", "preview": preview_id, "at": now()}
+	data["previews"].append(record)
+	save(root, data)
+	print(f"{preview_id} {KINDS[args.kind][0]} {args.subject}: {store_root(root) / record['shown']}")
+	if not labelled:
+		print("Pillow is missing, so the picture carries no kind band: name the kind in the caption when you show it.")
+	if record["status"] == "unchecked":
+		print(f"Next: open the picture, answer each item, then `preview.py check {preview_id} --pass ... --fail ...`.")
+	return 0
+
+
+def parse_answers(values: Sequence[str], count: int, failing: bool) -> List[Tuple[int, str]]:
+	answers = []
+	for value in values:
+		number, _, note = value.partition(":")
+		if not number.isdigit() or not 1 <= int(number) <= count:
+			raise Refused(f"item {number!r} is not between 1 and {count}")
+		if failing and not note.strip():
+			raise Refused(f"say what is wrong: --fail \"{number}:<what the picture shows instead>\"")
+		answers.append((int(number), note.strip()))
+	return answers
+
+
+def command_check(args: argparse.Namespace, root: Path) -> int:
+	data = load(root)
+	record = find(data, args.id)
+	items = record["expect"]
+	for number, note in parse_answers(args.passed, len(items), False):
+		items[number - 1].update(ok=True, note=note)
+	for number, note in parse_answers(args.failed, len(items), True):
+		items[number - 1].update(ok=False, note=note)
+	for text in args.extra_fault:
+		items.append({"text": f"(found while looking) {text}", "ok": False, "note": text})
+	open_items = [str(index + 1) for index, item in enumerate(items) if item["ok"] is None]
+	if open_items:
+		raise Refused(f"answer every item by looking at the picture; still open: {', '.join(open_items)}")
+	failed = [item for item in items if item["ok"] is False]
+	record["status"] = "needs-fix" if failed else "checked"
+	record["checked"] = {"at": now(), "by": args.by}
+	replace(data, record)
+	save(root, data)
+	if not failed:
+		print(f"{args.id} checked: every item holds. Show it with `preview.py show {args.id}`.")
+		return 0
+	rounds = lineage_rounds(data, args.id)
+	print(f"{args.id} needs a fix: " + "; ".join(item["note"] for item in failed))
+	if rounds >= MAX_SELF_ROUNDS:
+		print(f"This is round {rounds}. Stop fixing alone: show the user the target and what still fails, and ask how to go on.")
+	else:
+		print(f"Fix the source, render again and add it with --revises {args.id}.")
+	return 0
+
+
+def command_show(args: argparse.Namespace, root: Path) -> int:
+	data = load(root)
+	record = find(data, args.id)
+	if record["status"] in ("unchecked", "needs-fix") and not args.ask_user:
+		raise Refused(f"{args.id} is {record['status']}: check it against its intent and fix it before the user sees it")
+	if args.ask_user and record["status"] == "needs-fix":
+		if lineage_rounds(data, args.id) < MAX_SELF_ROUNDS:
+			raise Refused(f"fix {args.id} first; asking the user with open faults is for after {MAX_SELF_ROUNDS} rounds")
+		record["status"] = "asked"
+	else:
+		record["status"] = "shown"
+	record["shownAt"] = now()
+	replace(data, record)
+	save(root, data)
+	label, meaning = KINDS[record["kind"]]
+	print(f"Show this file in chat: {store_root(root) / record['shown']}")
+	print(f"Caption: {label} ({meaning}). {record['title']}.")
+	if record["notes"]:
+		print("Say also: " + " ".join(record["notes"]))
+	if record["status"] == "asked":
+		print("Open faults to put to the user as a question: " + "; ".join(i["note"] for i in record["expect"] if i["ok"] is False))
+	print(f"Gallery: {store_root(root) / 'index.html'}")
+	return 0
+
+
+def command_feedback(args: argparse.Namespace, root: Path) -> int:
+	data = load(root)
+	record = find(data, args.id)
+	record["feedback"].append({"at": now(), "text": args.text})
+	if args.verdict:
+		record["status"] = args.verdict
+	replace(data, record)
+	save(root, data)
+	print(f"{args.id}: feedback recorded" + (f", {args.verdict}" if args.verdict else ""))
+	return 0
+
+
+def command_not_in_game(args: argparse.Namespace, root: Path) -> int:
+	data = load(root)
+	if args.subject not in data["subjects"]:
+		raise Refused(f"no subject {args.subject}")
+	data["subjects"][args.subject]["inGame"] = {"state": "not-checked", "reason": args.reason, "at": now()}
+	save(root, data)
+	print(f"{args.subject}: not checked in the game ({args.reason}). Say so in the report.")
+	return 0
+
+
+def subject_findings(slug: str, subject: Dict[str, Any], records: List[Dict[str, Any]], final: bool) -> List[str]:
+	findings = []
+	kinds = {record["kind"] for record in records}
+	latest = {record["id"]: record for record in records}
+	revised = {record.get("revises") for record in records}
+	current = [record for record in latest.values() if record["id"] not in revised]
+	if subject.get("surface") in CONCEPT_FIRST and "rendered" in kinds and "concept" not in kinds and not subject.get("change"):
+		findings.append(f"{slug}: built without a concept preview (surface {subject.get('surface')} needs one before the build)")
+	for record in current:
+		if record["status"] in ("unchecked", "needs-fix"):
+			findings.append(f"{slug}: {record['id']} is {record['status']}")
+	if final and "rendered" not in kinds and "in-game" not in kinds and subject.get("surface") not in ("art",):
+		findings.append(f"{slug}: no rendered or in-game preview of the built result")
+	if final and not subject.get("inGame"):
+		findings.append(f"{slug}: no in-game screenshot and no `not-in-game` reason")
+	return findings
+
+
+def all_findings(data: Dict[str, Any], final: bool) -> List[str]:
+	findings: List[str] = []
+	for slug, subject in sorted(data["subjects"].items()):
+		records = [record for record in data["previews"] if record["subject"] == slug]
+		findings.extend(subject_findings(slug, subject, records, final))
+	return findings
+
+
+def command_status(args: argparse.Namespace, root: Path) -> int:
+	data = load(root)
+	if not data["previews"]:
+		print("No previews yet.")
+		return 0
+	for slug, subject in sorted(data["subjects"].items()):
+		if args.subject and slug != args.subject:
+			continue
+		in_game = subject.get("inGame") or {}
+		print(f"{slug} ({subject.get('surface')}), in game: {in_game.get('state', 'open')}")
+		for record in (item for item in data["previews"] if item["subject"] == slug):
+			print(f"  {record['id']} {record['kind']:9} {record['status']:9} {record['title']}")
+	for finding in all_findings(data, final=False):
+		print(f"due: {finding}")
+	print(f"Gallery: {store_root(root) / 'index.html'}")
+	return 0
+
+
+def command_gate(args: argparse.Namespace, root: Path) -> int:
+	findings = all_findings(load(root), final=args.final)
+	for finding in findings:
+		print(f"PREVIEW {finding}")
+	print(f"previews: {len(findings)} open")
+	return 1 if findings else 0
+
+
+WIRE_STYLE = {
+	"panel": ((34, 38, 46), (120, 110, 80)), "button": ((70, 64, 50), (200, 180, 120)), "text": (None, (90, 90, 90)),
+	"icon": ((50, 70, 90), (140, 170, 200)), "meter": ((30, 50, 30), (110, 170, 110)), "picture": ((60, 55, 50), (150, 140, 120)),
+}
+
+
+def command_wireframe(args: argparse.Namespace, root: Path) -> int:
+	"""Draw a layout concept from a JSON list of labelled boxes, for when no image generator is set up."""
+	try:
+		from PIL import Image, ImageDraw, ImageFont
+	except ImportError as missing:
+		raise Refused("the wireframe needs Pillow: python -m pip install -r .tools/requirements.txt") from missing
+	spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+	width, height = (int(value) for value in spec["size"])
+	image = Image.new("RGB", (width, height), (18, 20, 24))
+	draw = ImageDraw.Draw(image)
+	try:
+		font: Any = ImageFont.load_default(size=14)
+	except TypeError:
+		font = ImageFont.load_default()
+	for box in spec["boxes"]:
+		kind = box.get("kind", "panel")
+		if kind not in WIRE_STYLE:
+			raise Refused(f"box kind {kind!r} is not one of {', '.join(WIRE_STYLE)}")
+		fill, outline = WIRE_STYLE[kind]
+		left, top = int(box["x"]), int(box["y"])
+		right, bottom = left + int(box["w"]), top + int(box["h"])
+		draw.rectangle((left, top, right, bottom), fill=fill, outline=outline, width=2)
+		if kind == "meter":
+			share = max(0.0, min(1.0, float(box.get("value", 0.5))))
+			draw.rectangle((left + 3, top + 3, left + 3 + int((right - left - 6) * share), bottom - 3), fill=outline)
+		lines = wrap(str(box.get("label", "")), lambda text: draw.textlength(text, font=font), max(20, right - left - 8))
+		for index, line in enumerate(lines):
+			draw.text((left + 4, top + 3 + index * 16), line, fill=(235, 230, 220), font=font)
+	output = Path(args.out)
+	output.parent.mkdir(parents=True, exist_ok=True)
+	image.save(output)
+	print(f"{output}: add it with --kind concept --tool wireframe and say it is a wireframe, not the final look")
+	return 0
+
+
+def command_build(args: argparse.Namespace, root: Path) -> int:
+	data = load(root)
+	save(root, data)
+	print(store_root(root) / "index.html")
+	return 0
+
+
+# --- gallery ----------------------------------------------------------------------------------------
+
+STYLE = """
+body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#15181d;color:#e8e6e1}
+header{padding:16px 24px;border-bottom:1px solid #333;position:sticky;top:0;background:#15181d;z-index:2}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;margin:28px 24px 8px}
+.filters button{margin:0 6px 6px 0;padding:4px 10px;border-radius:14px;border:1px solid #555;background:#222;color:#eee;cursor:pointer}
+.filters button.on{background:#e8e6e1;color:#15181d}
+.legend span{margin-right:14px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;padding:0 24px}
+.card{background:#1e2228;border:1px solid #333;border-radius:8px;overflow:hidden}
+.card img{width:100%;max-height:520px;object-fit:contain;display:block;background:#0c0d10;cursor:zoom-in}
+a{color:#8cc8ff}
+.card .body{padding:10px 12px}.kind{display:inline-block;font-weight:700;font-size:12px;padding:2px 8px;border-radius:4px;color:#fff}
+.concept{background:#965ac8}.generated{background:#2882a0}.rendered{background:#c88c1e}.in-game{background:#28964a}
+.status{float:right;font-size:12px;opacity:.85}.meta{font-size:12px;opacity:.7;margin-top:4px}
+ul.expect{margin:6px 0 0;padding-left:18px}li.ok::marker{content:"\\2713  ";color:#6c6}li.no::marker{content:"\\2717  ";color:#e66}
+li.open::marker{content:"?  ";color:#aaa}.note{opacity:.75}.fb{font-size:13px;border-left:3px solid #555;padding-left:8px;margin-top:6px}
+.compare{font-size:13px;margin-top:6px}.compare img.before{width:45%;max-height:200px;margin-top:4px;opacity:.9}.ingame{margin:0 24px;font-size:13px;opacity:.85}
+#zoom{display:none;position:fixed;inset:0;background:#000d;z-index:9;align-items:center;justify-content:center}
+#zoom img{max-width:96vw;max-height:96vh}
+"""
+
+SCRIPT = """
+const buttons=[...document.querySelectorAll('.filters button')];
+buttons.forEach(b=>b.onclick=()=>{buttons.forEach(x=>x.classList.remove('on'));b.classList.add('on');
+document.querySelectorAll('.card').forEach(c=>{c.style.display=(b.dataset.kind==='all'||c.dataset.kind===b.dataset.kind)?'':'none'})});
+const zoom=document.getElementById('zoom');document.querySelectorAll('.card img').forEach(i=>i.onclick=()=>{zoom.firstChild.src=i.src;zoom.style.display='flex'});
+zoom.onclick=()=>zoom.style.display='none';
+"""
+
+
+def card(record: Dict[str, Any], earlier: Optional[Dict[str, Any]] = None) -> str:
+	escape = html.escape
+	items = "".join(
+		f"<li class='{ {True: 'ok', False: 'no', None: 'open'}[item['ok']] }'>{escape(item['text'])}"
+		+ (f" <span class='note'>({escape(item['note'])})</span>" if item["note"] else "") + "</li>"
+		for item in record["expect"]
+	)
+	feedback = "".join(f"<div class='fb'>{escape(entry['text'])}</div>" for entry in record["feedback"])
+	compare = ""
+	if earlier:
+		compare = (f"<div class='compare'>Revises <a href='#{escape(earlier['id'])}'>{escape(earlier['id'])}</a>. The earlier version:"
+			f"<img class='before' loading='lazy' src='{escape(earlier['shown'])}' alt='before: {escape(earlier['title'])}'></div>")
+	notes = "".join(f"<div class='meta'>{escape(note)}</div>" for note in record["notes"])
+	label = KINDS[record["kind"]][0]
+	return (
+		f"<div class='card' data-kind='{record['kind']}' id='{record['id']}'><img loading='lazy' src='{escape(record['shown'])}' alt='{escape(record['title'])}'>"
+		f"<div class='body'><span class='kind {record['kind']}'>{label}</span><span class='status'>{escape(record['status'])}</span>"
+		f"<div><b>{escape(record['id'])}</b> {escape(record['title'])}</div><ul class='expect'>{items}</ul>{notes}{compare}{feedback}"
+		f"<div class='meta'>{escape(record['stage'])} · {escape(record['tool'] or '')} · {escape(record['created'])} · <a href='{escape(record['file'])}'>original</a></div></div></div>"
+	)
+
+
+def in_game_line(subject: Dict[str, Any]) -> str:
+	state = subject.get("inGame") or {}
+	if state.get("state") == "captured":
+		return f"Seen in the game: {html.escape(state.get('preview', ''))}"
+	if state.get("state") == "not-checked":
+		return "Not checked in the game: " + html.escape(state.get("reason", ""))
+	return "Not checked in the game yet."
+
+
+def write_gallery(root: Path, data: Dict[str, Any]) -> None:
+	sections = []
+	for slug, subject in sorted(data["subjects"].items()):
+		records = [record for record in data["previews"] if record["subject"] == slug]
+		by_id = {record["id"]: record for record in records}
+		cards = "".join(card(record, by_id.get(record.get("revises") or "")) for record in reversed(records))
+		sections.append(f"<h2>{html.escape(slug)} <small>({html.escape(str(subject.get('surface')))})</small></h2>"
+			f"<p class='ingame'>{in_game_line(subject)}</p><div class='grid'>{cards}</div>")
+	legend = "".join(f"<span><span class='kind {kind}'>{label}</span> {html.escape(meaning)}</span>" for kind, (label, meaning) in KINDS.items())
+	filters = "<button class='on' data-kind='all'>All</button>" + "".join(
+		f"<button data-kind='{kind}'>{label.title()}</button>" for kind, (label, _) in KINDS.items())
+	page = (
+		"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>Mod previews</title>"
+		f"<style>{STYLE}</style></head><body><header><h1>Previews</h1><div class='filters'>{filters}</div>"
+		f"<div class='legend'>{legend}</div></header>{''.join(sections) or '<p class=ingame>No previews yet.</p>'}"
+		f"<div id='zoom'><img alt=''></div><script>{SCRIPT}</script></body></html>\n"
+	)
+	(store_root(root) / "index.html").write_text(page, encoding="utf-8", newline="\n")
+
+
+# --- arguments --------------------------------------------------------------------------------------
+
+def parser() -> argparse.ArgumentParser:
+	main = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+	main.add_argument("--root", default=".", help="mod root (default: current folder)")
+	sub = main.add_subparsers(dest="command", required=True)
+	add = sub.add_parser("add", help="record a preview")
+	add.add_argument("--subject", required=True)
+	add.add_argument("--surface", choices=SURFACES)
+	add.add_argument("--kind", required=True, choices=tuple(KINDS))
+	add.add_argument("--file", required=True, help="image path or hoi4-agent:// link")
+	add.add_argument("--title", required=True)
+	add.add_argument("--expect", action="append", default=[], help="one yes/no item of the intent; repeat")
+	add.add_argument("--tool", default="", help="tool that made it, such as hoi4.gui_render, hoi4.image_generate, blender")
+	add.add_argument("--stage", default="build", choices=("plan", "build", "review"))
+	add.add_argument("--note", action="append", default=[], help="what the picture cannot show, such as approximations")
+	add.add_argument("--revises", help="id of the preview this one fixes")
+	add.add_argument("--change", action="store_true", help="the subject changes something that exists, so it needs no concept")
+	check = sub.add_parser("check", help="answer a preview's items by looking at it")
+	check.add_argument("id")
+	check.add_argument("--pass", dest="passed", nargs="*", default=[], metavar="N")
+	check.add_argument("--fail", dest="failed", nargs="*", default=[], metavar="N:WHAT")
+	check.add_argument("--extra-fault", action="append", default=[], help="a fault seen that no item covers")
+	check.add_argument("--by", default="self", choices=("self", "reviewer"))
+	show = sub.add_parser("show", help="mark a checked preview as shown and print what to show")
+	show.add_argument("id")
+	show.add_argument("--ask-user", action="store_true", help=f"after {MAX_SELF_ROUNDS} failed rounds, show it to ask the user")
+	feedback = sub.add_parser("feedback", help="record the user's answer")
+	feedback.add_argument("id")
+	feedback.add_argument("--text", required=True)
+	feedback.add_argument("--verdict", choices=("accepted", "rejected"))
+	not_in_game = sub.add_parser("not-in-game", help="record why a subject was not checked in the game")
+	not_in_game.add_argument("subject")
+	not_in_game.add_argument("--reason", required=True)
+	status = sub.add_parser("status", help="list previews and what is due")
+	status.add_argument("--subject")
+	gate = sub.add_parser("gate", help="fail while a preview is unchecked or a step is missing")
+	gate.add_argument("--final", action="store_true", help="also require a built-result preview and an in-game answer")
+	sub.add_parser("build", help="rewrite the gallery page")
+	wireframe = sub.add_parser("wireframe", help="draw a layout concept from labelled boxes")
+	wireframe.add_argument("--spec", required=True, help='JSON: {"size": [w, h], "boxes": [{"x", "y", "w", "h", "label", "kind"}]}')
+	wireframe.add_argument("--out", required=True)
+	return main
+
+
+COMMANDS = {
+	"wireframe": command_wireframe,
+	"add": command_add, "check": command_check, "show": command_show, "feedback": command_feedback,
+	"not-in-game": command_not_in_game, "status": command_status, "gate": command_gate, "build": command_build,
+}
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+	args = parser().parse_args(argv)
+	root = Path(args.root).resolve()
+	try:
+		return COMMANDS[args.command](args, root)
+	except Refused as refusal:
+		print(f"refused: {refusal}", file=sys.stderr)
+		return 1
+	except (OSError, ValueError) as error:
+		print(f"error: {error}", file=sys.stderr)
+		return 2
+
+
+if __name__ == "__main__":
+	sys.exit(main())

@@ -31,6 +31,10 @@ Rules that always apply (short form, the full text is in the named reference):
 
 Existing references, still current: [scripted-gui-decision-surfaces.md](references/scripted-gui-decision-surfaces.md) and [formable-nation-decisions.md](references/formable-nation-decisions.md), each introduced by a pointer section below.
 
+## Previews
+
+A decision category with its own picture or a mechanic window gets a concept before building and a checked `rendered` preview after: `hoi4-project-rules/references/previews.md`.
+
 ## Reference map
 
 - [Values, costs and rewards](references/values-costs-and-rewards.md): Read before choosing a decision's costs, dynamic values, rewards or penalties, and when checking a system for reward dust and exploits. Covers: Dynamic values; Effect strength and no fairy-dust rewards; Cost and sacrifice design; Reward dumps and exploit checks.

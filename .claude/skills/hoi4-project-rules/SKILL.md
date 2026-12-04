@@ -26,6 +26,7 @@ A summary in `CLAUDE.md` never replaces the full rule here.
 | [checks-and-tools.md](references/checks-and-tools.md) | Before running a check, adding a tool or script, or reading a check result. | 4a |
 | [completion-proof.md](references/completion-proof.md) | Before claiming a goal complete and before writing the final report. | 5 |
 | [content-integration.md](references/content-integration.md) | Before wiring an event, a focus tree or a visual asset into the mod. | 6, 7 and 8 |
+| [previews.md](references/previews.md) | Before planning or building anything the player sees, and before showing the user any picture. | 4 and 8 |
 | [skill-maintenance.md](references/skill-maintenance.md) | Before creating, changing or sizing a skill, agent prompt or instruction file. | 9 |
 | [git.md](references/git.md) | Before committing. | 10 |
 
