@@ -1,0 +1,302 @@
+"""Tests for the preview store, its labels, the self-check rules and the gallery (`.tools/preview/preview.py`)."""
+
+import contextlib
+import hashlib
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+import unittest.mock
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "preview"))
+
+import preview
+
+try:
+	from PIL import Image
+except ImportError:  # the labelled copy falls back to a plain copy without Pillow
+	Image = None
+
+
+def write_png(path, size=(120, 80)):
+	if Image is None:
+		# A valid 1x1 PNG, enough for the store when Pillow is missing.
+		path.write_bytes(bytes.fromhex(
+			"89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082"))
+	else:
+		Image.new("RGB", size, (30, 60, 90)).save(path)
+	return path
+
+
+class PreviewTestCase(unittest.TestCase):
+	def setUp(self):
+		self.temp = tempfile.TemporaryDirectory()
+		self.root = Path(self.temp.name)
+		self.image = write_png(self.root / "render.png")
+
+	def tearDown(self):
+		self.temp.cleanup()
+
+	def run_tool(self, *arguments):
+		out, err = io.StringIO(), io.StringIO()
+		with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+			code = preview.main(["--root", str(self.root), *arguments])
+		return code, out.getvalue() + err.getvalue()
+
+	def add(self, *extra, kind="rendered", subject="council", surface="focus"):
+		return self.run_tool("add", "--subject", subject, "--surface", surface, "--kind", kind, "--file", str(self.image),
+			"--title", "Council window", *extra)
+
+	def manifest(self):
+		return json.loads((self.root / ".hoi4-agent" / "previews" / "manifest.json").read_text(encoding="utf-8"))
+
+
+class AddTests(PreviewTestCase):
+	def test_add_records_kind_intent_and_ignores_itself(self):
+		code, output = self.add("--expect", "four cards", "--expect", "no overflow", "--tool", "hoi4.gui_render")
+		self.assertEqual(code, 0, output)
+		record = self.manifest()["previews"][0]
+		self.assertEqual((record["id"], record["kind"], record["status"]), ("p001", "rendered", "unchecked"))
+		self.assertEqual([item["text"] for item in record["expect"]], ["four cards", "no overflow"])
+		self.assertTrue((self.root / ".hoi4-agent" / "previews" / record["shown"]).is_file())
+		self.assertEqual((self.root / ".hoi4-agent" / "previews" / ".gitignore").read_text(encoding="utf-8").splitlines()[-1], "*")
+		self.assertIn("OFFLINE RENDER", (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8"))
+
+	@unittest.skipIf(Image is None, "Pillow is not installed")
+	def test_shown_copy_carries_a_kind_band_above_the_unchanged_picture(self):
+		self.add("--expect", "x")
+		shown = Image.open(self.root / ".hoi4-agent" / "previews" / "shown" / "p001.png")
+		self.assertEqual(shown.width, 120)
+		self.assertGreater(shown.height, 80)
+		self.assertEqual(shown.getpixel((2, 2))[:3], preview.KIND_COLOURS["rendered"])
+		self.assertEqual(shown.getpixel((60, shown.height - 40))[:3], (30, 60, 90))
+
+	def test_intent_is_required_except_for_in_game_captures(self):
+		code, output = self.add()
+		self.assertEqual(code, 1)
+		self.assertIn("--expect", output)
+
+	def test_in_game_kind_needs_a_capture_tool_and_a_capture_tool_needs_in_game(self):
+		code, output = self.add("--tool", "hoi4.gui_render", kind="in-game")
+		self.assertEqual(code, 1)
+		self.assertIn("in-game preview needs", output)
+		code, output = self.add("--expect", "x", "--tool", "hoi4_screenshot", kind="rendered")
+		self.assertEqual(code, 1)
+		self.assertIn("use --kind in-game", output)
+		code, output = self.add("--tool", "hoi4_screenshot", kind="in-game")
+		self.assertEqual(code, 0, output)
+		self.assertEqual(self.manifest()["subjects"]["council"]["inGame"]["state"], "captured")
+
+	def test_bad_subject_and_missing_file_are_refused(self):
+		code, _ = self.run_tool("add", "--subject", "Bad Name", "--kind", "concept", "--file", str(self.image), "--title", "t", "--expect", "x")
+		self.assertEqual(code, 1)
+		code, output = self.run_tool("add", "--subject", "s", "--kind", "concept", "--file", "missing.png", "--title", "t", "--expect", "x")
+		self.assertEqual(code, 1)
+		self.assertIn("no file", output)
+
+
+class AgentToolsLinkTests(PreviewTestCase):
+	def test_link_resolves_to_the_stored_file_with_the_matching_hash(self):
+		sha = hashlib.sha256(self.image.read_bytes()).hexdigest()
+		storage = self.root / "storage"
+		stored = storage / "mod_x" / "artifacts" / sha[:2] / sha / "window.png"
+		stored.parent.mkdir(parents=True)
+		stored.write_bytes(self.image.read_bytes())
+		config = self.root / "config.json"
+		config.write_text(json.dumps({"workspaceStorageRoot": str(storage)}), encoding="utf-8")
+		link = f"hoi4-agent://workspace/mod_x/artifact/{sha}/{'0' * 64}/window.png"
+		with unittest.mock.patch.dict(os.environ, {"HOI4_AGENT_CONFIG": str(config)}):
+			self.assertEqual(preview.resolve_link(link, self.root), stored)
+			stored.write_bytes(b"changed")
+			with self.assertRaises(preview.Refused):
+				preview.resolve_link(link, self.root)
+
+	def test_malformed_link_is_refused(self):
+		with self.assertRaises(preview.Refused):
+			preview.resolve_link("hoi4-agent://workspace/x/other", self.root)
+
+
+class CheckAndShowTests(PreviewTestCase):
+	def test_unchecked_and_failing_previews_cannot_be_shown(self):
+		self.add("--expect", "four cards", "--expect", "no overflow", "--change")
+		code, output = self.run_tool("show", "p001")
+		self.assertEqual(code, 1)
+		self.assertIn("unchecked", output)
+		code, output = self.run_tool("check", "p001", "--pass", "1")
+		self.assertEqual(code, 1)
+		self.assertIn("still open: 2", output)
+		code, output = self.run_tool("check", "p001", "--pass", "1", "--fail", "2")
+		self.assertEqual(code, 1)
+		self.assertIn("say what is wrong", output)
+		code, output = self.run_tool("check", "p001", "--pass", "1", "--fail", "2:summary overflows")
+		self.assertEqual(code, 0, output)
+		self.assertEqual(self.manifest()["previews"][0]["status"], "needs-fix")
+		self.assertEqual(self.run_tool("show", "p001")[0], 1)
+
+	def test_fixed_revision_is_checked_shown_and_captioned_with_its_kind(self):
+		self.add("--expect", "no overflow")
+		self.run_tool("check", "p001", "--fail", "1:overflow")
+		self.add("--expect", "no overflow", "--revises", "p001", "--note", "Description stretch approximated.")
+		self.run_tool("check", "p002", "--pass", "1")
+		code, output = self.run_tool("show", "p002")
+		self.assertEqual(code, 0, output)
+		self.assertIn("Caption: OFFLINE RENDER", output)
+		self.assertIn("Description stretch approximated.", output)
+		self.assertEqual(self.manifest()["previews"][1]["status"], "shown")
+		page = (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8")
+		self.assertIn("alt='before: Council window'", page)
+
+	def test_extra_fault_seen_while_looking_fails_the_check(self):
+		self.add("--expect", "four cards")
+		self.run_tool("check", "p001", "--pass", "1", "--extra-fault", "title clipped")
+		self.assertEqual(self.manifest()["previews"][0]["status"], "needs-fix")
+
+	def test_asking_the_user_with_open_faults_only_after_the_round_limit(self):
+		self.add("--expect", "x")
+		self.run_tool("check", "p001", "--fail", "1:wrong")
+		self.assertEqual(self.run_tool("show", "p001", "--ask-user")[0], 1)
+		self.add("--expect", "x", "--revises", "p001")
+		self.run_tool("check", "p002", "--fail", "1:wrong")
+		self.add("--expect", "x", "--revises", "p002")
+		code, output = self.run_tool("check", "p003", "--fail", "1:still wrong")
+		self.assertIn("Stop fixing alone", output)
+		code, output = self.run_tool("show", "p003", "--ask-user")
+		self.assertEqual(code, 0, output)
+		self.assertIn("Open faults to put to the user", output)
+		self.assertEqual(self.manifest()["previews"][2]["status"], "asked")
+
+	def test_revision_must_stay_in_its_subject(self):
+		self.add("--expect", "x")
+		code, output = self.add("--expect", "x", "--revises", "p001", subject="other")
+		self.assertEqual(code, 1)
+		self.assertIn("belongs to council", output)
+
+
+class GateTests(PreviewTestCase):
+	def test_new_window_render_without_concept_is_refused_unless_it_is_a_change(self):
+		code, output = self.add("--expect", "x", surface="gui")
+		self.assertEqual(code, 1)
+		self.assertIn("--change", output)
+		code, output = self.add("--expect", "x", "--change", surface="gui")
+		self.assertEqual(code, 0, output)
+		self.assertEqual(self.add("--expect", "y", surface="gui")[0], 0)
+		code, output = self.run_tool("gate")
+		self.assertEqual(code, 1)
+		self.assertNotIn("concept", output)
+		self.assertIn("p001 is unchecked", output)
+
+	def test_map_and_event_renders_need_no_concept(self):
+		self.assertEqual(self.add("--expect", "x", surface="map")[0], 0)
+		self.assertEqual(self.add("--expect", "x", subject="ev", surface="event")[0], 0)
+
+	def test_gate_passes_concept_then_checked_render_and_final_needs_in_game_answer(self):
+		self.add("--expect", "x", kind="concept", surface="gui")
+		self.run_tool("check", "p001", "--pass", "1")
+		self.add("--expect", "x", surface="gui")
+		self.run_tool("check", "p002", "--pass", "1")
+		self.assertEqual(self.run_tool("gate")[0], 0)
+		code, output = self.run_tool("gate", "--final")
+		self.assertEqual(code, 1)
+		self.assertIn("no in-game screenshot", output)
+		self.run_tool("not-in-game", "council", "--reason", "the user chose no in-game tests")
+		code, output = self.run_tool("gate", "--final")
+		self.assertEqual(code, 1)
+		self.assertIn("p002 was checked but never shown to the user", output)
+		self.run_tool("show", "p001")
+		self.run_tool("show", "p002")
+		self.assertEqual(self.run_tool("gate", "--final")[0], 0)
+		self.assertIn("Not checked in the game: the user chose no in-game tests", (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8"))
+
+	def test_superseded_failures_do_not_hold_the_gate(self):
+		self.add("--expect", "x", surface="focus")
+		self.run_tool("check", "p001", "--fail", "1:gap")
+		self.add("--expect", "x", "--revises", "p001", surface="focus")
+		self.run_tool("check", "p002", "--pass", "1")
+		code, output = self.run_tool("gate")
+		self.assertEqual(code, 0, output)
+
+	def test_feedback_records_the_users_verdict(self):
+		self.add("--expect", "x", surface="focus")
+		self.run_tool("check", "p001", "--pass", "1")
+		self.run_tool("feedback", "p001", "--text", "make the navy lane longer", "--verdict", "rejected")
+		record = self.manifest()["previews"][0]
+		self.assertEqual((record["status"], record["feedback"][0]["text"]), ("rejected", "make the navy lane longer"))
+
+	@unittest.skipIf(Image is None, "Pillow is not installed")
+	def test_wireframe_draws_labelled_boxes_that_can_be_added_as_a_concept(self):
+		spec = self.root / "layout.json"
+		spec.write_text(json.dumps({"size": [300, 200], "boxes": [
+			{"x": 10, "y": 10, "w": 280, "h": 180, "kind": "panel", "label": "Trade council"},
+			{"x": 20, "y": 150, "w": 160, "h": 30, "kind": "button", "label": "Back the company"},
+			{"x": 20, "y": 40, "w": 200, "h": 16, "kind": "meter", "value": 0.25, "label": ""}]}), encoding="utf-8")
+		out = self.root / "wire.png"
+		code, output = self.run_tool("wireframe", "--spec", str(spec), "--out", str(out))
+		self.assertEqual(code, 0, output)
+		image = Image.open(out)
+		self.assertEqual(image.size, (300, 200))
+		self.assertEqual(image.getpixel((40, 48)), preview.WIRE_STYLE["meter"][1])
+		self.assertEqual(image.getpixel((200, 48)), preview.WIRE_STYLE["meter"][0])
+		self.image = out
+		self.assertEqual(self.add("--expect", "x", "--tool", "wireframe", kind="concept")[0], 0)
+
+	@unittest.skipIf(Image is None, "Pillow is not installed")
+	def test_wireframe_reports_covered_and_overflowing_text_and_boxes_off_the_window(self):
+		spec = self.root / "layout.json"
+		spec.write_text(json.dumps({"size": [300, 200], "boxes": [
+			{"x": 10, "y": 10, "w": 200, "h": 150, "kind": "panel", "label": "East Indies"},
+			{"x": 15, "y": 12, "w": 60, "h": 60, "kind": "icon", "label": ""},
+			{"x": 250, "y": 10, "w": 40, "h": 20, "kind": "button", "label": "Close the window"},
+			{"x": 280, "y": 180, "w": 40, "h": 40, "kind": "button", "label": "x"}]}), encoding="utf-8")
+		code, output = self.run_tool("wireframe", "--spec", str(spec), "--out", str(self.root / "w.png"))
+		self.assertEqual(code, 1)
+		self.assertIn("'East Indies' is covered by 'box 2'", output)
+		self.assertIn("'Close the window' does not fit its box", output)
+		self.assertIn("'x' runs outside the 300x200 window", output)
+		self.assertTrue((self.root / "w.png").is_file())
+
+	def test_wireframe_rejects_unknown_box_kind(self):
+		spec = self.root / "layout.json"
+		spec.write_text(json.dumps({"size": [50, 50], "boxes": [{"x": 0, "y": 0, "w": 5, "h": 5, "kind": "blob"}]}), encoding="utf-8")
+		code, output = self.run_tool("wireframe", "--spec", str(spec), "--out", str(self.root / "w.png"))
+		self.assertEqual(code, 1)
+		self.assertIn("blob", output)
+
+	def test_vector_files_are_refused_so_every_shown_picture_carries_its_band(self):
+		vector = self.root / "tree.svg"
+		vector.write_text("<svg/>", encoding="utf-8")
+		self.image = vector
+		code, output = self.add("--expect", "x")
+		self.assertEqual(code, 1)
+		self.assertIn("PNG", output)
+
+	def test_source_is_kept_relative_to_the_mod_and_never_as_an_outside_path(self):
+		self.add("--expect", "x")
+		self.assertEqual(self.manifest()["previews"][0]["source"], "render.png")
+		with tempfile.TemporaryDirectory() as outside:
+			self.image = write_png(Path(outside) / "elsewhere.png")
+			self.add("--expect", "x")
+		self.assertEqual(self.manifest()["previews"][1]["source"], "elsewhere.png")
+
+	def test_gallery_marks_replaced_cards_and_hides_empty_subjects_under_a_filter(self):
+		self.add("--expect", "readable")
+		self.run_tool("check", "p001", "--fail", "1:cut off")
+		self.add("--expect", "readable", "--revises", "p001")
+		page = (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8")
+		self.assertIn("class='card superseded'", page)
+		self.assertIn("Replaced by <a href='#p002'>p002</a>", page)
+		self.assertIn("<section class='subject'>", page)
+		self.assertIn("No previews of this kind yet.", page)
+		self.assertIn("<span class='mark'>✗</span>readable", page)
+
+	def test_gallery_escapes_text(self):
+		self.add("--expect", "<script>alert(1)</script>")
+		page = (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8")
+		self.assertNotIn("<script>alert(1)", page)
+		self.assertIn("&lt;script&gt;", page)
+
+
+if __name__ == "__main__":
+	unittest.main()

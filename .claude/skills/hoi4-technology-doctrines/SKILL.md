@@ -27,6 +27,10 @@ Two deeper references already exist:
 - [Technology tree GUI](references/technology-tree-gui.md): read before building the folder tab, folder container, gridboxes and item containers for a visible folder.
 - [Doctrine authoring](references/doctrine-authoring.md): read before writing a new doctrine folder, grand doctrine, track or sub-doctrine, its localisation, sprites and interface.
 
+## Previews
+
+A new or reshaped technology folder gets a checked `hoi4.tech_render` folder preview through `.tools/preview/preview.py`: `hoi4-project-rules/references/previews.md`.
+
 ## Reference map
 
 - [Technology definitions, AI weights and localisation](references/technology-definitions.md): Read before writing or changing a technology block, its unlocks, hidden-tech pattern, AI weighting, localisation or tile icon. Covers: Technology definitions; AI and technology; Localisation and graphics.

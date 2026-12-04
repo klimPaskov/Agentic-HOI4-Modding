@@ -21,6 +21,10 @@ Rules that always apply (full text in the references named):
 
 The file-by-file formats for `map/` (provinces, `definition.csv`, strategic regions, adjacencies, supply nodes, railways, bitmaps) are in the existing [map-geometry.md](references/map-geometry.md). Read it before touching any file under `map/`.
 
+## Previews
+
+After a map or state change, render the area with `hoi4.map_inspect` and record it as a `rendered` preview with the note that it shows map data, not the game's look: `hoi4-project-rules/references/previews.md`.
+
 ## Reference map
 
 - [Source map](references/sources-and-precedents.md): Read to find the authoritative documentation, wiki page and vanilla precedent for a map or state topic before you cite or mirror it. Covers: Contents; Source map.

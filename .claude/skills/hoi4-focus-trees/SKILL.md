@@ -29,6 +29,10 @@ How to work:
 
 Costly to miss (full text in the references): a branch is real only with several focuses, a mechanical unlock, a meaningful choice and a payoff, and terminal focuses must be real capstones. No political routes to fill an ideology quota. Focuses must unlock gameplay, not only flat modifiers or one-time reward dumps. Every major route needs its own AI, localisation tone and a safe way out when an external event never happens.
 
+## Previews
+
+Each `hoi4.focus_render` picture that the user should see goes through `.tools/preview/preview.py` (add, check against the plan, show) so it carries its kind label and lands in the project gallery: `hoi4-project-rules/references/previews.md`.
+
 ## Reference map
 
 - [Branch structure and depth](references/branch-structure.md): Read before planning a tree's branch set, judging whether a branch is real, or adding side branches, spurs and terminal focuses. Covers: Focus tree design purpose; Route plausibility and ideology restraint; Major country tree requirements; Branch interaction and payoff; Real branch depth standard.

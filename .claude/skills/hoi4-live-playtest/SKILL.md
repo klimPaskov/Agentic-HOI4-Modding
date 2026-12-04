@@ -11,6 +11,10 @@ In-game testing is a normal step of the workflow, run as the user decided. The u
 Live-testing provider: manual until HOI4 Mod Setup writes the selected route.
 <!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:END -->
 
+## Previews
+
+A screenshot taken for a visual claim is recorded as an `in-game` preview (`--tool hoi4_screenshot`), and a feature that could not be checked in the game gets `preview.py not-in-game <subject> --reason`: `hoi4-project-rules/references/previews.md`.
+
 ## Capability gate
 
 Read the selected provider guidance above and inspect that server's advertised tool list. Use qualified tool names belonging to that server. Do not infer tool names from another provider or assume identical capabilities. If the selected server is unavailable, the platform is not supported, or the answer is "manual", use the manual recipe below and record the in-game part as not run by the agent. Do not automatically fall back to desktop control or another provider.

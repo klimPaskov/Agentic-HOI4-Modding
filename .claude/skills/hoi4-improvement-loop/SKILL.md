@@ -23,6 +23,10 @@ Always apply these rules:
 - `docs/assets/<feature_slug>/` is a temporary workspace: promote durable facts into permanent documentation and delete it before the feature is fully complete, never touching skill-local reference assets or another feature's workspace (`references/presentation-improvement.md`).
 - Accepted design is folded into specs, not left in loose plans, and the main agent never claims a feature complete while an accepted addendum is unimplemented and unreported (Parent agent responsibility below).
 
+## Previews
+
+Each presentation improvement ends with a before and after `rendered` preview pair (the new one with `--revises`), checked and shown with its kind label: `hoi4-project-rules/references/previews.md`.
+
 ## Reference map
 
 - [Writing the expansion addendum](references/addendum-writing.md): Read before writing or reviewing an expansion addendum. Covers: Feature loop improvement role; Research and historical connection standard; The improvement question; What the addendum should contain; Design moves that matter.
