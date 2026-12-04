@@ -52,9 +52,10 @@ STYLES: Dict[str, Dict[str, dict]] = {
         # The arm comes down in front and partly out to the weapon side, not along the line from the shoulder: a haft held part way up has its butt behind the
         # palm, and with the arm in line the butt went into the unit's own shoulder (the ZIN goblin and hobgoblin, 11 to 16% of the weapon
         # inside, 2026-12-04).
-        # The hand stops in front at about the belly and the head lands forward of the feet: an impact down by the feet was hidden behind
-        # the unit's own leg from the game's 3/4 camera, and a torso turned far into the blow showed the unit in profile (2026-12-04).
-        "impact": {"upper": (0.75, -0.25, 0.6), "fore": (0.85, -0.45, 0.3), "head": (0.6, -0.8, 0.05), "lean": -10.0, "turn": -6.0,
+        # The blow lands forward and well out to the weapon side, the head angled outward: brought straight down in front, the weapon lay
+        # along the unit's own leg from the designer's 3/4 camera and did not read (the ZIN goblin's axe covered the body's outline in 98%
+        # of its points on screen, 36% with these keys, 2026-12-04). A torso turned far into the blow also read as a cut to a profile view.
+        "impact": {"upper": (0.5, -0.4, 0.85), "fore": (0.55, -0.45, 0.7), "head": (0.45, -0.7, 0.9), "lean": -10.0, "turn": -6.0,
                    "off": ((-0.35, -0.85, 0.4), (-0.15, -0.95, 0.25))},
         # After the impact the weapon is lifted back to the cocked pose, then lowered to the stance: both are the clean paths of the
         # stroke and the wind-up run backward. A follow-through down past the body put a long haft into the unit's own legs, shoulder or
