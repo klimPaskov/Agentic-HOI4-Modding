@@ -1404,7 +1404,7 @@ py -3.13 -B .tools/3d_pipeline/tripo/static_sheets.py <job folder>/mod/gfx/model
 
 1. On the Model page, Smart Mesh, open **Topology**, pick Triangle and turn off **Use Same Polygon Count**. Give the four variants four counts up to the kind's budget (a building: 6,000, 8,000, 10,000 and 12,000), so one paid texture can go to the count that came out cleanest.
 2. Export each untextured variant (free, GLB), each from its own browser tab.
-3. Run the route on each with `--geometry-only`. It packs flat grey maps and adds a flat UV layer, runs every geometry step and check, writes `GEOMETRY_ONLY.txt` beside the files and prints `geometry pass` or `geometry fail`. Nothing from such a run is shipped.
+3. Run the route on each with `--geometry-only`. It packs flat grey maps and adds a flat UV layer, runs every geometry step and check, writes `GEOMETRY_ONLY.txt` beside the files and prints `geometry pass` or `geometry fail`. `static_sheets.py` shows its geometry, and `clip_videos.py` refuses to film it for approval (GEOMETRY-ONLY). Nothing from such a run is shipped.
 4. Texture only the variant that passes and looks cleanest on its sheets, then run the route again without the flag.
 
 Generate Multi-Views is free, but for a building seen from three quarters it invented parts the picture does not show (a dormer, a fourth chimney, a moved crane). Look at each view before you give it to a model, and use a single picture when the views disagree.

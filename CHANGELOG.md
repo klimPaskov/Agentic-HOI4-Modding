@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 3D: `tripo/clip_videos.py` refuses a folder from `static_model.py --geometry-only` (GEOMETRY-ONLY). Its flat grey placeholder maps could be filmed and sent for approval as if they were the model's textures.
 - Add `scripts/benchmark_learning.py`, a multi-session benchmark of the learning system: a correction given in session 1 must not be repeated in fresh later sessions, with a control arm that has learning removed, probes read from Git per session, and a size check of the stores (`scripts/benchmark_learning.example.json`).
 - Manual setup now copies the whole `.tools/` folder. Before, the Claude Code hooks ran scripts that were never copied, so prompts and commands could be blocked.
 - `check.py quick` in a folder without Git now says what to do instead of failing with a traceback.
