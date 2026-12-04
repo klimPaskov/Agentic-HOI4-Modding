@@ -8,7 +8,7 @@ HOI4 Live Tools is offered on macOS (see [Live Tools on macOS](#hoi4-live-tools)
 
 Install Git and Python 3.10 or newer (`python3 --version`). You do not need to install Node.js: the bootstrap installs a private copy of the official build.
 
-Use the setup app for a new or existing mod, or copy the canonical files following the README's manual steps. The usual game folder is `~/Library/Application Support/Steam/steamapps/common/Hearts of Iron IV`, and the usual mod folder is `~/Documents/Paradox Interactive/Hearts of Iron IV/mod`.
+Use the setup app for a new or existing mod, or copy the canonical files following the [manual setup steps](manual-setup.md). The usual game folder is `~/Library/Application Support/Steam/steamapps/common/Hearts of Iron IV`, and the usual mod folder is `~/Documents/Paradox Interactive/Hearts of Iron IV/mod`.
 
 From the mod root, install the recorded public package:
 
