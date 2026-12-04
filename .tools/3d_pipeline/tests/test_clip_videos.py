@@ -223,6 +223,32 @@ class Scope(unittest.TestCase):
             self.assertIn("none of the clips death, move", str(stopped.exception))
         self.assertIn("step", weapon_sheets.render_tiles.__code__.co_varnames)
 
+    def test_the_hand_close_ups_focus_each_hand_bone_from_two_mirrored_views(self):
+        self.assertEqual(V.hand_bones(["Hips", "LeftHand", "Weapon", "RightHand", "LeftHandle"]), ["LeftHand", "RightHand"])
+        self.assertEqual(V.hand_bones(["Hips", "paw_hand_l", "Tail"]), ["paw_hand_l"], "without the standard names, a bone with hand in its name")
+        self.assertEqual(V.hand_bones(["Hips", "Tail"]), [])
+        request = V.hand_request(["LeftHand", "RightHand"], 360, 0.22)
+        self.assertEqual(request["views"], ["LeftHand_front", "LeftHand_palm", "RightHand_front", "RightHand_palm"])
+        self.assertEqual(request["size"], 360)
+        self.assertEqual(request["extra"]["view_focus"], {"LeftHand_front": "LeftHand", "LeftHand_palm": "LeftHand",
+                                                          "RightHand_front": "RightHand", "RightHand_palm": "RightHand"})
+        self.assertEqual(request["extra"]["focus_share"], 0.22)
+        angles = request["angles"]
+        self.assertEqual(angles["LeftHand_front"][0], -angles["LeftHand_palm"][0], "the palm view mirrors the front view across the body")
+        self.assertEqual(angles["LeftHand_front"][0], -angles["RightHand_front"][0], "each hand's front view is from its own side")
+
+    def test_the_renderer_centres_its_camera_on_a_focus_bone_only_when_asked(self):
+        text = (PIPELINE / "blender" / "review_render.py").read_text(encoding="utf-8")
+        self.assertIn('request.get("view_focus", {}).get(view) or request.get("focus_bone")', text)
+        self.assertIn('request.get("focus_share", 0.22)', text)
+        self.assertIn("if focus is not None:", text, "a request without the key keeps the old framing")
+
+    def test_the_hands_sheet_is_made_by_hands_and_by_sheet(self):
+        text = (PIPELINE / "tripo" / "clip_videos.py").read_text(encoding="utf-8")
+        self.assertIn("if args.hands or args.sheet:", text)
+        self.assertIn('"hands_closeup.png"', text)
+        self.assertIn("hands_closeup.png", (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8"))
+
     def test_the_route_names_the_approval_step_and_its_order(self):
         text = (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8")
         self.assertIn("clip_videos.py", text)
