@@ -8,6 +8,7 @@
 	python -B .tools/check.py doctor                     # what the checks need on this machine, and how to fix it
 	python -B .tools/check.py setup                      # install what is missing, run the synchronizers, then doctor
 	python -B .tools/check.py setup --git-hook           # also add an optional pre-commit check of generated files
+	python -B .tools/check.py plan                       # the planning round of a big request and the autonomy level (audits/mod_plan.py)
 	python -B .tools/check.py gate                       # may a whole-mod build stop? (docs/mod/ledger.json; see audits/mod_gate.py)
 	python -B .tools/check.py model-ceiling              # no agent pins a model above sonnet and the ceiling hooks are registered
 
@@ -377,6 +378,10 @@ def main() -> int:
 		# The gate needs no packages, and its Stop hook runs at every turn's end, so it skips the virtual-environment relaunch.
 		from audits import mod_gate
 		return mod_gate.main(sys.argv[2:])
+	if sys.argv[1:2] == ["plan"]:
+		# The planning round of a big request (research, directions, the choice, the vision) and the autonomy level.
+		from audits import mod_plan
+		return mod_plan.main(sys.argv[2:])
 	if sys.argv[1:2] == ["model-ceiling"]:
 		# Like the gate, its hooks run at every shell command and need no packages, so no virtual-environment relaunch.
 		from audits import model_ceiling
@@ -385,7 +390,7 @@ def main() -> int:
 	if relaunched is not None:
 		return relaunched
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "model-ceiling"))
+	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling"))
 	parser.add_argument("--paths", nargs="+", metavar="PATH", help="quick: check these paths instead of the git changes")
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")

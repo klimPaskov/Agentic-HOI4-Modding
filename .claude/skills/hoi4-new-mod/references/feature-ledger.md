@@ -24,6 +24,7 @@ The ledger is the mod's build plan in a form a program can check. `python -B .to
       "phase": "core",
       "surfaces": ["country", "history", "localisation"],
       "depends_on": ["map-states"],
+      "vision": ["V-1"],
       "acceptance": [
         "HAN is defined with colours, a country file and 1936 history: capital, government, ideology popularities, leader, starting technology and forces",
         "Every new name has English localisation"
@@ -50,6 +51,8 @@ The example shows one feature of eleven surfaces. A real ledger has a feature fo
 | `scope` | A one-line summary of the complete mod or request, `phases` in build order (the playable core first, then each expansion from the brief) and `surfaces`: every surface the build plan names. The gate fails while a listed surface has no feature whose `surfaces` include it |
 | `features[].phase` | The id of the phase the feature belongs to. The gate fails when a feature of a later phase passes while a feature of an earlier phase is still open, so the core is finished and playable first |
 | `features[].surfaces` | The surfaces this feature builds, in the same words as `scope.surfaces` |
+| `planning` | Written by `check.py plan`: `tier` (`full` or `light`), `autonomy` (the level the user stated, with their words), `choice` and earlier `choices` (the chosen direction, with the user's words or your reason), `reviews` (the phases the user looked at). Never edit it by hand. A ledger made before the planning round existed may carry `"tier": "legacy"` |
+| `features[].vision` | The ids of the pillars in `docs/mod/vision.md` this feature serves. Every feature names at least one and every pillar is served by a feature |
 | `gate` | Optional caps for the Stop hook. Leave the defaults unless the user asks |
 | `placeholders_allowed` | `{"path": ..., "reason": ...}` rows for placeholders the user approved, such as a sourced portrait waiting for its styled replacement. A folder path ends in `/` |
 | `live_testing` | The recorded in-game testing answer: `run` is `yes`, `manual` or `no`, with `how` in the user's terms and `when` one of `each_feature`, `phases` or `end`. Unless it is `no`, the gate needs `smoke` = `{"passes": true, "evidence": [...], "covers": [every passed feature id]}` once every feature has passed (with `phases`, also covering each earlier phase before a later phase's feature passes), or a `blocker` with a true reason (`hoi4-live-playtest`, Smoke test) |
