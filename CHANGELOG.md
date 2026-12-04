@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Learning: `learn.py note --kind fact` stores a game or tool fact only with its evidence tag (`[game-tested <version>]`, `[vanilla-confirmed <version>]`, `[docs]`, `[unverified]`), never in the user scope and never unverified as a kit candidate, and `patch` cannot drop the tag. The digest reports a gap when three lessons correct one skill or a tag names no installed skill, so the agent proposes a kit candidate instead of editing a kit skill in the mod.
+- Learning: `learn.py note --kind fact` stores a game or tool fact only with its evidence tag (`[game-tested <version>]`, `[vanilla-confirmed <version>]`, `[docs]`, `[unverified]`), never in the user scope and never unverified as a kit candidate, and `patch` cannot drop the tag. The digest reports a gap when three lessons correct one skill or a tag names no installed skill, so the agent proposes a kit candidate instead of editing a kit skill in the mod. The prompt hook reminds the agent to run `learn.py note` when a user message reads like a correction or a standing preference, because the learning benchmark caught Haiku answering "I will remember" without noting anything.
 - Manual setup now copies the whole `.tools/` folder. Before, the Claude Code hooks ran scripts that were never copied, so prompts and commands could be blocked.
 - `check.py quick` in a folder without Git now says what to do instead of failing with a traceback.
 - The first-run and Linux guides state the accounts you need, the Python and Node.js versions that work, and which distribution Node.js packages are too old.

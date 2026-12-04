@@ -567,6 +567,24 @@ class Wiring(Base):
 		script.unlink()
 		self.assertEqual(mod_gate.learn_digest(self.root), "")
 
+	def test_a_correction_in_a_user_message_gets_the_note_reminder(self) -> None:
+		sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "audits"))
+		import mod_gate
+
+		def prompt(text: str) -> str:
+			out = io.StringIO()
+			with contextlib.redirect_stdout(out), unittest.mock.patch.dict(os.environ, {"HOI4_MOD_GATE": "on"}):
+				mod_gate.hook_prompt(self.root, {"prompt": text})
+			return out.getvalue()
+
+		correction = "Two corrections. I never want a Co-Authored-By trailer in my commit messages, in any project."
+		self.assertNotIn("learn.py", prompt(correction), "no reminder in a mod without learn.py")
+		script = self.root / ".tools" / "learn" / "learn.py"
+		script.parent.mkdir(parents=True)
+		script.write_text("", encoding="utf-8")
+		self.assertIn("Saying you will remember is not enough", prompt(correction))
+		self.assertNotIn("learn.py", prompt("Add a news event about the navy's first new ship."))
+
 
 if __name__ == "__main__":
 	unittest.main()
