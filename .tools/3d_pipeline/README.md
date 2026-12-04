@@ -46,7 +46,7 @@ The bootstrap runs on Windows (x64 and Arm), macOS (Apple Silicon) and Linux (x6
 With a Meshy key the bootstrap also verifies the pinned Meshy MCP 0.6.9 package (npm integrity
 `sha512-iw9gPAtvxkSx39emL0AN7q9Hqgjjq457s7fDeuFf6GTXd5lLh71LzuayvWfC9+28i18/F5zbGXCiY8qdFX6daw==`,
 upstream head `f7fe59e0df5050d8ccf70d118ec084f39a725638`) and its complete
-3,956-file runtime tree (SHA-256 `b322d0b8a4ad03f3f0c4840462c517b79fa41ec44473a5800652c005dab6d082`).
+3,960-file runtime tree (SHA-256 `65f3551507412cd687c6d1c17745e14897ddc22af0ee2d900d0c153901cc012e`).
 `--with-blender-lab` also installs the unrestricted Blender Lab MCP at source commit
 `dbbf836ad4b1025f14a2b3b504c43903f39e0b04`, enables its Blender add-on and probes its loopback bridge. It is a
 development aid for kit maintainers, and the Tripo route never needs it.
