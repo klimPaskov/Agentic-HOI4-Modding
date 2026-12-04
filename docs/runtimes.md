@@ -198,3 +198,25 @@ HOI4 Live Tools (`hoi4-live`) runs on Windows and macOS. It is experimental, slo
 None registers no server. Agents provide bounded manual recipes and record user observations. No automatic desktop fallback is allowed. See `.claude/skills/hoi4-live-playtest/references/setup.md` for setup and troubleshooting, and inspect the selected server's advertised tools before each test.
 
 The MCP evidence rules in the project instructions do not change per runtime: use the routes the connected server advertises, apply the bounded retry policy, and record an unavailable route once before continuing with local references.
+
+## What was tested
+
+Real runs of 2026-12-04 on Windows, in a mod made by the web edition of HOI4 Mod Setup with every client selected. **Tested** means a run that day showed it. **Adapted** means the kit gives another route, not shown by a run. **Untested** means no model run. **Unsupported** means the client lacks it.
+
+| Client | Instructions | Skills | Agent Tools | Hooks | Subagents | Real mod work |
+|---|---|---|---|---|---|---|
+| Claude Code 2.1.288 | Tested | Tested | Tested: found with `ToolSearch`, writes and validation answered | Tested: session start | Untested | Tested: localisation fix, one event with validation, half a decision category |
+| Codex CLI 0.166 | Tested | Tested | Tested: server starts with 45 deferred tools. The agent must search `ALL_TOOLS` | Adapted: `check.py gate --next` | Untested | Tested: localisation fix only. Event and validation untested |
+| OpenCode 1.19.6, free model | Tested | Tested | Tested: validation and inspectors answered, one argument-type error | Adapted | Untested (files load) | Tested: finished a feature another client started |
+| Gemini CLI 0.72 | Untested | Untested (33 found) | Untested (registered) | Adapted | Untested | Untested: not signed in |
+| Kilo Code 7.8 | Untested | Untested (33 found) | Untested (connects) | Adapted | Untested (files load) | Untested |
+| Qwen Code 0.29 | Untested | Untested | Untested (waits for approval) | Adapted | Untested | Untested |
+| Cursor, Qoder, GitHub Copilot, Antigravity, Grok Build, Kiro, Cline, Devin, Augment, Continue, DSH | Untested | Untested | Untested | Adapted | Untested | Untested |
+| Aider | Untested | Untested | Unsupported: no MCP | Adapted | Unsupported | Untested |
+
+Notes for Codex:
+
+- Use a current Codex CLI. 0.142.3 got no usable model on a ChatGPT account (`model is not supported`). 0.166 worked.
+- Codex loads the project MCP servers only in a folder you have trusted, and says nothing otherwise.
+
+Switching clients: no run needed more than the files in the mod. A small unfinished task is carried only by those files, so leave a note in them or in the feature ledger before you switch.
