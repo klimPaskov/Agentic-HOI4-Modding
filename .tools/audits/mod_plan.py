@@ -380,6 +380,40 @@ def review_problems(root: Path, ledger: Dict[str, Any], level: str) -> List[str]
 	return problems
 
 
+# An independent review by the named specialist before a feature of that surface passes. The parent saves the auditor's
+# report to `docs/mod/audits/<feature id>.md`, with a line `Auditor: <agent>` per auditor and a `Verdict: pass` line once
+# every finding is fixed or answered.
+AUDITORS = {
+	"focus_tree": "hoi4-focus-tree-auditor",
+	"decisions": "hoi4-decision-mission-auditor",
+	"country": "hoi4-country-package-auditor",
+	"ai": "hoi4-ai-probability-auditor",
+	"localisation": "hoi4-localisation-auditor",
+}
+AUDITS = Path("docs/mod/audits")
+
+
+def audit_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
+	rows = [row for row in ledger.get("features", []) if isinstance(row, dict)] if isinstance(ledger.get("features"), list) else []
+	problems = []
+	for row in rows:
+		if row.get("passes") is not True or not isinstance(row.get("surfaces"), list):
+			continue
+		wanted = sorted({AUDITORS[str(item)] for item in row["surfaces"] if str(item) in AUDITORS})
+		if not wanted:
+			continue
+		report = AUDITS / f"{row.get('id')}.md"
+		text = read(root / report)
+		named = {match.lower() for match in re.findall(r"^\s*Auditor:\s*(\S+)", text, re.MULTILINE)}
+		missing = [agent for agent in wanted if agent not in named]
+		if missing:
+			problems.append(f"{row.get('id')}: passes without an independent audit; run the subagent(s) {', '.join(missing)} on it "
+				f"(hoi4-subagents), fix what they find, and save their report to {report.as_posix()} with a line `Auditor: <agent>` each")
+		elif not re.search(r"^\s*Verdict:\s*pass\b", text, re.MULTILINE | re.IGNORECASE):
+			problems.append(f"{row.get('id')}: {report.as_posix()} has no `Verdict: pass` line; fix the findings, rerun the audit, then record the verdict")
+	return problems
+
+
 SETUP_STATE = Path(".hoi4-mod-setup/state.json")
 DECISIONS = Path("docs/mod/decisions.md")
 ART_ROW = re.compile(r"^\|[^|\n]*\|\s*[^|\n]*\bart route\b", re.IGNORECASE | re.MULTILINE)
@@ -438,7 +472,8 @@ def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[st
 		return problems + steps
 	problems += steps + vision_problems(root, tier)
 	if building:
-		problems += feature_vision_problems(root, ledger) + review_problems(root, ledger, level) + setup_problems(root)
+		problems += (feature_vision_problems(root, ledger) + review_problems(root, ledger, level) + setup_problems(root)
+			+ audit_problems(root, ledger))
 	elif not problems:
 		problems.append("planning: research, directions, the choice and the vision are done; write the feature ledger "
 			"(each feature names its `vision` pillars), agree it as the level requires, and set `state` to `building`")

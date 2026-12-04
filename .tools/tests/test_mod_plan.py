@@ -249,6 +249,18 @@ class PlanTest(unittest.TestCase):
 		self.write(".hoi4-mod-setup/state.json", json.dumps({"image_generation": {"primary_provider": "hoi4_imagegen"}, "live_testing": {"provider": "hoi4_live"}}))
 		self.assertEqual(mod_plan.facts_lines(self.root), [])
 
+	def test_passed_features_need_the_specialist_audit(self):
+		rows = [{"id": "tree", "phase": "core", "surfaces": ["focus_tree", "ai"], "vision": ["V-1", "V-2", "V-3"], "passes": True},
+			{"id": "map", "phase": "core", "surfaces": ["map"], "vision": ["V-1"], "passes": True}]
+		self.building(rows)
+		problems = [p for p in mod_plan.plan_problems(self.root, self.ledger(), building=True) if "audit" in p]
+		self.assertEqual(len(problems), 1, problems)
+		self.assertIn("hoi4-ai-probability-auditor, hoi4-focus-tree-auditor", problems[0])
+		self.write("docs/mod/audits/tree.md", "Auditor: hoi4-focus-tree-auditor\nAuditor: hoi4-ai-probability-auditor\n2 findings fixed\n")
+		self.assertIn("no `Verdict: pass`", "\n".join(mod_plan.plan_problems(self.root, self.ledger(), building=True)))
+		self.write("docs/mod/audits/tree.md", "Auditor: hoi4-focus-tree-auditor\nAuditor: hoi4-ai-probability-auditor\nVerdict: pass\n")
+		self.assertEqual([p for p in mod_plan.plan_problems(self.root, self.ledger(), building=True) if "audit" in p], [])
+
 	def test_session_start_prints_the_level(self):
 		self.building([{"id": "a", "phase": "core", "vision": ["V-1"]}])
 		out = io.StringIO()
