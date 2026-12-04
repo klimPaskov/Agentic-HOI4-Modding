@@ -482,19 +482,45 @@ class StopHookTests(PreviewTestCase):
 		stamp = time.time() + seconds
 		os.utime(path, (stamp, stamp))
 
-	def test_a_window_changed_without_any_preview_blocks_the_stop_until_the_cap(self):
+	def test_the_block_names_the_next_command_for_each_step(self):
 		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
-		for blocks in range(1, preview.HOOK_MAX_BLOCKS + 1):
-			answer = self.stop()
-			self.assertEqual(answer.get("decision"), "block")
-			self.assertIn("interface/trade_council.gui", answer["reason"])
-			self.assertIn(f"blocked {blocks} of at most", answer["reason"])
+		reason = self.stop()["reason"]
+		steps = [line for line in reason.splitlines() if line[:2] in ("1.", "2.", "3.", "4.", "5.")]
+		self.assertEqual([line.split(":")[0] for line in steps], ["1. Render", "2. Add", "3. Check", "4. Review", "5. Show"])
+		self.assertIn("interface/trade_council.gui", steps[0])
+		for step, command in zip(steps[1:4], ("add", "check", "review")):
+			self.assertIn(f"python -B .tools/preview/preview.py {command} ", step)
+		self.assertIn('"The window in interface/trade_council.gui was not previewed and reviewed."', reason)
+
+	def test_two_blocks_with_no_progress_let_the_stop_through_with_a_plain_sentence(self):
+		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
+		self.assertIn("blocked 1 time", self.stop()["reason"])
+		self.assertIn("blocked 2 time", self.stop()["reason"])
 		answer = self.stop()
 		self.assertNotIn("decision", answer)
-		self.assertIn("was not previewed", answer["systemMessage"])
+		self.assertIn("The window in interface/trade_council.gui was not previewed and reviewed.", answer["systemMessage"])
+		self.assertNotIn("decision", self.stop())
 		# The hook's own state stays out of Git like the rest of the store.
 		self.assertTrue((self.root / ".hoi4-agent" / "previews" / ".gitignore").is_file())
 		self.assertEqual(self.stop(session="s2").get("decision"), "block")
+
+	def test_progress_keeps_blocking_up_to_the_total_cap(self):
+		for blocks in range(1, preview.HOOK_MAX_BLOCKS + 1):
+			self.window.write_text(f"guiTypes = {{}} # {blocks}\n", encoding="utf-8")
+			self.assertIn(f"blocked {blocks} time", self.stop()["reason"])
+		self.window.write_text("guiTypes = {} # more\n", encoding="utf-8")
+		self.assertIn("was not previewed and reviewed", self.stop()["systemMessage"])
+
+	def test_the_shared_check_reports_each_uncommitted_window_with_its_steps(self):
+		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
+		(self.root / "interface" / "other.gui").write_text("guiTypes = {}\n", encoding="utf-8")
+		found = preview.check_findings(self.root)
+		self.assertEqual([path for path, _ in found], ["interface/other.gui", "interface/trade_council.gui"])
+		self.assertIn("4. Review:", found[0][1])
+		self.assertEqual([path for path, _ in preview.check_findings(self.root, ["interface/other.gui"])], ["interface/other.gui"])
+		self.git("add", "-A")
+		self.git("commit", "-q", "-m", "windows")
+		self.assertEqual(preview.check_findings(self.root), [])
 
 	def test_a_checked_render_without_its_quality_review_still_blocks(self):
 		self.window.write_text("guiTypes = {}\n", encoding="utf-8")

@@ -45,7 +45,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import layout_check  # noqa: E402
+import layout_check
 
 SCHEMA = "hoi4-previews/1"
 STORE = ".hoi4-agent/previews"
@@ -83,7 +83,8 @@ COVERING_STATUSES = ("reviewed", "minor", "shown", "asked")
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 # A window path inside a tool call's input, with backslashes already turned into slashes.
 WINDOW_PATH = re.compile(r"""(?:^|(?<=[/"\s]))(interface/[^"'\s<>|]*?\.gui)\b""")
-HOOK_MAX_BLOCKS = 3
+HOOK_MAX_BLOCKS = 4
+HOOK_MAX_IDLE = 2
 HOOK_STATE = "hook-state.json"
 AGENT_LINK = re.compile(r"^hoi4-agent://workspace/(?P<ws>[^/]+)/artifact/(?P<sha>[0-9a-f]{64})/[^/]+/(?P<name>[^/]+)$")
 
@@ -660,17 +661,51 @@ def unreviewed_windows(root: Path, data: Dict[str, Any], transcript: Optional[st
 	return [path for path in changed_windows(root, transcript) if int((root / path).stat().st_mtime) > newest]
 
 
-def hook_reason(files: Sequence[str], blocks: int) -> str:
+def window_steps(files: Sequence[str]) -> List[str]:
+	"""The exact next commands for an unreviewed window, one line per step, for a small model to follow."""
+	tool = "python -B .tools/preview/preview.py"
+	return [
+		f"1. Render: call hoi4.gui_render on the window in {files[0]} (one call per state). Keep each PNG and its layout JSON.",
+		f"2. Add: {tool} add --subject <slug> --surface gui --kind rendered --change --file <png> --layout <layout json> "
+		"--reference <base-game window png> --title \"<window name>\" --expect \"<what it must show>\" "
+		"(a new window has no --change and needs a concept preview first)",
+		f"3. Check: open the picture, then {tool} check <id> --pass <item numbers> --fail \"<number>:<what is wrong>\"",
+		"4. Review: give the picture, the reference and the checklist from `preview.py review --help` to a fresh reviewer "
+		f"(a subagent that did not build it), then {tool} review <id> --by <reviewer> --clear <numbers> "
+		"--defect \"<number>:<what>\" --none-worse",
+		f"5. Show: {tool} show <id>, and show the user that picture before you ask about the window.",
+	]
+
+
+def not_previewed_line(files: Sequence[str]) -> str:
 	shown = ", ".join(files[:6]) + (f" and {len(files) - 6} more" if len(files) > 6 else "")
-	return (f"Window files changed with no reviewed render (stop blocked {blocks} of at most {HOOK_MAX_BLOCKS} times): {shown}. "
-		"A rendered call alone is not a preview. Before you report or ask the user to accept the window: render it, "
-		"`preview.py add --kind rendered --surface gui --reference <base-game window> --layout <layout json>`, `check` it, "
-		"and have a fresh reviewer `review` it (see .claude/skills/hoi4-project-rules/references/previews.md). "
-		"Then `show` it, so the user sees the picture before you ask.")
+	return f"The window in {shown} was not previewed and reviewed."
+
+
+def hook_reason(files: Sequence[str], blocks: int) -> str:
+	lines = [f"A window file changed and has no reviewed render (stop blocked {blocks} time(s)). A gui_render call alone "
+		"is not a preview. Do these steps now:"]
+	lines += window_steps(files)
+	lines.append(f"If you cannot do them now, end your reply with this sentence: \"{not_previewed_line(files)}\"")
+	return "\n".join(lines)
+
+
+def hook_mark(root: Path, files: Sequence[str]) -> str:
+	"""What counts as progress between two stops: the preview records and the window files' contents."""
+	digest = hashlib.sha256()
+	for path in [store_root(root) / "manifest.json", *(root / name for name in files)]:
+		digest.update(str(path).encode("utf-8"))
+		digest.update(path.read_bytes() if path.is_file() else b"-")
+	return digest.hexdigest()
 
 
 def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
-	"""Claude Code `Stop` hook: block while a changed window has no reviewed render, at most HOOK_MAX_BLOCKS times."""
+	"""Claude Code `Stop` hook: block while a changed window has no reviewed render.
+
+	It only reads state (git, the session transcript, the preview records), so a stop stays fast. It never traps the agent:
+	after HOOK_MAX_IDLE blocks in a row with no progress, or HOOK_MAX_BLOCKS in all, it lets the stop through and says
+	in plain words that the window was not previewed and reviewed.
+	"""
 	if os.environ.get("HOI4_PREVIEW_GATE", "").strip().lower() in ("off", "0", "false", "no"):
 		return 0
 	files = unreviewed_windows(root, load(root), payload.get("transcript_path"))
@@ -681,18 +716,31 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 		state = {}
 	sessions = state.setdefault("sessions", {})
 	session = str(payload.get("session_id") or "unknown")
-	blocks = int(sessions.get(session, 0)) if files else 0
-	if files and blocks >= HOOK_MAX_BLOCKS:
-		print(json.dumps({"systemMessage": f"Preview gate: let the stop through after {blocks} blocks. Window files still "
-			f"have no reviewed render: {', '.join(files[:6])}. Tell the user the window was not previewed."}))
-	elif files:
-		blocks += 1
-		print(json.dumps({"decision": "block", "reason": hook_reason(files, blocks)}))
-	sessions[session] = blocks
+	record = sessions.get(session) if isinstance(sessions.get(session), dict) else {}
+	if not files:
+		record = {"blocks": 0, "idle": 0, "mark": ""}
+	else:
+		mark = hook_mark(root, files)
+		idle = int(record.get("idle", 0)) + 1 if mark == record.get("mark") else 0
+		blocks = int(record.get("blocks", 0))
+		if idle >= HOOK_MAX_IDLE or blocks >= HOOK_MAX_BLOCKS:
+			why = f"{idle} blocks in a row with no progress" if idle >= HOOK_MAX_IDLE else f"{blocks} blocks"
+			print(json.dumps({"systemMessage": f"Preview gate: let the stop through after {why}. {not_previewed_line(files)}"}))
+		else:
+			blocks += 1
+			print(json.dumps({"decision": "block", "reason": hook_reason(files, blocks)}))
+		record = {"blocks": blocks, "idle": idle, "mark": mark}
+	sessions[session] = record
 	if files or state_path.is_file():
 		ensure_store(root)
 		state_path.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
 	return 0
+
+
+def check_findings(root: Path, paths: Optional[Sequence[str]] = None) -> List[Tuple[str, str]]:
+	"""For `check.py`, which every client runs (Codex runs no hooks): (path, message) per unreviewed window file."""
+	files = [path for path in unreviewed_windows(root, load(root)) if not paths or path in paths]
+	return [(path, "changed window with no reviewed render. " + " ".join(window_steps([path]))) for path in files]
 
 
 def command_gate(args: argparse.Namespace, root: Path) -> int:
@@ -919,6 +967,20 @@ def write_gallery(root: Path, data: Dict[str, Any]) -> None:
 
 # --- arguments --------------------------------------------------------------------------------------
 
+def review_arguments(review: argparse.ArgumentParser) -> None:
+	review.add_argument("id")
+	review.add_argument("--by", required=True, help="the reviewer, never the builder")
+	review.add_argument("--clear", nargs="*", default=[], metavar="N", help="defect checklist items that do not occur")
+	review.add_argument("--defect", nargs="*", default=[], metavar="N:WHAT",
+		help="blocking checklist items: a player would find it plainly worse than the reference at game size")
+	review.add_argument("--minor", nargs="*", default=[], metavar="N:WHAT", help="checklist items that occur but are minor")
+	review.add_argument("--worse", action="append", default=[], help="a blocking way it is worse than the reference; repeat")
+	review.add_argument("--worse-minor", action="append", default=[], help="a minor way it is worse than the reference; repeat")
+	review.add_argument("--fixed", nargs="*", default=[], metavar="K", help="re-review: earlier findings now fixed")
+	review.add_argument("--still-open", nargs="*", default=[], metavar="K:blocking|minor", help="re-review: earlier findings still open")
+	review.add_argument("--none-worse", action="store_true", help="nothing is worse than the reference")
+
+
 def parser() -> argparse.ArgumentParser:
 	main = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 	main.add_argument("--root", default=".", help="mod root (default: current folder)")
@@ -944,18 +1006,7 @@ def parser() -> argparse.ArgumentParser:
 	check.add_argument("--fail", dest="failed", nargs="*", default=[], metavar="N:WHAT")
 	check.add_argument("--extra-fault", action="append", default=[], help="a fault seen that no item covers")
 	check.add_argument("--by", default="self", choices=("self", "reviewer"))
-	review = sub.add_parser("review", help="a fresh reviewer's quality verdict beside the reference")
-	review.add_argument("id")
-	review.add_argument("--by", required=True, help="the reviewer, never the builder")
-	review.add_argument("--clear", nargs="*", default=[], metavar="N", help="defect checklist items that do not occur")
-	review.add_argument("--defect", nargs="*", default=[], metavar="N:WHAT",
-		help="blocking checklist items: a player would find it plainly worse than the reference at game size")
-	review.add_argument("--minor", nargs="*", default=[], metavar="N:WHAT", help="checklist items that occur but are minor")
-	review.add_argument("--worse", action="append", default=[], help="a blocking way it is worse than the reference; repeat")
-	review.add_argument("--worse-minor", action="append", default=[], help="a minor way it is worse than the reference; repeat")
-	review.add_argument("--fixed", nargs="*", default=[], metavar="K", help="re-review: earlier findings now fixed")
-	review.add_argument("--still-open", nargs="*", default=[], metavar="K:blocking|minor", help="re-review: earlier findings still open")
-	review.add_argument("--none-worse", action="store_true", help="nothing is worse than the reference")
+	review_arguments(sub.add_parser("review", help="a fresh reviewer's quality verdict beside the reference"))
 	show = sub.add_parser("show", help="mark a checked preview as shown and print what to show")
 	show.add_argument("id")
 	show.add_argument("--ask-user", action="store_true", help=f"after {MAX_SELF_ROUNDS} failed rounds, show it to ask the user")
