@@ -171,6 +171,7 @@ Sounds stay with the `sound_plan`. A profile's slot may name a vanilla soundeffe
 | --- | --- |
 | EFFECT-FIT | A profile needs a setting tag the job lacks, or the preset does not list it for the type |
 | EFFECT-LOCATOR | The mesh lacks a plan's locator, or it hangs from another bone |
+| EFFECT-SWEEP | A fire burst starts while the jet still turns more than 100 degrees a second (over any 3 frames of its first half second). Particles keep the direction they left in, so the flame draws rings and hooks. The message names the frame where the limb is steady: set it in the job's effects `frames` |
 | EFFECT-AIM | A fire locator (`aim` in its slot: a hand or the mouth) points its +Y axis more than 25 degrees away from the unit's front on average while it fires. A particle's `velocity_pitch` of 90 sends it along the locator's +Y, as vanilla's flame tank hangs `flamethrower` (a quarter turn about x), so an identity locator sent the flame up the arm or the neck |
 | EFFECT-FRAME | An event's frame is outside its clip, or its rule now measures another frame (a clip was changed after the step: run it again) |
 | EFFECT-ON-PART | In a clip that fires it, a locator's distance to the nearest vertices of its part changes by more than 3% of the model's height. The part bends away from the locator, so the effect would hang in the air. Deaths are left out, since parts fly off there |
