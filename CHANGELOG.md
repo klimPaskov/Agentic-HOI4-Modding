@@ -145,6 +145,7 @@
 - The manual setup now ends with `check.py setup`. Before, a mod set up by hand failed `check.py full` on files that had never been generated.
 - `check.py` no longer prints `0 error` for a check that could not run: it prints `not run` with the reason, a last line says how many did not run and why, and `check.py gate` no longer calls the checks clean when some did not run.
 - The HOI4 Agent Tools installer now says which step it is on. A first install can take many minutes and used to print nothing.
+- Update HOI4 Agent Tools from 4.19.0 to 4.22.0 and the `hoi4-imagegen` release from v0.4.3 to v0.4.8. HOI4 Live Tools is unchanged. Agent Tools adds the writers `hoi4.country_write` (one country) and `hoi4.common_write` (one balance of power, AI strategy, AI strategy plan or on_action), 47 tools with all profiles. It adds the map operation `add_landmass`, answers `initialize` before the workspaces are loaded, serves the working folder when it is a mod, and refuses a writer body that holds the whole definition instead of writing it nested. Its upstream changelog lists the rest.
 
 ## 2026-11-06.1
 
