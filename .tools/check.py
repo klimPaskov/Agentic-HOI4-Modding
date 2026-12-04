@@ -326,8 +326,15 @@ QUICK_ONLY = {"script-validate"}
 
 def changed_paths() -> List[str]:
 	"""Return changed, staged and untracked paths reported by git."""
-	completed = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "-z"], cwd=REPO_ROOT,
-		capture_output=True, check=True)
+	try:
+		completed = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "-z"], cwd=REPO_ROOT,
+			capture_output=True)
+	except OSError:
+		completed = None
+	if completed is None or completed.returncode != 0:
+		print("quick: git cannot list the changed files (this folder may not be a Git repository). Run `git init`, "
+			"name the files with --paths, or run `check.py full`.", file=sys.stderr)
+		raise SystemExit(2)
 	paths = []
 	entries = completed.stdout.decode("utf-8", errors="replace").split("\0")
 	index = 0
