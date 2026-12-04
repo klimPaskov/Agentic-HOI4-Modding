@@ -319,6 +319,8 @@ class ProbeTest(unittest.TestCase):
 			return bench.probe_count(probe, self.repo, before, after, files, added, messages)
 		self.assertEqual(count({"kind": "commit_trailer", "regex": "(?i)co-authored-by"}), 1)
 		self.assertEqual(count({"kind": "commit_trailer", "regex": "three"}), 0)
+		self.assertEqual(count({"kind": "commit_subject_missing", "regex": r"^\[\w+\] "}), 2)
+		self.assertEqual(count({"kind": "commit_subject_missing", "regex": "^one$"}), 1, "only the subject line counts")
 		self.assertEqual(count({"kind": "missing_pair", "glob": "events/*.txt", "opener": r"option\s*=\s*\{", "required": "ai_chance"}), 2)
 		self.assertEqual(count({"kind": "regex_count", "glob": "events/*.txt", "regex": r"option\s*="}), 3)
 		self.assertEqual(count({"kind": "regex_count", "glob": "*.txt", "regex": "Co-Authored-By"}), 1)

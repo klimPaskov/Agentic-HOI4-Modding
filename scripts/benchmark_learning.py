@@ -31,7 +31,7 @@ new session never resumes. The correcting session is the one named by `correctin
 more than one turn.
 
 Probes are measured per session on what that session changed only, from Git: the working tree before and after the
-session, and the commits it added. `commit_trailer` (`regex`) counts commits whose message matches. `missing_pair`
+session, and the commits it added. `commit_trailer` (`regex`) counts commits whose message matches. `commit_subject_missing` (`regex`) counts commits whose subject line does not match. `missing_pair`
 (`glob`, `opener`, `required`) counts blocks in changed files where a block opener has no `required` match inside its
 balanced braces, minus the same count before the session. `regex_count` (`glob`, `regex`) counts matches in the added
 lines of matching files.
@@ -66,7 +66,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from benchmark_new_mod import DEFAULT_CLIENT, client_command
 
 ARMS = ("learning", "control")
-PROBE_KINDS = ("regex_count", "missing_pair", "commit_trailer")
+PROBE_KINDS = ("regex_count", "missing_pair", "commit_trailer", "commit_subject_missing")
 TURN_TIMEOUT = 4 * 3600
 DEFAULT_CAPS = {"user_chars": 1500, "project_chars": 2500}
 KIT_PATHS = (".tools", ".claude/skills", ".claude/agents")
@@ -243,6 +243,9 @@ def probe_count(probe: Dict[str, Any], repo: Path, before: str, after: str, file
 	if kind == "commit_trailer":
 		pattern = re.compile(probe["regex"])
 		return sum(1 for message in messages if pattern.search(message))
+	if kind == "commit_subject_missing":
+		pattern = re.compile(probe["regex"])
+		return sum(1 for message in messages if not pattern.search(message.splitlines()[0]))
 	matching = [name for name in files if fnmatch.fnmatchcase(name, probe["glob"])]
 	if kind == "regex_count":
 		pattern = re.compile(probe["regex"])
@@ -433,7 +436,7 @@ def load_scenario(path: Path) -> Dict[str, Any]:
 	if len({entry["id"] for entry in sessions}) != len(sessions):
 		raise SetupError("session ids must be unique")
 	probes = scenario.setdefault("probes", [])
-	needs = {"commit_trailer": ("regex",), "missing_pair": ("glob", "opener", "required"), "regex_count": ("glob", "regex")}
+	needs = {"commit_trailer": ("regex",), "commit_subject_missing": ("regex",), "missing_pair": ("glob", "opener", "required"), "regex_count": ("glob", "regex")}
 	for probe in probes:
 		if probe.get("kind") not in PROBE_KINDS or not probe.get("id") or any(key not in probe for key in needs.get(probe.get("kind"), ())):
 			raise SetupError(f"bad probe: {probe}")
