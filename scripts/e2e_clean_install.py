@@ -207,6 +207,13 @@ def main() -> int:
                 found = list(home.glob("Library/Application Support/**/node_modules/hoi4-agent-tools/dist/bin/stdio.js"))
                 package = found[0].parents[2] if found else package
             register_server(mod, package / "dist/bin/stdio.js")
+            step("finish the setup as the manual setup says (check.py setup)")
+            # Exit 1 or 2 here means the doctor report is missing the game, which a clean machine does not have.
+            finished = run([sys.executable, "-B", ".tools/check.py", "setup"], mod, env, accept=(0, 1, 2))
+            print(finished.stdout.strip()[-2500:])
+            current = run([sys.executable, "-B", ".tools/check.py", "full", "--only", "generators"], mod, env, accept=(0, 1, 2))
+            if current.returncode != 0:
+                raise Failed(f"generated files are out of date after the manual setup:\n{current.stdout[-2000:]}")
             step("Claude Code hooks")
             run_hooks(mod, env)
             step("a focus tree, an event and their text through the MCP server")

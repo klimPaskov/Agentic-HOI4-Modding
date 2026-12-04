@@ -191,6 +191,9 @@ def check_presets(report: Report) -> None:
         from lib import tripo_presets  # noqa: E402
 
         problems = tripo_presets.check()
+    except ImportError as exc:
+        report.add("WARN", "tripo presets", f"not checked until the packages are installed ({exc})", "Fix the python packages line first.")
+        return
     except Exception as exc:  # noqa: BLE001
         report.add("FAIL", "tripo presets", f"cannot load: {exc}", "Reinstall the kit.")
         return
@@ -215,6 +218,7 @@ def check_motion_library(report: Report) -> None:
 
 
 def run_checks() -> Report:
+    sys.hoi4_kit_doctor = True  # lib/__init__.py: report missing packages here instead of stopping at the first import
     report = Report()
     check_python(report)
     check_packages(report)

@@ -345,6 +345,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.entity_scale is None and not args.jobs_config and not (args.designer or args.grid or args.sheet):
         args.entity_scale = 1.0  # the close-up is framed on the unit itself: the entity scale only sizes the designer view
     settings = video_settings(args.jobs_config, args.unit, args.entity_scale, args.reference, args.reference_scale)
+    if args.jobs_config and args.unit:
+        from lib import unit_effects
+
+        meshes = sorted(args.folder.glob("*.mesh"))
+        gap = unit_effects.fire_gap(json.loads(Path(args.jobs_config).read_text(encoding="utf-8"))["jobs"][args.unit], args.folder,
+                                    meshes[0].stem) if meshes else None
+        if gap:
+            raise SystemExit(f"FIRE-EFFECTS-MISSING: {gap}")
     manifest = make_videos(args.folder.resolve(), args.out.resolve(), settings, args.roles, args.designer, args.grid, args.step,
                            args.closeup_px, args.keep_tiles, not args.no_strips, args.closeup_share,
                            args.min_seconds, args.plays, args.hold)

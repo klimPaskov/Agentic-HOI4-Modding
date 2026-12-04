@@ -13,7 +13,7 @@ Before retiring a tool, search its filename, module name, generated headers, and
 
 ### Repository checks
 
-`check.py` is the single read-only entry point for mechanical questions about a mod: run `python -B .tools/check.py quick` on the files you changed before review and `python -B .tools/check.py full` at the end of a large task. `quick` takes the changed paths from Git (or `--paths`), runs only the checks those paths can affect and reports only findings in them; `full` runs every check over the whole repository. Both print errors as `path:line: level RULE message` and one summary line per check, and `--json <file>` writes every finding, including review candidates. Exit status: 0 no errors, 1 errors, 2 a check could not run.
+`check.py` is the single read-only entry point for mechanical questions about a mod: run `python -B .tools/check.py quick` on the files you changed before review and `python -B .tools/check.py full` at the end of a large task. `quick` takes the changed paths from Git (or `--paths`), runs only the checks those paths can affect and reports only findings in them; `full` runs every check over the whole repository. Both print errors as `path:line: level RULE message` and one summary line per check, and `--json <file>` writes every finding, including review candidates. A check that did not run prints `not run` with the reason instead of counts, and a last `checks:` line says how many did not run and why. Exit status: 0 no errors, 1 errors, 2 a check could not run (an unavailable optional check does not change it).
 
 First run on a machine, or whenever `doctor` reports a gap:
 
@@ -32,7 +32,7 @@ python -B .tools/check.py doctor                                  # report only;
 
 HOI4 Mod Setup runs it after an install, update or repair. The game folder comes from `HOI4_GAME_DIR`, `.tools/local_settings.json` (never committed), or the Steam libraries on the machine, in that order.
 
-`doctor` exits 0 when everything a `full` run needs is present. Optional items only cause their own check to be skipped with a notice:
+`doctor` exits 0 when everything a `full` run needs is present. Optional items only cause their own check to be reported as not run:
 - `uv`, for the `quality` check;
 - the HOI4 Agent Tools server and its workspace registration, for `script-validate`.
 
@@ -51,8 +51,8 @@ Every check follows `lib/report.py`: an `error` is an exact rule and fails the r
 | `guidance` | `sync/check_guidance_size.py` | Are instructions, skills and agent prompts within the single-read ceiling, and in the source package within the context budget (template 4,000 tokens, each `SKILL.md` 5,000, each skill description one sentence of at most 200 characters)? | no |
 | `generators` | `sync/generators.py --check` | Does every generated file in `sync/generators.json` (`AGENTS.md`, the generated agents, the skill copies) match its canonical source? A generator that is missing or crashes cannot run, which is never a pass. | no |
 | `tests` | `unittest` over `tests/`, `gfx/` and skill `tools/tests/` folders | Do the maintained tests pass? | no |
-| `quality` | `quality.py` | Ruff defect rules, the complexity ratchet in `quality_baseline.json` and `mypy --strict` for the strict tooling files; skipped with a notice without `uv`. | no |
-| `script-validate` | `audits/validate_scripts_mcp.py` | Does `hoi4.script_validate` accept each changed script file? Quick only; skipped with a notice when the HOI4 Agent Tools server cannot start. Unresolved commands are warnings and unchecked argument blocks review items, never passes. | no |
+| `quality` | `quality.py` | Ruff defect rules, the complexity ratchet in `quality_baseline.json` and `mypy --strict` for the strict tooling files; reported as not run without `uv`. | no |
+| `script-validate` | `audits/validate_scripts_mcp.py` | Does `hoi4.script_validate` accept each changed script file? Quick only; reported as not run when the HOI4 Agent Tools server cannot start. Unresolved commands are warnings and unchecked argument blocks review items, never passes. | no |
 
 Tools that read vanilla files take the game folder from `HOI4_GAME_DIR` and fall back to the default Steam path (`lib/game.py`); without the game they exit 2 and name the variable. `lib/` holds the one shared implementation of the finding contract, the script and localisation readers, the game-folder lookup, the `doctor` report, the `setup` steps and the MCP client; tools import it instead of copying it.
 

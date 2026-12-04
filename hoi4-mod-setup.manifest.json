@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "ea296a2eb7143b680c4f0a8ee29f2352f9205877",
+  "generated_for_revision": "c4bc59bda9198d1d1489d223544e8800844daaad",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -138,6 +138,7 @@
           "requirements-dev.txt",
           "ruff.toml",
           "lib/*.py",
+          "learn/*.py",
           "audits/*.py",
           "gfx/*.py",
           "gfx/*.json",
@@ -197,8 +198,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "85145521608ad5101134bdb79fd10fff92e7deb6e6e10867334874dd0cdba35f",
-          "size": 23867
+          "sha256": "d6ce972d2eddb44eba57e581d571d9ecccf7577cac7b746842b1652853454621",
+          "size": 24050
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -232,8 +233,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "f280db0d69593938c1467ef316b1d3c1f8a5323ca20dc42e2f213aa5313a4770",
-          "size": 48305
+          "sha256": "1ce2d54868a6cd01ebf6127bbe55dd71dd5d34ab3b8222aba3b22ee787a91dc8",
+          "size": 48464
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -252,8 +253,8 @@
         },
         {
           "path": ".tools/check.py",
-          "sha256": "6d28eaedf3b09807eb69296dd0a39112a40764263927add8ab6f850c989893ff",
-          "size": 24461
+          "sha256": "1d9eb1b36b63d9dd2678077a9d8285972cfe8208546c69901d018bf9c881c602",
+          "size": 26487
         },
         {
           "path": ".tools/gfx/README.md",
@@ -289,6 +290,11 @@
           "path": ".tools/gfx/test_gfx.py",
           "sha256": "2b009909cf5c91a2909428fd2e6b2a7618801e919db11e43a2b4074398f07b5a",
           "size": 19817
+        },
+        {
+          "path": ".tools/learn/learn.py",
+          "sha256": "e5ba95e88f86ee4c1f13dd23a3c0dbc73d7e6f7a87b5be55727ac895a1c0efff",
+          "size": 44649
         },
         {
           "path": ".tools/lib/__init__.py",
@@ -516,6 +522,11 @@
           "size": 19872
         },
         {
+          "path": ".tools/tests/test_check_not_run.py",
+          "sha256": "68099828820a94080f0a037057cb93e9b0fe0570ac4164e4bd5e6f9a6f55c28e",
+          "size": 4318
+        },
+        {
           "path": ".tools/tests/test_check_quick.py",
           "sha256": "426daf3d84745ceb38604a7ca07c7628cf8fa42e68f8d24a2d777d614991ab01",
           "size": 890
@@ -547,8 +558,8 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "c5d0bab21df317ade61ed0fdf7251fda5fe36669503048266efc8e2aef950410",
-          "size": 22921
+          "sha256": "e19f9508660cf42262d3b5bc0094ff5b81c1cc7a7b9981cbf9a680115fbe3a29",
+          "size": 23131
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
@@ -931,8 +942,8 @@
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-skill-maintainer.md",
-          "sha256": "65241fa793f0dca5a54c585a001139c9199cdd434de6b6fb8da171a56eec0b9d",
-          "size": 5076
+          "sha256": "1bd4b8d3557f1e3c6286c69badf922d96ba79aac843eae227ba0ccc86ae35cfc",
+          "size": 5132
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-spreadsheet-doc-worker.md",
@@ -1098,8 +1109,8 @@
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-skill-maintainer.md",
-          "sha256": "9686e23fbdce848225499c265f6a25dde343b45e6d1bfed14414b83861ca1662",
-          "size": 5132
+          "sha256": "59898dae58704d8b8bd12c74878e6c2465a63e76ac86550d44a3d29bd124f063",
+          "size": 5188
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-spreadsheet-doc-worker.md",
@@ -1265,8 +1276,8 @@
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-skill-maintainer.md",
-          "sha256": "ffc215815743e7d5b91e3e35ab74f66e5e983c721f5f134c3ae61c3062fddf5e",
-          "size": 5063
+          "sha256": "7aa28bcf95b1235e725b82b913e495b0922fbcd6a9fdcc0e45aaaa92e4c9b1ad",
+          "size": 5119
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-spreadsheet-doc-worker.md",
@@ -7078,8 +7089,8 @@
         },
         {
           "path": ".claude/agents/hoi4-skill-maintainer.md",
-          "sha256": "e8d81b92583fc06a1a5014264afce5867feae949d25efeb1207dde43a104c5ec",
-          "size": 4970
+          "sha256": "32a266ec575148e6915ff82f84dd97cfd49ada31880b18a6c383cacbf84e2887",
+          "size": 5026
         },
         {
           "path": ".claude/agents/hoi4-spreadsheet-doc-worker.md",
@@ -7278,8 +7289,8 @@
         },
         {
           "path": ".codex/agents/hoi4_skill_maintainer.toml",
-          "sha256": "d1d551d83bb1217af25419f7cae9925c46566bc6397e02cbf691f596ee2282b7",
-          "size": 5238
+          "sha256": "49294bf9c35586a5fc292dc7ad2dafcf2cae4351b60c435b8980c9dd18e69021",
+          "size": 5294
         },
         {
           "path": ".codex/agents/hoi4_spreadsheet_doc_worker.toml",
@@ -13046,8 +13057,8 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_agent_tools.py",
-          "sha256": "8079de7d264d8beeeec3c54e99f9c0cd6e88ffffec95da364377bc38ee5bb9da",
-          "size": 44645
+          "sha256": "94ee170f73f5f1405e03fa63c74cc80d54329daedec338d8bd8b125c46f937fb",
+          "size": 45285
         }
       ]
     },
@@ -13353,8 +13364,80 @@
       "expected_files": [
         {
           "path": "README.md",
-          "sha256": "9a85c20396f12b058dd31e87f54fa5292f9d351dee1ab39890a644102301d81e",
-          "size": 5811
+          "sha256": "a31f59163f38df0cd9a5f607d5e87c7df8a4360b2ddd3f06d0844d2d0bd8695c",
+          "size": 5892
+        }
+      ]
+    },
+    {
+      "id": "docs.3d",
+      "display_name": "3D model guides",
+      "description": "The guides the 3D skill and agent point to: units, setup, quick start, effects, Canvas links and resources.",
+      "category": "documentation",
+      "optional": false,
+      "platforms": [
+        "all"
+      ],
+      "source": {
+        "kind": "tree",
+        "path": "docs",
+        "include": [
+          "3d-*.md"
+        ],
+        "exclude": []
+      },
+      "destination": {
+        "path": "docs/",
+        "ownership": "managed",
+        "outside_project": false
+      },
+      "dependencies": [],
+      "conflicts": [
+        "existing 3D guides with the same path"
+      ],
+      "conflict_policy": "replace_if_unmodified",
+      "validation": [],
+      "update": {
+        "strategy": "replace_if_unmodified",
+        "remove_obsolete": false,
+        "preserve_local_additions": true
+      },
+      "capabilities": [
+        "3D unit guides"
+      ],
+      "notes": [
+        "The guides apply once the 3D models workflow is installed."
+      ],
+      "expected_files": [
+        {
+          "path": "docs/3d-canvas.md",
+          "sha256": "960117157f4cf98575ba312627ca35108acdec99b0428c16c121743a04733c2b",
+          "size": 8190
+        },
+        {
+          "path": "docs/3d-effects.md",
+          "sha256": "693c9097bf0be89a9ebb13c0cb2c8cb209d85ae4ede8d6b1ffb53ddc9cc1bb67",
+          "size": 31750
+        },
+        {
+          "path": "docs/3d-quick-start.md",
+          "sha256": "89c45480741e02b9b67c92def1fda63b02ac73d9719e4d3803382aaa965f1152",
+          "size": 5586
+        },
+        {
+          "path": "docs/3d-resources.md",
+          "sha256": "dd8b352653b2089f1b4f218761735a4f4281d97f75fddbc2fa93008af170bd30",
+          "size": 3903
+        },
+        {
+          "path": "docs/3d-setup.md",
+          "sha256": "dc22715989f5de320fe236d0690ebb2adf32c3ff400d1d2a6b702b6f0129b90a",
+          "size": 10262
+        },
+        {
+          "path": "docs/3d-units.md",
+          "sha256": "ef94a0bdfd91b18c861879a054be1f1dda509758a139a33612116c2f601d12b6",
+          "size": 364506
         }
       ]
     },
@@ -13378,7 +13461,8 @@
       },
       "dependencies": [
         "core.agents",
-        "docs.linux"
+        "docs.linux",
+        "docs.3d"
       ],
       "conflicts": [
         "existing docs/runtimes.md"
@@ -15165,8 +15249,8 @@
         },
         {
           "path": ".tools/3d_pipeline/blender/review_render.py",
-          "sha256": "e08369e50ff2c542e8997548cd5dd750f754eeb6b861ab86ee2193190c38d557",
-          "size": 48783
+          "sha256": "7246d8b8b5b1d881e572b276e8f2b150ab4995e0ee1e09f5a4ea03ae052c6649",
+          "size": 53020
         },
         {
           "path": ".tools/3d_pipeline/blender_client.py",
@@ -15219,6 +15303,11 @@
           "size": 17637
         },
         {
+          "path": ".tools/3d_pipeline/config/benchmark_3d.example.json",
+          "sha256": "2f071a14f9d9db8d4edb6d0787063b54e29b7088df69fba96144988fc387ec4a",
+          "size": 1052
+        },
+        {
           "path": ".tools/3d_pipeline/config/body_presets.json",
           "sha256": "64dced406b15a49eedb71554a2d287191941e819dd0a7e8b7ab730032a41ffca",
           "size": 5606
@@ -15235,8 +15324,8 @@
         },
         {
           "path": ".tools/3d_pipeline/config/effects.json",
-          "sha256": "4ba117de8bfeb4e4600a63beda36ed2241ec980cfd770d174cc62406499b8807",
-          "size": 21030
+          "sha256": "6d57fc934eb3bd693186d7e585a98834040f4c0f7a6d82680dd6503f2350300a",
+          "size": 21403
         },
         {
           "path": ".tools/3d_pipeline/config/effects_vanilla.json",
@@ -15295,8 +15384,8 @@
         },
         {
           "path": ".tools/3d_pipeline/doctor.py",
-          "sha256": "8fe064d2d7145f806a22fb3f8cd1205d5df90fe1f71db9b8d8f4df70fdc4a308",
-          "size": 12276
+          "sha256": "57dec6d144ee19e11f62fc44fbec6844b0ae481e1a3d75f48cb6b32f637871f3",
+          "size": 12582
         },
         {
           "path": ".tools/3d_pipeline/fit_prop.py",
@@ -15310,8 +15399,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/__init__.py",
-          "sha256": "8172c3c573a90eebfd9dd56eae5b37c5c4198fbdad05ffce64065a03cc985ffe",
-          "size": 1122
+          "sha256": "86d1cd5fb1d5a5f959b290e3d7ce6981ada2d51a5364d19c4bfbbe2e93552b7c",
+          "size": 1300
         },
         {
           "path": ".tools/3d_pipeline/lib/anim_claims.py",
@@ -15485,8 +15574,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/static_kinds.py",
-          "sha256": "14ba9309b8f5b0f13bc1cb533d83f6717c07ddf6f8a740ee2e2e1eb452664847",
-          "size": 124263
+          "sha256": "33216f9832a9b684a9220dc4d3ac4113b53273759e7c595be3b24156793417c3",
+          "size": 124874
         },
         {
           "path": ".tools/3d_pipeline/lib/static_parts.py",
@@ -15512,6 +15601,11 @@
           "path": ".tools/3d_pipeline/lib/strike_path.py",
           "sha256": "7599fec3279701b27800da30c0ed0d709f184c03ab589d6b8534f1cf51120e85",
           "size": 10668
+        },
+        {
+          "path": ".tools/3d_pipeline/lib/strike_sheet.py",
+          "sha256": "888914b7371e0cc40dc0740aad5d0be6f2fd3d9506e6a535cde7347419bba6e1",
+          "size": 12375
         },
         {
           "path": ".tools/3d_pipeline/lib/texture_lineage.py",
@@ -15729,14 +15823,19 @@
           "size": 6828
         },
         {
+          "path": ".tools/3d_pipeline/lib/tripo_weapon_strike.py",
+          "sha256": "04687e55ed16773a6193e86ad0b89c65962eac415ddb66616b6052e7150e8e1d",
+          "size": 27718
+        },
+        {
           "path": ".tools/3d_pipeline/lib/turned_prop.py",
           "sha256": "01e3d8189f9c439cbceec656b3cdf88e6f602594b7a0157c366303559aaa09e8",
           "size": 15889
         },
         {
           "path": ".tools/3d_pipeline/lib/unit_effects.py",
-          "sha256": "89f5634837f224cd3995541eb6bbb8df07da2afe1d79b7c0380ac3a3bfb67faa",
-          "size": 50298
+          "sha256": "40e71f711af72207c2bad95eb99e47e4a96fec8243a88693c5eebbef1127339b",
+          "size": 60338
         },
         {
           "path": ".tools/3d_pipeline/lib/unit_registration.py",
@@ -15815,8 +15914,8 @@
         },
         {
           "path": ".tools/3d_pipeline/run_pilot.py",
-          "sha256": "050468c60d23062dd80659c0c74c9f51e8e18fbd4894c6ff6a614d4088780939",
-          "size": 214320
+          "sha256": "c502405e1200cbb0a02a86ac6db7cc92118bc2f24a1c42fd3893bcd3c65257df",
+          "size": 215593
         },
         {
           "path": ".tools/3d_pipeline/tests/blender_export_clip_integration.py",
@@ -16755,8 +16854,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_public_install.py",
-          "sha256": "9ffb72169a7cc9092236aa67928387da6a6d9896bcce3fa202f6bf903d01e193",
-          "size": 15394
+          "sha256": "f0fc94ab4e68a6e3a6d9dbee83c1ad18422e53c0ba38c69ec72563336e6c1d0d",
+          "size": 16285
         },
         {
           "path": ".tools/3d_pipeline/tests/test_quadruped_clips.py",
@@ -16880,8 +16979,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_static_kinds.py",
-          "sha256": "696765c6855d944e5ab8bb238f1f73900f6bce1f36e163d8c6639bb3074268af",
-          "size": 51691
+          "sha256": "99a373705297bc531a36dd386a32b91fe807acbcc1d25c5fa1e8b9d5d0767fef",
+          "size": 53195
         },
         {
           "path": ".tools/3d_pipeline/tests/test_static_parts.py",
@@ -17134,6 +17233,11 @@
           "size": 7306
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_tripo_weapon_strike.py",
+          "sha256": "f13ed085c92b3be70164f42abf6922d7e71222b3b13b6f87a0f2b01bb487787e",
+          "size": 9357
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_tripo_wing_screen.py",
           "sha256": "19de5cd2e25d1bb91199fce8e84817207439c52c24610a58b4440a79e44d17bf",
           "size": 4825
@@ -17145,8 +17249,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_unit_effects.py",
-          "sha256": "ccdc48d4da4862616042c0cea5cdf74927e4f4415d2dfd57129bfb12978c81a8",
-          "size": 17882
+          "sha256": "0788871aa4dac52f6d30f9bd9874b9567e2a551c2b79425f96d8d692de574f3a",
+          "size": 21239
         },
         {
           "path": ".tools/3d_pipeline/tests/test_unit_files.py",
@@ -17224,6 +17328,11 @@
           "size": 77247
         },
         {
+          "path": ".tools/3d_pipeline/tripo/benchmark_3d.py",
+          "sha256": "6f5d47793b63eaf383682d5a2654c91e918c94d5bca518846060b940520e5273",
+          "size": 10335
+        },
+        {
           "path": ".tools/3d_pipeline/tripo/canvas_links.py",
           "sha256": "33d2375bf5fcb5edd2ec0f7ec19a794a17c1f647243f44d78724a322a213eab0",
           "size": 3670
@@ -17260,8 +17369,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/clip_videos.py",
-          "sha256": "b752e144f15d009fb98faf83cad8992b9bfae865098ef851c70c82ac1a07a538",
-          "size": 23568
+          "sha256": "0cda03a7864f9612ce7530421e0376685740965aa6b119f47c911ef35dac0309",
+          "size": 23978
         },
         {
           "path": ".tools/3d_pipeline/tripo/colour_compare.py",
@@ -17437,6 +17546,11 @@
           "path": ".tools/3d_pipeline/tripo/static_sheets.py",
           "sha256": "412883b226952ca0adffd923dd1c983131aa69a76dfe1685e7e64f34d4dd91a9",
           "size": 14402
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/strike_sheet.py",
+          "sha256": "9ad83e77a7ee6d671c0468a64ea41efb29f3483a72ee00fe52aa9097b1d39d09",
+          "size": 2518
         },
         {
           "path": ".tools/3d_pipeline/tripo/tripo_api.py",
@@ -18331,8 +18445,8 @@
       "expected_files": [
         {
           "path": "docs/linux.md",
-          "sha256": "9573ddfd8a8f63cba805b51ccd16eb59765972cf89855a768824f6da474799fc",
-          "size": 9060
+          "sha256": "e1c4f6aefeaa1bea7e6919abd11c476e51cd78d85d9a4b9bdcb0eea4135ad900",
+          "size": 8969
         }
       ]
     },
@@ -18521,8 +18635,8 @@
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-spreadsheet-doc-worker.md",
@@ -18791,8 +18905,8 @@
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-spreadsheet-doc-worker.md",
@@ -19061,8 +19175,8 @@
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-skill-maintainer.md",
-          "sha256": "28df701c63664015e8fcaa5314527026838c43ea3688aeebd681d3d1c19d6657",
-          "size": 5048
+          "sha256": "34ae1e5b9803b4a485ffc815e0bf13c335021253a03f7172c96c3297669803f4",
+          "size": 5104
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-spreadsheet-doc-worker.md",
@@ -19330,8 +19444,8 @@
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-spreadsheet-doc-worker.md",
@@ -19599,8 +19713,8 @@
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-spreadsheet-doc-worker.md",
@@ -19869,8 +19983,8 @@
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-spreadsheet-doc-worker.md",
@@ -20139,8 +20253,8 @@
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-spreadsheet-doc-worker.md",
