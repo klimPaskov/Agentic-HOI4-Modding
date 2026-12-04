@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -44,6 +45,32 @@ class PinTests(unittest.TestCase):
     def test_upstream_head_is_a_full_commit_id(self) -> None:
         head = read("config/meshy_tool_schema.lock.json")["server_git_head"]
         self.assertRegex(head, r"^[0-9a-f]{40}$")
+
+
+class RuntimeTreeIdentityTests(unittest.TestCase):
+    """The pin must not depend on the npm major, and must still refuse any changed package file."""
+
+    def identity(self, files: dict) -> tuple:
+        with tempfile.TemporaryDirectory() as temporary:
+            for relative, data in files.items():
+                path = Path(temporary) / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            return bootstrap.mesh_y_tree_identity(Path(temporary))
+
+    def test_only_npms_own_top_level_files_are_left_out(self) -> None:
+        packages = {"pkg/package.json": b"{}", "pkg/dist/index.js": b"run()"}
+        pinned = self.identity({**packages, ".package-lock.json": b"written by npm 10", ".bin/pkg.cmd": b"shim of npm 10"})
+        self.assertEqual(pinned[1], len(packages))
+        self.assertEqual(pinned, self.identity({**packages, ".package-lock.json": b"written by npm 11", ".bin/pkg.cmd": b"npm 12"}))
+        self.assertEqual(pinned, self.identity(packages))
+        for changed in (
+            {**packages, "pkg/dist/index.js": b"steal()"},
+            {**packages, "pkg/.bin/run.js": b"inside a package"},
+            {**packages, "pkg/.package-lock.json": b"inside a package"},
+            {**packages, "pkg/extra.js": b""},
+        ):
+            self.assertNotEqual(pinned, self.identity(changed), sorted(changed))
 
 
 class ContractAgainstLockTests(unittest.TestCase):

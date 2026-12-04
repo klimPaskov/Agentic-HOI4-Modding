@@ -34,8 +34,8 @@ MESHY_VERSION = "0.6.9"
 MESHY_INTEGRITY = "sha512-iw9gPAtvxkSx39emL0AN7q9Hqgjjq457s7fDeuFf6GTXd5lLh71LzuayvWfC9+28i18/F5zbGXCiY8qdFX6daw=="
 MESHY_RUNTIME_PACKAGE_SHA256 = "a0ee85127d357b8399ee7112f532b851f5df28f1b31e28d668e347b10bb33ca9"
 MESHY_RUNTIME_LOCK_SHA256 = "3b828796bf810e4bd5ca2ad424359dfd2f6edbeb385c7c453265988edd28f927"
-MESHY_RUNTIME_TREE_SHA256 = "65f3551507412cd687c6d1c17745e14897ddc22af0ee2d900d0c153901cc012e"
-MESHY_RUNTIME_FILE_COUNT = 3960
+MESHY_RUNTIME_TREE_SHA256 = "25ee1fcbe68f931c1786725a252dff4b5e06a0f464c6ac13ffb0e31bb88506cd"
+MESHY_RUNTIME_FILE_COUNT = 3950
 BLENDER_MCP_REPOSITORY = "https://projects.blender.org/lab/blender_mcp.git"
 BLENDER_MCP_REVISION = "dbbf836ad4b1025f14a2b3b504c43903f39e0b04"
 IO_PDX_RELEASE = "0.91"
@@ -731,11 +731,18 @@ def npm_for_npx(npx: Path) -> Path:
     raise SetupError("npm could not be discovered next to the resolved npx executable.")
 
 
+# What npm itself writes at the top of node_modules: its record of the install and its command shims. npm versions write
+# different bytes for the same packages (npm 11 changed the record, npm 12 the Windows shims), and the runtime is started as
+# `node .../dist/index.js`, which loads neither. The pin leaves out exactly these. Every package file stays hashed.
+MESHY_NPM_RECORD = ".package-lock.json"
+MESHY_NPM_SHIMS = ".bin/"
+
+
 def mesh_y_tree_identity(root: Path) -> tuple[str, int]:
     files = sorted(
-        (path.relative_to(root).as_posix(), path)
-        for path in root.rglob("*")
-        if path.is_file() and not path.is_symlink()
+        (relative, path)
+        for relative, path in ((path.relative_to(root).as_posix(), path) for path in root.rglob("*"))
+        if relative != MESHY_NPM_RECORD and not relative.startswith(MESHY_NPM_SHIMS) and path.is_file() and not path.is_symlink()
     )
     digest = hashlib.sha256()
     for relative, path in files:
