@@ -191,6 +191,11 @@ class GateTest(unittest.TestCase):
 		gate = mod_gate.evaluate(self.root, {})
 		self.assertEqual(gate.problems, [])
 		self.assertTrue(any("could not run" in note for note in gate.notes))
+		output = io.StringIO()
+		with contextlib.redirect_stdout(output):
+			mod_gate.report(self.root)
+		self.assertNotIn("the checks are clean", output.getvalue())
+		self.assertIn("did not run", output.getvalue())
 		self.set_check_exit(0)
 		self.assertEqual(self.problems(), [])
 		calls = (self.root / ".tmp" / "check_calls.txt").read_text(encoding="utf-8")

@@ -918,11 +918,21 @@ def main() -> int:
     # once and keep that result instead of hashing the tree again afterwards.
     wrapper = installed_wrapper(prefix)
     if wrapper is None:
+        # A first install can take many minutes. Without these lines it looks hung.
+        def progress(text: str) -> None:
+            if not arguments.quiet:
+                print(text, file=sys.stderr, flush=True)
+
+        progress(f"Installing {PACKAGE_SPEC}. This downloads files and can take several minutes, or longer on a slow connection.")
+        progress("1/4 Getting the installer's own copy of npm...")
         with pinned_npm_runtime() as npm_cmd:
             if arguments.local_tarball is None:
+                progress("2/4 Checking the package with the npm registry...")
                 verify_registry_integrity(node, npm_cmd)
             remove_mismatched_package(node, npm_cmd, prefix)
+            progress("3/4 Downloading and installing the package (the slowest step)...")
             install_package(node, npm_cmd, prefix, arguments.local_tarball)
+        progress("4/4 Checking the installed files...")
         wrapper = verify_installation(prefix)
     if not arguments.quiet:
         print(f"Installed {PACKAGE_SPEC} at {wrapper.parent}")
