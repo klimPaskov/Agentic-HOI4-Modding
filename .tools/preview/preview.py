@@ -174,8 +174,33 @@ def storage_roots(mod_root: Path) -> List[Path]:
 	for variable, tail in (("XDG_DATA_HOME", ""), ("LOCALAPPDATA", "")):
 		if os.environ.get(variable):
 			roots.append(Path(os.environ[variable]) / "hoi4-agent-tools" / "workspaces" / tail)
+	roots.extend(mcp_storage_roots(mod_root))
 	roots.append(Path.home() / ".local" / "share" / "hoi4-agent-tools" / "workspaces")
 	roots.append(mod_root / ".hoi4-agent")
+	return roots
+
+
+def mcp_storage_roots(mod_root: Path) -> List[Path]:
+	"""The data folders the mod's `.mcp.json` gives an Agent Tools server, which can differ from this process's."""
+	try:
+		servers = json.loads((mod_root / ".mcp.json").read_text(encoding="utf-8")).get("mcpServers", {})
+	except (OSError, ValueError, AttributeError):
+		return []
+	roots: List[Path] = []
+	for server in servers.values() if isinstance(servers, dict) else []:
+		env = server.get("env") if isinstance(server, dict) else None
+		if not isinstance(env, dict):
+			continue
+		for variable in ("XDG_DATA_HOME", "LOCALAPPDATA"):
+			if isinstance(env.get(variable), str):
+				roots.append(Path(env[variable]) / "hoi4-agent-tools" / "workspaces")
+		if isinstance(env.get("APPDATA"), str):
+			try:
+				value = json.loads((Path(env["APPDATA"]) / "hoi4-agent-tools" / "config.json").read_text(encoding="utf-8"))
+			except (OSError, ValueError):
+				value = {}
+			if isinstance(value, dict) and isinstance(value.get("workspaceStorageRoot"), str):
+				roots.append(Path(value["workspaceStorageRoot"]))
 	return roots
 
 
@@ -190,19 +215,22 @@ def resolve_link(link: str, mod_root: Path) -> Path:
 			for candidate in folder.glob(f"*/{sha}/{name}") if folder.is_dir() else []:
 				if sha256(candidate) == sha:
 					return candidate
-	raise Refused(f"cannot find {name} from {link} on this machine; save the image and pass its path with --file")
+	raise Refused(f"cannot find {name} from {link} on this machine. Pass the link exactly as the tool returned it, "
+		"or save the file and pass its path")
 
 
-def source_file(value: str, mod_root: Path) -> Path:
+def source_file(value: str, mod_root: Path, extensions: Sequence[str] = IMAGE_EXTENSIONS) -> Path:
 	if value.startswith("hoi4-agent://"):
 		return resolve_link(value, mod_root)
 	path = Path(value)
 	if not path.is_absolute():
 		path = (mod_root / path).resolve()
 	if not path.is_file():
-		raise Refused(f"no file at {path}")
-	if path.suffix.lower() not in IMAGE_EXTENSIONS:
-		raise Refused(f"{path.name} is not a picture file ({', '.join(IMAGE_EXTENSIONS)}); use the PNG a renderer writes beside its SVG")
+		raise Refused(f"no file at {path}. Pass the hoi4-agent:// link the render returned, or a path that exists")
+	if path.suffix.lower() not in extensions:
+		if extensions == IMAGE_EXTENSIONS:
+			raise Refused(f"{path.name} is not a picture file ({', '.join(IMAGE_EXTENSIONS)}); use the PNG a renderer writes beside its SVG")
+		raise Refused(f"{path.name} is not a {' or '.join(extensions)} file")
 	return path
 
 
@@ -283,11 +311,13 @@ def validate_add(args: argparse.Namespace, data: Dict[str, Any]) -> None:
 	has_concept = any(r["kind"] == "concept" for r in data["previews"] if r["subject"] == args.subject)
 	if args.kind == "rendered" and surface in CONCEPT_FIRST and not has_concept and not (args.change or subject.get("change")):
 		raise Refused(f"no concept for {args.subject}. A new {surface} gets a concept before it is built (previews.md): "
-			"make one and add it with --kind concept. For a change to something that already exists, add --change.")
+			"make one and add it with --kind concept. If this window was already in the mod before this task, it is a change: "
+			"run the same command again with --change added, and keep every other argument.")
 	if args.kind in QUALITY_KINDS and surface in QUALITY_SURFACES:
 		if not args.reference:
 			raise Refused(f"a built {surface} is judged beside a reference: render a base-game window of the same kind "
-				"(or an accepted window of this mod) at the same size and pass it with --reference (previews.md, Quality review)")
+				"(or an accepted window of this mod) at the same size, then run the same command again with --reference <its "
+				"-cropped.png link> added, and keep every other argument (previews.md, Quality review)")
 		if args.tool == "hoi4.gui_render" and not args.layout:
 			raise Refused("pass the render's <window>-layout.json with --layout, so its measured faults are checked")
 
@@ -300,10 +330,25 @@ def lineage_rounds(data: Dict[str, Any], preview_id: Optional[str]) -> int:
 	return rounds
 
 
+def blank_picture(path: Path) -> bool:
+	"""True for a picture of nearly one colour. Without Pillow nothing is judged blank."""
+	try:
+		from PIL import Image
+	except ImportError:
+		return False
+	with Image.open(path) as image:
+		bands = image.convert("RGB").getextrema()
+	return all(high - low < 8 for low, high in bands)
+
+
 def store_references(references: Sequence[str], files: Path, preview_id: str, root: Path) -> List[str]:
 	stored = []
 	for number, value in enumerate(references, 1):
 		source = source_file(value, root)
+		if blank_picture(source):
+			raise Refused(f"the reference {source.name} is blank (one colour), so nothing can be compared. Some windows "
+				"render blank on their own (focus-tree inlays, panels sized by their parent). Render another base-game window "
+				"of the same kind, such as a faction or market window, and pass its -cropped.png")
 		target = files / f"{preview_id}-ref{number}{source.suffix.lower()}"
 		shutil.copyfile(source, target)
 		stored.append(f"files/{target.name}")
@@ -341,7 +386,7 @@ def command_add(args: argparse.Namespace, root: Path) -> int:
 		"builtBy": args.built_by, "references": store_references(args.reference, files, preview_id, root), "review": None,
 	}
 	if args.layout:
-		measured = layout_check.layout_faults(layout_check.read_layout(Path(args.layout)))
+		measured = layout_check.layout_faults(layout_check.read_layout(source_file(args.layout, root, (".json",))))
 		record["expect"].extend({"text": f"(measured) {fault}", "ok": False, "note": "measured by layout_check"} for fault in measured)
 		record["measured"] = len(measured)
 	if args.kind == "in-game":
@@ -665,10 +710,12 @@ def window_steps(files: Sequence[str]) -> List[str]:
 	"""The exact next commands for an unreviewed window, one line per step, for a small model to follow."""
 	tool = "python -B .tools/preview/preview.py"
 	return [
-		f"1. Render: call hoi4.gui_render on the window in {files[0]} (one call per state). Keep each PNG and its layout JSON.",
-		f"2. Add: {tool} add --subject <slug> --surface gui --kind rendered --change --file <png> --layout <layout json> "
-		"--reference <base-game window png> --title \"<window name>\" --expect \"<what it must show>\" "
-		"(a new window has no --change and needs a concept preview first)",
+		f"1. Render: call hoi4.gui_render on the window in {files[0]} (one call per state), and once on a base-game window "
+		"of the same kind for the reference. Each result lists hoi4-agent:// links: use them as they are.",
+		f"2. Add: {tool} add --subject <slug> --surface gui --kind rendered --change --tool hoi4.gui_render "
+		"--file <link ending -cropped.png> --layout <link ending -layout.json> --reference <base-game link ending -cropped.png> "
+		"--title \"<window name>\" --expect \"<what it must show>\" (keep --change when the window was in the mod "
+		"before this task. A new window needs a concept preview first)",
 		f"3. Check: open the picture, then {tool} check <id> --pass <item numbers> --fail \"<number>:<what is wrong>\"",
 		"4. Review: give the picture, the reference and the checklist from `preview.py review --help` to a fresh reviewer "
 		f"(a subagent that did not build it), then {tool} review <id> --by <reviewer> --clear <numbers> "
