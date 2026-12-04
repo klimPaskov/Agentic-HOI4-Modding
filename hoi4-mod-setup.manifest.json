@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "87449759c6ab8d6d011be71b90699486b11c9aa7",
+  "generated_for_revision": "c4bc59bda9198d1d1489d223544e8800844daaad",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -942,8 +942,8 @@
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-skill-maintainer.md",
-          "sha256": "65241fa793f0dca5a54c585a001139c9199cdd434de6b6fb8da171a56eec0b9d",
-          "size": 5076
+          "sha256": "1bd4b8d3557f1e3c6286c69badf922d96ba79aac843eae227ba0ccc86ae35cfc",
+          "size": 5132
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-spreadsheet-doc-worker.md",
@@ -1109,8 +1109,8 @@
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-skill-maintainer.md",
-          "sha256": "9686e23fbdce848225499c265f6a25dde343b45e6d1bfed14414b83861ca1662",
-          "size": 5132
+          "sha256": "59898dae58704d8b8bd12c74878e6c2465a63e76ac86550d44a3d29bd124f063",
+          "size": 5188
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-spreadsheet-doc-worker.md",
@@ -1276,8 +1276,8 @@
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-skill-maintainer.md",
-          "sha256": "ffc215815743e7d5b91e3e35ab74f66e5e983c721f5f134c3ae61c3062fddf5e",
-          "size": 5063
+          "sha256": "7aa28bcf95b1235e725b82b913e495b0922fbcd6a9fdcc0e45aaaa92e4c9b1ad",
+          "size": 5119
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-spreadsheet-doc-worker.md",
@@ -7089,8 +7089,8 @@
         },
         {
           "path": ".claude/agents/hoi4-skill-maintainer.md",
-          "sha256": "e8d81b92583fc06a1a5014264afce5867feae949d25efeb1207dde43a104c5ec",
-          "size": 4970
+          "sha256": "32a266ec575148e6915ff82f84dd97cfd49ada31880b18a6c383cacbf84e2887",
+          "size": 5026
         },
         {
           "path": ".claude/agents/hoi4-spreadsheet-doc-worker.md",
@@ -7289,8 +7289,8 @@
         },
         {
           "path": ".codex/agents/hoi4_skill_maintainer.toml",
-          "sha256": "d1d551d83bb1217af25419f7cae9925c46566bc6397e02cbf691f596ee2282b7",
-          "size": 5238
+          "sha256": "49294bf9c35586a5fc292dc7ad2dafcf2cae4351b60c435b8980c9dd18e69021",
+          "size": 5294
         },
         {
           "path": ".codex/agents/hoi4_spreadsheet_doc_worker.toml",
@@ -13364,8 +13364,8 @@
       "expected_files": [
         {
           "path": "README.md",
-          "sha256": "9a85c20396f12b058dd31e87f54fa5292f9d351dee1ab39890a644102301d81e",
-          "size": 5811
+          "sha256": "a31f59163f38df0cd9a5f607d5e87c7df8a4360b2ddd3f06d0844d2d0bd8695c",
+          "size": 5892
         }
       ]
     },
@@ -13421,8 +13421,8 @@
         },
         {
           "path": "docs/3d-quick-start.md",
-          "sha256": "8a09adca5ff60cd804ee0c66fb80846b2013337157bd28ea17d3c89b457844c9",
-          "size": 5475
+          "sha256": "89c45480741e02b9b67c92def1fda63b02ac73d9719e4d3803382aaa965f1152",
+          "size": 5586
         },
         {
           "path": "docs/3d-resources.md",
@@ -13431,8 +13431,8 @@
         },
         {
           "path": "docs/3d-setup.md",
-          "sha256": "c1ec03ee2a374cb88be5a5dc0dd69fe4e52bc7abe296bec094ad8d0fd075932a",
-          "size": 10194
+          "sha256": "dc22715989f5de320fe236d0690ebb2adf32c3ff400d1d2a6b702b6f0129b90a",
+          "size": 10262
         },
         {
           "path": "docs/3d-units.md",
@@ -18445,8 +18445,8 @@
       "expected_files": [
         {
           "path": "docs/linux.md",
-          "sha256": "9573ddfd8a8f63cba805b51ccd16eb59765972cf89855a768824f6da474799fc",
-          "size": 9060
+          "sha256": "e1c4f6aefeaa1bea7e6919abd11c476e51cd78d85d9a4b9bdcb0eea4135ad900",
+          "size": 8969
         }
       ]
     },
@@ -18635,8 +18635,8 @@
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-spreadsheet-doc-worker.md",
@@ -18905,8 +18905,8 @@
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-spreadsheet-doc-worker.md",
@@ -19175,8 +19175,8 @@
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-skill-maintainer.md",
-          "sha256": "28df701c63664015e8fcaa5314527026838c43ea3688aeebd681d3d1c19d6657",
-          "size": 5048
+          "sha256": "34ae1e5b9803b4a485ffc815e0bf13c335021253a03f7172c96c3297669803f4",
+          "size": 5104
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-spreadsheet-doc-worker.md",
@@ -19444,8 +19444,8 @@
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-spreadsheet-doc-worker.md",
@@ -19713,8 +19713,8 @@
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-spreadsheet-doc-worker.md",
@@ -19983,8 +19983,8 @@
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-spreadsheet-doc-worker.md",
@@ -20253,8 +20253,8 @@
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-skill-maintainer.md",
-          "sha256": "ef2c94e7911c8fad02ac08fff0283f3f31928bc80ea953246a347588b8a79b75",
-          "size": 5061
+          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "size": 5117
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-spreadsheet-doc-worker.md",
