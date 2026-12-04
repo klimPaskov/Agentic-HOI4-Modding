@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -111,6 +112,28 @@ class Refusals(unittest.TestCase):
             with self.assertRaises(M.BaseError) as raised:
                 M.build(body(), "u", "archer", {}, M.load_record(None), Path(folder))
         self.assertIn("motion_library.py fetch", str(raised.exception))
+
+
+class LeftOutSets(unittest.TestCase):
+    def test_excluded_sets_are_not_used(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("a", "b"):
+                (Path(folder) / f"{name}{S.SKELETON_SUFFIX}").write_text("{}", encoding="utf-8")
+            with self.assertRaises(M.BaseError) as raised:
+                M.build(body(), "u", "archer", {}, M.load_record(None), Path(folder), exclude=["a", "b"])
+        self.assertIn("library is empty", str(raised.exception))
+
+    def test_the_cli_reads_the_skin_reports_left_out_sets(self):
+        sys.path.insert(0, str(PIPELINE / "tripo"))
+        import motion_base as cli
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "skin.json"
+            path.write_text(json.dumps({"left_out": [{"set": "b", "clip": "x"}, {"set": "a", "clip": "y"}, {"set": "b", "clip": "z"}]}), encoding="utf-8")
+            self.assertEqual(cli.skin_left_out(path), ["a", "b"])
+            self.assertEqual(cli.skin_left_out(Path(folder) / "none.json"), [])
+            path.write_text("{}", encoding="utf-8")
+            self.assertEqual(cli.skin_left_out(path), [])
 
 
 if __name__ == "__main__":
