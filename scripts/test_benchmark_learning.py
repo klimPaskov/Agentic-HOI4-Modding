@@ -157,6 +157,11 @@ class ClientAccountTest(RunMixin, unittest.TestCase):
 		self.assertEqual(len(rows), 1)
 		self.assertFalse(json.loads(rows[0])["api_key"])
 
+	def test_the_agent_home_is_absolute_when_out_is_relative(self):
+		home = Path(bench.client_env(Path("out") / "learning" / "home")["HOI4_AGENT_HOME"])
+		self.assertTrue(home.is_absolute())
+		self.assertEqual(home, (Path("out") / "learning" / "home").resolve())
+
 
 class FullRunTest(RunMixin, unittest.TestCase):
 	@classmethod

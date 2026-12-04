@@ -314,7 +314,8 @@ WITHHELD_ENV = ("ANTHROPIC_API_KEY",)
 
 def client_env(home: Path) -> Dict[str, str]:
 	env = {key: value for key, value in os.environ.items() if key not in WITHHELD_ENV}
-	env["HOI4_AGENT_HOME"] = str(home)
+	# Absolute, because the client runs inside the mod: a relative `--out` once put the user store under the mod itself.
+	env["HOI4_AGENT_HOME"] = str(home.resolve())
 	return env
 
 
