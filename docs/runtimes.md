@@ -207,7 +207,7 @@ Real runs of 2026-12-04 on Windows, in a mod made by the web edition of HOI4 Mod
 |---|---|---|---|---|---|---|
 | Claude Code 2.1.288 | Tested | Tested | Tested: found with `ToolSearch`, writes and validation answered | Tested: session start | Untested | Tested: localisation fix, one event with validation, half a decision category |
 | Codex CLI 0.166 | Tested | Tested | Tested: server starts with 45 deferred tools. The agent must search `ALL_TOOLS` | Adapted: `check.py gate --next` | Untested | Tested: localisation fix only. Event and validation untested |
-| OpenCode 1.19.6, free model | Tested | Tested | Tested: validation and inspectors answered, one argument-type error | Adapted | Untested (files load) | Tested: finished a feature another client started |
+| OpenCode 1.19.6, free model | Untested (configured, not shown by the run) | Tested | Tested: validation and inspectors answered, one argument-type error | Adapted | Untested (files load) | Tested: finished a feature another client started |
 | Gemini CLI 0.72 | Untested | Untested (33 found) | Untested (registered) | Adapted | Untested | Untested: not signed in |
 | Kilo Code 7.8 | Untested | Untested (33 found) | Untested (connects) | Adapted | Untested (files load) | Untested |
 | Qwen Code 0.29 | Untested | Untested | Untested (waits for approval) | Adapted | Untested | Untested |
@@ -219,4 +219,4 @@ Notes for Codex:
 - Use a current Codex CLI. 0.142.3 got no usable model on a ChatGPT account (`model is not supported`). 0.166 worked.
 - Codex loads the project MCP servers only in a folder you have trusted, and says nothing otherwise.
 
-Switching clients: no run needed more than the files in the mod. A small unfinished task is carried only by those files, so leave a note in them or in the feature ledger before you switch.
+Switching clients: one switch was tested, Claude Code to OpenCode, and the files in the mod were enough. A small unfinished task is carried only by those files, so leave a note in them or in the feature ledger before you switch.
