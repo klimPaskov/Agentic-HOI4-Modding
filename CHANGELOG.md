@@ -141,7 +141,7 @@
 - Move the Meshy MCP pin from 0.6.7 to 0.6.9 (runtime lock, bootstrap identities and the tool schema lock re-captured from a live `tools/list`). 0.6.9 adds `texture_model` to `meshy_image_to_3d`, which picks the texture model apart from the geometry (`meshy-7`, `meshy-n1` or `meshy-6-lite`). It needs HOI4 Mod Setup with the 0.6.9 launcher (klimPaskov/HOI4-Mod-Setup#165), and projects on the 0.6.7 runtime need **Repair**. The profiles keep `meshy-7`.
 - A mount or four-legged beast generation no longer sends `pose_mode`. Meshy's a-pose and t-pose are for humanoids only.
 - `docs/3d-units.md` gives a mount's cost as 35 credits (model 30, remesh 5) and a mounted unit's as about 84.
-- The manual setup now ends with `check.py setup`. Before, a mod set up by hand failed `check.py full` on files that had never been generated. `doctor` also says where the bootstrap installed HOI4 Agent Tools when `.mcp.json` does not run it.
+- The manual setup now ends with `check.py setup`. Before, a mod set up by hand failed `check.py full` on files that had never been generated.
 - `check.py` no longer prints `0 error` for a check that could not run: it prints `not run` with the reason, a last line says how many did not run and why, and `check.py gate` no longer calls the checks clean when some did not run.
 - The HOI4 Agent Tools installer now says which step it is on. A first install can take many minutes and used to print nothing.
 
