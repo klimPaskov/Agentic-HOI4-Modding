@@ -90,9 +90,10 @@ The `hoi4-agent-tools` server (`hoi4_agent_tools`) does lookups, script validati
 ### Agent runtimes
 
 - `CLAUDE.md`, `.claude/skills/` and `.claude/agents/` are canonical. `AGENTS.md` and every other client's files are generated copies, so never hand-edit them.
-- After editing a canonical file, run `python .tools/sync/generators.py` (a Claude Code hook does it) and commit the projections with it.
-- Never copy one runtime's MCP approval, sandbox, path or allowlist settings into another.
-- Per-client details: `docs/runtimes.md`. Full text, with `sync_agents.py` and the Claude Code and DeepSeek Harness notes: `agent-runtimes.md`.
+- Without Claude Code's hooks, start each session with `python -B .tools/check.py gate --next`.
+- After editing a canonical file, run `python .tools/sync/generators.py` and commit the projections.
+- Never copy one runtime's MCP, sandbox or path settings into another.
+- Per client: `docs/runtimes.md`. With `sync_agents.py` and harness notes: `agent-runtimes.md`.
 
 ### Subagents
 
