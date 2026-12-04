@@ -316,6 +316,9 @@ def client_env(home: Path) -> Dict[str, str]:
 	env = {key: value for key, value in os.environ.items() if key not in WITHHELD_ENV}
 	# Absolute, because the client runs inside the mod: a relative `--out` once put the user store under the mod itself.
 	env["HOI4_AGENT_HOME"] = str(home.resolve())
+	# Claude Code's own auto memory is a second store outside the mod that both arms would share per machine: proof run 3
+	# (2026-12-04) saved the finding there in both arms. Off, so the run measures the kit's portable stores alone.
+	env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
 	return env
 
 

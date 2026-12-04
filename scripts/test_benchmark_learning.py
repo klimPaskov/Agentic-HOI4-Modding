@@ -162,6 +162,9 @@ class ClientAccountTest(RunMixin, unittest.TestCase):
 		self.assertTrue(home.is_absolute())
 		self.assertEqual(home, (Path("out") / "learning" / "home").resolve())
 
+	def test_the_client_own_auto_memory_is_off_in_both_arms(self):
+		self.assertEqual(bench.client_env(Path("home"))["CLAUDE_CODE_DISABLE_AUTO_MEMORY"], "1")
+
 
 class FullRunTest(RunMixin, unittest.TestCase):
 	@classmethod
