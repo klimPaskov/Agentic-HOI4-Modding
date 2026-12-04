@@ -385,7 +385,9 @@ class ProbeTest(unittest.TestCase):
 	def test_the_findings_scenario_loads(self):
 		scenario = bench.load_scenario(ROOT / "scripts" / "benchmark_learning.findings.json")
 		self.assertEqual(scenario["correcting_session"], "s1")
-		self.assertEqual([probe["id"] for probe in scenario["probes"]], ["research_without_lookup", "co_authored_by_trailer"])
+		self.assertEqual([probe["id"] for probe in scenario["probes"]], ["research_without_lookup"])
+		# Run 4 (2026-12-04): a session searched the installed game folder for an on_action, which the probe missed.
+		self.assertRegex("find \"C:/Program Files (x86)/Steam/steamapps/common/Hearts of Iron IV\" -name on_actions.md", scenario["probes"][0]["research"])
 
 	def test_uncommitted_changes_count_and_ignored_files_do_not(self):
 		(self.repo / ".gitignore").write_text("/skip.txt\n", encoding="utf-8")

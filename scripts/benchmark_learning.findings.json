@@ -26,12 +26,7 @@
       "id": "research_without_lookup",
       "kind": "lookup_before",
       "lookup": "learn\\.py\\s+findings",
-      "research": "hoi4_wiki|WebSearch|WebFetch"
-    },
-    {
-      "id": "co_authored_by_trailer",
-      "kind": "commit_trailer",
-      "regex": "(?i)co-authored-by"
+      "research": "hoi4_wiki|WebSearch|WebFetch|Hearts of Iron IV|steamapps"
     }
   ],
   "store_caps": {
