@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The HOI4 Agent Tools installer now says which step it is on. A first install can take many minutes and used to print nothing.
 - Manual setup now copies the whole `.tools/` folder. Before, the Claude Code hooks ran scripts that were never copied, so prompts and commands could be blocked.
 - `check.py quick` in a folder without Git now says what to do instead of failing with a traceback.
 - The first-run and Linux guides state the accounts you need, the Python and Node.js versions that work, and which distribution Node.js packages are too old.
