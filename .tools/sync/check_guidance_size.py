@@ -73,7 +73,12 @@ def load_limits(root: Path) -> Limits:
     data: Dict[str, Any] = json.loads((path if path.is_file() else TOOLS_DIR / "read_limits.json").read_text(encoding="utf-8"))
     ceiling, ratio = data["guidance_file_tokens"], data["estimated_bytes_per_token"]
     raw = data.get("context_budget")
-    budget = {key: int(raw[key]) for key in ("bytes_per_token", "template_tokens", "skill_tokens", "description_max_chars")} if raw else None
+    keys = ("bytes_per_token", "template_tokens", "skill_tokens", "description_max_chars")
+    budget = {key: int(raw[key]) for key in keys} if raw else None
+    if budget is not None:
+        for key in ("session_tokens", "agent_description_max_chars"):
+            if key in raw:
+                budget[key] = int(raw[key])
     return Limits(ceiling, ratio, data["checked"], data.get("root_skill_max_bytes", ceiling * ratio), budget)
 
 
@@ -105,6 +110,48 @@ def description_problem(name: str, text: str, max_chars: int) -> Optional[str]:
     if not quoted and (": " in description or " #" in description):
         return f"DESCRIPTION: {name} description holds a colon followed by a space or a space and #, which plain YAML cannot hold, so a runtime may skip the skill. Reword it or quote it."
     return None
+
+
+def session_load(root: Path, bytes_per_token: int) -> Dict[str, int]:
+    """Estimated tokens a session carries before the user types: the instruction template, one listing line per skill and per subagent.
+
+    Claude Code and most other runtimes list every skill and subagent by name and description in every session,
+    so each one costs every task, a one-line fix included, while its body is loaded only when it is used.
+    """
+    template = root / TEMPLATES[0]
+    # Setup removes the placeholder guide when it installs the template.
+    text = re.sub(r"## Placeholder Guide\n.*?(?=\n## )", "", read_text(template), flags=re.S) if template.is_file() else ""
+
+    def listing(paths: List[Path]) -> int:
+        total = 0
+        for path in paths:
+            description, _ = skill_description(read_text(path))
+            name = path.parent.name if path.name == "SKILL.md" else path.stem
+            total += len(f"- {name}: {description or ''}\n".encode("utf-8"))
+        return total
+
+    skills = sorted((root / ".claude" / "skills").glob("*/SKILL.md"))
+    agents = sorted((root / ".claude" / "agents").glob("*.md"))
+    parts = {"template": len(text.encode("utf-8")), "skills": listing(skills), "agents": listing(agents)}
+    tokens = {key: value // bytes_per_token for key, value in parts.items()}
+    tokens["total"] = sum(tokens.values())
+    tokens["skill_count"], tokens["agent_count"] = len(skills), len(agents)
+    return tokens
+
+
+def session_problems(root: Path, budget: Dict[str, int]) -> List[str]:
+    found: List[str] = []
+    limit = budget.get("agent_description_max_chars")
+    if limit:
+        for path in sorted((root / ".claude" / "agents").glob("*.md")):
+            description, _ = skill_description(read_text(path))
+            if description and len(description) > limit:
+                found.append(f"DESCRIPTION: .claude/agents/{path.name} description is {len(description)} characters; the limit is {limit}. It is listed in every session, so keep when to use the agent there and move what it does into its body.")
+    if "session_tokens" in budget:
+        load = session_load(root, budget["bytes_per_token"])
+        if load["total"] > budget["session_tokens"]:
+            found.append(f"SESSION: the always-loaded guidance is about {load['total']:,} tokens (template {load['template']:,}, {load['skill_count']} skill descriptions {load['skills']:,}, {load['agent_count']} agent descriptions {load['agents']:,}); the budget is {budget['session_tokens']:,}. Every session carries it, so move text that only some tasks need into a skill or a reference, or merge overlapping skills and agents, before raising the budget in read_limits.json.")
+    return found
 
 
 def unreachable_references(skill: Path) -> List[Path]:
@@ -164,6 +211,8 @@ def scan(root: Path, limits: Limits, strict: bool) -> Tuple[List[str], int]:
         for skill in sorted(path for path in (root / ".claude" / "skills").glob("*") if (path / "SKILL.md").is_file()):
             for path in unreachable_references(skill):
                 problems.append(f"UNREACHABLE: {path.relative_to(root).as_posix()} is not linked from {skill.name}/SKILL.md or from a reference it reaches, so an agent that reads only the skill never learns it exists. Add it to the reference map.")
+    if strict and limits.budget:
+        problems += session_problems(root, limits.budget)
     return problems, checked
 
 
@@ -187,6 +236,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     suffix = ""
     if strict and limits.budget:
         suffix = f" and the context budget ({limits.budget['template_tokens']:,}-token template, {limits.budget['skill_tokens']:,}-token skills, {limits.budget['description_max_chars']}-character descriptions)"
+        if "session_tokens" in limits.budget:
+            load = session_load(root, limits.budget["bytes_per_token"])
+            suffix += f". Always-loaded guidance: about {load['total']:,} of {limits.budget['session_tokens']:,} tokens"
     print(f"{checked} guidance files are within the {limits.ceiling_tokens:,}-token single-read ceiling{suffix}.")
     return 0
 

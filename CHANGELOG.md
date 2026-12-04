@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The guidance check (`check.py full --only guidance`) now holds the always-loaded guidance to a budget: the instruction template plus one listing line per skill and per subagent, which every session carries before the user types. It measured about 7,463 tokens on 2026-12-04 and the budget is 7,600 (`session_tokens` in `.tools/sync/read_limits.json`). Each subagent description is capped at 650 characters. A new skill or agent that pushes the total over fails the check and names what to move into a skill body or a reference.
 - Manual setup now copies the whole `.tools/` folder. Before, the Claude Code hooks ran scripts that were never copied, so prompts and commands could be blocked.
 - `check.py quick` in a folder without Git now says what to do instead of failing with a traceback.
 - The first-run and Linux guides state the accounts you need, the Python and Node.js versions that work, and which distribution Node.js packages are too old.
