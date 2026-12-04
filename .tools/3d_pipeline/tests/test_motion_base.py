@@ -115,3 +115,67 @@ class Refusals(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BaseFaults(unittest.TestCase):
+    """The faults a fresh review found in a base trial: a clawed free hand locked against the belly, a retreat that stands in place and a
+    defend that reads as the idle."""
+
+    def setUp(self):
+        self.mesh = body()
+        self.anim = clip(self.mesh)
+
+    def test_a_long_weapon_is_carried_and_a_claw_is_a_free_hand(self):
+        from test_weapon_contract import armed
+
+        axe = armed(length=0.9)
+        idle = clip(axe)
+        self.assertEqual(list(M.weapon_hands(axe, idle)), ["LeftHand"])
+        claw = armed(length=0.35)
+        self.assertTrue(M.weapon_body.weapon_vertices(claw), "the claw reaches past the grip")
+        self.assertEqual(M.weapon_hands(claw, clip(claw)), {})
+        self.assertEqual(M.carry_pose(claw, clip(claw)), {})
+        self.assertEqual(M.free_hands(claw, {}), ["LeftHand", "RightHand"])
+
+    def sunk(self):
+        anim = M._copy(self.anim)
+        forward = S.body_axes(self.mesh)[2]
+        M._turn(anim.channels, "LeftArm", M._local_axis(self.mesh, "LeftArm", forward), 80.0)
+        return anim
+
+    def test_a_free_hand_in_the_body_is_moved_out_and_the_gate_measures_it(self):
+        sunk = self.sunk()
+        self.assertGreater(M.free_hand_inside(self.mesh, sunk, "LeftHand"), M.MAX_FREE_HAND_INSIDE)
+        faults, numbers = M.free_hand_faults(self.mesh, sunk, ["LeftHand"])
+        self.assertTrue(faults and faults[0].startswith("TRIPO-FREE-HAND-IN-BODY LeftHand"), faults)
+        cleared = M.clear_free_hands(self.mesh, sunk, ["LeftHand"])
+        self.assertLessEqual(M.free_hand_inside(self.mesh, cleared, "LeftHand"), M.MAX_FREE_HAND_INSIDE)
+        np.testing.assert_allclose(cleared.channels["RightArm"]["q"], sunk.channels["RightArm"]["q"])
+
+    def test_a_hand_already_clear_is_left_alone(self):
+        cleared = M.clear_free_hands(self.mesh, self.anim, ["LeftHand", "RightHand"])
+        for bone, channel in self.anim.channels.items():
+            np.testing.assert_allclose(cleared.channels[bone]["q"], channel["q"])
+
+    def still(self):
+        return M.apply_layers(self.mesh, self.anim, M.Layers(amplitude=0.0))
+
+    def test_a_move_that_does_not_walk_and_a_retreat_in_place_are_refused(self):
+        faults, numbers = M.role_faults(self.mesh, "move", self.still(), {})
+        self.assertTrue(faults and faults[0].startswith("TRIPO-BASE-NO-GAIT"), faults)
+        faults, numbers = M.role_faults(self.mesh, "retreat", self.still(), {})
+        self.assertTrue(faults and faults[0].startswith("TRIPO-BASE-RETREAT-IN-PLACE"), faults)
+
+    def test_a_retreat_that_walks_back_or_turns_away_passes(self):
+        for kind in ("backward", "turned"):
+            faults, _ = M.role_faults(self.mesh, "retreat", self.still(), {}, {"kind": kind, "slide": 0.3, "turn": 0.0})
+            self.assertEqual(faults, [], kind)
+
+    def test_a_defend_that_holds_the_idle_stance_is_refused(self):
+        idle = self.still()
+        faults, numbers = M.role_faults(self.mesh, "defend", idle, {"idle": idle})
+        self.assertTrue(faults and faults[0].startswith("TRIPO-BASE-DEFEND-AS-IDLE"), faults)
+        guard = M.apply_layers(self.mesh, self.anim, M.Layers(amplitude=0.0, lean=25.0, stance=12.0))
+        faults, numbers = M.role_faults(self.mesh, "defend", guard, {"idle": idle})
+        self.assertEqual(faults, [], numbers)
+        self.assertGreaterEqual(numbers["pose_gap"], M.MIN_POSE_GAP)

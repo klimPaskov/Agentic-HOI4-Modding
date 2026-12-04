@@ -12,14 +12,20 @@ library (`lib/skin_stress.LIBRARY`, fetched by `tripo/motion_library.py fetch`),
    - `stance` turns each thigh outward and each foot back by the same angle (a wider, heavier stance).
    - carry: for a unit that holds a weapon, the arm (or both arms, when the other hand rests on the weapon in the unit's own idle) keeps
      the unit's own grip (the mean pose of its own exported idle) and only `swing` of the library arm's motion. The weapon is held as the
-     unit's own export holds it, never as another unit held another weapon.
+     unit's own export holds it, never as another unit held another weapon. Only a real weapon is carried (`weapon_hands`: at least
+     `weapon_contract.MIN_LENGTH` of the height long). Claws and long fingers leave the hand free.
+   - free hands: a free hand that sinks into the body has its upper arm turned out from the body (`clear_free_hands`), the same angle
+     in every frame, up to `ABDUCT_MAX`.
    After the layers the whole clip turns about the up axis by its mean hip turn (`hip_turn`), so it faces the unit's front on average: a
    library unit that stood sideways in its defend or idle would otherwise turn this unit sideways too. Then every frame is put back on
    the ground: the hips move so the lowest foot is where it was before the layers.
 3. **Gates**, each clip on this unit's skin, with the route's own limits (nothing here loosens a check): the skin stress clip limits
    (girdle and swell, `skin_stress.measure`), TRIPO-BODY-PASS and TRIPO-LIMB-WARP (`body_pass`), TRIPO-WEAPON-IN-BODY (`weapon_body`),
-   the hips facing within the role's `MAX_TURN` of the front in every frame (TRIPO-BASE-FACING), and the four roles distinct from each other
-   (UNIT-ANIM-SAME's rule, `pdx_motion.SAME_RATIO`).
+   the hips facing within the role's `MAX_TURN` of the front in every frame (TRIPO-BASE-FACING), a free hand at most
+   `MAX_FREE_HAND_INSIDE` inside the body (TRIPO-FREE-HAND-IN-BODY), each role reading as itself (`role_faults`: a move walks,
+   TRIPO-BASE-NO-GAIT; a retreat walks back or turns away, TRIPO-BASE-RETREAT-IN-PLACE; a defend holds a stance `MIN_POSE_GAP` from the
+   idle, TRIPO-BASE-DEFEND-AS-IDLE), and the four roles distinct from each other by `DISTINCT_RATIO` of their motion, where a tempo change
+   alone does not count within one unit.
 4. **Distinct in the mod.** The mod's record (`<mod root>/.hoi4_3d/motion_base.json`, beside the clip claims of `lib/anim_claims.py`)
    lists every earlier unit's source clip and layers. Each of them is rebuilt on this unit's skeleton, and a candidate must differ from
    every one of the same role by at least `DISTINCT_RATIO` of the larger clip's motion (`pdx_motion.clip_distance`), with a different
@@ -71,6 +77,11 @@ MIN_RETREATS = 3
 # Degrees the hip line may turn from the front in any frame of a base clip, per role: a stance may stand side-on more than a loop that
 # plays all the time. The exported Tripo units' own clips turn up to 32.
 MAX_TURN = {"idle": 20.0, "move": 20.0, "defend": 40.0, "retreat": 40.0}
+MAX_FREE_HAND_INSIDE = 0.02  # a free hand's share behind the body's skin in any frame (the hand that sank into the belly read 0.055 to 0.12)
+ABDUCT_STEP = 6.0  # degrees the free upper arm turns out from the body per try when its hand sinks in
+ABDUCT_MAX = 30.0
+MIN_POSE_GAP = 0.06  # defend holds a stance apart from idle: the mean joint gap of their mean poses, as a share of the height
+#                      (made defends 0.067 to 0.084, a library defend that read as idle 0.041)
 
 
 class BaseError(RuntimeError):
@@ -159,11 +170,98 @@ def _scale_about_mean(q: np.ndarray, centre: Rotation, gain: float) -> np.ndarra
     return (centre * Rotation.from_rotvec((centre.inv() * _rot(q)).as_rotvec() * gain)).as_quat()
 
 
+def weapon_hands(mesh: pdx_deform.SkinnedMesh, own_idle: Optional[pdx_deform.Animation]) -> Dict[str, np.ndarray]:
+    """Hand bone name -> its weapon's vertices, for the hands that hold a real weapon. Claws and long fingers reach past the grip too
+    (`weapon_body.weapon_vertices`), but a weapon is at least `weapon_contract.MIN_LENGTH` of the height long in the unit's own idle; a
+    clawed hand stays a free hand, swings with the library arm and is kept out of the body."""
+
+    from lib import weapon_contract
+
+    carried = weapon_body.weapon_vertices(mesh)
+    if not carried or own_idle is None:
+        return carried if own_idle is None else {}
+    return {hand: carried[hand] for hand in weapon_contract.analyse(mesh, own_idle)}
+
+
+def free_hands(mesh: pdx_deform.SkinnedMesh, carry: Dict[str, np.ndarray]) -> List[str]:
+    """The hands the carry does not hold on a weapon."""
+
+    return [side + "Hand" for side in ("Left", "Right") if side + "Hand" in mesh.bones and side + "Hand" not in carry]
+
+
+def free_hand_inside(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, hand: str, step: int = weapon_body.FRAME_STEP) -> float:
+    """The largest share of a free hand's vertices (fingers and claws included) behind the body's skin in any sampled frame."""
+
+    index = mesh.bones.index(hand)
+    vertices = np.nonzero(np.isin(pdx_deform.dominant_bones(mesh), weapon_body._descendants(mesh, index)))[0]
+    if not len(vertices):
+        return 0.0
+    shares = weapon_body.inside_shares(mesh, anim, hand, vertices, step)
+    return float(np.nanmax(shares)) if np.isfinite(shares).any() else 0.0
+
+
+def clear_free_hands(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, hands: Sequence[str]) -> pdx_deform.Animation:
+    """The clip with each free hand that sinks into the body moved out: its upper arm turns away from the body's middle in `ABDUCT_STEP`
+    steps, the same angle in every frame, until the hand is out (`MAX_FREE_HAND_INSIDE`) or `ABDUCT_MAX` is reached. The gate still
+    measures the result."""
+
+    _up, left, forward = skin_stress.body_axes(mesh)
+    out = anim
+    for hand in hands:
+        side = hand[: -len("Hand")]
+        arm = side + "Arm"
+        if arm not in out.channels or free_hand_inside(mesh, out, hand) <= MAX_FREE_HAND_INSIDE:
+            continue
+        hand_i, hips_i = mesh.bones.index(hand), mesh.bones.index("Hips")
+        rest = pdx_motion.rest_joints(mesh)
+        outward = 1.0 if float((rest[hand_i] - rest[hips_i]) @ left) > 0 else -1.0
+
+        def spread(clip: pdx_deform.Animation) -> float:
+            joints = pdx_motion.posed_joints(mesh, clip)
+            return float(((joints[:, hand_i] - joints[:, hips_i]) @ left).mean()) * outward
+
+        def turned(degrees: float, sign: float) -> pdx_deform.Animation:
+            trial = _copy(out)
+            _turn(trial.channels, arm, _local_axis(mesh, arm, forward * sign), degrees)
+            return trial
+
+        # which way about the front axis takes this hand away from the body's middle
+        sign = 1.0 if spread(turned(ABDUCT_STEP, 1.0)) > spread(turned(ABDUCT_STEP, -1.0)) else -1.0
+        steps = int(round(ABDUCT_MAX / ABDUCT_STEP))
+        for step in range(1, steps + 1):
+            trial = turned(ABDUCT_STEP * step, sign)
+            if free_hand_inside(mesh, trial, hand) <= MAX_FREE_HAND_INSIDE or step == steps:
+                out = trial
+                break
+    return out
+
+
+def free_hand_faults(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, free: Sequence[str]) -> Tuple[List[str], Dict[str, float]]:
+    """TRIPO-FREE-HAND-IN-BODY for each free hand deeper than `MAX_FREE_HAND_INSIDE` in the body in any sampled frame."""
+
+    faults, numbers = [], {}
+    for hand in free:
+        share = free_hand_inside(mesh, anim, hand)
+        numbers[f"free_{hand}"] = round(share, 4)
+        if share > MAX_FREE_HAND_INSIDE:
+            faults.append(f"TRIPO-FREE-HAND-IN-BODY {hand} {share:.3f}")
+    return faults, numbers
+
+
+def pose_gap(mesh: pdx_deform.SkinnedMesh, first: pdx_deform.Animation, second: pdx_deform.Animation) -> float:
+    """The mean distance between two clips' mean poses, per joint, as a share of the height (a held stance, unlike `distinctness`)."""
+
+    a, b = pdx_motion.body_poses(mesh, first).mean(axis=0), pdx_motion.body_poses(mesh, second).mean(axis=0)
+    return float(np.linalg.norm(a - b, axis=1).mean())
+
+
 def carry_pose(mesh: pdx_deform.SkinnedMesh, own_idle: Optional[pdx_deform.Animation]) -> Dict[str, np.ndarray]:
     """Bone -> the unit's own grip (mean local turn in its own idle) for the weapon arm(s) and the weapon's bones. Empty when unarmed."""
 
-    held = weapon_body.weapon_vertices(mesh)
-    if not held or own_idle is None:
+    if own_idle is None:
+        return {}
+    held = weapon_hands(mesh, own_idle)
+    if not held:
         return {}
     joints = pdx_motion.posed_joints(mesh, own_idle)[own_idle.frames // 2]
     positions = pdx_deform.skin(mesh, pdx_deform.skinning_matrices(mesh, own_idle)[own_idle.frames // 2])
@@ -305,12 +403,46 @@ def save_unit(path: Path, unit: str, entry: dict) -> None:
 
 # ---- the build ------------------------------------------------------------------------------------------------------------
 
-def _gate(mesh: pdx_deform.SkinnedMesh, role: str, anim: pdx_deform.Animation, armed: bool) -> Tuple[List[str], Dict[str, object]]:
+def role_faults(mesh: pdx_deform.SkinnedMesh, role: str, anim: pdx_deform.Animation, made: Dict[str, pdx_deform.Animation],
+                gait: Optional[dict] = None) -> Tuple[List[str], Dict[str, object]]:
+    """Each role reads as itself: a move walks (its feet on the ground slide at least `retreat_gait.MIN_SLIDE` heights a second), a
+    retreat falls back (it walks backward or turns away, `retreat_gait.retreat_kind`), and a defend holds a stance at least `MIN_POSE_GAP`
+    from the unit's idle. A unit without feet skips the gait checks."""
+
+    faults, numbers = [], {}
+    if role == "move":
+        slide = retreat_gait.stance_slide(mesh, anim)
+        numbers["slide"] = None if slide is None else round(slide, 3)
+        if slide is not None and abs(slide) < retreat_gait.MIN_SLIDE:
+            faults.append(f"TRIPO-BASE-NO-GAIT the move's feet slide {abs(slide):.3f} heights a second")
+    if role == "retreat":
+        gait = gait or retreat_gait.retreat_kind(mesh, anim, made.get("move"))
+        numbers["slide"] = gait["slide"]
+        if gait["slide"] is not None and gait["kind"] not in ("backward", "turned"):
+            faults.append(f"TRIPO-BASE-RETREAT-IN-PLACE the retreat neither walks back nor turns away (slide {gait['slide']}, turn {gait['turn']})")
+    if role == "defend" and "idle" in made:
+        gap = pose_gap(mesh, anim, made["idle"])
+        numbers["pose_gap"] = round(gap, 4)
+        if gap < MIN_POSE_GAP:
+            faults.append(f"TRIPO-BASE-DEFEND-AS-IDLE the defend's stance is {gap:.3f} from the idle's")
+    return faults, numbers
+
+
+def _in_place(gait: Optional[dict]) -> bool:
+    return bool(gait) and gait["slide"] is not None and gait["kind"] not in ("backward", "turned")
+
+
+def _gate(mesh: pdx_deform.SkinnedMesh, role: str, anim: pdx_deform.Animation, armed: bool, free: Sequence[str] = (),
+          made: Optional[Dict[str, pdx_deform.Animation]] = None, gait: Optional[dict] = None) -> Tuple[List[str], Dict[str, object]]:
     faults, numbers = [], {}
     turn = float(np.abs(hip_turn(mesh, anim)).max())
     numbers["turn"] = round(turn, 1)
     if turn > MAX_TURN[role]:
         faults.append(f"TRIPO-BASE-FACING hips turn {turn:.0f} degrees from the front")
+        return faults, numbers
+    faults, more = role_faults(mesh, role, anim, made or {}, gait)
+    numbers.update(more)
+    if faults:
         return faults, numbers
     change, bone = body_pass.limb_warp(mesh, anim)
     numbers["warp"] = round(float(change), 4)
@@ -330,6 +462,10 @@ def _gate(mesh: pdx_deform.SkinnedMesh, role: str, anim: pdx_deform.Animation, a
             numbers[f"weapon_{hand}"] = round(float(share), 4)
             if share > MAX_WEAPON_INSIDE:
                 faults.append(f"TRIPO-WEAPON-IN-BODY {hand} {share:.2f}")
+    if not faults:
+        more, shares = free_hand_faults(mesh, anim, free)
+        faults += more
+        numbers.update(shares)
     return faults, numbers
 
 
@@ -346,6 +482,7 @@ def build(mesh: pdx_deform.SkinnedMesh, unit: str, unit_type: str, own: Dict[str
     loaded = {name: skin_stress.clip_set(path) for name, path in sets.items()}
     carry = carry_pose(mesh, own.get("idle"))
     armed = bool(weapon_body.weapon_vertices(mesh))
+    free = free_hands(mesh, carry)
     grid = layer_grid(f"{unit_type}:{unit}", is_bulky(mesh))
     others = {u: e for u, e in record.get("units", {}).items() if u != unit and u != reskin_of and e.get("reskin_of") not in (unit,)}
 
@@ -384,21 +521,24 @@ def build(mesh: pdx_deform.SkinnedMesh, unit: str, unit_type: str, own: Dict[str
                 for layers in part:
                     anim = apply_layers(mesh, base, layers, carry)
                     gap = min([distinctness(mesh, (anim, layers.tempo), r) for r in rivals(role)], default=1.0)
-                    inner = min([distinctness(mesh, (anim, layers.tempo), (out[r], c.layers.tempo)) for r, c in
-                                 zip(list(out), choices)], default=1.0)
-                    kind = str(retreat_gait.retreat_kind(mesh, anim, out.get("move"))["kind"]) if role == "retreat" else ""
-                    scored.append((min(gap, 1.0), min(inner, 1.0), name, layers, anim, kind))
+                    inner = min([distinctness(mesh, (anim, 1.0), (out[r], 1.0)) for r in out], default=1.0)
+                    gait = retreat_gait.retreat_kind(mesh, anim, out.get("move")) if role == "retreat" else None
+                    scored.append((min(gap, 1.0), min(inner, 1.0), name, layers, anim, gait))
             if any(row[0] >= DISTINCT_RATIO and row[1] >= DISTINCT_RATIO for row in scored):
                 break
         order = {layers: i for i, layers in enumerate(grid)}
         # distinct enough first, then a retreat of the kind the mod has fewest of, then the most distinct (in steps of a quarter), then the
         # type's own layer order
-        scored.sort(key=lambda row: (not (row[0] >= DISTINCT_RATIO and row[1] >= DISTINCT_RATIO), (kinds.count(row[5]) + (row[5] == "backward")) if role == "retreat" else 0,
+        # a footed retreat that stays in place cannot pass (TRIPO-BASE-RETREAT-IN-PLACE), so it is scored last
+        scored.sort(key=lambda row: (not (row[0] >= DISTINCT_RATIO and row[1] >= DISTINCT_RATIO),
+                                     _in_place(row[5]) if role == "retreat" else False,
+                                     (kinds.count(row[5]["kind"]) + (row[5]["kind"] == "backward")) if role == "retreat" else 0,
                                      -int(min(row[0], row[1]) / 0.25), order[row[3]]))
         picked = None
         tried = 0
         seen_sources = set()
-        for gap, inner, name, layers, anim, kind in scored:
+        for gap, inner, name, layers, anim, gait in scored:
+            kind = str(gait["kind"]) if gait else ""
             if gap < DISTINCT_RATIO or inner < DISTINCT_RATIO:
                 break
             if (name, layers.tempo, layers.amplitude) in seen_sources:
@@ -407,7 +547,9 @@ def build(mesh: pdx_deform.SkinnedMesh, unit: str, unit_type: str, own: Dict[str
                 together = kinds + [kind]
                 if kind == "backward" and len(together) >= MIN_RETREATS and together.count("backward") / len(together) > MAX_BACKWARD_SHARE:
                     continue
-            faults, numbers = _gate(mesh, role, anim, armed)
+            if free:
+                anim = clear_free_hands(mesh, anim, free)
+            faults, numbers = _gate(mesh, role, anim, armed, free, out, gait)
             tried += 1
             if log:
                 log(f"{role}: {name} {asdict(layers)} distinct {gap:.2f}/{inner:.2f}: " + ("pass" if not faults else "; ".join(faults)))
