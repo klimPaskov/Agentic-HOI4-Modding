@@ -5,8 +5,11 @@ import hashlib
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -445,6 +448,92 @@ class GateTests(PreviewTestCase):
 		page = (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8")
 		self.assertNotIn("<script>alert(1)", page)
 		self.assertIn("&lt;script&gt;", page)
+
+
+@unittest.skipIf(shutil.which("git") is None, "git is not installed")
+class StopHookTests(PreviewTestCase):
+	"""The Stop hook holds an agent that changed a window but never recorded a reviewed render of it."""
+
+	def setUp(self):
+		super().setUp()
+		self.git("init", "-q")
+		(self.root / "interface").mkdir()
+		self.window = self.root / "interface" / "trade_council.gui"
+
+	def git(self, *arguments, env=None):
+		subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "user.name=t", "-c", "user.email=t@t", *arguments],
+			cwd=self.root, check=True, capture_output=True, env=env)
+
+	def stop(self, session="s1"):
+		with unittest.mock.patch("sys.stdin", io.StringIO(json.dumps({"session_id": session}))):
+			code, output = self.run_tool("gate", "--hook", "stop")
+		self.assertEqual(code, 0, output)
+		return json.loads(output) if output.strip() else {}
+
+	def reviewed_render(self):
+		self.add("--expect", "x", "--reference", str(self.image), "--change", surface="gui")
+		preview_id = self.manifest()["previews"][-1]["id"]
+		self.run_tool("check", preview_id, "--pass", "1")
+		self.review(preview_id)
+		return preview_id
+
+	def age(self, path, seconds):
+		stamp = time.time() + seconds
+		os.utime(path, (stamp, stamp))
+
+	def test_a_window_changed_without_any_preview_blocks_the_stop_until_the_cap(self):
+		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
+		for blocks in range(1, preview.HOOK_MAX_BLOCKS + 1):
+			answer = self.stop()
+			self.assertEqual(answer.get("decision"), "block")
+			self.assertIn("interface/trade_council.gui", answer["reason"])
+			self.assertIn(f"blocked {blocks} of at most", answer["reason"])
+		answer = self.stop()
+		self.assertNotIn("decision", answer)
+		self.assertIn("was not previewed", answer["systemMessage"])
+		self.assertEqual(self.stop(session="s2").get("decision"), "block")
+
+	def test_a_checked_render_without_its_quality_review_still_blocks(self):
+		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
+		self.age(self.window, -60)
+		self.add("--expect", "x", "--reference", str(self.image), "--change", surface="gui")
+		self.run_tool("check", "p001", "--pass", "1")
+		self.assertEqual(self.stop().get("decision"), "block")
+		self.review("p001")
+		self.assertEqual(self.stop(), {})
+
+	def test_a_change_after_the_review_blocks_again(self):
+		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
+		self.age(self.window, -60)
+		self.reviewed_render()
+		self.assertEqual(self.stop(), {})
+		self.age(self.window, 60)
+		self.assertEqual(self.stop().get("decision"), "block")
+
+	def test_a_focus_render_does_not_cover_a_window_and_old_commits_and_other_files_are_ignored(self):
+		(self.root / "common").mkdir()
+		(self.root / "common" / "ideas.txt").write_text("ideas = {}\n", encoding="utf-8")
+		self.assertEqual(self.stop(), {})
+		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
+		self.age(self.window, -60)
+		self.add("--expect", "x")
+		self.run_tool("check", "p001", "--pass", "1")
+		self.assertEqual(self.stop().get("decision"), "block")
+		old = dict(os.environ, GIT_AUTHOR_DATE="2020-01-01T00:00:00Z", GIT_COMMITTER_DATE="2020-01-01T00:00:00Z")
+		self.git("add", "-A")
+		self.git("commit", "-q", "-m", "old", env=old)
+		self.assertEqual(self.stop(), {})
+
+	def test_a_window_committed_this_session_still_needs_its_preview(self):
+		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
+		self.git("add", "-A")
+		self.git("commit", "-q", "-m", "window")
+		self.assertEqual(self.stop().get("decision"), "block")
+
+	def test_the_gate_can_be_turned_off(self):
+		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
+		with unittest.mock.patch.dict(os.environ, {"HOI4_PREVIEW_GATE": "off"}):
+			self.assertEqual(self.stop(), {})
 
 
 class LayoutCheckTests(unittest.TestCase):

@@ -18,7 +18,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 FRAME_INSET = 4
 TOLERANCE = 2
@@ -98,7 +98,7 @@ def descendants(container: Dict[str, Any], children: Dict[str, List[Dict[str, An
 
 
 def sibling_panels(elements: List[Dict[str, Any]]) -> List[List[Dict[str, Any]]]:
-	groups: Dict[tuple, List[Dict[str, Any]]] = {}
+	groups: Dict[Tuple[Any, ...], List[Dict[str, Any]]] = {}
 	for element in elements:
 		if element.get("elementType") != "containerWindowType" or not element.get("parentId"):
 			continue
@@ -120,7 +120,7 @@ def text_lines(element: Dict[str, Any]) -> Optional[int]:
 	return len(text.get("lines") or []) if isinstance(text, dict) else None
 
 
-def compare_matches(key: str, matches: List[tuple], panels: str) -> List[str]:
+def compare_matches(key: str, matches: List[Tuple[Any, ...]], panels: str) -> List[str]:
 	faults = []
 	if any(count is not None for _, _, count, _ in matches):
 		lines = [count for _, _, count, _ in matches if count is not None]
@@ -152,7 +152,7 @@ def panel_faults(elements: List[Dict[str, Any]]) -> List[str]:
 		tokens = panel_tokens(group)
 		if not all(tokens):
 			continue
-		matched: Dict[str, List[tuple]] = {}
+		matched: Dict[str, List[Tuple[Any, ...]]] = {}
 		for panel, token in zip(group, tokens):
 			origin = (panel["rect"]["x"], panel["rect"]["y"])
 			for element in descendants(panel, children):
@@ -199,7 +199,7 @@ def layout_faults(layout: Dict[str, Any]) -> List[str]:
 
 def read_layout(path: Path) -> Dict[str, Any]:
 	try:
-		layout = json.loads(path.read_text(encoding="utf-8"))
+		layout: Dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
 	except (OSError, ValueError) as error:
 		raise ValueError(f"cannot read the layout JSON {path}: {error}") from error
 	if not visible_elements(layout):

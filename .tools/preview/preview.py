@@ -39,6 +39,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -77,6 +78,11 @@ DEFECTS = (
 	"nothing looks worse than the reference at the same size",
 )
 BUILDER_NAMES = ("self", "builder", "agent")
+# The Stop hook: a changed window file needs a render of a window that passed its quality review after the change.
+COVERING_STATUSES = ("reviewed", "minor", "shown", "asked")
+COMMIT_WINDOW_HOURS = 12
+HOOK_MAX_BLOCKS = 3
+HOOK_STATE = "hook-state.json"
 AGENT_LINK = re.compile(r"^hoi4-agent://workspace/(?P<ws>[^/]+)/artifact/(?P<sha>[0-9a-f]{64})/[^/]+/(?P<name>[^/]+)$")
 
 
@@ -586,7 +592,84 @@ def command_status(args: argparse.Namespace, root: Path) -> int:
 	return 0
 
 
+def git_paths(root: Path, *args: str) -> List[str]:
+	"""Paths a git command prints, relative to the mod root. Empty outside a repository or when git fails."""
+	try:
+		result = subprocess.run(["git", "-c", "core.quotepath=false", *args], cwd=root, capture_output=True,
+			text=True, encoding="utf-8", errors="replace", timeout=60)
+	except (OSError, subprocess.TimeoutExpired):
+		return []
+	return [line.strip() for line in result.stdout.splitlines() if line.strip()] if result.returncode == 0 else []
+
+
+def changed_windows(root: Path, now_seconds: float) -> List[str]:
+	"""Window files (`interface/**/*.gui`) changed and not yet committed, or committed in the last COMMIT_WINDOW_HOURS."""
+	since = int(now_seconds - COMMIT_WINDOW_HOURS * 3600)
+	paths = set(git_paths(root, "ls-files", "--modified", "--others", "--exclude-standard", "--", "interface"))
+	paths.update(git_paths(root, "diff", "--cached", "--name-only", "--relative", "--", "interface"))
+	paths.update(git_paths(root, "log", f"--since=@{since}", "--name-only", "--relative", "--pretty=format:", "--", "interface"))
+	return sorted(path for path in paths if path.endswith(".gui") and (root / path).is_file())
+
+
+def stamp(text: Optional[str]) -> float:
+	try:
+		return _dt.datetime.fromisoformat(str(text)).timestamp()
+	except ValueError:
+		return 0.0
+
+
+def unreviewed_windows(root: Path, data: Dict[str, Any], now_seconds: float) -> List[str]:
+	"""Changed window files with no reviewed render of a window made after the file's last change."""
+	gui_subjects = {slug for slug, subject in data["subjects"].items() if subject.get("surface") == "gui"}
+	covered = [max(stamp(record.get("created")), stamp((record.get("review") or {}).get("at")))
+		for record in data["previews"] if record["subject"] in gui_subjects and record["kind"] in QUALITY_KINDS
+		and record["status"] in COVERING_STATUSES]
+	newest = max(covered, default=0.0)
+	return [path for path in changed_windows(root, now_seconds) if int((root / path).stat().st_mtime) > newest]
+
+
+def hook_reason(files: Sequence[str], blocks: int) -> str:
+	shown = ", ".join(files[:6]) + (f" and {len(files) - 6} more" if len(files) > 6 else "")
+	return (f"Window files changed with no reviewed render (stop blocked {blocks} of at most {HOOK_MAX_BLOCKS} times): {shown}. "
+		"A rendered call alone is not a preview. Before you report or ask the user to accept the window: render it, "
+		"`preview.py add --kind rendered --surface gui --reference <base-game window> --layout <layout json>`, `check` it, "
+		"and have a fresh reviewer `review` it (see .claude/skills/hoi4-project-rules/references/previews.md). "
+		"Then `show` it, so the user sees the picture before you ask.")
+
+
+def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
+	"""Claude Code `Stop` hook: block while a changed window has no reviewed render, at most HOOK_MAX_BLOCKS times."""
+	if os.environ.get("HOI4_PREVIEW_GATE", "").strip().lower() in ("off", "0", "false", "no"):
+		return 0
+	files = unreviewed_windows(root, load(root), _dt.datetime.now(_dt.timezone.utc).timestamp())
+	state_path = store_root(root) / HOOK_STATE
+	try:
+		state = json.loads(state_path.read_text(encoding="utf-8"))
+	except (OSError, ValueError):
+		state = {}
+	sessions = state.setdefault("sessions", {})
+	session = str(payload.get("session_id") or "unknown")
+	blocks = int(sessions.get(session, 0)) if files else 0
+	if files and blocks >= HOOK_MAX_BLOCKS:
+		print(json.dumps({"systemMessage": f"Preview gate: let the stop through after {blocks} blocks. Window files still "
+			f"have no reviewed render: {', '.join(files[:6])}. Tell the user the window was not previewed."}))
+	elif files:
+		blocks += 1
+		print(json.dumps({"decision": "block", "reason": hook_reason(files, blocks)}))
+	sessions[session] = blocks
+	if files or state_path.is_file():
+		store_root(root).mkdir(parents=True, exist_ok=True)
+		state_path.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
+	return 0
+
+
 def command_gate(args: argparse.Namespace, root: Path) -> int:
+	if args.hook == "stop":
+		try:
+			payload = json.loads(sys.stdin.read() or "{}")
+		except ValueError:
+			payload = {}
+		return hook_stop(root, payload if isinstance(payload, dict) else {})
 	findings = all_findings(load(root), final=args.final)
 	for finding in findings:
 		print(f"PREVIEW {finding}")
@@ -855,6 +938,7 @@ def parser() -> argparse.ArgumentParser:
 	status.add_argument("--subject")
 	gate = sub.add_parser("gate", help="fail while a preview is unchecked or a step is missing")
 	gate.add_argument("--final", action="store_true", help="also require a built-result preview and an in-game answer")
+	gate.add_argument("--hook", choices=("stop",), help="run as the Claude Code Stop hook: block while a changed window has no reviewed render")
 	sub.add_parser("build", help="rewrite the gallery page")
 	wireframe = sub.add_parser("wireframe", help="draw a layout concept from labelled boxes")
 	wireframe.add_argument("--spec", required=True, help='JSON: {"size": [w, h], "boxes": [{"x", "y", "w", "h", "label", "kind"}]}')
