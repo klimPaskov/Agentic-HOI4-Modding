@@ -49,10 +49,10 @@ STYLES: Dict[str, Dict[str, dict]] = {
     "chop": {
         "wind": {"upper": (-0.15, 0.6, 0.78), "fore": (-0.55, 0.8, -0.2), "head": (-0.75, -0.2, -0.3), "lean": 12.0, "turn": 28.0,
                  "off": ((0.55, -0.1, 0.5), (0.85, 0.35, 0.15))},
-        # The arm comes down out to the weapon side, not along the line from the shoulder: a haft held part way up has its butt behind the
+        # The arm comes down in front and partly out to the weapon side, not along the line from the shoulder: a haft held part way up has its butt behind the
         # palm, and with the arm in line the butt went into the unit's own shoulder (the ZIN goblin and hobgoblin, 11 to 16% of the weapon
         # inside, 2026-12-04).
-        "impact": {"upper": (0.6, -0.3, 0.75), "fore": (0.7, -0.6, 0.35), "head": (0.6, -0.8, -0.05), "lean": -18.0, "turn": -18.0,
+        "impact": {"upper": (0.68, -0.33, 0.65), "fore": (0.75, -0.57, 0.3), "head": (0.6, -0.8, -0.05), "lean": -18.0, "turn": -18.0,
                    "off": ((-0.35, -0.85, 0.4), (-0.15, -0.95, 0.25))},
         # After the impact the weapon is lifted back to the cocked pose, then lowered to the stance: both are the clean paths of the
         # stroke and the wind-up run backward. A follow-through down past the body put a long haft into the unit's own legs, shoulder or
@@ -81,8 +81,8 @@ PHASES: Tuple[Tuple[str, float, str, str, str], ...] = (
     ("cocked", 0.14, "wind", "wind", "smooth"),
     ("strike", 0.14, "wind", "impact", "in"),
     ("impact", 0.17, "impact", "impact", "smooth"),
-    ("follow", 0.55, "impact", "follow", "smooth"),  # slow, so the lift back reads as a reset, not a second blow
-    ("recover", 0.40, "follow", "stance", "smooth"),
+    ("follow", 0.80, "impact", "follow", "smooth"),  # slow, so the lift back reads as a reset, not a second blow
+    ("recover", 0.30, "follow", "stance", "smooth"),
 )
 STRIKE_SECONDS = 0.14
 CYCLE_SECONDS = 2.0  # a clip longer than this repeats the blow, one per cycle, each ending on the stance
