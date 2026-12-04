@@ -211,10 +211,21 @@ STRUCTURAL = {"is_triggered_only", "hidden", "fire_only_once", "major", "fire_fo
 	"available_if_capitulated", "ai_hint_pp_cost", "bypass_if_unavailable", "continue_if_invalid", "search_filters"}
 
 
+# folders whose script runs effects and triggers. Elsewhere (ideologies, units, buildings) `x = yes` is a field
+CALL_FOLDERS = ("events/", "common/decisions/", "common/national_focus/", "common/scripted_effects/", "common/scripted_triggers/",
+	"common/on_actions/", "common/scripted_guis/", "history/countries/")
+
+
+# documented effects and triggers whose block holds further calls, not arguments
+FLOW = {"if", "else_if", "else", "limit", "AND", "OR", "NOT", "hidden_trigger", "hidden_effect", "custom_trigger_tooltip",
+	"custom_effect_tooltip", "effect_tooltip", "count_triggers", "while_loop_effect", "for_loop_effect", "for_each_loop",
+	"for_each_scope_loop", "random_list", "capital_scope", "owner", "controller", "overlord", "faction_leader"}
+
+
 def builtins(game: Path) -> Set[str]:
 	"""Effect and trigger names the installed game documents (`documentation/*_documentation.md` lists)."""
 	names: Set[str] = set()
-	for doc in ("effects_documentation.md", "triggers_documentation.md"):
+	for doc in ("effects_documentation.md", "triggers_documentation.md", "modifiers_documentation.md"):
 		path = game / "documentation" / doc
 		if path.is_file():
 			names |= set(re.findall(r"^\* \[([a-z_0-9]+)\]", read(path), re.M))
@@ -231,10 +242,12 @@ def references(root: Path, known: Dict[str, Set[str]], documented: Optional[Set[
 	prefixes = {name.split("_", 1)[0] for name in scripted if "_" in name}
 	documented = documented or set()
 
-	def is_call(key: str) -> bool:
+	def is_call(key: str, rel: str, parent: Optional[str]) -> bool:
 		if key in scripted:
 			return True
-		return (bool(documented) and "_" in key and key.islower() and key not in documented and key not in STRUCTURAL
+		# inside a built-in effect or trigger (`set_rule = { can_send_volunteers = yes }`) a key is its argument
+		argument = parent in documented and parent not in FLOW and not parent.startswith(("every_", "random_", "any_", "all_"))
+		return (bool(documented) and not argument and rel.startswith(CALL_FOLDERS) and "_" in key and key.islower() and key not in documented and key not in STRUCTURAL
 			and key.split("_", 1)[0] in prefixes)
 
 	def walk(items: List[clausewitz.Node], rel: str, parent: Optional[str]) -> None:
@@ -245,7 +258,7 @@ def references(root: Path, known: Dict[str, Set[str]], documented: Optional[Set[
 					out["tag"][key].append(site)
 				if STATE.match(key) and isinstance(value, list) and parent not in NUMBERED_BLOCKS and not rel.startswith("history/states/"):
 					out["state"][key].append(site)
-				if value == "yes" and is_call(key):
+				if value == "yes" and is_call(key, rel, parent):
 					out["scripted_call"][key].append(site)
 				if isinstance(value, str):
 					v = value.strip('"')
