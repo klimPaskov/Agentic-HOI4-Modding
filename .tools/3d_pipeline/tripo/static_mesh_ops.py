@@ -39,6 +39,21 @@ def bm_arrays(bm):
     return points, triangles
 
 
+def cut_webs(bm) -> int:
+    """Delete the webs `sk.rigging_defects` finds on this bmesh, and say how many. The route cuts a ship's webs before
+    anything is measured, but closing small holes can span the gap between two rigging strands and put a web back."""
+
+    bm.verts.index_update()
+    corners = bm.calc_loop_triangles()
+    points = np.array([v.co[:] for v in bm.verts])
+    triangles = np.array([[loop.vert.index for loop in corner] for corner in corners], dtype=np.int64)
+    _loops, webs, _count = sk.rigging_defects(points, triangles)
+    faces = list({corners[i][0].face for i in webs})
+    if faces:
+        bmesh.ops.delete(bm, geom=faces, context="FACES")
+    return len(faces)
+
+
 def remove_slivers(bm, size):
     """Needle slivers sticking out of a surface (`sk.needle_triangles`, removed a round at a time while any are left,
     since taking one off can leave the next) and tiny loose open flakes (`sk.loose_flakes`) are deleted. A reviewer saw

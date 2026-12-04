@@ -16,12 +16,12 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, bm_arrays, card_cost, crease_shading, line_long_rims, remove_slivers, snap_to_source, thicken_cards
+from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, bm_arrays, card_cost, crease_shading, cut_webs, line_long_rims, remove_slivers, snap_to_source, thicken_cards
 
 from lib import static_kinds as sk
 
@@ -101,7 +101,8 @@ def main() -> None:
     snap = check_snap()
     folded = check_folded_card()
     lined = check_lined_rims()
-    print("STATIC_CLEANUP_INTEGRATION_OK", sliver, cards["thickened"], round(thickness, 4), shading, snap, folded, lined)
+    web = check_refilled_web()
+    print("STATIC_CLEANUP_INTEGRATION_OK", sliver, cards["thickened"], round(thickness, 4), shading, snap, folded, lined, web)
 
 
 def check_folded_card() -> dict:
@@ -162,6 +163,35 @@ def shaded(make, name):
     obj.name = name
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(CREASE_DEGREES))
     return obj.data
+
+
+def check_refilled_web() -> dict:
+    """Two stays from one masthead with a closed hole between them: the new face is a web and is cut, the stays stay."""
+
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)  # the hull, 10 long: the model's size the rigging rule measures against
+    bmesh.ops.scale(bm, vec=(10.0, 2.0, 1.0), verts=bm.verts)
+    head = Vector((0.0, 0.0, 6.0))
+    feet = [Vector((4.0, -0.6, 0.5)), Vector((4.0, 0.6, 0.5))]
+    ropes = []
+    for foot in feet:  # a stay: a thin three-sided tube, open at its ends
+        ring = [Vector((0.02, 0.0, 0.0)), Vector((-0.01, 0.017, 0.0)), Vector((-0.01, -0.017, 0.0))]
+        lower = [bm.verts.new(foot + offset) for offset in ring]
+        upper = [bm.verts.new(head + offset) for offset in ring]
+        for i in range(3):
+            j = (i + 1) % 3
+            ropes += [bm.faces.new((lower[i], lower[j], upper[j])), bm.faces.new((lower[i], upper[j], upper[i]))]
+        ropes_end = (lower, upper)
+        if foot is feet[0]:
+            first = ropes_end
+    web = bm.faces.new((first[1][0], first[0][0], ropes_end[0][0]))  # what hole closing leaves between the stays
+    faces_before = len(bm.faces)
+    cut = cut_webs(bm)
+    result = {"web_cut": cut, "faces_removed": faces_before - len(bm.faces),
+              "stays_kept": all(face.is_valid for face in ropes), "web_gone": not web.is_valid, "again": cut_webs(bm)}
+    expect(cut == 1 and result["web_gone"] and result["stays_kept"] and result["again"] == 0, f"only the web goes, got {result}")
+    bm.free()
+    return result
 
 
 def check_shading() -> dict:

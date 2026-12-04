@@ -48,7 +48,7 @@ from lib import static_parts
 from lib import static_slab
 from lib import static_yard
 from lib import tripo_shape
-from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, double_inside_out_walls, hull_crumpled_pieces, line_long_rims, remove_slivers, snap_to_source, thicken_cards
+from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, cut_webs, double_inside_out_walls, hull_crumpled_pieces, line_long_rims, remove_slivers, snap_to_source, thicken_cards
 
 request = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
 # Faces within this angle of each other count as one flat plate in the first reduction step (kit rule: a degree or two
@@ -496,6 +496,8 @@ if uv_layer is not None:
             loop[uv_layer].uv = first
 bmesh.ops.triangulate(bm, faces=closed)
 report["winding_after_holes"] = consistent_winding(bm)
+if kind == "ship":  # closing the small holes can have spanned two rigging strands with a new web
+    report["rigging_defects"]["refilled_webs"] = cut_webs(bm)
 # Flat one-sided cards get a thickness, then their winding is made consistent like any piece (a closed shell facing
 # inward is turned out).
 model.vertex_groups.clear()
