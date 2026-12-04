@@ -760,8 +760,78 @@ def gate_off() -> bool:
 	return os.environ.get("HOI4_MOD_GATE", "").strip().lower() in ("off", "0", "false", "no")
 
 
+AGENT_TOOLS = "hoi4_agent_tools"
+TOOLS_NAMED = re.compile(r"agent.?tools|hoi4_agent_tools|hoi4 tools|\bMCP\b", re.I)
+
+
+def transcript_rows(payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+	"""The session transcript Claude Code names in a hook payload, one dict per JSON line; empty when there is none."""
+	path = str(payload.get("transcript_path") or "")
+	if not path:
+		return []
+	try:
+		lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+	except OSError:
+		return []
+	rows = []
+	for line in lines:
+		try:
+			row = json.loads(line)
+		except ValueError:
+			continue
+		if isinstance(row, dict):
+			rows.append(row)
+	return rows
+
+
+def agent_tools_failure(rows: Sequence[Dict[str, Any]]) -> Optional[str]:
+	"""Claude Code's reason when HOI4 Agent Tools failed to connect this session, or None.
+
+	Claude Code records each change of the deferred tool list as an attachment with `failedMcpServers`; the latest one wins,
+	so a server that reconnected later no longer counts as failed."""
+	failure: Optional[str] = None
+	for row in rows:
+		attachment = row.get("attachment")
+		if not isinstance(attachment, dict) or "failedMcpServers" not in attachment:
+			continue
+		failure = None
+		for server in attachment.get("failedMcpServers") or []:
+			if isinstance(server, dict) and server.get("name") == AGENT_TOOLS:
+				failure = str(server.get("error") or server.get("errorCode") or "failed to connect")
+		added = attachment.get("addedNames") or []
+		if any(str(name).startswith(f"mcp__{AGENT_TOOLS}__") for name in added):
+			failure = None
+	return failure
+
+
+def last_assistant_text(rows: Sequence[Dict[str, Any]]) -> str:
+	for row in reversed(rows):
+		message = row.get("message")
+		if row.get("type") != "assistant" or not isinstance(message, dict):
+			continue
+		parts = message.get("content")
+		text = parts if isinstance(parts, str) else " ".join(
+			str(part.get("text", "")) for part in parts or [] if isinstance(part, dict) and part.get("type") == "text")
+		if text.strip():
+			return text
+	return ""
+
+
+def agent_tools_down_line(failure: str) -> str:
+	return (f"HOI4 Agent Tools is not connected this session ({failure}). Tell the user in your first answer, suggest restarting "
+		"the session or HOI4 Mod Setup's repair, and report every check it would run (script validation, inspect, lint) as "
+		"not run. A raw file read or a local check never replaces it and is never reported as that check passing.")
+
+
 def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	"""Claude Code `Stop` hook: block with a reason while the gate fails, within the caps."""
+	rows = transcript_rows(payload)
+	failure = agent_tools_failure(rows)
+	if failure and not payload.get("stop_hook_active") and not TOOLS_NAMED.search(last_assistant_text(rows)):
+		# Once per stop: the answer never said the tools were missing, so the user would read unchecked work as checked.
+		print(json.dumps({"decision": "block", "reason": "Your answer does not say that HOI4 Agent Tools is unavailable. "
+			+ agent_tools_down_line(failure) + " Correct the answer now."}))
+		return 0
 	if gate_off() or not (root / LEDGER).is_file():
 		return 0
 	ledger, _ = load_ledger(root)
@@ -886,6 +956,9 @@ def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 	"""Claude Code `UserPromptSubmit` hook: a user message answers a waiting question and resets the Stop hook's counters.
 
 	While no build is active it also prints the one-line size rule, so every message is sized before work starts."""
+	failure = agent_tools_failure(transcript_rows(payload or {}))
+	if failure:
+		print(agent_tools_down_line(failure))
 	ledger, error = load_ledger(root)
 	text = str((payload or {}).get("prompt") or "").strip()
 	if routing_wanted(ledger) and not error and not gate_off():

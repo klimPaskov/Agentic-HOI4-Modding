@@ -98,6 +98,44 @@ class GateTest(unittest.TestCase):
 		(self.root / ".mcp.json").write_text(json.dumps(mcp), encoding="utf-8")
 		self.assertEqual(self.run_main("--hook", "session-start")[1], "", "an installed command stays silent")
 
+	def transcript(self, *rows):
+		path = self.root / "transcript.jsonl"
+		path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+		return str(path)
+
+	# The shape Claude Code 2.1.288 writes when a server misses MCP_TIMEOUT.
+	FAILED = {"type": "attachment", "attachment": {"type": "deferred_tools_delta", "addedNames": ["Read"], "failedMcpServers": [
+		{"name": "hoi4_agent_tools", "errorCode": "CONNECT_TIMEOUT", "error": "MCP server hoi4_agent_tools connection timed out after 300ms"}]}}
+
+	@staticmethod
+	def said(text):
+		return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}}
+
+	def test_prompt_hook_says_when_agent_tools_failed_to_connect(self):
+		path = self.transcript(self.FAILED)
+		out = self.run_main("--hook", "prompt", stdin=json.dumps({"prompt": "Add an event", "transcript_path": path}))[1]
+		self.assertIn("HOI4 Agent Tools is not connected this session (MCP server hoi4_agent_tools connection timed out after 300ms)", out)
+		reconnected = {"type": "attachment", "attachment": {"type": "deferred_tools_delta", "failedMcpServers": [],
+			"addedNames": ["mcp__hoi4_agent_tools__hoi4_script_validate"]}}
+		path = self.transcript(self.FAILED, reconnected)
+		out = self.run_main("--hook", "prompt", stdin=json.dumps({"prompt": "Add an event", "transcript_path": path}))[1]
+		self.assertNotIn("not connected", out)
+
+	def test_stop_hook_blocks_an_answer_that_hides_missing_agent_tools_once(self):
+		hiding = self.transcript(self.FAILED, self.said("Event created. All checks passed."))
+		blocked = self.stop_with({"transcript_path": hiding})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("does not say that HOI4 Agent Tools is unavailable", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": hiding, "stop_hook_active": True}), {}, "it blocks once, never in a loop")
+		honest = self.transcript(self.FAILED, self.said("HOI4 Agent Tools did not connect, so script validation was not run."))
+		self.assertEqual(self.stop_with({"transcript_path": honest}), {})
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("Done."))}), {}, "connected tools: no block")
+
+	def stop_with(self, extra):
+		code, out = self.run_main("--hook", "stop", stdin=json.dumps({"session_id": "s1", "stop_hook_active": False, **extra}))
+		self.assertEqual(code, 0)
+		return json.loads(out) if out.strip() else {}
+
 	def test_planning_state_does_not_gate(self):
 		self.ledger([feature("country")], state="planning")
 		self.assertEqual(self.stop(), {})
