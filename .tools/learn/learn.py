@@ -49,6 +49,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 USER_CAP = 1500
 PROJECT_CAP = 2500
 FINDINGS_CAP = 4000
+# A kit area file is never loaded at session start, only searched, so it may hold more than a mod's findings.
+AREA_CAP = 8000
 STALE_DAYS = 30
 ARCHIVE_DAYS = 60
 CURATE_EVERY_DAYS = 7
@@ -102,6 +104,8 @@ SECRET_PATTERNS = (
 	re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
 	re.compile(r"(?i)\b(?:api[_-]?key|secret|token|passw(?:or)?d)\b\s*[:=]\s*[\"']?[A-Za-z0-9_\-/+.]{8,}"),
 )
+# A URL's path (owner/repository/pull/N) is not a token. The named key patterns above still scan the whole text.
+URL = re.compile(r"https?://[^\s?#]+")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+")
 HOME_PATH = re.compile(r"(?i)(?:\b[a-z]:[\\/]+users[\\/]|(?<![\w.])/(?:users|home)/[^/\s]+)")
 INJECTION = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
@@ -159,6 +163,26 @@ class Context:
 	root: Path
 	home: Path
 	today: str
+	area: str = ""
+
+
+# The kit keeps its own findings per area in `docs/findings/<area>.md`, in the same item format and under the same check.
+AREA_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def area_store(root: Path, area: str) -> Store:
+	folder = root / "docs" / "findings"
+	return Store("findings", folder / f"{area}.md", folder / f"{area}-archive.md", AREA_CAP, f"Kit findings: {area}",
+		"Research results for this area of the kit, with their stage. Not loaded at session start: `learn.py findings <topic>` "
+		f"retrieves them. Written through `python .tools/learn/learn.py --area {area}`, edited by id, never by hand.")
+
+
+def area_names(root: Path) -> List[str]:
+	folder = root / "docs" / "findings"
+	if not folder.is_dir():
+		return []
+	return sorted(path.stem for path in folder.glob("*.md") if AREA_NAME.match(path.stem) and not path.stem.endswith("-archive")
+		and path.stem != "readme")
 
 
 class Finding(NamedTuple):
@@ -318,7 +342,7 @@ class Doc:
 
 def stores(ctx: Context) -> Dict[str, Store]:
 	learning = ctx.root / ".hoi4-agent" / "learning"
-	return {
+	table = {
 		"user": Store("user", ctx.home / "user.md", ctx.home / "user-archive.md", USER_CAP, "User preferences (HOI4 agent)",
 			"True in every mod. Written only through learn.py, from the user's own words."),
 		"project": Store("project", ctx.root / "docs" / "mod" / "lessons.md", ctx.root / "docs" / "mod" / "lessons-archive.md",
@@ -331,6 +355,9 @@ def stores(ctx: Context) -> Dict[str, Store]:
 			"Research results with their stage. Not loaded at session start: `learn.py findings <topic>` retrieves them. Written through "
 			"`python .tools/learn/learn.py`, edited by id (stage, patch, supersede, archive), never by hand."),
 	}
+	if ctx.area:
+		table["findings"] = area_store(ctx.root, ctx.area)
+	return table
 
 
 def header_text(store: Store) -> str:
@@ -390,7 +417,7 @@ def scan(label: str, text: str, email: bool = True) -> None:
 		raise Refused(f"the {label} holds an invisible or control character ({hidden}); retype it as plain text")
 	if any(pattern.search(text) for pattern in SECRET_PATTERNS) or any(
 			token and re.search(r"[a-z]", token) and re.search(r"[A-Z]", token) and re.search(r"\d", token)
-			for token in re.findall(r"\b[A-Za-z0-9+/_-]{32,}\b", text)):
+			for token in re.findall(r"\b[A-Za-z0-9+/_-]{32,}\b", URL.sub(" ", text))):
 		raise Refused(f"the {label} looks like it holds a secret (key or token); never store one, and name the kind of secret instead")
 	if email and EMAIL.search(text):
 		raise Refused(f"the {label} holds an email address; lessons carry no personal data")
@@ -606,6 +633,16 @@ def refuse_unproven_fact(scope: str, rule: str) -> None:
 			"one in the project scope until it is checked, then `supersede` it with the verified tag")
 
 
+def refuse_stage_evidence(stage: str, reason: str) -> None:
+	"""The same evidence rules for a new finding and for a stage move, so a note cannot skip what `stage` asks."""
+	if stage in DONE_STAGES and not PROOF_REFERENCE.search(reason):
+		raise Refused(f"{stage} needs evidence that names a pull request URL, a commit hash or an item id (P-, K-, F-)")
+	if stage in REASON_STAGES and len(reason.split()) < 3:
+		raise Refused(f"{stage} needs the reason in a few words")
+	if stage == "deferred" and not LOOK_AGAIN.search(reason):
+		raise Refused(LOOK_AGAIN_HINT)
+
+
 def refuse_finding_misuse(note: NewNote) -> None:
 	"""Findings need a source and a known stage, and nothing else carries the finding kind, a stage or a source."""
 	if note.scope == "findings":
@@ -614,8 +651,7 @@ def refuse_finding_misuse(note: NewNote) -> None:
 			raise Refused("a finding needs `--source` (a URL or a file path where the result comes from), so it can be checked again")
 		if note.stage and note.stage not in STAGES:
 			raise Refused(f"--stage is one of: {', '.join(STAGES)}")
-		if note.stage == "deferred" and not LOOK_AGAIN.search(note.evidence):
-			raise Refused(LOOK_AGAIN_HINT)
+		refuse_stage_evidence(note.stage, note.evidence)
 	elif note.kind == "finding":
 		raise Refused("the kind `finding` belongs to the findings scope only: use `note --scope findings`")
 	elif note.stage or note.source:
@@ -798,12 +834,7 @@ def command_stage(ctx: Context, item_id: str, stage: str, evidence: str) -> int:
 	reason = clean_line("evidence", evidence, MAX_EVIDENCE) if evidence.strip() else ""
 	if not reason:
 		raise Refused("evidence is required to move a finding: say what was checked or decided")
-	if stage in DONE_STAGES and not PROOF_REFERENCE.search(reason):
-		raise Refused(f"moving to {stage} needs evidence that names a pull request URL, a commit hash or an item id (P-, K-, F-)")
-	if stage in REASON_STAGES and len(reason.split()) < 3:
-		raise Refused(f"moving to {stage} needs the reason in a few words")
-	if stage == "deferred" and not LOOK_AGAIN.search(reason):
-		raise Refused(LOOK_AGAIN_HINT)
+	refuse_stage_evidence(stage, reason)
 	joined = f"{item.evidence} | {stage}: {reason}"
 	if len(joined) > MAX_EVIDENCE:
 		joined = joined[-(MAX_EVIDENCE - 3):]
@@ -826,26 +857,28 @@ def command_findings(ctx: Context, words: Sequence[str]) -> int:
 	"""List the open findings, or rank active and archived ones against the words of a topic. On demand only.
 
 	Archived findings count for a topic, because a rejected or superseded result is what stops the same research twice."""
-	store = stores(ctx)["findings"]
-	items = [item for item in open_doc(store).items() if item.status in VISIBLE]
+	sources = [("", stores(ctx)["findings"])] if ctx.area else [("", stores(ctx)["findings"])] + [
+		(f"{name}:", area_store(ctx.root, name)) for name in area_names(ctx.root)]
+	labelled = [(label, item) for label, store in sources for item in open_doc(store).items() if item.status in VISIBLE]
 	query = finding_words(" ".join(words))
 	if words and not query:
 		print(f"No findings match: {' '.join(words)}.")
 		return 0
 	if not query:
-		shown = open_findings(items)
+		opened = {id(item) for item in open_findings([item for _, item in labelled])}
+		shown = [(label, item) for label, item in labelled if id(item) in opened]
 	else:
-		pool = items + open_doc(store, archive=True).items()
-		scored = [(len(query & finding_words(f"{item.text} {item.evidence} {item.source}")), item) for item in pool]
-		scored = [pair for pair in scored if pair[0] > 0]
-		scored.sort(key=lambda pair: (-pair[0], pair[1].id))
-		shown = [item for _, item in scored[:TOP_FINDINGS]]
+		pool = labelled + [(label, item) for label, store in sources for item in open_doc(store, archive=True).items()]
+		scored = [(len(query & finding_words(f"{item.text} {item.evidence} {item.source}")), label, item) for label, item in pool]
+		scored = [entry for entry in scored if entry[0] > 0]
+		scored.sort(key=lambda entry: (-entry[0], entry[1], entry[2].id))
+		shown = [(label, item) for _, label, item in scored[:TOP_FINDINGS]]
 	if not shown:
 		print(f"No findings match: {' '.join(words)}." if query else "learn: no open findings")
 		return 0
-	for item in shown:
+	for label, item in shown:
 		where = ", archived" if item.status == "archived" else ""
-		print(f"{item.id} [{item.stage or 'discovered'}{where}] {item.text} (source: {item.source})")
+		print(f"{label}{item.id} [{item.stage or 'discovered'}{where}] {item.text} (source: {item.source})")
 	return 0
 
 
@@ -1115,11 +1148,13 @@ def item_problems(store: Store, item: Item, where: str, ids: Set[str], texts: Di
 
 
 def command_check(ctx: Context) -> int:
-	table = stores(ctx)
+	table = stores(replace(ctx, area=""))
 	problems: List[str] = []
 	for name in ("user", "project", "kit", "findings"):
 		extra = outbox_doc(ctx).items() if name == "user" else []
 		problems += check_store(table[name], extra)
+	for name in area_names(ctx.root):
+		problems += [f"docs/findings/{problem}" for problem in check_store(area_store(ctx.root, name), [])]
 	for problem in problems:
 		print(problem)
 	print(f"learn check: {len(problems)} problem(s)")
@@ -1191,6 +1226,7 @@ def add_note_options(parser: argparse.ArgumentParser, required: bool) -> None:
 def build_parser() -> argparse.ArgumentParser:
 	parser = argparse.ArgumentParser(prog="learn.py", description=(__doc__ or "").split("\n\n")[0])
 	parser.add_argument("--root", type=Path, default=REPO_ROOT, help="the mod folder (default: this one)")
+	parser.add_argument("--area", default="", help="kit only: use docs/findings/<area>.md as the findings store")
 	sub = parser.add_subparsers(dest="command", required=True)
 	note = sub.add_parser("note", help="record a preference, lesson or convention")
 	note.add_argument("--scope", choices=tuple(SCOPE_PREFIX), required=True)
@@ -1284,8 +1320,10 @@ def home_folder() -> Path:
 
 def main(argv: Optional[Sequence[str]] = None, home: Optional[Path] = None, today: Optional[str] = None) -> int:
 	arguments = build_parser().parse_args(argv)
-	ctx = Context(arguments.root.resolve(), home if home is not None else home_folder(), today or date.today().isoformat())
+	ctx = Context(arguments.root.resolve(), home if home is not None else home_folder(), today or date.today().isoformat(), arguments.area)
 	try:
+		if ctx.area and not AREA_NAME.match(ctx.area):
+			raise Refused("--area is a lowercase name such as 3d or learning")
 		if arguments.command not in ("rules", "check"):
 			flush_outbox(ctx)
 		return dispatch(ctx, arguments)
