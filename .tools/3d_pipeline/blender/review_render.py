@@ -570,7 +570,7 @@ for event in (effects_plan or {}).get("events", []):
         kind = "gunsmoke" if event["standin"] == "smoke" and event.get("role") != "death" else event["standin"]  # a shot's puff, not a wreck's plume
         emitters.append({"clip": event["clip"], "locator": event["node"], "bone": event.get("bone"), "time": float(event["time"]),
                          "duration_s": float(event["duration_s"]), "kind": kind, "height": True, "still": bool(event.get("loop")),
-                         "sprite": _sprites.get(event["particle"]), "world": event["particle"] in _released,
+                         "sprite": _sprites.get(event["particle"]), "world": event["particle"] in _released, "aim": bool(event.get("aim")),
                          "streams": _subsystems.get(event["particle"], 1),
                          "colour": [c / 255.0 for c in event["colour"]] if event.get("colour") else None, "scale": _scales.get(event["particle"], 1.0)})
 _unique = {}
@@ -611,10 +611,20 @@ def _sprite_nodes(tree, coords, alpha, emission, sprite, colour):
         tree.links.new(tint.outputs["Color"], emission.inputs["Color"])
 
 
-def _standin_material(kind, colour=None, sprite=None):
+# an aimed jet (fire from a hand or a mouth, and its smoke) reads as one stream: many soft puffs, not a row of beads, and a thin haze of
+# smoke, not a few grey bubbles
+AIM_RULE = {"fire": {"count": 80, "alpha": 0.55}, "smoke": {"count": 40, "alpha": 0.22}}
+
+
+def standin_rule(emitter):
+    rule = STANDIN[emitter["kind"]]
+    return {**rule, **AIM_RULE[emitter["kind"]]} if emitter.get("aim") and emitter["kind"] in AIM_RULE else rule
+
+
+def _standin_material(kind, colour=None, sprite=None, rule=None):
     """A soft round billboard, or the particle's own sprite (a feather) tinted by its colour when it has one."""
 
-    rule = STANDIN[kind]
+    rule = rule or STANDIN[kind]
     colour = tuple(colour) if colour else rule["colour"]
     material = bpy.data.materials.new(f"standin_{kind}")
     material.diffuse_color = (*colour, rule["alpha"])
@@ -637,6 +647,15 @@ def _standin_material(kind, colour=None, sprite=None):
     emission.inputs["Color"].default_value = (*colour, 1.0)
     _sprite_nodes(tree, coords, alpha, emission, sprite, colour)
     emission.inputs["Strength"].default_value = max(rule["strength"], 1.0)
+    if kind == "fire" and sprite is None:
+        # its own colour on screen: the tile's exposure is cancelled, since any boost clipped an orange flame to flat yellow balls.
+        # Each puff's colour comes from its object, which `update_standin` sets by its age (`flame_colour`)
+        info = tree.nodes.new("ShaderNodeObjectInfo")
+        tree.links.new(info.outputs["Color"], emission.inputs["Color"])
+        emission.inputs["Strength"].default_value = 1.0 / (2.0 ** EXPOSURE)
+        material["flame_colour"] = list(colour)
+    elif kind == "smoke" and sprite is None:
+        emission.inputs["Strength"].default_value = 1.0 / (2.0 ** EXPOSURE)  # dark smoke stays dark: the exposure made it pale
     clear = tree.nodes.new("ShaderNodeBsdfTransparent")
     mix = tree.nodes.new("ShaderNodeMixShader")
     tree.links.new(alpha.outputs["Value"], mix.inputs["Fac"])
@@ -651,6 +670,21 @@ def _standin_material(kind, colour=None, sprite=None):
     return material
 
 
+FLAME_HOT = (1.0, 0.86, 0.36)  # a flame's core where it leaves the hand or the mouth
+FLAME_COOL = 0.45  # how much of its colour a puff keeps at the end of its life
+
+
+def flame_colour(colour, age):
+    """A flame puff's colour at `age` (0 to 1): near white-yellow where it is born, the particle's colour from 0.35, darker toward its end."""
+
+    hot = [c + (h - c) * 0.75 for c, h in zip(colour, FLAME_HOT)]
+    if age < 0.35:
+        share = age / 0.35
+        return [h + (c - h) * share for h, c in zip(hot, colour)]
+    share = min(1.0, (age - 0.35) / 0.65)
+    return [c * (1.0 - (1.0 - FLAME_COOL) * share) for c in colour]
+
+
 def _locator_world(emitter):
     empty = next((o for o in scene.objects if o.type == "EMPTY" and o.name.split(".")[0] == emitter.get("locator")), None)
     if empty is not None:
@@ -661,13 +695,29 @@ def _locator_world(emitter):
     return (rest_low + rest_high) / 2
 
 
+AIM_SIZE = {"fire": (0.09, 0.21), "smoke": (0.10, 0.30)}  # a jet widens as it travels: beads in a row read as a string of sparks, not a flame
+AIM_TAPER = 0.6  # the share of its life after which an aimed puff shrinks
+AIM_SPEED = {"fire": 1.1, "smoke": 0.4}  # an aimed jet travels this many heights a second along its locator's +Y (a particle's velocity_pitch 90)
+
+
+def _locator_aim(emitter):
+    """The world direction an aimed locator sends its particles: its mesh +Y axis, which io_pdx_mesh's frame change puts on the empty's local Z.
+    None when the locator is no empty (the stand-in then rises, as before)."""
+
+    empty = next((o for o in scene.objects if o.type == "EMPTY" and o.name.split(".")[0] == emitter.get("locator")), None)
+    if empty is None:
+        return None
+    direction = empty.matrix_world.to_3x3() @ Vector((0.0, 0.0, 1.0))
+    return direction.normalized() if direction.length > 1e-9 else None
+
+
 if emitters:
     import random
 
     chance = random.Random(11)
     for number, emitter in enumerate(emitters):
-        rule = STANDIN[emitter["kind"]]
-        material = _standin_material(emitter["kind"], emitter.get("colour"), emitter.get("sprite"))
+        rule = standin_rule(emitter)
+        material = _standin_material(emitter["kind"], emitter.get("colour"), emitter.get("sprite"), rule)
         for k in range(rule["count"]):
             plane = bpy.data.meshes.new(f"standin_{emitter['kind']}_{number}_{k}")
             corners = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]
@@ -693,6 +743,7 @@ if emitters:
 
 
 tracks = {}  # (clip, locator) -> {frame: the locator's world point}, for particles released into the world
+aim_tracks = {}  # (clip, locator) -> {frame: the direction an aimed locator sends its particles}: a jet keeps the direction it left in
 
 
 def prepare_tracks(clip, frames):
@@ -700,12 +751,15 @@ def prepare_tracks(clip, frames):
     its locator's place at its birth. Runs before the clip's tiles, which set their own frames again."""
 
     for emitter in emitters:
-        if emitter.get("world") and emitter["clip"] == clip and (clip, emitter["locator"]) not in tracks:
-            track = {}
+        if (emitter.get("world") or emitter.get("aim")) and emitter["clip"] == clip and (clip, emitter["locator"]) not in tracks:
+            track, directions = {}, {}
             for frame in range(1, max(frames) + 1):
                 scene.frame_set(frame)
                 track[frame] = _locator_world(emitter)
+                if emitter.get("aim"):
+                    directions[frame] = _locator_aim(emitter)
             tracks[(clip, emitter["locator"])] = track
+            aim_tracks[(clip, emitter["locator"])] = directions
 
 
 def _billboard_age(rule, phase, number, seconds, start, duration, streams=1):
@@ -729,7 +783,7 @@ def update_standin(clip, frame):
     centres = {}
     counted = {}
     for emitter, obj, phase, offset in standin:
-        rule = STANDIN[emitter["kind"]]
+        rule = standin_rule(emitter)
         number = counted.get(id(emitter), 0)
         counted[id(emitter)] = number + 1
         start, duration = emitter["time"], emitter["duration_s"]
@@ -739,7 +793,7 @@ def update_standin(clip, frame):
             continue
         age, born = alive
         key = emitter["locator"]
-        if emitter.get("world") and (clip, key) in tracks:
+        if (emitter.get("world") or emitter.get("aim")) and (clip, key) in tracks:  # a flame is released into the world (local_space no)
             track = tracks[(clip, key)]
             centre = track.get(1 + int(round(born * 30.0)), track[max(track)]).copy()
         else:
@@ -748,15 +802,28 @@ def update_standin(clip, frame):
             centre = centres[key]
         grow = emitter.get("scale", 1.0)
         measure = (rest_high.z - rest_low.z) if emitter.get("height") else span
-        size = measure * grow * (rule["size"][0] + (rule["size"][1] - rule["size"][0]) * age)
+        low_size, high_size = AIM_SIZE[emitter["kind"]] if emitter.get("aim") and emitter["kind"] in AIM_SIZE else rule["size"]
+        size = measure * grow * (low_size + (high_size - low_size) * age)
+        if emitter.get("aim") and age > AIM_TAPER:  # the jet's last puffs thin out: a lone full-size ball after the jet read as a fireball
+            size *= max(0.25, 1.0 - 0.75 * (age - AIM_TAPER) / (1.0 - AIM_TAPER))
         spread = rule.get("spread", 0.06) + rule.get("drift", 0.0) * age
         if rule.get("to_ground"):
             # gathering speed, on the ground three quarters into its life (a slow drift read as feathers stuck to the wing)
             fall = -(centre.z - ground_z) * min(1.0, 1.6 * age * (0.6 + 0.4 * age))
         else:
             fall = 0.0 if emitter.get("still") else rule["rise"] * measure * grow * age * rule["life"]
-        obj.location = centre + offset * measure * spread * grow + Vector((0.0, 0.0, fall))
+        push = Vector((0.0, 0.0, fall))
+        if emitter.get("aim") and emitter["kind"] in AIM_SPEED:
+            born_frame = 1 + int(round(born * 30.0))
+            directions = aim_tracks.get((clip, key), {})
+            aim = directions.get(born_frame, directions[max(directions)] if directions else None) if directions else _locator_aim(emitter)
+            if aim is not None:  # a jet leaves along its locator, not up
+                push = aim * AIM_SPEED[emitter["kind"]] * measure * grow * age * rule["life"]
+        obj.location = centre + offset * measure * spread * grow + push
         obj.scale = (size, size, size)
+        material = obj.data.materials[0] if obj.data.materials else None
+        if material is not None and material.get("flame_colour") is not None:
+            obj.color = (*flame_colour(list(material["flame_colour"]), age), 1.0)
         obj.hide_render = False
         shown = True
     stamp = scene.render

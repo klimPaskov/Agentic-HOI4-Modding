@@ -30,10 +30,11 @@ from typing import Optional, Sequence
 PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
 
-from lib import pdx_deform, skin_stress as S
+# `fetch` uses the standard library only, so it runs before any package is installed. `add` imports the mesh readers itself.
+LIBRARY = PIPELINE / "assets" / "motion" / "humanoid"
 
 NAME = re.compile(r"^[a-z][a-z0-9_]*$")
-MANIFEST = S.LIBRARY.parent / "humanoid.json"
+MANIFEST = LIBRARY.parent / "humanoid.json"
 MEMBER = re.compile(r"^[a-z][a-z0-9_]*(\.skeleton\.json|_[A-Za-z0-9_]+\.anim)$|^SOURCES\.md$")
 STAMP = ".version.json"
 
@@ -42,7 +43,7 @@ def manifest() -> dict:
     return json.loads(MANIFEST.read_text(encoding="utf-8"))
 
 
-def installed(root: Path = S.LIBRARY) -> dict:
+def installed(root: Path = LIBRARY) -> dict:
     """The fetched library's manifest record, or {} when none is fetched."""
 
     stamp = Path(root) / STAMP
@@ -69,7 +70,7 @@ def unpack(data: bytes, root: Path, record: dict) -> int:
     return sum(n.endswith(".anim") for n in names)
 
 
-def fetch(root: Path = S.LIBRARY, zip_path: Path = None) -> int:
+def fetch(root: Path = LIBRARY, zip_path: Path = None) -> int:
     record = manifest()
     if installed(root).get("sha256") == record["sha256"]:
         return -1
@@ -82,6 +83,8 @@ def fetch(root: Path = S.LIBRARY, zip_path: Path = None) -> int:
 
 
 def add(mesh_path: Path, name: str, root: Path) -> int:
+    from lib import pdx_deform, skin_stress as S
+
     mesh = pdx_deform.load_mesh(mesh_path)
     missing = [b for b in S.HUMANOID_BONES if b not in mesh.bones]
     if missing:
@@ -101,12 +104,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     get = sub.add_parser("fetch", help="download and check the library")
-    get.add_argument("--root", type=Path, default=S.LIBRARY)
+    get.add_argument("--root", type=Path, default=LIBRARY)
     get.add_argument("--zip", type=Path, help="a copy of the library's zip already downloaded")
     put = sub.add_parser("add", help="add an exported unit's clip set to a library folder")
     put.add_argument("mesh", type=Path)
     put.add_argument("--name", required=True, help="the set's name: lower case letters, digits and underscores")
-    put.add_argument("--root", type=Path, default=S.LIBRARY)
+    put.add_argument("--root", type=Path, default=LIBRARY)
     args = parser.parse_args(argv)
     if args.command == "fetch":
         try:

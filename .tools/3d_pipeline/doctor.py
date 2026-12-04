@@ -191,6 +191,9 @@ def check_presets(report: Report) -> None:
         from lib import tripo_presets  # noqa: E402
 
         problems = tripo_presets.check()
+    except ImportError as exc:
+        report.add("WARN", "tripo presets", f"not checked until the packages are installed ({exc})", "Fix the python packages line first.")
+        return
     except Exception as exc:  # noqa: BLE001
         report.add("FAIL", "tripo presets", f"cannot load: {exc}", "Reinstall the kit.")
         return
@@ -200,7 +203,22 @@ def check_presets(report: Report) -> None:
         report.add("PASS", "tripo presets", "valid")
 
 
+def check_motion_library(report: Report) -> None:
+    """The humanoid motion library (assets/motion/humanoid/, fetched): humanoid unit runs need it for the skin and the motion base."""
+
+    manifest = json.loads((PIPELINE_ROOT / "assets/motion/humanoid.json").read_text(encoding="utf-8"))
+    stamp = PIPELINE_ROOT / "assets/motion/humanoid/.version.json"
+    fix = f"Run {'py -3.13' if os.name == 'nt' else 'python'} .tools/3d_pipeline/tripo/motion_library.py fetch (6.5 MB)."
+    if not stamp.is_file():
+        report.add("FAIL", "motion library", "not fetched: humanoid unit runs need it", fix)
+    elif json.loads(stamp.read_text(encoding="utf-8")).get("sha256") != manifest["sha256"]:
+        report.add("FAIL", "motion library", f"older than the kit's version {manifest['version']}", fix)
+    else:
+        report.add("PASS", "motion library", f"version {manifest['version']}, {manifest['sets']} sets, {manifest['clips']} clips")
+
+
 def run_checks() -> Report:
+    sys.hoi4_kit_doctor = True  # lib/__init__.py: report missing packages here instead of stopping at the first import
     report = Report()
     check_python(report)
     check_packages(report)
@@ -214,6 +232,7 @@ def run_checks() -> Report:
     check_io_pdx(report, bootstrap, minor)
     check_uv_and_adapter(report, bootstrap)
     check_presets(report)
+    check_motion_library(report)
     check_game(report, bootstrap)
     check_disk(report)
     check_tripo_routes(report)

@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -230,17 +231,22 @@ class TripoRoutes(unittest.TestCase):
         self.assertFalse(result["routes"]["api"]["ready"])
         self.assertIn("TRIPO_API_KEY", result["routes"]["api"]["setup"])
         self.assertIn("Claude in Chrome", result["routes"]["chrome"]["setup"])
-        self.assertIn("not recommended", result["meshy"])
+        self.assertIn("fully supported", result["meshy"])
 
-    def test_a_key_is_found_but_never_printed_and_never_used_without_a_client(self) -> None:
+    def test_a_key_is_found_but_never_printed_and_the_api_is_offered_not_picked(self) -> None:
         with patch.object(self.route, "chrome_executable", return_value=Path("chrome")), patch.object(
             self.route, "probe_api_key", side_effect=AssertionError("no network without --probe-api")
         ):
             result = self.route.detect(environ={"TRIPO_API_KEY": "tsk_secret_value"})
         self.assertNotIn("tsk_secret_value", json.dumps(result))
-        self.assertFalse(result["routes"]["api"]["ready"])
-        self.assertIn("no Tripo API client", result["routes"]["api"]["detail"])
+        self.assertTrue(result["routes"]["api"]["ready"])
+        self.assertIn("Not recommended", result["routes"]["api"]["detail"])
         self.assertEqual(result["chosen"], "chrome")
+
+    def test_the_api_route_is_chosen_only_when_the_user_names_it(self) -> None:
+        with patch.object(self.route, "chrome_executable", return_value=None):
+            result = self.route.detect(environ={"TRIPO_API_KEY": "k", "HOI4_TRIPO_ROUTE": "api"})
+        self.assertEqual(result["chosen"], "api")
 
     def test_the_user_can_choose_a_ready_route(self) -> None:
         with patch.object(self.route, "chrome_executable", return_value=Path("chrome")):
@@ -248,7 +254,41 @@ class TripoRoutes(unittest.TestCase):
         self.assertEqual(result["chosen"], "by_hand")
 
 
+class MotionLibraryStep(unittest.TestCase):
+    def test_the_flag_is_off_unless_asked_for(self) -> None:
+        self.assertFalse(bootstrap.build_parser().parse_args([]).motion_library)
+        self.assertTrue(bootstrap.build_parser().parse_args(["--motion-library"]).motion_library)
+
+    def test_fetch_loads_with_the_standard_library_only(self) -> None:
+        code = "import sys; sys.modules['numpy'] = None; import runpy; sys.argv=['m','--help']; runpy.run_path(r'%s', run_name='__main__')"
+        tool = PIPELINE_ROOT / "tripo" / "motion_library.py"
+        done = subprocess.run([sys.executable, "-B", "-c", code % tool], capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_failed_fetch_stops_the_setup_with_the_reason(self) -> None:
+        failed = subprocess.CompletedProcess([], 2, "motion library: fetch failed: no network", "")
+        with patch.object(bootstrap.subprocess, "run", return_value=failed), self.assertRaises(bootstrap.SetupError) as raised:
+            bootstrap.fetch_motion_library(PIPELINE_ROOT)
+        self.assertIn("no network", str(raised.exception))
+
+
 class Doctor(unittest.TestCase):
+    def test_it_reports_with_none_of_the_packages_installed(self) -> None:
+        code = (
+            "import sys, runpy\n"
+            "for name in ('numpy', 'PIL', 'scipy'):\n    sys.modules[name] = None\n"
+            "sys.argv = ['doctor.py', '--json']\n"
+            f"sys.path.insert(0, {str(PIPELINE_ROOT)!r})\n"
+            f"runpy.run_path({str(PIPELINE_ROOT / 'doctor.py')!r}, run_name='__main__')\n"
+        )
+        done = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=300)
+        self.assertIn(done.returncode, (0, 1), done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        rows = {row["check"]: row for row in json.loads(done.stdout)["checks"]}
+        self.assertEqual(rows["python packages"]["status"], "FAIL")
+        self.assertTrue(rows["python packages"]["fix"])
+        self.assertIn("free disk", rows)
+
     def test_a_failure_prints_its_fix_and_exits_one(self) -> None:
         report = doctor.Report()
         report.add("PASS", "python", "Python 3.13")

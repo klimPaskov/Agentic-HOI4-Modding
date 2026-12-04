@@ -52,7 +52,7 @@ Status: draft | agreed (date)
 - Excluded by the user: <only what the user chose to leave out, with the decision id>
 
 ## Autonomy
-- Questions: <ask once, then build | check in at milestones>
+- Level: <interactive | balanced | autonomous>, from <the user's words | their standing preference | the default>
 - In-game testing: <the answer recorded in decisions.md>
 ```
 
@@ -62,11 +62,8 @@ A short request always aims at the complete mod the idea implies. There is no si
 
 Every phase is built to the full quality bar of its owning skills. The plan becomes the ledger's `scope.phases`, and each feature names its phase, so the gate builds the core before any expansion. Removing an expansion, or a part of one, needs the user's approval in `decisions.md`.
 
-## Autonomy dial
+## Autonomy
 
-Ask the user how much they want to steer, with "ask once, then build" as the suggestion:
+The level (interactive, balanced or autonomous) is in `planning-round.md`: it decides who picks the direction, which questions you ask and when the user looks at a finished phase. `python -B .tools/check.py plan --level` prints the level in force; write it in the brief's `Autonomy` section.
 
-- **Ask once, then build.** One consultation, then the agent builds to the gate and reports. Defaults are recorded as `agent default`.
-- **Milestones.** The agent pauses at named milestones (for example after the map and countries, after the focus trees, after the art) for the user to look, with `check.py gate --wait`.
-
-Either way, art and interface taste is the user's to judge: the ledger's first art feature is a style round, so the style is agreed once before the rest is made, and then each feature makes its own art.
+Art and interface taste is the user's to judge at the interactive and balanced levels: the ledger's first art feature is a style round, so the style is agreed once before the rest is made, and then each feature makes its own art. At the autonomous level, pick the style from the chosen direction and record it as a default.

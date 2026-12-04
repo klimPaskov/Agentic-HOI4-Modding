@@ -23,6 +23,11 @@ Never hand-edit a generated file; edit the canonical file and regenerate. Agents
 
 The per-runtime layout, discovery rules, instruction-file precedence, and model policy are documented in `docs/runtimes.md`. Read it before adapting a runtime-specific file.
 
+#### Windows shells
+
+- A Bash heredoc whose text holds an apostrophe (`don't`, `it's`) fails in Git Bash under agent clients with "unexpected EOF while looking for matching". Never put such text inline in a command. Write the file with the client's file-write tool, or at least quote the heredoc delimiter (`<<'EOF'`), and for Python put the code in a script file and run the file.
+- Run Python through `sh .tools/py.sh`, because `python` may be an older interpreter or a Microsoft Store placeholder on Windows.
+
 #### Claude Code runtime
 
 - Invoke a specialist through the `Agent` tool by its hyphen-case file name (`hoi4-repo-explorer` for the routing name `hoi4_repo_explorer`) and give it a fully explicit, self-contained task message. Subagents receive their own context plus `CLAUDE.md`; they do not inherit the parent conversation.

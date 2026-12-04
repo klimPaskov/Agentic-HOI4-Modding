@@ -33,6 +33,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--library", type=Path, default=S.LIBRARY, help="the motion library folder")
     parser.add_argument("--leave-out", nargs="*", default=[], help="library sets to leave out of the fit and the gate (a held-out test)")
     parser.add_argument("--iterations", type=int, default=T.ITERATIONS)
+    parser.add_argument("--rounds", type=int, default=T.HARD_ROUNDS, help="hard rounds after the first fit (0: one fit only)")
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
     if args.mesh.is_dir():
@@ -49,13 +50,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     sets = S.library_sets(args.library, args.leave_out)
     try:
         mesh = pdx_deform.load_mesh(args.mesh)
-        fitted = T.fit_skin(mesh, sets, iterations=args.iterations)
+        own = [args.mesh] if any(args.mesh.parent.glob(args.mesh.stem + "_*.anim")) else []
+        fitted = T.fit_skin(mesh, sets, iterations=args.iterations, own=own, rounds=args.rounds, log=lambda line: print(line, flush=True))
     except (T.TemplateError, S.StressError) as error:
         print(f"skin template: refused: {error}")
         return 2
     out = args.out or args.mesh
     stretch_smooth.write_weights(args.mesh, out, fitted.joints, fitted.weights, fitted.bones)
-    own = [args.mesh] if any(args.mesh.parent.glob(args.mesh.stem + "_*.anim")) else []
     report = S.stress(pdx_deform.load_mesh(out), [*sets, *own], rom=True)
     findings = S.findings(report)
     for row in report.rows:

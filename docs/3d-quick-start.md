@@ -2,7 +2,7 @@
 
 You need no 3D knowledge. You choose what kind of model you want, give your agent a picture of it, click through Tripo with a card the kit writes for you, and the agent does the rest. The full guide is [3D units](3d-units.md).
 
-**Before the first unit.** Set up once with [Set up the 3D workflow](3d-setup.md). On Windows, tick **3D models workflow** in HOI4 Mod Setup and leave the optional Meshy key empty. On macOS and Linux, run the three commands on that page. Then run the check and fix every FAIL line it shows:
+**Before the first unit.** Set up once with [Set up the 3D workflow](3d-setup.md). On Windows, macOS and Linux, tick **3D models workflow** in HOI4 Mod Setup and leave the optional Meshy key empty to use Tripo. Then run the check and fix every FAIL line it shows:
 
 ```powershell
 py -3.13 .tools/3d_pipeline/doctor.py
@@ -10,7 +10,7 @@ py -3.13 .tools/3d_pipeline/doctor.py
 
 (On macOS and Linux: `python .tools/3d_pipeline/doctor.py` inside the kit's Python environment.)
 
-Make a [Tripo](https://studio.tripo3d.ai) account and sign in to it in your browser. [Reaching Tripo](3d-setup.md#reaching-tripo) lists the three ways the agent can use it: your Chrome driven by the agent, the website by hand with the agent guiding you, or the Tripo API. Meshy still works for old jobs but is not recommended. A free account can try the route. A paid plan gives private models, commercial use and enough credits for a roster. Your agent never types your password.
+Make a [Tripo](https://studio.tripo3d.ai) account and sign in to it in your browser. [Reaching Tripo](3d-setup.md#reaching-tripo) lists the three ways the agent can use it: your Chrome driven by the agent, the website by hand with the agent guiding you, or the Tripo API. Meshy is a supported provider too, but Tripo is recommended for better, more reliable results. No Tripo account yet? Sign up through [the kit's invite link](3d-resources.md#tripo-sign-up) for sign-up benefits. A free account can try the route. A paid plan gives private models, commercial use and enough credits for a roster. Your agent never types your password.
 
 ## 1. Choose the type
 

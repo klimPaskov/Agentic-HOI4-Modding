@@ -1,0 +1,590 @@
+#!/usr/bin/env python3
+"""Planning round and autonomy level of a big request: research, creative directions, the agreed vision.
+
+	python -B .tools/check.py plan                                   # what the plan still needs; exit 0 ready, 1 open
+	python -B .tools/check.py plan --start mod|addition --name "<mod>" [--request <slug>]   # write the planning files
+	python -B .tools/check.py plan --level                           # the autonomy level in force and what it changes
+	python -B .tools/check.py plan --autonomy interactive|balanced|autonomous --user-said "<their words>" [--everywhere]
+	python -B .tools/check.py plan --choose "<direction or blend>" --user-said "<their words>"
+	python -B .tools/check.py plan --choose "<direction>" --reason "<why>"        # the agent picks (autonomous level)
+	python -B .tools/check.py plan --review <phase> --user-said "<their words>"   # the user looked at a finished phase
+
+Effort follows the request. A small request has no ledger and no plan. A big request on an existing mod (`scope.kind`
+`addition`) gets the light round, a whole mod (`mod`) the full one:
+
+| Step | Full (a whole mod) | Light (an addition) |
+| --- | --- | --- |
+| `docs/mod/research.md` | 6 sources of 3 kinds, one `vanilla` | 3 sources, one `vanilla` |
+| `docs/mod/directions.md` | 3 directions, each with Gameplay, Look, Lore, Mechanics, Build | 2 directions |
+| choice | recorded with `--choose` | recorded with `--choose` |
+| `docs/mod/vision.md` | 3 to 6 pillars and a `Not this mod` list | 1 to 4 pillars |
+| ledger | every feature names the pillars it serves (`vision`), every pillar has a feature | the same |
+
+The autonomy level decides who settles what. It comes from the user's words in this mod (`--autonomy`, stored in the
+ledger's `planning.autonomy`), then the user's standing preference (an active `Autonomy: <level>.` item in the learning
+system's user file, `~/.hoi4-agent/user.md` or `$HOI4_AGENT_HOME/user.md`), then the default, interactive:
+
+- interactive: the user picks the direction, answers every genuine question and looks at each finished phase;
+- balanced: the user picks the direction of a whole mod and looks at the finished core; the agent settles the rest;
+- autonomous: the agent picks and records its reasons; the user can overrule any recorded default later.
+
+Whenever the user must decide, the gate checks that the words passed with `--user-said` appear in a message the user
+sent (the prompt hook records them), so a decision cannot be claimed without the user. The gate (`mod_gate.py`) runs
+these checks while the ledger is `planning` (a stop is allowed only while waiting for the user) and again while it is
+`building` (the vision coverage and the phase reviews).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+LEDGER = Path("docs/mod/ledger.json")
+RESEARCH = Path("docs/mod/research.md")
+DIRECTIONS = Path("docs/mod/directions.md")
+VISION = Path("docs/mod/vision.md")
+STATE = Path(".tmp/mod-gate/state.json")
+LEARN = Path(".tools/learn/learn.py")
+LEVELS = ("interactive", "balanced", "autonomous")
+DEFAULT_LEVEL = "interactive"
+TIERS = {
+	"full": {"sources": 6, "kinds": 3, "directions": 3, "pillars": (3, 6), "not_this": True},
+	"light": {"sources": 3, "kinds": 1, "directions": 2, "pillars": (1, 4), "not_this": False},
+}
+SOURCE_KINDS = ("vanilla", "mod", "docs", "history", "myth", "fiction", "art", "game")
+SOURCE_LINE = re.compile(r"^\s*-\s*\[(" + "|".join(SOURCE_KINDS) + r")\]\s+(.{12,})$", re.IGNORECASE)
+DIRECTION_HEAD = re.compile(r"^##\s+Direction\s+([A-Z0-9]+)\s*:\s*(\S.*)$")
+ASPECTS = ("Gameplay", "Look", "Lore", "Mechanics", "Build")
+PILLAR_LINE = re.compile(r"^\s*-\s*\[(V-\d+)\]\s+(.{8,})$")
+TEMPLATE_MARK = re.compile(r"<[a-z][^<>]{2,}>")
+USER_ITEM = re.compile(r"^- \[U-\d+\] Autonomy:\s*(interactive|balanced|autonomous)\b(.*)$", re.IGNORECASE)
+# What the user may say about how much to be asked. Matched on each message by the prompt hook.
+AUTONOMY_WORDS = (
+	("autonomous", re.compile(r"\b(autonomous(ly)?|on your own|without (asking|questions)|don'?t ask( me)?|no questions|"
+		r"just (build|do) it|decide (everything )?yourself|full autonomy)\b", re.IGNORECASE)),
+	("balanced", re.compile(r"\b(balanced|only ask( me)?( about| for)? (the )?(big|important|major|key)|ask (me )?only "
+		r"(about |for )?(the )?(big|important|major|key))\b", re.IGNORECASE)),
+	("interactive", re.compile(r"\b(interactive(ly)?|ask me (about )?(everything|more)|check (in )?with me|"
+		r"let me (decide|choose|pick)|step by step with me)\b", re.IGNORECASE)),
+)
+
+RULES = {
+	"interactive": {"ask_direction": ("full", "light"), "reviews": "each", "questions": "every genuine question, grouped, each with a suggestion"},
+	"balanced": {"ask_direction": ("full",), "reviews": "core", "questions": "only decisions that are hard to undo or change the mod's identity"},
+	"autonomous": {"ask_direction": (), "reviews": "none", "questions": "none; record each default with its reason and list them in the report"},
+}
+
+RESEARCH_TEMPLATE = """# Research
+
+Request: "{request}"
+
+Sources first, then the design. One line per source: `- [kind] what it shows and how this mod uses it (where: path, id or title)`.
+Kinds: vanilla (a precedent in the installed game, through the HOI4 MCP), mod (an approved reference mod), docs, history,
+myth, fiction, art, game. Real sources only; never invent a book, a drawing or a quote.
+
+## Sources
+
+## What the sources settle
+
+## Open questions the research leaves
+"""
+
+DIRECTIONS_TEMPLATE = """# Creative directions
+
+Each direction is a whole, coherent mod the request could become, drawn from `research.md`. Give each the same five lines,
+and make them really differ (a different core loop, look or story, not one idea in three sizes).
+
+## Direction A: <name>
+- Gameplay: <what the player does, the core loop and the main mechanics>
+- Look: <art direction: palette, period, references>
+- Lore: <the premise, the people, the conflict>
+- Mechanics: <the new systems, interfaces or map work it needs>
+- Build: <what it costs: the surfaces, the risky parts, what the tools cannot do yet>
+
+## Recommendation
+<which direction or blend you suggest, and why, in two sentences>
+
+## Chosen
+<filled by `check.py plan --choose`>
+"""
+
+VISION_TEMPLATE = """# Vision
+
+The agreed direction in a form every feature is checked against. Each pillar is one testable sentence: what the player
+must feel or be able to do. Every ledger feature names the pillars it serves in its `vision` list.
+
+## Pillars
+- [V-1] <one testable sentence>
+
+## Not this mod
+- <what this mod deliberately does not do>
+"""
+
+
+def now() -> str:
+	return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def load_json(path: Path) -> Optional[Dict[str, Any]]:
+	try:
+		data = json.loads(path.read_text(encoding="utf-8-sig"))
+	except (OSError, ValueError):
+		return None
+	return data if isinstance(data, dict) else None
+
+
+def save_json(path: Path, data: Dict[str, Any]) -> None:
+	path.parent.mkdir(parents=True, exist_ok=True)
+	path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def read(path: Path) -> str:
+	try:
+		return path.read_text(encoding="utf-8-sig")
+	except OSError:
+		return ""
+
+
+def normal(text: str) -> str:
+	return " ".join(re.sub(r"[^\w\s]", " ", text.lower()).split())
+
+
+def planning_of(ledger: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+	value = ledger.get("planning") if ledger else None
+	return value if isinstance(value, dict) else {}
+
+
+def tier_of(ledger: Dict[str, Any]) -> str:
+	"""The tier follows the scope: a whole mod gets the full round. A recorded tier can raise it, never lower it."""
+	scope = ledger.get("scope")
+	kind = scope.get("kind", "mod") if isinstance(scope, dict) else "mod"
+	tier = "light" if kind == "addition" else "full"
+	if planning_of(ledger).get("tier") == "full":
+		tier = "full"
+	return tier
+
+
+# Autonomy -------------------------------------------------------------------------------------------------------------
+
+
+def agent_home() -> Path:
+	override = os.environ.get("HOI4_AGENT_HOME", "").strip()
+	return Path(override) if override else Path.home() / ".hoi4-agent"
+
+
+def user_level() -> Optional[str]:
+	"""The first active `Autonomy: <level>.` item of the user file the learning system keeps."""
+	for line in read(agent_home() / "user.md").splitlines():
+		match = USER_ITEM.match(line.strip())
+		if match and not re.search(r"status:\s*(archived|stale)", match.group(2)):
+			return match.group(1).lower()
+	return None
+
+
+def resolve_level(ledger: Optional[Dict[str, Any]], state: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
+	"""The level in force and where it came from."""
+	stated = planning_of(ledger).get("autonomy")
+	if isinstance(stated, dict) and stated.get("level") in LEVELS:
+		return str(stated["level"]), "the user's words in this mod"
+	pending = (state or {}).get("autonomy")
+	if isinstance(pending, dict) and pending.get("level") in LEVELS:
+		return str(pending["level"]), "the user's words in this mod"
+	level = user_level()
+	if level:
+		return level, "the user's standing preference"
+	return DEFAULT_LEVEL, "the default"
+
+
+def detect_level(text: str) -> Optional[str]:
+	for level, pattern in AUTONOMY_WORDS:
+		if pattern.search(text):
+			return level
+	return None
+
+
+def level_line(level: str, origin: str) -> str:
+	rules = RULES[level]
+	direction = {("full", "light"): "the user picks the creative direction", ("full",): "the user picks the direction of a whole mod",
+		(): "you pick the direction and record why"}[rules["ask_direction"]]
+	reviews = {"each": "show the user each finished phase", "core": "show the user the finished core",
+		"none": "no phase reviews"}[rules["reviews"]]
+	return (f"Autonomy: {level} ({origin}). {direction}; questions: {rules['questions']}; {reviews}. The user can change it "
+		"at any time; record their words with `python -B .tools/check.py plan --autonomy <level> --user-said \"<words>\"`.")
+
+
+# Checks ---------------------------------------------------------------------------------------------------------------
+
+
+def unfilled(text: str) -> bool:
+	return bool(TEMPLATE_MARK.search(text))
+
+
+def research_problems(root: Path, tier: str) -> List[str]:
+	text = read(root / RESEARCH)
+	if not text:
+		return [f"{RESEARCH.as_posix()}: missing; research before design (`check.py plan --start` writes the file)"]
+	rows = [SOURCE_LINE.match(line) for line in text.splitlines()]
+	found = [row for row in rows if row]
+	kinds = {row.group(1).lower() for row in found}
+	need = TIERS[tier]
+	problems = []
+	if len(found) < need["sources"]:
+		problems.append(f"{RESEARCH.as_posix()}: {len(found)} source line(s), the {tier} round needs {need['sources']} "
+			"(`- [kind] what it shows and how the mod uses it (where)`)")
+	if "vanilla" not in kinds:
+		problems.append(f"{RESEARCH.as_posix()}: no `[vanilla]` precedent; find one with the HOI4 MCP")
+	if len(kinds) < need["kinds"]:
+		problems.append(f"{RESEARCH.as_posix()}: sources of {len(kinds)} kind(s), the {tier} round needs {need['kinds']}")
+	return problems
+
+
+def directions(text: str) -> List[Tuple[str, str, Dict[str, str]]]:
+	found: List[Tuple[str, str, Dict[str, str]]] = []
+	for line in text.splitlines():
+		head = DIRECTION_HEAD.match(line.strip())
+		if head:
+			found.append((head.group(1), head.group(2).strip(), {}))
+			continue
+		if line.startswith("## "):
+			found.append(("", "", {}))
+			continue
+		aspect = re.match(r"^\s*-\s*(" + "|".join(ASPECTS) + r")\s*:\s*(\S.*)$", line)
+		if aspect and found and found[-1][0]:
+			found[-1][2][aspect.group(1)] = aspect.group(2).strip()
+	return [row for row in found if row[0]]
+
+
+def direction_problems(root: Path, tier: str) -> List[str]:
+	text = read(root / DIRECTIONS)
+	if not text:
+		return [f"{DIRECTIONS.as_posix()}: missing; write the creative directions from the research"]
+	rows = directions(text)
+	need = TIERS[tier]["directions"]
+	problems = []
+	complete = [row for row in rows if all(row[2].get(aspect) and not unfilled(row[2][aspect]) for aspect in ASPECTS)
+		and not unfilled(row[1])]
+	if len(complete) < need:
+		problems.append(f"{DIRECTIONS.as_posix()}: {len(complete)} complete direction(s), the {tier} round needs {need}, "
+			f"each `## Direction <letter>: <name>` with the lines {', '.join(ASPECTS)}")
+	for aspect in ("Gameplay", "Lore"):
+		texts = [normal(row[2].get(aspect, "")) for row in complete]
+		if len(texts) != len(set(texts)):
+			problems.append(f"{DIRECTIONS.as_posix()}: two directions share the same {aspect} line; make them really differ")
+	recommendation = re.search(r"^## Recommendation\s*$(.*?)(^## |\Z)", text, re.MULTILINE | re.DOTALL)
+	if not recommendation or len(recommendation.group(1).strip()) < 20 or unfilled(recommendation.group(1)):
+		problems.append(f"{DIRECTIONS.as_posix()}: write the `## Recommendation` (which direction or blend, and why)")
+	return problems
+
+
+def recorded_prompts(root: Path) -> List[str]:
+	state = load_json(root / STATE) or {}
+	prompts = state.get("prompts")
+	return [str(item.get("text", "")) for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else []
+
+
+def said_by_user(root: Path, words: str) -> bool:
+	wanted = normal(words)
+	return bool(wanted) and any(wanted in normal(text) for text in recorded_prompts(root))
+
+
+def choice_problems(root: Path, ledger: Dict[str, Any], tier: str, level: str) -> List[str]:
+	choice = planning_of(ledger).get("choice")
+	if not isinstance(choice, dict) or not str(choice.get("text", "")).strip():
+		if tier in RULES[level]["ask_direction"]:
+			return ["planning: no direction chosen; show the user the directions with your recommendation, run "
+				"`check.py gate --wait \"<question>\"`, end the turn, then record their answer with `check.py plan --choose`"]
+		return ["planning: no direction chosen; pick one (or a blend) and record it with `check.py plan --choose \"<choice>\" --reason \"<why>\"`"]
+	if tier in RULES[level]["ask_direction"]:
+		if choice.get("origin") != "user":
+			return [f"planning: at the {level} level the user picks the direction of this request; ask them (`gate --wait`), "
+				"then record their words with `check.py plan --choose \"<choice>\" --user-said \"<words>\"`"]
+		if not said_by_user(root, str(choice.get("user_said", ""))):
+			return ["planning: the direction's `user_said` words are not in any message the user sent; quote their reply exactly"]
+	return []
+
+
+def pillars(root: Path) -> List[str]:
+	return [match.group(1) for match in (PILLAR_LINE.match(line) for line in read(root / VISION).splitlines())
+		if match and not unfilled(match.group(2))]
+
+
+def vision_problems(root: Path, tier: str) -> List[str]:
+	text = read(root / VISION)
+	if not text:
+		return [f"{VISION.as_posix()}: missing; turn the chosen direction into pillars"]
+	low, high = TIERS[tier]["pillars"]
+	found = pillars(root)
+	problems = []
+	if not low <= len(found) <= high:
+		problems.append(f"{VISION.as_posix()}: {len(found)} pillar(s), the {tier} round needs {low} to {high} (`- [V-1] <testable sentence>`)")
+	if len(found) != len(set(found)):
+		problems.append(f"{VISION.as_posix()}: a pillar id is used twice")
+	if TIERS[tier]["not_this"]:
+		section = re.search(r"^## Not this mod\s*$(.*?)(^## |\Z)", text, re.MULTILINE | re.DOTALL)
+		if not section or not re.search(r"^\s*-\s*\S", section.group(1), re.MULTILINE) or unfilled(section.group(1)):
+			problems.append(f"{VISION.as_posix()}: list at least one item under `## Not this mod`")
+	return problems
+
+
+def feature_vision_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
+	ids = pillars(root)
+	rows = [row for row in ledger.get("features", []) if isinstance(row, dict)] if isinstance(ledger.get("features"), list) else []
+	problems: List[str] = []
+	served: set = set()
+	for row in rows:
+		named = row.get("vision")
+		if not isinstance(named, list) or not named:
+			problems.append(f"{row.get('id')}: `vision` must name the pillars of {VISION.as_posix()} it serves")
+			continue
+		for item in named:
+			if str(item) not in ids:
+				problems.append(f"{row.get('id')}: `vision` names `{item}`, which is not a pillar")
+			served.add(str(item))
+	if rows:
+		problems += [f"{VISION.as_posix()}: pillar {item} has no feature; add one or change the vision with the user" for item in ids if item not in served]
+	return problems
+
+
+def review_problems(root: Path, ledger: Dict[str, Any], level: str) -> List[str]:
+	"""A phase the level wants reviewed is shown to the user before a later phase's feature passes."""
+	mode = RULES[level]["reviews"]
+	scope = ledger.get("scope")
+	phases = [str(row.get("id")) for row in scope.get("phases", []) if isinstance(row, dict)] if isinstance(scope, dict) else []
+	if mode == "none" or len(phases) < 2:
+		return []
+	reviewed = planning_of(ledger).get("reviews")
+	reviewed = reviewed if isinstance(reviewed, list) else []
+	done = {str(row.get("phase")) for row in reviewed if isinstance(row, dict) and said_by_user(root, str(row.get("user_said", "")))}
+	rows = [row for row in ledger.get("features", []) if isinstance(row, dict)] if isinstance(ledger.get("features"), list) else []
+	problems = []
+	for index, phase in enumerate(phases[1:], start=1):
+		earlier = phases[index - 1]
+		if mode == "core" and index > 1:
+			break
+		if earlier in done:
+			continue
+		later = [str(row.get("id")) for row in rows if row.get("phase") == phase and row.get("passes") is True]
+		if later:
+			problems.append(f"planning: phase `{phase}` has passed features ({', '.join(later[:3])}) but the user has not seen the "
+				f"finished `{earlier}` phase; show it (previews, what to try in game), run `gate --wait`, then record their reply "
+				f"with `check.py plan --review {earlier} --user-said \"<words>\"`")
+	return problems
+
+
+def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[str]:
+	"""Everything the planning round still needs, in order. While building, also the vision coverage and reviews."""
+	if planning_of(ledger).get("tier") == "legacy":
+		return []
+	tier = tier_of(ledger)
+	level, _ = resolve_level(ledger, load_json(root / STATE))
+	problems = research_problems(root, tier)
+	if problems and not building:
+		return problems
+	steps = direction_problems(root, tier)
+	if steps and not building:
+		return problems + steps
+	problems += steps
+	steps = choice_problems(root, ledger, tier, level)
+	if steps and not building:
+		return problems + steps
+	problems += steps + vision_problems(root, tier)
+	if building:
+		problems += feature_vision_problems(root, ledger) + review_problems(root, ledger, level)
+	elif not problems:
+		problems.append("planning: research, directions, the choice and the vision are done; write the feature ledger "
+			"(each feature names its `vision` pillars), agree it as the level requires, and set `state` to `building`")
+	return problems
+
+
+# Commands -------------------------------------------------------------------------------------------------------------
+
+
+def write_if_missing(path: Path, text: str) -> bool:
+	if path.exists():
+		return False
+	path.parent.mkdir(parents=True, exist_ok=True)
+	path.write_text(text, encoding="utf-8")
+	return True
+
+
+def start(root: Path, kind: str, name: str, request: str) -> int:
+	path = root / LEDGER
+	ledger = load_json(path)
+	if ledger is None and path.exists():
+		print(f"{LEDGER.as_posix()} cannot be read; fix it first")
+		return 2
+	if ledger is not None and ledger.get("state") not in ("planning", None):
+		print(f"{LEDGER.as_posix()} is `{ledger.get('state')}`; archive a finished ledger first (`check.py gate --archive`)")
+		return 1
+	state = load_json(root / STATE) or {}
+	prompts = recorded_prompts(root)
+	ledger = ledger or {"schema": "hoi4-mod-ledger/1", "mod": name, "state": "planning", "features": []}
+	scope = ledger.setdefault("scope", {})
+	scope["kind"] = kind
+	if kind == "addition":
+		scope["request"] = request
+	planning = ledger.setdefault("planning", {})
+	planning.setdefault("tier", "light" if kind == "addition" else "full")
+	pending = state.get("autonomy")
+	if isinstance(pending, dict) and "autonomy" not in planning:
+		planning["autonomy"] = pending
+	save_json(path, ledger)
+	quoted = prompts[-1] if prompts else "the user's request"
+	made = [str(item.as_posix()) for item, text in ((RESEARCH, RESEARCH_TEMPLATE.format(request=quoted.replace('"', "'")[:300])),
+		(DIRECTIONS, DIRECTIONS_TEMPLATE), (VISION, VISION_TEMPLATE)) if write_if_missing(root / item, text)]
+	level, origin = resolve_level(ledger, state)
+	print(f"Planning started ({tier_of(ledger)} round). Wrote: {', '.join(made) or 'nothing new'}.")
+	print(level_line(level, origin))
+	print("Next: research (`docs/mod/research.md`), then the directions, then the choice, then the vision. "
+		"`python -B .tools/check.py plan` names the next missing step.")
+	return 0
+
+
+def record_level(root: Path, level: str, said: str, everywhere: bool) -> int:
+	if not said_by_user(root, said):
+		print("plan: the --user-said words are not in any message the user sent; quote them exactly")
+		return 1
+	entry = {"level": level, "user_said": said, "at": now()}
+	path = root / LEDGER
+	ledger = load_json(path)
+	if ledger is not None:
+		ledger.setdefault("planning", {})["autonomy"] = entry
+		save_json(path, ledger)
+	else:
+		state = load_json(root / STATE) or {}
+		state["autonomy"] = entry
+		save_json(root / STATE, state)
+	print(f"Autonomy for this mod: {level}.")
+	if everywhere:
+		script = root / LEARN
+		if script.is_file():
+			command = [sys.executable, "-B", str(script), "note", "--scope", "user", "--kind", "preference", "--origin", "user",
+				"--skill", "hoi4-new-mod", "--evidence", f"The user said: {said[:300]}", f"Autonomy: {level}."]
+			result = subprocess.run(command, cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace")
+			print(result.stdout.strip() or result.stderr.strip())
+			if result.returncode != 0 and user_level():
+				print("plan: an older Autonomy item exists; replace it with `learn.py supersede <U-id> \"Autonomy: "
+					f"{level}.\"` (`learn.py list --scope user` shows the id)")
+		else:
+			print("plan: the learning system is not installed here, so the level is kept for this mod only")
+	print(level_line(level, "the user's words in this mod"))
+	return 0
+
+
+def choose(root: Path, text: str, said: str, reason: str) -> int:
+	path = root / LEDGER
+	ledger = load_json(path)
+	if ledger is None:
+		print(f"{LEDGER.as_posix()} does not exist; run `check.py plan --start` first")
+		return 2
+	if said:
+		if not said_by_user(root, said):
+			print("plan: the --user-said words are not in any message the user sent; quote them exactly")
+			return 1
+		entry = {"text": text, "origin": "user", "user_said": said, "at": now()}
+	elif reason:
+		entry = {"text": text, "origin": "agent default", "reason": reason, "at": now()}
+	else:
+		print("plan: --choose needs --user-said (the user's reply) or --reason (your pick at a level that lets you choose)")
+		return 2
+	planning = ledger.setdefault("planning", {})
+	history = planning.setdefault("choices", [])
+	if isinstance(planning.get("choice"), dict):
+		history.append(planning["choice"])
+	planning["choice"] = entry
+	save_json(path, ledger)
+	directions_path = root / DIRECTIONS
+	body = read(directions_path)
+	origin = f"the user said \"{said}\"" if said else f"agent default: {reason}"
+	line = f"- {text} ({origin}, {entry['at'][:10]})"
+	if "## Chosen" in body:
+		head, _, tail = body.partition("## Chosen")
+		rest = re.sub(r"^\s*<filled by[^>]*>\s*$", "", tail, count=1, flags=re.MULTILINE).rstrip()
+		directions_path.write_text(head + "## Chosen" + rest + "\n" + line + "\n", encoding="utf-8")
+	print(f"Direction recorded: {text}. Next: {VISION.as_posix()}.")
+	return 0
+
+
+def review(root: Path, phase: str, said: str) -> int:
+	path = root / LEDGER
+	ledger = load_json(path)
+	if ledger is None:
+		print(f"{LEDGER.as_posix()} does not exist")
+		return 2
+	if not said_by_user(root, said):
+		print("plan: the --user-said words are not in any message the user sent; quote them exactly")
+		return 1
+	ledger.setdefault("planning", {}).setdefault("reviews", []).append({"phase": phase, "user_said": said, "at": now()})
+	save_json(path, ledger)
+	print(f"Review of phase `{phase}` recorded.")
+	return 0
+
+
+def report(root: Path) -> int:
+	ledger = load_json(root / LEDGER)
+	state = load_json(root / STATE)
+	level, origin = resolve_level(ledger, state)
+	if ledger is None:
+		print("No ledger: a small request needs no plan. For a big one run `python -B .tools/check.py plan --start mod|addition --name \"<name>\"`.")
+		print(level_line(level, origin))
+		return 0
+	problems = plan_problems(root, ledger, ledger.get("state") == "building")
+	print(f"Plan ({tier_of(ledger)} round, ledger `{ledger.get('state')}`).")
+	print(level_line(level, origin))
+	for problem in problems:
+		print(f"- {problem}")
+	if not problems:
+		print("The plan is complete.")
+	ready = not problems or (len(problems) == 1 and problems[0].startswith("planning: research, directions"))
+	return 0 if ready else 1
+
+
+def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
+	parser = argparse.ArgumentParser(prog="check.py plan", description=__doc__.splitlines()[0])
+	group = parser.add_mutually_exclusive_group()
+	group.add_argument("--start", choices=("mod", "addition"), help="write the planning files and a ledger in `planning`")
+	group.add_argument("--level", action="store_true", help="print the autonomy level in force")
+	group.add_argument("--autonomy", choices=LEVELS, help="record the level the user stated (needs --user-said)")
+	group.add_argument("--choose", metavar="CHOICE", help="record the chosen direction or blend")
+	group.add_argument("--review", metavar="PHASE", help="record that the user looked at a finished phase")
+	parser.add_argument("--name", default="", help="with --start: the mod's name")
+	parser.add_argument("--request", default="", help="with --start addition: the request's slug")
+	parser.add_argument("--user-said", default="", help="the user's own words, as sent")
+	parser.add_argument("--reason", default="", help="with --choose: why you picked it, when the level lets you")
+	parser.add_argument("--everywhere", action="store_true", help="with --autonomy: also store it as the user's standing preference")
+	parser.add_argument("--root", type=Path, default=root, help=argparse.SUPPRESS)
+	args = parser.parse_args(argv)
+	base = args.root
+	if args.start:
+		if args.start == "addition" and not re.match(r"^[a-z0-9][a-z0-9_-]*$", args.request):
+			parser.error("--start addition needs --request <slug>")
+		return start(base, args.start, args.name or "this mod", args.request)
+	if args.level:
+		level, origin = resolve_level(load_json(base / LEDGER), load_json(base / STATE))
+		print(level_line(level, origin))
+		return 0
+	if args.autonomy:
+		if not args.user_said:
+			parser.error("--autonomy needs --user-said")
+		return record_level(base, args.autonomy, args.user_said, args.everywhere)
+	if args.choose:
+		return choose(base, args.choose, args.user_said, args.reason)
+	if args.review:
+		if not args.user_said:
+			parser.error("--review needs --user-said")
+		return review(base, args.review, args.user_said)
+	return report(base)
+
+
+if __name__ == "__main__":
+	shutil.get_terminal_size()
+	sys.exit(main())
