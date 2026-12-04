@@ -32,6 +32,7 @@ A class without a game run is at best `adapted (untested in game)`. Write versio
 2. Read each `descriptor.mod`: `name` (exactly), `version`, `supported_version`, `dependencies`, `replace_path`.
 3. Order: a parent first, then its extensions, then patches. A mod with many `replace_path` lines (an overhaul such as Kaiserreich) must load before anything that adds to the folders it replaces (engine fact 7).
 4. Run the playset report (below) for that order. It shows which files win, what `replace_path` removes, which definitions two mods both define, and which references of your mod the playset no longer defines.
+5. When both mods are registered Agent Tools workspaces, also run `hoi4.compat_check {"mode":"mod","workspaceId":"<yours>","other":"<theirs>"}`. It compares both load orders: shared files and who wins, duplicate ids, dropped definitions and hooks, `replace_path` losses. Its `no_conflicts` means only that the two mods share no file or definition, not that they work together: references to things the other mod lacks are the playset report's job. A status other than `ok` means not checked: say so, never read it as clean. It cannot read a Workshop mod that is not a registered workspace (`WORKSPACE_NOT_REGISTERED`).
 
 ## Step 2: classify what the report found
 
@@ -60,6 +61,8 @@ Routine technical fixes (renames, moves, guards, load order, dependency names) a
 4. Write the report from [report-template.md](references/report-template.md): playset and versions, one row per feature with its class and evidence, what was changed and why, what a person must decide, and what is untested.
 
 ## When the parent updates
+
+For a game update, `hoi4.compat_check {"mode":"patch","workspaceId":"<yours>"}` records the vanilla files your mod overrides for the installed build, and after the update lists which of them the update changed. Run it once now so a baseline exists.
 
 1. Keep the parent version you built against in the report (version string and, for a Workshop mod, the date of the folder).
 2. Compare the old and the new parent folders: files added, removed or changed, and in the changed files the definitions added, removed or renamed. Only definitions your mod overrides or references matter. Keep a copy of the old parent folder before the update replaces it (a Workshop update overwrites it in place), then run the playset report once with the old parent and once with the new one, with the same `--subject` and `--baseline`. Every id in the new report's `unresolved` that the old report lacks is a reference the update broke.
