@@ -438,7 +438,7 @@ def start(root: Path, kind: str, name: str, request: str) -> int:
 	if isinstance(pending, dict) and "autonomy" not in planning:
 		planning["autonomy"] = pending
 	save_json(path, ledger)
-	quoted = prompts[0] if prompts else "the user's request"
+	quoted = prompts[-1] if prompts else "the user's request"
 	made = [str(item.as_posix()) for item, text in ((RESEARCH, RESEARCH_TEMPLATE.format(request=quoted.replace('"', "'")[:300])),
 		(DIRECTIONS, DIRECTIONS_TEMPLATE), (VISION, VISION_TEMPLATE)) if write_if_missing(root / item, text)]
 	level, origin = resolve_level(ledger, state)
