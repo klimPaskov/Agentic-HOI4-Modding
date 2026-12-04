@@ -353,6 +353,18 @@ class GateTests(PreviewTestCase):
 		self.assertEqual(record["status"], "needs-fix")
 		self.assertTrue(any("covers the border" in item["text"] for item in record["expect"]))
 
+	def test_ask_user_never_skips_the_check_or_the_quality_review(self):
+		# A proof agent showed an unreviewed window with --ask-user (2026-12-04).
+		self.add("--expect", "x", "--change", "--reference", str(self.image), surface="gui")
+		code, output = self.run_tool("show", "p001", "--ask-user")
+		self.assertEqual(code, 1)
+		self.assertIn("unchecked", output)
+		self.run_tool("check", "p001", "--pass", "1")
+		code, output = self.run_tool("show", "p001", "--ask-user")
+		self.assertEqual(code, 1)
+		self.assertIn("no quality review", output)
+		self.assertEqual(self.manifest()["previews"][0]["status"], "checked")
+
 	def test_the_builder_cannot_grade_and_the_checklist_must_be_answered(self):
 		self.add("--expect", "x", "--change", "--reference", str(self.image), surface="gui")
 		self.run_tool("check", "p001", "--pass", "1")

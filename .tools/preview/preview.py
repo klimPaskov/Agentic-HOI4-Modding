@@ -428,10 +428,11 @@ def command_review(args: argparse.Namespace, root: Path) -> int:
 def command_show(args: argparse.Namespace, root: Path) -> int:
 	data = load(root)
 	record = find(data, args.id)
-	if record["status"] in ("unchecked", "needs-fix") and not args.ask_user:
+	if record["status"] == "unchecked" or (record["status"] == "needs-fix" and not args.ask_user):
 		raise Refused(f"{args.id} is {record['status']}: check it against its intent and fix it before the user sees it")
 	quality = needs_quality(record, data["subjects"][record["subject"]])
-	if quality and record["status"] == "checked" and not args.ask_user:
+	if quality and record["status"] == "checked":
+		# --ask-user is for faults still open after the fix rounds, never a way around the review.
 		raise Refused(f"{args.id} has its items but no quality review: run `preview.py review {args.id}` with a fresh reviewer first")
 	if args.ask_user and record["status"] == "needs-fix":
 		if lineage_rounds(data, args.id) < MAX_SELF_ROUNDS:
@@ -448,7 +449,10 @@ def command_show(args: argparse.Namespace, root: Path) -> int:
 	if record["notes"]:
 		print("Say also: " + " ".join(record["notes"]))
 	if record["status"] == "asked":
-		print("Open faults to put to the user as a question: " + "; ".join(i["note"] for i in record["expect"] if i["ok"] is False))
+		review = record.get("review") or {}
+		faults = [i["text"] if i["text"].startswith("(measured)") else i["note"] for i in record["expect"] if i["ok"] is False]
+		faults += [d["what"] for d in review.get("defects", [])] + list(review.get("worse", []))
+		print("Open faults to put to the user as a question: " + "; ".join(faults))
 	print(f"Gallery: {store_root(root) / 'index.html'}")
 	return 0
 
