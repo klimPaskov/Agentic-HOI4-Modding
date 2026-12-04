@@ -281,6 +281,20 @@ if not model.data.uv_layers:
         loop.uv = (0.5, 0.5)
     report["geometry_only_uvs"] = True
 
+# A generated ship's loose rope loops and the webs stretched along its ropes are cut off before anything is measured
+# (sk.rigging_defects); real rigging, which holds something, stays.
+if kind == "ship":
+    loops, webs, count = sk.rigging_defects(*arrays(model))
+    if loops or webs:
+        bm = bmesh.new()
+        bm.from_mesh(model.data)
+        bm.faces.ensure_lookup_table()
+        cut = {model.data.loop_triangles[i].polygon_index for i in set(loops) | set(webs)}
+        bmesh.ops.delete(bm, geom=[bm.faces[i] for i in sorted(cut)], context="FACES")
+        bm.to_mesh(model.data)
+        bm.free()
+    report["rigging_defects"] = {"loose_loops": count, "loop_faces": len(loops), "web_faces": len(webs)}
+
 # ---- 1a. a map building's yard: a thin skirt close to its footprint (lib/static_yard.py), before it is sized ----
 if kind == "building":
     yard_points, yard_triangles = arrays(model)

@@ -625,6 +625,24 @@ def tube_mesh(start, end, radius, sides=8):
     return points, np.array(faces)
 
 
+def rope_mesh(path, radius=0.012):
+    """A three-sided rope tube along the points of `path`, its rings shared from segment to segment: (points, triangles)."""
+
+    path = np.asarray(path, dtype=float)
+    points, faces = [], []
+    for k, centre in enumerate(path):
+        along = path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]
+        side = np.cross(along, [0.0, 0.0, 1.0] if abs(along[2]) < 0.9 * np.linalg.norm(along) else [0.0, 1.0, 0.0])
+        side /= np.linalg.norm(side)
+        up = np.cross(along, side) / np.linalg.norm(along)
+        points += [centre + radius * (math.cos(a) * side + math.sin(a) * up) for a in (0.0, 2.0944, 4.1888)]
+    for k in range(len(path) - 1):
+        for i in range(3):
+            a, b = 3 * k + i, 3 * k + (i + 1) % 3
+            faces += [(a, b, b + 3), (a, b + 3, a + 3)]
+    return np.array(points), np.array(faces)
+
+
 def wedge_flake(origin, size=0.04, thickness=0.005):
     """A small open wedge of four triangles (a Smart Mesh fender gusset): two side plates and the sloped strip."""
 
@@ -699,6 +717,35 @@ class SurfaceCleanupTests(unittest.TestCase):
         points, triangles = assemble([panel, wall])
         rim, sheet, _longest = sk.long_rim_faces(points, triangles, 24)
         self.assertFalse(set(sheet) & {len(panel[1]), len(panel[1]) + 1})
+
+    def test_loose_rope_loops_and_stretched_webs_are_found_and_rigging_is_not(self):
+        hull = box_mesh([-4, -1, 0], [4, 1, 1])
+        mast = box_mesh([-0.05, -0.05, 1], [0.05, 0.05, 7])
+        stay = rope_mesh([(0, 0, 7), (1, 0, 5.5), (2, 0, 4), (3, 0, 2.5), (3.9, 0, 1)])
+        slack = rope_mesh([(0, 0, 6), (1.5, 0.2, 2.5), (3, 0.5, 1)])  # sags, but within the ship's outline
+        spar = rope_mesh([(4, 0, 1), (4.5, 0, 1.2), (5, 0, 1.4)])  # a bowsprit: far outside the outline, straight
+        loop = rope_mesh([(-1, -1, 1), (-0.7, -1.7, 1.1), (0, -2, 1.1), (0.7, -1.7, 1.1), (1, -1, 1)])  # bulges past the hull
+        back_stay = rope_mesh([(0, 0, 7), (-1.3, 0, 5), (-2.6, 0, 3), (-3.9, 0, 1)])
+        debris = box_mesh([-0.1, 2.9, 1.0], [0.1, 3.1, 1.2])  # a fitting floating in the air off the side
+        parts = [hull, mast, stay, slack, spar, loop, back_stay, debris]
+        points, triangles = assemble(parts)
+        first = np.cumsum([0] + [len(t) for _p, t in parts])
+        # the web: one wide face from the back stay's foot to the masthead and a point below it
+        foot = len(points) - len(debris[0]) - 3
+        head = foot - 9
+        points = np.vstack([points, [[0, 0, 6.5]]])
+        triangles = np.vstack([triangles, [(head, foot, len(points) - 1)]])
+        loops, webs, count = sk.rigging_defects(points, triangles)
+        self.assertEqual(count, 1)
+        self.assertEqual(loops, list(range(first[5], first[6])) + list(range(first[7], first[8])))
+        self.assertEqual(webs, [len(triangles) - 1])
+        # the same wide face lying on the deck is part of the ship (a keel or a plank), not a web
+        deck_rope = rope_mesh([(-3.9, 0.5, 1.0), (0, 0.5, 1.0), (3.9, 0.5, 1.0)])
+        points, triangles = assemble([hull, mast, deck_rope])
+        points = np.vstack([points, [[0, 0.8, 1.0]]])
+        base = len(hull[0]) + len(mast[0])
+        triangles = np.vstack([triangles, [(base, base + 6, len(points) - 1)]])
+        self.assertEqual(sk.rigging_defects(points, triangles), ([], [], 0))
 
     def test_open_edges_and_pieces(self):
         plate = plate_mesh([0, 0, 0], [1, 1, 0], cells=2)
