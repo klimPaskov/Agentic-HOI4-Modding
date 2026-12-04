@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "35de7c051a40e66db67dbdf799be0639e875df5d",
+  "generated_for_revision": "dcb73ba3ea0ab2ad640cc910ff139995d3e97a0c",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15180,8 +15180,8 @@
         },
         {
           "path": ".tools/3d_pipeline/check_unit_files.py",
-          "sha256": "05a64f5506a9c1a3a51c2063c168befa04483edb5803fa12464f5b9c9e3d7d1f",
-          "size": 55482
+          "sha256": "e64158ce3d5e644373441f457992abd907da0efd61111478bdd6f20dd6a0d813",
+          "size": 55954
         },
         {
           "path": ".tools/3d_pipeline/config/asset_profiles.json",
@@ -15300,13 +15300,18 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/clip_transfer.py",
-          "sha256": "dc5e95c47d768c15d05b36cafaa4641b535b976748511e826b9e7cc7859c7e77",
-          "size": 21349
+          "sha256": "5c70f95e06ccc65008f445f1d0007952f60901fdbaa51c7c1b1e199d72921260",
+          "size": 22428
         },
         {
           "path": ".tools/3d_pipeline/lib/credits.py",
           "sha256": "60ece827b3cff8848ecc8faabe13c4ab2cf2ae3b63f46371cece8955810e4a10",
           "size": 19598
+        },
+        {
+          "path": ".tools/3d_pipeline/lib/cut_clip.py",
+          "sha256": "d637eb59d0d31d96106e42e55ffc51e09a2aa073481f4b54547698473c5d1537",
+          "size": 4899
         },
         {
           "path": ".tools/3d_pipeline/lib/designer_preview.py",
@@ -15337,6 +15342,11 @@
           "path": ".tools/3d_pipeline/lib/heavy_job.py",
           "sha256": "15265324f21be4adbd4a5f1bb5fa77c4ef08407323371a01f07c6c8aea596401",
           "size": 11103
+        },
+        {
+          "path": ".tools/3d_pipeline/lib/hold_heading.py",
+          "sha256": "2e07c49037a500cc838697d1d5c83e75664c1e821d8cf020bb5a9741033121c9",
+          "size": 10575
         },
         {
           "path": ".tools/3d_pipeline/lib/map_outline.py",
@@ -15500,8 +15510,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_burn.py",
-          "sha256": "55ccfc606df85cee95c83dbc68b335c127b9aa019472c25fe48663e69bbaeb5e",
-          "size": 34862
+          "sha256": "a54762cce0ea05ab2ceb46bde739253e960d232a05bd429016199d9e030e66d0",
+          "size": 40214
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_card.py",
@@ -16440,8 +16450,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_clip_transfer.py",
-          "sha256": "a84ab536ff2a30c31c48b4ac565353420bae8dc73171875747c067ed0bd57a34",
-          "size": 9973
+          "sha256": "5821c3258ac6c34851557af6487e1a46b2eafb2dbe33d901d8bf004381e477af",
+          "size": 11207
         },
         {
           "path": ".tools/3d_pipeline/tests/test_clip_videos.py",
@@ -16457,6 +16467,11 @@
           "path": ".tools/3d_pipeline/tests/test_credits_report.py",
           "sha256": "f1ea548657a8cf7787f5ea0b206f810d8fdea6bb86f14499d4f3bbadef9f6e5d",
           "size": 11611
+        },
+        {
+          "path": ".tools/3d_pipeline/tests/test_cut_clip.py",
+          "sha256": "96115360f57c11451432d26856a7d67ee008fc75b9ad5e62e9583600e870f501",
+          "size": 2017
         },
         {
           "path": ".tools/3d_pipeline/tests/test_death_pick.py",
@@ -16544,6 +16559,11 @@
           "size": 12831
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_hold_heading.py",
+          "sha256": "e444884c081a07165042558e194d866b4eda7806f47356b5ff63fd803bcee49a",
+          "size": 8656
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_humanoid_component_review.py",
           "sha256": "66e17762b868a84bbd50bd4c7ad61eb9da06dfb53284a21a6e80d72c6c71e8cd",
           "size": 16659
@@ -16575,8 +16595,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_loose_parts.py",
-          "sha256": "d7f6c050c89881cebe64a1fca06d3329dba34fc4007b5ec6ba126a73510f77fc",
-          "size": 14363
+          "sha256": "a471aaefcd1c579778e88d571f4aded2b0cf0efe0cc0327438b8cdb0fae7426e",
+          "size": 15143
         },
         {
           "path": ".tools/3d_pipeline/tests/test_manual_creature_rig_contract.py",
@@ -16880,8 +16900,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_burn.py",
-          "sha256": "9605a3bb6f1eb19035f0182e3e3514fae0953c5f62159396adec6484df96e304",
-          "size": 11537
+          "sha256": "cf07a61c16090883c208d1f8475ec276570f1ab9a1e632bab658d63cd3db5a73",
+          "size": 13702
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_card.py",
@@ -17199,6 +17219,11 @@
           "size": 6458
         },
         {
+          "path": ".tools/3d_pipeline/tripo/cut_clip.py",
+          "sha256": "814ab5eb0f22d1868875ca582f4404aa88b9ba7e6812aa353179adf6da2ff995",
+          "size": 1896
+        },
+        {
           "path": ".tools/3d_pipeline/tripo/death_pick.py",
           "sha256": "eba5254a64f882a01fed844a607281e9116c03f8553337dbfad7cd05564f15ca",
           "size": 16017
@@ -17242,6 +17267,11 @@
           "path": ".tools/3d_pipeline/tripo/hand_views.py",
           "sha256": "aa9263f569b72304baf712d1e945568ad814eea52a2d3dcb790e4fd4fd2b5a2b",
           "size": 7425
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/hold_heading.py",
+          "sha256": "4d7a8a10b34573ed14270386ffc205d969bdf9c65efa4ed6785d74da891d7fa9",
+          "size": 2374
         },
         {
           "path": ".tools/3d_pipeline/tripo/join_clips.py",
