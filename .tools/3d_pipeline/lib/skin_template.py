@@ -18,18 +18,24 @@ The skin method, measured 2026-11-29 on eight exported Tripo humanoids (slim and
    most `HARD_ROUNDS` times. A round is kept only when it leaves fewer failing clips (then less excess past the limits). The limits never
    change. The bulky builds (wide shoulders, a deep chest) failed on poses the farthest-point sample of the library had left out.
 5. The unit's own exported clips (its made attack and death, which it plays in game) train the fit beside the library when given (`own`).
-`fit_skin` does all five. `tripo/skin_template.py` writes the result into the unit's `.mesh` and runs the gate.
+6. Weight inpainting (D-210, `lib/weight_inpaint.py`). When the first fit leaves clips failing, the girdle's weights are also rebuilt from
+   the surface around it (the closest outside point's weights where distance and normal agree, a harmonic fill elsewhere) and fitted
+   as a second start. The start that scores lower is kept, and the hard rounds go on from it.
+7. The bulky fallback (D-210). Only for a bulky build (`motion_base.is_bulky`): when after the rounds only library sets fail, those sets are
+   left out of the judgement and reported (`SkinResult.left_out`, the CLI's `left_out`: set, clip and numbers). The motion base then
+   does not use them either. The range of motion and the unit's own clips are never left out: a failure there still fails the unit.
+`fit_skin` does 1 to 6, `fit_skin_result` also returns the left-out sets. `tripo/skin_template.py` writes the result into the unit's `.mesh` and runs the gate.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
 import numpy as np
 
-from lib import pdx_deform, skin_stress, stretch_smooth, tripo_shoulder, weight_fit
+from lib import pdx_deform, skin_stress, stretch_smooth, tripo_shoulder, weight_fit, weight_inpaint
 
 STANDARD_BONES = skin_stress.HUMANOID_BONES
 WEAPON_BONE = "Weapon"
@@ -48,6 +54,13 @@ LOCK_SHARE = 0.01  # a row with more than this weight on a bone outside the stan
 
 class TemplateError(RuntimeError):
     pass
+
+
+@dataclass
+class SkinResult:
+    mesh: pdx_deform.SkinnedMesh
+    left_out: List[dict] = field(default_factory=list)  # {"set", "clip", "girdle", "swell", "stretched_share", "squashed_share", "failures"}
+    start: str = "export"  # which start the first fit kept: "export" or "inpainted"
 
 
 @dataclass
@@ -124,6 +137,28 @@ def _score(report: skin_stress.StressReport) -> tuple:
     return len(failing), round(sum(_excess(row) for row in failing), 6)
 
 
+def left_out(report: skin_stress.StressReport, library: Sequence[str], bulky: bool) -> Optional[List[dict]]:
+    """The bulky fallback (D-210): the failing library clips as rows of numbers when the unit is bulky and every failing clip belongs
+    to a library set (named in `library`), else None. The range of motion and the unit's own clips never count as left out, and a
+    non-bulky unit gets no fallback. An empty list means nothing fails."""
+
+    if not bulky:
+        return None
+    failing = [row for row in report.rows if row.failures()]
+    if any(row.source not in library for row in failing):
+        return None
+    return [{"set": row.source, "clip": row.clip, "girdle": round(row.girdle, 4), "swell": round(row.swell, 4),
+             "stretched_share": round(row.stretched_share, 4), "squashed_share": round(row.squashed_share, 4),
+             "failures": row.failures()} for row in failing]
+
+
+def girdle_region(mesh: pdx_deform.SkinnedMesh) -> np.ndarray:
+    mask = np.zeros(len(mesh.positions), bool)
+    for side in tripo_shoulder.girdle_regions(mesh).values():
+        mask |= side
+    return mask
+
+
 def _clip_frames(mesh: pdx_deform.SkinnedMesh, row: skin_stress.ClipStress, sets: Dict[str, Path], stride: int) -> List[np.ndarray]:
     """Every `stride`th frame (and the worst one) of one stress clip on `mesh`, as skinning matrices."""
 
@@ -142,6 +177,14 @@ def fit_skin(mesh: pdx_deform.SkinnedMesh, sets: Optional[Sequence[Path]] = None
              rounds: int = HARD_ROUNDS, log=None) -> pdx_deform.SkinnedMesh:
     """`mesh` with its standard-bone weights fitted to the stress set (`sets`: the motion library's sets when None), plus the clip sets in
     `own` (the unit's own exported `.mesh`, whose clips it plays), then up to `rounds` hard rounds (step 4 above)."""
+
+    return fit_skin_result(mesh, sets, iterations, area_weight, area_tolerance, own, rounds, log).mesh
+
+
+def fit_skin_result(mesh: pdx_deform.SkinnedMesh, sets: Optional[Sequence[Path]] = None, iterations: int = ITERATIONS,
+                    area_weight: float = AREA_WEIGHT, area_tolerance: float = AREA_TOLERANCE, own: Sequence[Path] = (),
+                    rounds: int = HARD_ROUNDS, log=None, inpaint: bool = True, bulky: Optional[bool] = None) -> SkinResult:
+    """`fit_skin` with the bulky fallback's left-out sets. `inpaint` allows step 6's second start, `bulky` overrides `is_bulky(mesh)`."""
 
     missing = [b for b in STANDARD_BONES if b not in mesh.bones]
     if missing:
@@ -180,8 +223,25 @@ def fit_skin(mesh: pdx_deform.SkinnedMesh, sets: Optional[Sequence[Path]] = None
     fitted = once(mesh, base, np.ones(len(base)))
     named = {skin_stress._set_stem(p): p for p in [*sets, *own]}
     best, best_score = fitted, _score(skin_stress.stress(fitted, [*sets, *own]))
+    start = "export"
     if log:
         log(f"fit round 1: {best_score[0]} failing clips (excess {best_score[1]})")
+    if inpaint and best_score[0]:
+        # step 6: the girdle's weights rebuilt from the surface around it (weight inpainting), fitted as a second start
+        region_mask = girdle_region(mesh) & ~locked
+        filled = weight_inpaint.inpaint(mesh, region_mask, columns=standard)
+        filled[:, others] = dense[:, others]
+        sums = filled.sum(axis=1, keepdims=True)
+        filled = np.divide(filled, sums, out=dense.copy(), where=sums > 1e-9)
+        joints, weights_ = stretch_smooth.sparse_rows(filled[canon])
+        seeded = replace(mesh, joints=joints.astype(mesh.joints.dtype), weights=weights_.astype(mesh.weights.dtype))
+        alternative = once(seeded, base, np.ones(len(base)))
+        alternative_score = _score(skin_stress.stress(alternative, [*sets, *own]))
+        if log:
+            log(f"inpainted start: {alternative_score[0]} failing clips (excess {alternative_score[1]})"
+                + ("" if alternative_score < best_score else ", not kept"))
+        if alternative_score < best_score:
+            best, best_score, start = alternative, alternative_score, "inpainted"
     hard: List[np.ndarray] = []
     for number in range(rounds):
         report = skin_stress.stress(best, [*sets, *own])
@@ -205,4 +265,12 @@ def fit_skin(mesh: pdx_deform.SkinnedMesh, sets: Optional[Sequence[Path]] = None
             best, best_score = candidate, score
         else:
             break
-    return best
+    out = SkinResult(best, [], start)
+    if best_score[0]:
+        from lib import motion_base  # imported here: the motion base imports the stress gate, not this module, but it is heavy
+
+        out.left_out = left_out(skin_stress.stress(best, [*sets, *own]), [skin_stress._set_stem(p) for p in sets],
+                                motion_base.is_bulky(mesh) if bulky is None else bulky) or []
+        if log and out.left_out:
+            log("bulky fallback: left out " + ", ".join(sorted({row["set"] for row in out.left_out})))
+    return out

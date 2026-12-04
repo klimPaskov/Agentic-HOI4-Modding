@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 3D: the humanoid skin template tries weight inpainting (`lib/weight_inpaint.py`) as a second start when the first fit leaves clips failing, and a bulky build that still fails only some motion library sets leaves those sets out and reports them (`left_out` in `skin_template.json`, passed to the motion base). The range of motion and the unit's own clips must still pass, and the limits are unchanged.
 - Manual setup now copies the whole `.tools/` folder. Before, the Claude Code hooks ran scripts that were never copied, so prompts and commands could be blocked.
 - `check.py quick` in a folder without Git now says what to do instead of failing with a traceback.
 - The first-run and Linux guides state the accounts you need, the Python and Node.js versions that work, and which distribution Node.js packages are too old.

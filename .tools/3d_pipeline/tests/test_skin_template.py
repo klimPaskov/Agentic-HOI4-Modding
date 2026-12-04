@@ -3,6 +3,7 @@ weight fit's area term (weight_fit.AreaTerm), on the synthetic humanoid of test_
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import re
@@ -20,7 +21,7 @@ sys.path.insert(0, str(PIPELINE / "tests"))
 sys.path.insert(0, str(PIPELINE / "tripo"))
 
 import motion_library as ML
-from lib import pdx_deform, skin_stress as S, skin_template as T, weight_fit
+from lib import pdx_deform, skin_stress as S, skin_template as T, weight_fit, weight_inpaint
 from test_skin_stress import body
 
 
@@ -125,6 +126,123 @@ class Plan(unittest.TestCase):
     def test_the_stress_matrices_sample_every_range_of_motion_clip(self) -> None:
         mesh = body()
         self.assertEqual(len(T.stress_matrices(mesh, [])), len(S.ROM) * T.FRAMES_PER_CLIP)
+
+
+def sheet(columns: int = 21, rows: int = 4) -> pdx_deform.SkinnedMesh:
+    """A flat sheet of `columns` x `rows` vertices, 1 unit long: bone 0 weighs 1 at the left end and bone 1 at the right end, linear between."""
+
+    xs, ys = np.meshgrid(np.linspace(0, 1, columns), np.linspace(0, 0.2, rows))
+    positions = np.stack([xs.ravel(), ys.ravel(), np.zeros(xs.size)], axis=1)
+    triangles = []
+    for r in range(rows - 1):
+        for c in range(columns - 1):
+            a = r * columns + c
+            triangles += [(a, a + 1, a + columns), (a + 1, a + columns + 1, a + columns)]
+    share = positions[:, 0]
+    joints = np.tile(np.array([0, 1, -1, -1]), (len(positions), 1)).astype(np.int64)
+    weights = np.stack([1 - share, share, np.zeros_like(share), np.zeros_like(share)], axis=1)
+    return pdx_deform.SkinnedMesh(positions, np.array(triangles, dtype=np.int64), joints, weights, ["a", "b", "c"], [-1, 0, 0],
+                                  np.tile(np.eye(4), (3, 1, 1)), shape=np.zeros(len(positions), dtype=np.int64))
+
+
+class WeightInpainting(unittest.TestCase):
+    def setUp(self) -> None:
+        self.mesh = sheet()
+        self.region = (self.mesh.positions[:, 0] > 0.25) & (self.mesh.positions[:, 0] < 0.75)
+        self.dense = weight_fit.stretch_smooth.dense_weights(self.mesh)
+
+    def damaged(self) -> pdx_deform.SkinnedMesh:
+        """The sheet with the region's weights scrambled, as a bad export has them."""
+
+        bad = self.mesh
+        weights = bad.weights.copy()
+        weights[self.region] = np.array([0.5, 0.5, 0, 0]) + np.array([0.4, -0.4, 0, 0]) * ((np.nonzero(self.region)[0] % 2)[:, None] * 2 - 1)
+        return dataclasses.replace(bad, weights=weights)
+
+    def test_the_rows_outside_the_region_keep_their_weights(self) -> None:
+        mesh = self.damaged()
+        out = weight_inpaint.inpaint(mesh, self.region)
+        np.testing.assert_allclose(out[~self.region], weight_fit.stretch_smooth.dense_weights(mesh)[~self.region], atol=1e-12)
+
+    def test_agreed_vertices_keep_the_closest_outside_weights_and_the_rest_is_filled_smoothly(self) -> None:
+        mesh = self.damaged()
+        out = weight_inpaint.inpaint(mesh, self.region, distance_share=0.3)
+        accepted, nearest = weight_inpaint.agreed(mesh, self.region, None, 0.3)
+        self.assertTrue(accepted.any() and (self.region & ~accepted).any())  # the border agrees, the middle does not
+        outside = weight_fit.stretch_smooth.dense_weights(mesh)
+        np.testing.assert_allclose(out[accepted], outside[nearest[accepted]], atol=1e-9)
+        # the filled middle runs smoothly from bone 0's side to bone 1's side, as the undamaged sheet did
+        middle = np.nonzero(self.region & ~accepted & (self.mesh.positions[:, 1] == 0))[0]
+        order = middle[np.argsort(self.mesh.positions[middle, 0])]
+        self.assertTrue((np.diff(out[order, 0]) <= 1e-3).all())
+        np.testing.assert_allclose(out[middle, 1], self.dense[middle, 1], atol=0.12)
+
+    def test_rows_sum_to_one_with_at_most_four_influences(self) -> None:
+        mesh = self.damaged()
+        out = weight_inpaint.inpaint(mesh, self.region)
+        np.testing.assert_allclose(out.sum(axis=1), 1.0, atol=1e-6)
+        self.assertTrue(((out > 1e-9).sum(axis=1) <= 4).all())
+        self.assertTrue((out >= 0).all())
+
+    def test_five_bones_are_cut_to_the_four_largest(self) -> None:
+        mesh = sheet()
+        dense = np.zeros((len(mesh.positions), 5))
+        dense[:, :] = 0.2
+        dense[:, 4] = 0.2 + (mesh.positions[:, 0] - 0.5) * 0.1
+        out = weight_inpaint._four_and_one(dense, dense, np.ones(len(dense), bool))
+        self.assertTrue(((out > 1e-9).sum(axis=1) <= 4).all())
+        np.testing.assert_allclose(out.sum(axis=1), 1.0, atol=1e-9)
+
+    def test_the_laplacian_is_sparse(self) -> None:
+        edges = pdx_deform.mesh_edges(sheet(60, 40))
+        lap = weight_inpaint.laplacian(edges, 2400)
+        self.assertLess(lap.nnz, 2400 * 8)
+        np.testing.assert_allclose(np.asarray(lap.sum(axis=1)).ravel(), 0.0, atol=1e-12)
+
+    def test_an_empty_region_changes_nothing(self) -> None:
+        out = weight_inpaint.inpaint(self.mesh, np.zeros(len(self.mesh.positions), bool))
+        np.testing.assert_allclose(out, self.dense)
+
+
+class BulkyFallback(unittest.TestCase):
+    def report(self, *rows):
+        return S.StressReport([S.ClipStress(*row) for row in rows])
+
+    def bad(self, source: str, clip: str = "x"):
+        return (source, clip, 0.0, 0.085, 0.0, 0.0, 3)  # swell past the 0.0775 limit
+
+    def good(self, source: str, clip: str = "y"):
+        return (source, clip, 0.0, 0.01, 0.0, 0.0, 0)
+
+    def test_a_bulky_unit_failing_only_library_sets_lists_them_with_their_numbers(self) -> None:
+        rows = T.left_out(self.report(self.good("rom", "walk"), self.bad("set_a"), self.good("set_b"), self.bad("set_c", "z")), ["set_a", "set_b", "set_c"], True)
+        self.assertEqual([(r["set"], r["clip"]) for r in rows], [("set_a", "x"), ("set_c", "z")])
+        self.assertEqual(rows[0]["swell"], 0.085)
+        self.assertTrue(rows[0]["failures"][0].startswith("swell"))
+
+    def test_a_bulky_unit_that_passes_leaves_nothing_out(self) -> None:
+        self.assertEqual(T.left_out(self.report(self.good("rom"), self.good("set_a")), ["set_a"], True), [])
+
+    def test_a_non_bulky_unit_is_never_given_the_fallback(self) -> None:
+        self.assertIsNone(T.left_out(self.report(self.good("rom"), self.bad("set_a")), ["set_a"], False))
+
+    def test_an_own_clip_or_range_of_motion_failure_still_fails(self) -> None:
+        self.assertIsNone(T.left_out(self.report(self.bad("unit_stem"), self.bad("set_a")), ["set_a"], True))
+        self.assertIsNone(T.left_out(self.report(self.bad("rom"), self.bad("set_a")), ["set_a"], True))
+
+    def test_the_fit_reports_the_left_out_sets_of_a_bulky_unit_only(self) -> None:
+        import unittest.mock as mock
+
+        mesh = body()
+        failing = self.report(self.good("rom"), self.bad("set_a"))
+        for bulky, expected in ((True, ["set_a"]), (False, [])):
+            with mock.patch.object(T.weight_fit, "fit_dense", side_effect=lambda m, *a, **k: weight_fit.stretch_smooth.dense_weights(m)), \
+                    mock.patch.object(T.skin_stress, "stress", return_value=failing), \
+                    mock.patch.object(T, "stress_matrices", return_value=[np.tile(np.eye(4), (len(mesh.bones), 1, 1))]), \
+                    mock.patch.object(T.skin_stress, "clip_set", return_value=(mesh, {})), \
+                    mock.patch.object(T.weight_inpaint, "inpaint", side_effect=lambda m, *a, **k: weight_fit.stretch_smooth.dense_weights(m)):
+                result = T.fit_skin_result(mesh, [Path("set_a" + S.SKELETON_SUFFIX)], iterations=1, rounds=0, bulky=bulky)
+            self.assertEqual([r["set"] for r in result.left_out], expected)
 
 
 class FrameSampling(unittest.TestCase):

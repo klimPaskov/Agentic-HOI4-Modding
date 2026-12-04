@@ -335,12 +335,13 @@ def _gate(mesh: pdx_deform.SkinnedMesh, role: str, anim: pdx_deform.Animation, a
 
 def build(mesh: pdx_deform.SkinnedMesh, unit: str, unit_type: str, own: Dict[str, pdx_deform.Animation], record: dict,
           library: Path = skin_stress.LIBRARY, reskin_of: Optional[str] = None, tries: int = 12,
-          log=None) -> Tuple[Dict[str, pdx_deform.Animation], List[Choice], List[str]]:
-    """The unit's four base clips, the choices behind them, and the roles no candidate passed (empty when all four are made)."""
+          log=None, exclude: Sequence[str] = ()) -> Tuple[Dict[str, pdx_deform.Animation], List[Choice], List[str]]:
+    """The unit's four base clips, the choices behind them, and the roles no candidate passed (empty when all four are made). `exclude`
+    names library sets the unit's skin cannot hold (the bulky fallback's `left_out`): they are not used."""
 
     if tripo_shoulder.shoulder_rig(mesh) is None or any(b not in mesh.bones for b in skin_stress.HUMANOID_BONES):
         raise BaseError("not a standard humanoid skeleton: the humanoid motion base does not apply")
-    sets = {skin_stress._set_stem(p): p for p in skin_stress.library_sets(library)}
+    sets = {skin_stress._set_stem(p): p for p in skin_stress.library_sets(library, exclude)}
     if not sets:
         raise BaseError(f"the motion library is empty ({library}): run tripo/motion_library.py fetch")
     loaded = {name: skin_stress.clip_set(path) for name, path in sets.items()}

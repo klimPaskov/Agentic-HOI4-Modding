@@ -175,6 +175,8 @@ class HumanoidTemplate(unittest.TestCase):
         self.assertTrue(base[2].endswith("motion_base.py"))
         self.assertEqual(Path(base[base.index("--own") + 1]).parts[-2:], ("runtime", "files"))  # a rerun never builds on an earlier base
         self.assertEqual(base[base.index("--unit-type") + 1], "infantry_melee")
+        # the skin's left-out sets reach the motion base through the skin step's JSON, read when the base runs
+        self.assertEqual(Path(base[base.index("--skin-report") + 1]).name, "skin_template.json")
 
     def test_a_plain_humanoid_job_uses_the_template_by_default(self):
         plain = {"unit_type": "infantry_melee", "anatomy": {"legs": 2, "arms": 2, "wings": False, "tail": False}}

@@ -20,7 +20,7 @@ import shutil
 import sys
 from dataclasses import asdict
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import List, Optional, Sequence
 
 PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
@@ -40,6 +40,14 @@ def record_path(args) -> Optional[Path]:
     return None
 
 
+def skin_left_out(path: Optional[Path]) -> List[str]:
+    """The library sets the skin template left out for this unit (its JSON's `left_out`), none when there is no report."""
+
+    if path is None or not Path(path).is_file():
+        return []
+    return sorted({row["set"] for row in json.loads(Path(path).read_text(encoding="utf-8")).get("left_out", [])})
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("folder", type=Path)
@@ -50,6 +58,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--record", type=Path)
     parser.add_argument("--jobs-config", type=Path)
     parser.add_argument("--library", type=Path, default=S.LIBRARY)
+    parser.add_argument("--exclude-sets", nargs="*", default=[], help="library sets not to use (the bulky skin fallback's left-out sets)")
+    parser.add_argument("--skin-report", type=Path, help="the skin template's JSON: its `left_out` sets are excluded (read when this step runs)")
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
     meshes = sorted(args.folder.glob("*.mesh"))
@@ -67,14 +77,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print("motion base: refused: the unit's own clips are missing: " + ", ".join(missing))
         return 2
     record_file = record_path(args)
+    exclude = sorted({*args.exclude_sets, *skin_left_out(args.skin_report)})
+    if exclude:
+        print("motion base: leaving out library sets the skin cannot hold: " + ", ".join(exclude))
     try:
         mesh = pdx_deform.load_mesh(mesh_path)
         clips, choices, failed = M.build(mesh, args.unit, args.unit_type, own, M.load_record(record_file), args.library,
-                                         args.reskin_of, log=lambda line: print(line, flush=True))
+                                         args.reskin_of, log=lambda line: print(line, flush=True), exclude=exclude)
     except (M.BaseError, S.StressError) as error:
         print(f"motion base: refused: {error}")
         return 2
-    report = {"unit": args.unit, "unit_type": args.unit_type, "record": str(record_file) if record_file else None,
+    report = {"exclude_sets": exclude, "unit": args.unit, "unit_type": args.unit_type, "record": str(record_file) if record_file else None,
               "choices": [{**asdict(c), "layers": asdict(c.layers)} for c in choices], "failed": failed}
     if not failed:
         for role, anim in clips.items():
