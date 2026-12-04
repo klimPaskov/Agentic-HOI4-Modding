@@ -86,6 +86,16 @@ class Fit(unittest.TestCase):
         used = {fitted.bones[j] for j in np.unique(fitted.joints[fitted.weights > 0])}
         self.assertEqual(used, {"ArmR", "HandR"}, "only bones already near a vertex are given to it")
 
+    def test_the_frames_summed_in_chunks_give_the_same_fit(self) -> None:
+        row = lambda x: {"ArmR": 1.0} if x < 2.0 else {"HandR": 1.0}  # noqa: E731
+        whole = self.run_strip(row)[3]
+        chunk, W.FRAME_CHUNK = W.FRAME_CHUNK, 5  # 12 frames in chunks of 5, 5 and 2
+        try:
+            chunked = self.run_strip(row)[3]
+        finally:
+            W.FRAME_CHUNK = chunk
+        np.testing.assert_allclose(chunked.weights, whole.weights, atol=1e-4)
+
     def test_a_bone_the_limb_does_not_follow_is_fitted_out_of_it(self) -> None:
         # The far part of the limb holds half the weight of a bone that stays still (as the orc's forearm held the upper spine's). Bent
         # 150 degrees, linear blending folds that part onto itself and its edges squash. The fit takes most of that deformation out.
