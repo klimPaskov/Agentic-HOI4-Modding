@@ -138,6 +138,7 @@
           "requirements-dev.txt",
           "ruff.toml",
           "lib/*.py",
+          "learn/*.py",
           "audits/*.py",
           "gfx/*.py",
           "gfx/*.json",

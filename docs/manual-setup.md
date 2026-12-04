@@ -18,7 +18,7 @@
 4. Copy [docs/runtimes.md](runtimes.md) and [docs/systems/hoi4_agent_tools_mcp_integration.md](systems/hoi4_agent_tools_mcp_integration.md) into the mod. Install Git, Python 3.13 and native x64 Node.js 22.19 or later within major 22, or Node.js 24 LTS, with npm on PATH. On Windows, `py -3.13` can replace `python` in these commands.
 5. Install HOI4 Agent Tools with `python -I .tools/mcp/bootstrap_hoi4_agent_tools.py`, then approve the project server in your coding client and check that it connects. The bootstrap uses its own verified npm toolchain and leaves your npm installation alone. The shipped `.mcp.json` sets `HOI4_AGENT_TOOLS_PROFILES=all`, which makes the server list all its tools instead of the 13 core ones. Keep it in every registration you write by hand. For generated images, install [hoi4-imagegen](https://github.com/klimPaskov/hoi4-imagegen-mcp#readme) the way its README says and register it the same way.
 
-On native Linux, follow the [Linux setup guide](linux.md) for the Node.js and Python prerequisites, the current-user install prefix and every client's MCP registration.
+On native Linux, follow the [Linux setup guide](linux.md) for the Node.js and Python prerequisites, the current-user install prefix and every client's MCP registration. On macOS, follow the [macOS guide](macos.md): the shipped `.mcp.json` starts the Windows command, so register the server as that guide shows.
 
 ## Other coding clients
 
