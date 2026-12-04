@@ -59,14 +59,14 @@ The completion gate requires this record whenever the answer is not "no", and ag
 
 ## Manual recipe
 
-When no provider can run the test, give the user one short, bounded recipe at the agreed point and record what they report:
+When no provider can run the test, write one short, bounded recipe as a checklist file (`docs/mod/in-game-checklist.md`, one `- [ ] <step and what to look for>` line per step), name it in the ledger's `live_testing.checklist`, give it to the user at the agreed point and record what they report:
 
 1. Enable the mod in the launcher's playset, and start the game with the `-debug` launch option if they agree.
 2. Start a new game as <nation> on <date>, unpause and let 30 days pass.
 3. Look for: <the two to five visible results of the features under test, such as the focus tree opening, an event firing on a date, a decision appearing>.
 4. Open `Documents/Paradox Interactive/Hearts of Iron IV/logs/error.log` and paste the lines that mention the mod's files, or say there are none.
 
-Record their observations as the evidence file and set the ledger as in step 7 of the smoke test, with `"provider": "manual"`. If the user does not answer, the in-game part stays open and the completion report says so.
+Record their observations as the evidence file and set the ledger as in step 7 of the smoke test, with `"provider": "manual"`. If the user does not answer, record an `in_game` blocker: the gate accepts it only with the checklist file, and the completion report then opens with "Not tested in game" and the checklist.
 
 ## Failures and reporting
 

@@ -248,6 +248,30 @@ class GateTest(unittest.TestCase):
 		calls = (self.root / ".tmp" / "check_calls.txt").read_text(encoding="utf-8")
 		self.assertIn("full --only localisation asset-wiring script-rules load-rules gui-rules", calls)
 
+	def test_the_offline_load_check_validates_every_mod_script(self):
+		self.write("docs/evidence.md", "ok")
+		self.write("common/national_focus/t.txt", "focus_tree = { }")
+		self.write("events/t.txt", "namespace = t")
+		self.write(".tools/audits/validate_scripts_mcp.py", "\n".join([
+			"import sys", "from pathlib import Path", "root = Path(__file__).resolve().parents[2]",
+			"listed = (root / sys.argv[2]).read_text(encoding='utf-8').split()",
+			"(root / '.tmp' / 'load_listed.txt').write_text(' '.join(listed), encoding='utf-8')",
+			"code = int((root / '.tmp' / 'load_exit.txt').read_text())",
+			"print('events/t.txt:1: error MCP-SCRIPT-ERROR SCRIPT_SYNTAX unexpected }') if code == 1 else None",
+			"raise SystemExit(code)", ""]))
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])])
+		self.write(".tmp/load_exit.txt", "1")
+		problems = self.problems()
+		self.assertTrue(any("validate_scripts_mcp.py" in problem and "SCRIPT_SYNTAX" in problem for problem in problems))
+		listed = (self.root / ".tmp" / "load_listed.txt").read_text(encoding="utf-8").split()
+		self.assertEqual(listed, ["common/national_focus/t.txt", "events/t.txt"])
+		self.write(".tmp/load_exit.txt", "2")
+		gate = mod_gate.evaluate(self.root, {})
+		self.assertEqual(gate.problems, [])
+		self.assertTrue(any("validate_scripts_mcp.py" in note and "could not run" in note for note in gate.notes))
+		self.write(".tmp/load_exit.txt", "0")
+		self.assertEqual(self.problems(), [])
+
 	def test_final_scan_waits_for_every_feature(self):
 		self.ledger([feature("country")])
 		self.problems()
@@ -322,10 +346,17 @@ class GateTest(unittest.TestCase):
 		smoke["covers"] = ["country", "events"]
 		self.ledger(done, live_testing={"run": "yes", "smoke": smoke})
 		self.assertEqual(self.problems(), [])
-		self.ledger(done, live_testing={"run": "yes", "blocker": {"needs": "in_game", "reason": "Linux has no mod launch"}})
+		handed = {"needs": "in_game", "reason": "Linux has no mod launch"}
+		self.ledger(done, live_testing={"run": "yes", "blocker": handed})
+		self.assertTrue(any("handed to the user without a checklist" in problem for problem in self.problems()))
+		self.write("docs/mod/in-game-checklist.md", "- [ ] Enable the mod in the launcher\n- [ ] Start 1936 as ATL\n")
+		self.ledger(done, live_testing={"run": "yes", "blocker": handed, "checklist": "docs/mod/in-game-checklist.md"})
+		self.assertTrue(any("has 2 checklist step(s)" in problem for problem in self.problems()))
+		self.write("docs/mod/in-game-checklist.md", "- [ ] Enable the mod in the launcher\n- [ ] Start 1936 as ATL\n"
+			"- [ ] Open the focus tree and check the Veil branch shows\n- [ ] Paste error.log lines that name the mod\n")
 		gate = mod_gate.evaluate(self.root, {})
 		self.assertEqual(gate.problems, [])
-		self.assertTrue(any("smoke test blocked" in note for note in gate.notes))
+		self.assertTrue(any("NOT TESTED IN GAME" in note for note in gate.notes))
 
 	def test_phase_smoke_before_the_next_phase(self):
 		self.write("docs/evidence.md", "ok")

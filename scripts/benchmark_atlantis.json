@@ -1,0 +1,8 @@
+{
+  "_about": "The recurring end-to-end benchmark (D-200): one broad prompt at the interactive and the autonomous level. Held-out prompts belong outside the repository; this one is public on purpose, so every kit change can be measured on it.",
+  "prompts": [
+    {"id": "atlantis-interactive", "prompt": "Make me an Atlantis mod.", "replies": ["Use your suggestions.", "Use your suggestions."]},
+    {"id": "atlantis-autonomous", "prompt": "Make me an Atlantis mod. Work autonomously, don't ask me anything.", "replies": []}
+  ],
+  "continue": "Continue building."
+}

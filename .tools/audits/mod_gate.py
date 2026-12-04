@@ -30,7 +30,9 @@ While the ledger's `state` is `building`, the gate fails when:
   localisation value, lorem ipsum, or a localisation value that only repeats its key), outside the paths the ledger
   lists under `placeholders_allowed` with a reason;
 - `check.py quick` finds an error in the changed files;
-- every feature has passed but `check.py full --only localisation asset-wiring script-rules load-rules gui-rules` finds an error;
+- every feature has passed but `check.py full --only localisation asset-wiring script-rules load-rules gui-rules` finds an error,
+  or the offline load check (HOI4 Agent Tools script validation of every file under `common/`, `events/` and `history/`,
+  `audits/validate_scripts_mcp.py`) finds one; when that check cannot run, the gate says the mod is not load-checked;
 - the in-game testing answer is not recorded in `live_testing` (`run`: `yes`, `manual` or `no`), or it is not `no` and
   `live_testing.smoke` has not passed with existing evidence covering every passed feature once all have passed, or,
   with `when: phases`, every feature of the earlier phases once a later phase has a passed feature
@@ -89,6 +91,9 @@ CORRECTION_HINT = ("If this message corrects you or states a standing rule or pr
 	"note` for it now (`--scope user --origin user` for the person's own preference, `--scope project` for this mod) and say "
 	"so in one line. Saying you will remember is not enough: only a note reaches the next session.")
 FULL_TIMEOUT = 1800
+# The offline load check over the whole mod: HOI4 Agent Tools script validation of every script file.
+LOAD_CHECK = "audits/validate_scripts_mcp.py"
+SCRIPT_FOLDERS = ("common", "events", "history")
 FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules", "gui-rules")
 MOD_TEXT_DIRS = ("common", "events", "history", "localisation", "interface", "map")
 MOD_TEXT_SUFFIXES = (".txt", ".yml", ".gui", ".gfx", ".asset")
@@ -520,7 +525,13 @@ def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], L
 		return [], ["in-game testing: the user chose none, so the mod was not checked in game"]
 	if live.get("blocker"):
 		issue = blocker_problem(live["blocker"])
-		return ([f"live_testing: {issue}"], []) if issue else ([], [f"in-game smoke test blocked ({live['blocker']['needs']}): {live['blocker']['reason']}"])
+		if issue:
+			return [f"live_testing: {issue}"], []
+		handed = checklist_problems(root, live)
+		if handed:
+			return handed, []
+		return [], [f"in-game smoke test blocked ({live['blocker']['needs']}): {live['blocker']['reason']}. NOT TESTED IN GAME: "
+			f"lead the completion report with that and with the checklist `{live.get('checklist')}` for the user"]
 	required = smoke_required(ledger, final, live.get("when") == "phases")
 	if not required:
 		return [], []
@@ -542,6 +553,27 @@ def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], L
 	if missing:
 		problems.append("in-game smoke test: run it again, since it does not cover " + ", ".join(f"`{name}`" for name in missing))
 	return problems, []
+
+
+CHECK_STEP = re.compile(r"^\s*-\s*\[ \]\s+\S.{8,}$")
+MIN_CHECK_STEPS = 4
+
+
+def checklist_problems(root: Path, live: Dict[str, Any]) -> List[str]:
+	"""An in-game test handed to the user comes with the exact steps to try, so the user is never left to guess."""
+	blocker = live.get("blocker")
+	if not isinstance(blocker, dict) or blocker.get("needs") not in ("in_game", "user"):
+		return []
+	path = inside(root, live.get("checklist"))
+	fix = ("write the manual recipe of `hoi4-live-playtest` as a checklist file (for example `docs/mod/in-game-checklist.md`, "
+		f"at least {MIN_CHECK_STEPS} `- [ ] <step and what to look for>` lines: enable the mod, start as each playable nation, "
+		"what each feature should show, where error.log is) and name it in `live_testing.checklist`")
+	if path is None or not path.is_file():
+		return [f"live_testing: the in-game test is handed to the user without a checklist; {fix}"]
+	steps = [line for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines() if CHECK_STEP.match(line)]
+	if len(steps) < MIN_CHECK_STEPS:
+		return [f"live_testing: `{live.get('checklist')}` has {len(steps)} checklist step(s); {fix}"]
+	return []
 
 
 def smoke_required(ledger: Ledger, final: bool, per_phase: bool) -> List[str]:
@@ -616,9 +648,21 @@ def fingerprint(root: Path) -> str:
 	return digest.hexdigest()
 
 
-def run_check_py(root: Path, arguments: Sequence[str], timeout: int) -> Tuple[int, List[str]]:
-	"""Run `check.py` and return its exit code and its last error lines (2 also when it times out)."""
-	command = [sys.executable, "-B", str(root / ".tools" / "check.py"), *arguments]
+def mod_script_list(root: Path) -> Optional[Path]:
+	"""Write every script file of the mod (common/, events/, history/) to a list for the offline load check."""
+	files = sorted(path.relative_to(root).as_posix() for folder in SCRIPT_FOLDERS if (root / folder).is_dir()
+		for path in (root / folder).rglob("*.txt") if path.is_file())
+	if not files:
+		return None
+	target = root / STATE.parent / "mod-scripts.txt"
+	target.parent.mkdir(parents=True, exist_ok=True)
+	target.write_text("\n".join(files) + "\n", encoding="utf-8", newline="\n")
+	return target
+
+
+def run_check_py(root: Path, arguments: Sequence[str], timeout: int, tool: str = "check.py") -> Tuple[int, List[str]]:
+	"""Run `check.py` (or another `.tools` script) and return its exit code and its last error lines (2 also when it times out)."""
+	command = [sys.executable, "-B", str(root / ".tools" / tool), *arguments]
 	try:
 		completed = subprocess.run(command, cwd=root, capture_output=True, text=True, encoding="utf-8",
 			errors="replace", timeout=timeout)
@@ -634,18 +678,22 @@ def static_checks(root: Path, final: bool, state: Dict[str, Any], mark: str) -> 
 	"""`check.py quick` on the changed files and, once every feature passed, the final full scan; cached per fingerprint."""
 	problems: List[str] = []
 	notes: List[str] = []
-	runs: List[Tuple[str, List[str], int]] = [("quick", ["quick"], QUICK_TIMEOUT)]
+	runs: List[Tuple[str, str, List[str], int]] = [("quick", "check.py", ["quick"], QUICK_TIMEOUT)]
 	if final:
-		runs.append(("final", ["full", "--only", *FINAL_CHECKS], FULL_TIMEOUT))
+		runs.append(("final", "check.py", ["full", "--only", *FINAL_CHECKS], FULL_TIMEOUT))
+		scripts = mod_script_list(root)
+		if scripts is not None:
+			# The offline load check: every script file of the mod, not only the changed ones, through HOI4 Agent Tools.
+			runs.append(("scripts", LOAD_CHECK, ["--paths-from", scripts.relative_to(root).as_posix()], FULL_TIMEOUT))
 	cache = state.setdefault("checks", {})
-	for name, arguments, timeout in runs:
+	for name, tool, arguments, timeout in runs:
 		cached = cache.get(name)
 		if isinstance(cached, dict) and cached.get("mark") == mark:
 			code, lines = int(cached.get("code", 2)), [str(line) for line in cached.get("lines", [])]
 		else:
-			code, lines = run_check_py(root, arguments, timeout)
+			code, lines = run_check_py(root, arguments, timeout, tool)
 			cache[name] = {"mark": mark, "code": code, "lines": lines}
-		label = "check.py " + " ".join(arguments)
+		label = ("check.py " if tool == "check.py" else f".tools/{tool} ") + " ".join(arguments)
 		if code == 1:
 			problems.append(f"{label} found errors:\n  " + "\n  ".join(lines))
 		elif code != 0:
