@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- OpenCode subagents start again: the generated `.opencode/agent/*.md` files carry no `model` field, so a subagent runs on the caller's model. `model: inherit` is not an OpenCode value, and every kit subagent resolved to a provider that does not exist.
 - Add `scripts/benchmark_learning.py`, a multi-session benchmark of the learning system: a correction given in session 1 must not be repeated in fresh later sessions, with a control arm that has learning removed, probes read from Git per session, and a size check of the stores (`scripts/benchmark_learning.example.json`).
 - Manual setup now copies the whole `.tools/` folder. Before, the Claude Code hooks ran scripts that were never copied, so prompts and commands could be blocked.
 - `check.py quick` in a folder without Git now says what to do instead of failing with a traceback.

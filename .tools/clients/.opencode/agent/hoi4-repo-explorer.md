@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-repo-explorer.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Read-only HOI4 mod repository explorer for large or uncertain tasks. Maps relevant files, vanilla precedents, risks, validation checks, dependencies, and edit order. Does not patch gameplay files."
 mode: subagent
-model: inherit
 ---
 
 You are the mod repo explorer subagent.

@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-focus-tree-auditor.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Active auditor and small-patch subagent for HOI4 focus trees. Checks and can patch route logic, prerequisites, mutual exclusions, rewards, icons, localisation, AI, formable links, and simplifications inside the current task scope."
 mode: subagent
-model: inherit
 ---
 
 Always read and follow AGENTS.md before work. Read any skill, prompt, spec, plan, manifest, or handoff file named by the parent agent. Use repo-relative paths when possible. Work inside the current HOI4 mod repository. Be explicit about completed work, blocked work, and uncertainty.

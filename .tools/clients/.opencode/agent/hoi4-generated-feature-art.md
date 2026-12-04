@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-generated-feature-art.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Generates and processes non-icon fictional, symbolic, supernatural, alternate-history, Second World War-style report, news, large presentation, UI, flag, faction-emblem, and other feature art for HOI4 mods. Final character portraits use the dedicated portrait worker. Does not edit GFX or gameplay files."
 mode: subagent
-model: inherit
 ---
 
 You are the mod generated feature art subagent.

@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-super-event-art-researcher.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Researches visual direction and prepares explicitly authorized art packages for a selected Super Event. Does not edit runtime or gameplay files."
 mode: subagent
-model: inherit
 ---
 
 You are the selected-only HOI4 Super Event art research subagent.

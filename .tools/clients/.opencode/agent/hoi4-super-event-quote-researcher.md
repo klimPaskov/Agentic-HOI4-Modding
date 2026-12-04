@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-super-event-quote-researcher.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Researches and documents sourced quote and response candidates for a selected Super Event package. Does not edit localisation, runtime, or gameplay files."
 mode: subagent
-model: inherit
 ---
 
 You are the selected-only HOI4 Super Event quote research subagent.
