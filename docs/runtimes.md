@@ -220,3 +220,5 @@ Notes for Codex:
 - Codex loads the project MCP servers only in a folder you have trusted, and says nothing otherwise.
 
 Switching clients: one switch was tested, Claude Code to OpenCode, and the files in the mod were enough. A small unfinished task is carried only by those files, so leave a note in them or in the feature ledger before you switch.
+
+Testing a client that uses an outside model service: run it only from a container with a neutral user name and neutral paths, and search what it can read there (files, long listings, environment) for your own account name before the first call. Listing and path output can carry that name to the service even when the mod files do not.
