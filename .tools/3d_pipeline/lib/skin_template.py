@@ -14,7 +14,7 @@ The skin method, measured 2026-11-29 on eight exported Tripo humanoids (slim and
 3. The fit penalises the girdle's triangles' area growth as well as edge strain (`weight_fit.AreaTerm` on `tripo_shoulder.girdle_regions`),
    because the gate's girdle tear is area growth. Without it the bulky builds failed a held-out defend or death at the girdle.
 4. Hard rounds. After the first fit the gate runs on the whole stress set (and the unit's own clips). When clips still fail, every
-   `HARD_STRIDE`th frame of each failing clip joins the training frames at `HARD_WEIGHT`, and the fit runs again from its own result, at
+   `HARD_STRIDE`th frame of each failing clip (at most `HARD_FRAMES` in all, the most varied) joins the training frames at `HARD_WEIGHT`, and the fit runs again from its own result, at
    most `HARD_ROUNDS` times. A round is kept only when it leaves fewer failing clips (then less excess past the limits). The limits never
    change. The bulky builds (wide shoulders, a deep chest) failed on poses the farthest-point sample of the library had left out.
 5. The unit's own exported clips (its made attack and death, which it plays in game) train the fit beside the library when given (`own`).
@@ -42,6 +42,7 @@ AREA_TOLERANCE = 1.2
 HARD_ROUNDS = 2
 HARD_WEIGHT = 3.0
 HARD_STRIDE = 2
+HARD_FRAMES = 300  # at most this many hard frames, picked as the most varied: the bulky hobgoblin's 562 ran out of memory (2026-11-29)
 LOCK_SHARE = 0.01  # a row with more than this weight on a bone outside the standard set keeps its weights
 
 
@@ -189,6 +190,10 @@ def fit_skin(mesh: pdx_deform.SkinnedMesh, sets: Optional[Sequence[Path]] = None
             break
         for row in failing:
             hard.extend(_clip_frames(mesh, row, named, HARD_STRIDE))
+        if len(hard) > HARD_FRAMES:
+            standard = [mesh.bones.index(b) for b in STANDARD_BONES]
+            keep = _farthest(np.stack([m[standard, :3, :3].ravel() for m in hard]), HARD_FRAMES)
+            hard = [hard[i] for i in keep]
         frames = base + hard
         weights = np.concatenate([np.ones(len(base)), np.full(len(hard), HARD_WEIGHT)])
         candidate = once(best, frames, weights)

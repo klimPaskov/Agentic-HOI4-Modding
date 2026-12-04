@@ -91,7 +91,8 @@ class AdapterStdioTests(unittest.TestCase):
         with self.assertRaisesRegex(route.MCPRouteError,'initialize rejected'): self.run_fixture('init_error')
 
     def test_timeout_cleans_owned_process_tree(self):
-        with self.assertRaisesRegex(route.MCPRouteError,'timed out'): self.run_fixture('timeout',timeout=1)
+        # 8 s, not 1: the fixture must start its child before the call times out, and on a loaded machine Python's start alone took over 1 s
+        with self.assertRaisesRegex(route.MCPRouteError,'timed out'): self.run_fixture('timeout',timeout=8)
         if os.name=='nt': self.assertGreaterEqual(len(self.last_receipt['owned_process_ids_at_cleanup']),2)
 
     def test_wrong_response_id_cannot_complete_call(self):
