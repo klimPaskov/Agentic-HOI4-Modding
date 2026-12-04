@@ -4649,8 +4649,13 @@ def stage_runtime_files(job: Path, spec: Dict[str, Any], exports: Dict[str, Any]
         rider=rider,
         streams=registration_streams(staged / f"{stem}.mesh"),
     )
-    (job / "runtime" / "registration.md").write_text(text, encoding="utf-8")
-    report = {"files": records, "check": {"errors": errors, "warnings": [item.__dict__ for item in findings if item.severity != "error"]}, "facts": facts}
+    (job / "runtime" / "registration.md").write_bytes(text.encode("utf-8"))
+    write_json(job / "runtime" / "files.json", {"facts": facts})  # the clip lengths the sound timing reads
+    # Every unit sounds on move, attack and death (D-233): the job's sound_plan, else the kit's base-game defaults (config/unit_sounds.json).
+    import wire_unit
+
+    sounds = wire_unit.sound_registration(job)
+    report = {"files": records, "sounds": sounds, "check": {"errors": errors, "warnings": [item.__dict__ for item in findings if item.severity != "error"]}, "facts": facts}
     write_json(job / "runtime" / "files.json", report)
     if errors:
         raise RuntimeError(f"The staged runtime files fail {len(errors)} check(s); see runtime/files.json: {errors[:3]}")

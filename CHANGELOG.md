@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 3D units: every animated unit sounds on move, attack and death. A role the job's `sound_plan` leaves out gets a base-game soundeffect from `config/unit_sounds.json`, timed by `lib/unit_sounds.py`: move at the clip's start, attack where the stroke lands, death where the body reaches the ground. `run_pilot.py` writes the sounds into the registration, `add_unit_sounds.py` adds them to a finished job, and UNIT-SOUND-MISSING fails a unit whose move, attack or death state is silent. Before, a job without a plan was wired silent with only a warning. `wire_unit.py` now also finds a base-game soundeffect whose name is not quoted, so it no longer warns that `metal_impact` is defined nowhere.
+
 ## 2026-12-05
 
 - Known issue: the `quality` check (ruff, mypy, complexity ratchet) has not run since PR 247, on CI or on a Windows PC, because mypy stops on a module that is imported under two names. It reports "not run", never a pass. A fix is in preparation; until then the type and lint findings of this package are unchecked. Hand run of ruff on the changed files: `_strike_once` in `lib/tripo_weapon_strike.py` is at complexity 36 and 143 statements, and `run_case` in `tripo/benchmark_3d.py` is at complexity 19.
