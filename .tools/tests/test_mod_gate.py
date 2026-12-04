@@ -89,6 +89,15 @@ class GateTest(unittest.TestCase):
 		self.assertEqual(self.run_main("--hook", "session-start")[1], "")
 		self.assertEqual(self.run_main()[0], 0)
 
+	def test_session_start_warns_when_registered_agent_tools_is_not_installed(self):
+		mcp = {"mcpServers": {"hoi4_agent_tools": {"command": "hoi4-agent-tools-not-installed-anywhere"}}}
+		(self.root / ".mcp.json").write_text(json.dumps(mcp), encoding="utf-8")
+		out = self.run_main("--hook", "session-start")[1]
+		self.assertIn("HOI4 Agent Tools is registered in .mcp.json but `hoi4-agent-tools-not-installed-anywhere` is not installed", out)
+		mcp["mcpServers"]["hoi4_agent_tools"]["command"] = sys.executable
+		(self.root / ".mcp.json").write_text(json.dumps(mcp), encoding="utf-8")
+		self.assertEqual(self.run_main("--hook", "session-start")[1], "", "an installed command stays silent")
+
 	def test_planning_state_does_not_gate(self):
 		self.ledger([feature("country")], state="planning")
 		self.assertEqual(self.stop(), {})

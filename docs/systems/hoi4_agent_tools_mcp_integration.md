@@ -8,7 +8,7 @@ MCP output is supporting evidence and never replaces source review, the offline 
 
 This document describes an integration contract rather than a live server run, so every user must confirm the installed package version and advertised routes before relying on a capability.
 
-The supplied Codex registration allows 120 seconds for startup and 600 seconds per tool call; Claude Code uses its own MCP timeouts, which the `MCP_TIMEOUT` and `MCP_TOOL_TIMEOUT` environment variables can raise.
+The supplied Codex registration allows 120 seconds for startup and 600 seconds per tool call; Claude Code waits 30 seconds for a server to start by default. The server can take 8 to 14 seconds to start on a busy Windows PC, and more under load, so the kit's `.claude/settings.json` sets `MCP_TIMEOUT` to 90 seconds. Kilo Code's registration sets `timeout` to 600 seconds, because its default is 10. `MCP_TOOL_TIMEOUT` raises Claude Code's per-call limit.
 Keep source selectors and GUI scenario matrices bounded; complex source renders can take several minutes.
 Use negotiated task support only after confirming it in the connected client and server.
 Tool exposure does not prove service health or the availability of a standalone viewer application. Verify standalone Technology Tree Viewer availability separately when needed and record a missing viewer as a package gap.

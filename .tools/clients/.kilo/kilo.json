@@ -8,7 +8,8 @@
       "environment": {
         "HOI4_AGENT_TOOLS_PROFILES": "all"
       },
-      "enabled": true
+      "enabled": true,
+      "timeout": 600000
     }
   }
 }

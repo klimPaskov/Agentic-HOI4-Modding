@@ -49,6 +49,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -816,8 +817,28 @@ def print_learned(root: Path) -> None:
 		print(digest)
 
 
+def agent_tools_warning(root: Path) -> Optional[str]:
+	"""One line when `.mcp.json` registers HOI4 Agent Tools but its command is not installed, else None.
+
+	Without the server an agent loses lookups and validation and may fall back to reading raw files without saying so.
+	"""
+	try:
+		servers = json.loads((root / ".mcp.json").read_text(encoding="utf-8")).get("mcpServers", {})
+		command = str(servers["hoi4_agent_tools"]["command"])
+	except (OSError, ValueError, KeyError, TypeError, AttributeError):
+		return None
+	if shutil.which(command) or Path(command).is_file():
+		return None
+	return (f"HOI4 Agent Tools is registered in .mcp.json but `{command}` is not installed, so its lookups and validation "
+		"are unavailable this session. Tell the user before working without it, mark every check it would have run as "
+		"unavailable, and suggest HOI4 Mod Setup's repair or `python .tools/mcp/bootstrap_hoi4_agent_tools.py`.")
+
+
 def hook_session_start(root: Path) -> int:
-	"""Claude Code `SessionStart` hook: put the session-start routine, then the learned digest, into the context."""
+	"""Claude Code `SessionStart` hook: a missing Agent Tools install, the session-start routine, then the learned digest."""
+	warning = agent_tools_warning(root)
+	if warning:
+		print(warning)
 	if gate_off():
 		return 0
 	ledger, error = load_ledger(root)

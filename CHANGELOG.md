@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Claude Code now waits up to 90 seconds for MCP servers to start (`MCP_TIMEOUT` in `.claude/settings.json`), and Kilo Code's Agent Tools registration allows 600 seconds. HOI4 Agent Tools took 13.9 seconds to start on a busy Windows PC. In a benchmark run Claude Code marked it failed, and the agent worked from raw game files instead. A test with `MCP_TIMEOUT` at 300 ms made the server fail, which shows that the project setting takes effect. The SessionStart hook also says so when `.mcp.json` registers Agent Tools but its command is not installed. The agent then tells the user and marks the checks it would have run as unavailable.
 - Add `scripts/benchmark_learning.py`, a multi-session benchmark of the learning system: a correction given in session 1 must not be repeated in fresh later sessions, with a control arm that has learning removed, probes read from Git per session, and a size check of the stores (`scripts/benchmark_learning.example.json`).
 - Manual setup now copies the whole `.tools/` folder. Before, the Claude Code hooks ran scripts that were never copied, so prompts and commands could be blocked.
 - `check.py quick` in a folder without Git now says what to do instead of failing with a traceback.
