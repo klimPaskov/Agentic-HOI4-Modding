@@ -2,7 +2,7 @@
 
 This page is for modders who want their own 3D units on the HOI4 map: soldiers, archers, riders, beasts and vehicles. Tripo makes the model from your picture, rigs it and animates it. Blender turns the result into HOI4 files. Your coding agent does the work through the `hoi4-3d-model-pipeline` skill. You approve the picture and the credit budget, and you look at the result. New to 3D? Start with the one-page [quick start](3d-quick-start.md). The same route runs on [Tripo's Agentic Canvas](3d-canvas.md) too.
 
-Tripo is the default generator since November 2026 and the route this guide describes: Tripo's web app in your own browser, then Blender and `io_pdx_mesh`. It needs no API key. Meshy is an optional provider for jobs made before then (see [Old Meshy jobs](#old-meshy-jobs)); a new unit never needs it.
+Tripo is the default generator since November 2026 and the route this guide describes: Tripo's web app in your own browser, then Blender and `io_pdx_mesh`. It needs no API key. [Meshy](#the-meshy-provider) is a fully supported provider too, for any model the workflow makes; Tripo is recommended because it gives better, more reliable results and is tested more.
 
 **What is proven.** The table below is the only list. It is written from each preset in `.tools/3d_pipeline/config/tripo_presets.json` (`py -3.13 -B .tools/3d_pipeline/tripo/proven_types.py` prints it, and `new_job.py --list` shows each status beside its preset), and nothing else in the kit restates it. "Passed" means the whole route below ran with a model made from its full, detailed reference and two fresh reviews found no defect. A review judges each clip's motion at the size of the game's designer preview and in close-up, and the still model at map size beside vanilla. A preset marked "Not proven" has not gone the whole route yet: do not plan a mod on it, and ask before you spend credits. See [Armed units](#armed-units) and [Known limits](#known-limits) before you spend credits on any type.
 
@@ -110,7 +110,7 @@ Units are rigged with Tripo's auto-rig and animated with its free preset library
 
 The unrestricted Blender Lab MCP server is a development aid for kit maintainers. The setup installs it only with `--with-blender-lab`.
 
-A Meshy key is optional. HOI4 Mod Setup may offer a field for one: leave it empty when you use Tripo. Without a key the setup prepares only the Blender stage, which is everything the Tripo route needs. Add a key and run the setup again only if you have old Meshy jobs to continue: it then also installs the pinned Meshy MCP server.
+A Meshy key is optional. HOI4 Mod Setup offers it as a sub-step of **3D models workflow**: add a key to use Meshy, leave it empty to use Tripo, which needs none. Without a key the setup prepares only the Blender stage, which is everything the Tripo route needs. With a key it also installs the pinned Meshy MCP server.
 
 **The Tripo account.** A free account can try the route (about 13 models a month, public models, non-commercial use). A paid plan gives private models, commercial use and enough credits for a unit roster. You sign in yourself. The agent never types your password.
 
@@ -275,7 +275,7 @@ What each field is for:
 | the key (`undead_soldier`) | The name you type on the command line. It equals the part of `asset_id` after the last dot, and the job folder is named after it |
 | `asset_id` | `hoi4_3d_model_jobs.` and the key |
 | `unit_type` | A type from `config/unit_types.json` (see [Unit types and bodies](#unit-types-and-bodies)). It sets the profile, the six roles and the rig |
-| `provider` | `"tripo"`. Without it the job runs the old Meshy route |
+| `provider` | `"tripo"` (recommended), or leave it out for a Meshy job |
 | `runtime_stem` | The file name stem of the finished `.mesh` and `.anim` files |
 | `credit_budget` | The credits you approved. The scripts only print it, and the agent stops spending at it |
 | `anatomy` | Answers to the questions in `config/body_presets.json`, from the picture. `init_pilot_jobs.py` copies them and `unit_type` into the job, and `measure_body.py` checks them against the model. These seven keys are the only ones it reads, and a weapon is not one of them |
@@ -1022,9 +1022,9 @@ The agent works in your Chrome through Claude in Chrome, on the tab where you ar
 
 This ran end to end on several models in November 2026. Tripo changes its page from time to time. When a helper stops finding a button, the agent says so and you finish that step by hand from the card.
 
-## Old Meshy jobs
+## The Meshy provider
 
-A job without `"provider": "tripo"` still runs the Meshy route: `run_pilot.py --phase candidate <unit>` makes the model through the Meshy API, and `run_pilot.py <unit>` rigs and animates it from Meshy's clip library. That route needs a Meshy key and a paid Meshy plan, and its prices are in `.tools/3d_pipeline/config/meshy_pricing.json`. `plan_clips.py` plans Meshy library clips so that two units do not share one. Exported Meshy units need nothing from Meshy any more: the checks, repairs, weapon fit and review all run on the files you have.
+Meshy is fully supported for every kind of model the workflow makes. A job without `"provider": "tripo"` runs the Meshy route: `run_pilot.py --phase candidate <unit>` makes the model through the Meshy API, and `run_pilot.py <unit>` rigs and animates it from Meshy's clip library. That route needs a Meshy key and a paid Meshy plan, and its prices are in `.tools/3d_pipeline/config/meshy_pricing.json`. `plan_clips.py` plans Meshy library clips so that two units do not share one. Exported Meshy units need nothing from Meshy any more: the checks, repairs, weapon fit and review can all be run on the files you have. Some newer steps run on their own only for Tripo jobs today (the post-export motion passes, automatic mesh repairs, held weapon bones and the resumable run), so ask your agent to run the ones a Meshy model needs.
 
 ## Unit types and bodies
 
@@ -1331,7 +1331,7 @@ It renders the unit in Blender from 17 views (eight around it, low and high, and
 
 ### Put the weapon in the hand
 
-Soldiers, riders, giants and other armed units hold their weapon, which is generated as a separate model. A Tripo unit gets it from `tripo/arm_unit.py` (see [Armed units](#armed-units)). For an old Meshy job, `fit_prop.py` puts it in the hand. Name `--bone` by the rig's side, as `tripo.weapon.hand` is:
+Soldiers, riders, giants and other armed units hold their weapon, which is generated as a separate model. A Tripo unit gets it from `tripo/arm_unit.py` (see [Armed units](#armed-units)). For a Meshy job, `fit_prop.py` puts it in the hand. Name `--bone` by the rig's side, as `tripo.weapon.hand` is:
 
 ```
 py -3.13 -B .tools/3d_pipeline/fit_prop.py <unit folder> --prop <weapon job>/provider/downloads/generation_model.glb --bone RightHand --length 0.55 --grip 0.15 --out <job folder>/props
@@ -1530,7 +1530,7 @@ py -3.13 -B .tools/3d_pipeline/run_pilot.py --jobs-config <your 3d_jobs.json> --
 | Tripo's rig prompt sends you to a T-pose picture | Tripo prefers a T-pose or A-pose. The rig still works on a relaxed pose with arms away from the body. Use the T Pose picture template only when the rig fails |
 | The rigged export is named `download.glb` | Tripo's server names it. Rename it to the name on the card when you move it into the inbox |
 | The intake says it finds no export | The file name must be `<asset>__rigged.glb`, `<asset>__segmented.glb` or `<asset>__model.glb`, in the inbox folder you passed |
-| Meshy answers 402 (old Meshy jobs) | Your account is on the free plan. Upgrade or join the contributor program. Nothing was charged |
+| Meshy answers 402 | Your account is on the free plan. Upgrade or join the contributor program. Nothing was charged |
 | "Unreconciled submission" | A paid step may have reached Meshy without an answer. Look the task up in Meshy's task list and record it as the message says. Never start the step again by hand |
 | A paid step fails | Run the same command again. Steps that succeeded are reused and never paid twice |
 | The body or hole check fails on the model | Read the verdict. Change `unit_type`, drop floating pieces, or ask for a new reference image and one more model |
