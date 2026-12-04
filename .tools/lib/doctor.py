@@ -68,8 +68,32 @@ def mcp_item(repo_root: Path) -> Item:
 		return Item("HOI4 Agent Tools", False, False, "no hoi4_agent_tools server in .mcp.json (changed-file script validation)",
 			"install it with HOI4 Mod Setup or `python .tools/mcp/bootstrap_hoi4_agent_tools.py`")
 	found = shutil.which(command) or (command if Path(command).is_file() else None)
-	return Item("HOI4 Agent Tools", found is not None, False, found or f"`{command}` not found (changed-file script validation)",
-		"install it with HOI4 Mod Setup or `python .tools/mcp/bootstrap_hoi4_agent_tools.py`")
+	if found:
+		return Item("HOI4 Agent Tools", True, False, found, "")
+	fix = "install it with HOI4 Mod Setup or `python .tools/mcp/bootstrap_hoi4_agent_tools.py`"
+	installed = bootstrap_wrapper(repo_root)
+	if installed:
+		fix = (f"the bootstrap installed it at {installed.as_posix()}, which `.mcp.json` does not run: register it there "
+			"(on Linux and macOS, as the kit's Linux guide shows)")
+	return Item("HOI4 Agent Tools", False, False, f"`{command}` not found (changed-file script validation)", fix)
+
+
+def bootstrap_wrapper(repo_root: Path) -> Optional[Path]:
+	"""The command the kit's bootstrap installed for this user, when it is there. Its own code names the folder."""
+	name = "hoi4_agent_tools_bootstrap"
+	spec = importlib.util.spec_from_file_location(name, repo_root / ".tools" / "mcp" / "bootstrap_hoi4_agent_tools.py")
+	if spec is None or spec.loader is None:
+		return None
+	module = importlib.util.module_from_spec(spec)
+	sys.modules[name] = module
+	try:
+		spec.loader.exec_module(module)
+		wrapper = module.user_prefix() / ("bin/hoi4-agent-tools" if module.posix_layout() else "hoi4-agent-tools.cmd")
+	except Exception:  # noqa: BLE001 - a missing or unsupported bootstrap only loses the hint
+		return None
+	finally:
+		sys.modules.pop(name, None)
+	return wrapper if wrapper.is_file() else None
 
 
 def server_config_path(repo_root: Path) -> Path:
