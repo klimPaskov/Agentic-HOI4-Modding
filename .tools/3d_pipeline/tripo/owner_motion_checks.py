@@ -3,11 +3,13 @@
     py -3.13 -B .tools/3d_pipeline/tripo/owner_motion_checks.py <unit folder> [--json out.json]
     py -3.13 -B .tools/3d_pipeline/tripo/owner_motion_checks.py --mod-units <folder of unit folders> [--json out.json]   (adds the per-mod retreat rule)
 
-Five rules, each with the measure in its own `lib/` module and the numbers it was calibrated on in `docs/3d-units.md` (the judged units are not named):
+Six rules, each with the measure in its own `lib/` module and the numbers it was calibrated on in `docs/3d-units.md` (the judged units are not named):
 
 - TRIPO-ATTACK-PATH (`lib/strike_path.py`): the attack's striking end (the end joint or weapon tip with the largest fast stroke) must land and
   stop, and must not wind up past `MAX_WINDUP`. An attack clip is the role `attack`, `support_attack` or `laser_attack`.
 - TRIPO-WEAPON-IN-BODY (`lib/weapon_body.py`): more than `MAX_WEAPON_INSIDE` of a held weapon's points sit inside the body in a frame.
+- TRIPO-GRIP-REVERSED (`lib/grip_direction.py`): a held weapon's wide head (blade, axe head) is at the hand and the narrow haft points away,
+  measured once per unit on the middle frame of the idle clip. Weapons under 0.3 of the height are skipped.
 - TRIPO-BODY-PASS (`lib/body_pass.py`): more than `MAX_PASS_SHARE` of the mesh's vertices are newly inside a part of the body that is not their
   neighbour in the skeleton (a trunk through the tusks, a hand through the chest).
 - TRIPO-LIMB-WARP (`lib/body_pass.py`): a limb bone's length changes by more than `MAX_LIMB_CHANGE` of its rest length in a clip.
@@ -27,17 +29,20 @@ from typing import Dict, List, Optional, Sequence, Tuple
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from lib import body_pass, pdx_deform, retreat_gait, strike_path, weapon_body
+from lib import body_pass, grip_direction, pdx_deform, retreat_gait, strike_path, weapon_body
 
 ATTACK_ROLES = ("attack", "support_attack", "laser_attack")
 MIN_STOP = 0.10
 MAX_WINDUP = 0.08
 MAX_WEAPON_INSIDE = 0.49
+# Far end's width over near end's width of a held weapon, idle clip, middle frame (`lib/grip_direction.py`). Failed grips (head at the hand)
+# read 0.21, 0.23 and 0.34, passed armed units 0.45 and 0.50. The margin is thin: guns and staffs read low too.
+MIN_HEAD_RATIO = 0.40
 MAX_PASS_SHARE = 0.014
 MAX_LIMB_CHANGE = 0.10
 MAX_BACKWARD_SHARE = 0.35
 MIN_RETREATS = 3
-RULES = ("TRIPO-ATTACK-PATH", "TRIPO-WEAPON-IN-BODY", "TRIPO-BODY-PASS", "TRIPO-LIMB-WARP", "TRIPO-RETREAT-VARIETY")
+RULES = ("TRIPO-ATTACK-PATH", "TRIPO-WEAPON-IN-BODY", "TRIPO-GRIP-REVERSED", "TRIPO-BODY-PASS", "TRIPO-LIMB-WARP", "TRIPO-RETREAT-VARIETY")
 
 
 def _finding(rule: str, subject: str, message: str, **numbers) -> dict:
@@ -76,11 +81,27 @@ def attack_path_findings(clip: str, paths: Dict[str, dict]) -> Tuple[List[dict],
     return out, row
 
 
+def grip_findings(mesh: pdx_deform.SkinnedMesh, anims: Dict[str, pdx_deform.Animation], numbers: dict) -> List[dict]:
+    """TRIPO-GRIP-REVERSED once per unit, on the idle clip (no idle clip, no check). Fills `numbers` with each hand's ratio."""
+
+    idle = next((name for name, anim in anims.items() if role_of(name) == "idle"), None)
+    if idle is None:
+        return []
+    found = []
+    for hand, row in grip_direction.head_ratios(mesh, anims[idle]).items():
+        numbers[hand] = round(row["ratio"], 3)
+        if row["ratio"] < MIN_HEAD_RATIO:
+            found.append(_finding("TRIPO-GRIP-REVERSED", idle, f"the weapon in {hand} is wider at the hand than away from it (ratio {row['ratio']:.2f}, at least {MIN_HEAD_RATIO}): "
+                                  "it is gripped by its head, the wrong way round", hand=hand, ratio=round(row["ratio"], 3)))
+    return found
+
+
 def motion_findings(mesh: pdx_deform.SkinnedMesh, anims: Dict[str, pdx_deform.Animation]) -> Tuple[List[dict], dict]:
     """The four per-unit rules on a unit's clips. Returns (findings, numbers)."""
 
     findings: List[dict] = []
-    numbers: Dict[str, dict] = {"attack": {}, "weapon": {}, "pass": {}, "warp": {}, "retreat": {}}
+    numbers: Dict[str, dict] = {"attack": {}, "weapon": {}, "grip": {}, "pass": {}, "warp": {}, "retreat": {}}
+    findings += grip_findings(mesh, anims, numbers["grip"])
     for clip, anim in anims.items():
         role = role_of(clip)
         if role in ATTACK_ROLES:
