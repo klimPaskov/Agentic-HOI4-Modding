@@ -177,6 +177,11 @@ class Refusals(Base):
 		code, _, _ = self.note("A fine rule.", evidence="seen at C:\\Users\\username\\x")
 		self.assertEqual(code, 1)
 
+	def test_a_pull_request_url_is_not_a_token_but_a_key_inside_a_url_still_is(self) -> None:
+		self.assertEqual(self.note("A fine rule.", evidence="fixed in https://github.com/SomeOwner/Some-Long-Repo-Name42/pull/249")[0], 0)
+		self.assertEqual(self.note("Another rule.", evidence="https://example.org/x?key=sk-abcdefghijklmnopqrstuvwx")[0], 1)
+		self.assertEqual(self.note("Third rule.", evidence="token Ab12Cd34Ef56Gh78Ij90Kl12Mn34Op56Qr")[0], 1)
+
 	def test_a_long_rule_is_refused(self) -> None:
 		code, _, err = self.note("w" * 400)
 		self.assertEqual(code, 1)
@@ -645,6 +650,37 @@ class Findings(Base):
 		self.assertEqual(move("rejected", "does not apply to this mod")[0], 0)
 		self.assertEqual(self.run_learn("stage", "P-001", "validated", "--evidence", "x")[0], 1)
 
+	def test_a_new_finding_follows_the_same_evidence_rules_as_a_stage_move(self) -> None:
+		code, _, err = self.finding("Done without proof.", "--stage", "implemented", evidence="it works")
+		self.assertEqual(code, 1)
+		self.assertIn("pull request URL", err)
+		self.assertEqual(self.finding("Done with proof.", "--stage", "tested-and-verified", evidence="https://github.com/example/mod/pull/7")[0], 0)
+		self.assertEqual(self.finding("Rejected without a reason.", "--stage", "rejected", evidence="no")[0], 1)
+
+	def test_kit_area_files_use_the_same_format_check_and_retrieval(self) -> None:
+		self.finding("Hidden events fire without a popup.")
+		code, out, _ = self.run_learn("--area", "testing", "note", "--scope", "findings", "--stage", "approved", "--source", "docs/x.md",
+			"--evidence", "a step in the debug skill", "Probe a trigger with a logged if and else.")
+		self.assertEqual(code, 0, out)
+		self.assertIn("Kit findings: testing", self.text("docs/findings/testing.md"))
+		self.assertNotIn("Probe a trigger", self.text("docs/mod/findings.md"))
+		code, out, _ = self.run_learn("findings", "probe", "trigger")
+		self.assertTrue(out.startswith("testing:F-001 [approved] Probe a trigger"), out)
+		self.assertEqual(self.run_learn("--area", "testing", "stage", "F-001", "validated", "--evidence", "checked live")[0], 0)
+		self.assertEqual(self.run_learn("check")[0], 0)
+		path = self.root / "docs/findings/testing.md"
+		path.write_text(path.read_text(encoding="utf-8").replace("stage: validated", "stage: deferred"), encoding="utf-8", newline="\n")
+		code, out, _ = self.run_learn("check")
+		self.assertEqual(code, 1)
+		self.assertIn("docs/findings/testing.md", out)
+		self.assertIn("deferred without a look-again condition", out)
+		self.assertEqual(self.run_learn("--area", "Bad Name", "findings")[0], 1)
+
+	def test_the_kits_own_area_files_pass_the_check(self) -> None:
+		repo = Path(__file__).resolve().parents[2]
+		for name in learn.area_names(repo):
+			self.assertEqual(learn.check_store(learn.area_store(repo, name), []), [], name)
+
 	def test_a_deferred_finding_needs_a_look_again_condition(self) -> None:
 		code, _, err = self.finding("Path-scoped lessons.", "--stage", "deferred", evidence="needs a hook")
 		self.assertEqual(code, 1)
@@ -661,7 +697,7 @@ class Findings(Base):
 
 	def test_retrieval_ranks_by_distinct_words_and_the_open_list_skips_closed_stages(self) -> None:
 		self.finding("Hidden events fire without a popup.", "--stage", "validated")
-		self.finding("Focus trees need a continuous focus for every branch.", "--stage", "implemented", source="docs/focus.md")
+		self.finding("Focus trees need a continuous focus for every branch.", "--stage", "implemented", source="docs/focus.md", evidence="merged in commit 3fa9c21b")
 		self.finding("Hidden events and popup events differ in localisation.", source="https://example.org/loc", evidence="localisation of events")
 		self.finding("Old idea about trade.", "--stage", "rejected", source="docs/trade.md")
 		code, out, _ = self.run_learn("findings", "hidden", "events", "popup")

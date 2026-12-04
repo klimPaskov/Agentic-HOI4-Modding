@@ -14,6 +14,7 @@ Select only the surfaces in scope, but do not ignore an adjacent surface that th
 - selected country loads into the map
 - no new attributable startup error appears
 - a dedicated test save can be created and loaded
+- the normal launch, not only `-debug`, passes the same checks [unverified]
 
 ### Events and news
 
@@ -85,6 +86,7 @@ Select only the surfaces in scope, but do not ignore an adjacent surface that th
 ### Save and reload
 
 - the dedicated test save loads
+- a save made on the previous release of the mod loads on the new build, when the release changes saved state [unverified]
 - important variables, flags, event targets, missions, GUI state, and country identity persist correctly
 - temporary state that should be cleared does not return after reload
 - the console `savecheck` command's `Test_01` and `Test_02` saves show no mod-owned differences in a save diff
