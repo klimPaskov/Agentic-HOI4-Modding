@@ -18,6 +18,7 @@ z up). Vanilla files are in PDX space (x lateral, y up, z along the model with t
 
 from __future__ import annotations
 
+import heapq
 import json
 import math
 import re
@@ -1351,6 +1352,10 @@ LOOSE_BOW = 0.01      # and bends this far off its own straight axis holds nothi
 WEB_LENGTH = 0.25     # a face of a rope at least this long
 WEB_WIDTH = 5.0       # and this many times wider than the rope's other faces
 WEB_CLEAR = 0.0125    # hanging this far clear of the solid parts is a web the generator stretched along the rope
+SLACK_BOW = 0.15      # a rope that leaves the line between its ends by this share of that line's length
+SLACK_DEPTH = 0.013   # and by at least this much of the model
+SLACK_DROP = 0.05     # and hangs below that line by this share of its length
+SLACK_CLEAR = 0.02    # with the bowed part this far from every solid part is a slack bight: it holds nothing
 
 
 def _outline_support(points: np.ndarray, count: int = 4000) -> Tuple[np.ndarray, np.ndarray]:
@@ -1384,13 +1389,49 @@ def _grid_points(points: np.ndarray, triangles: np.ndarray, spacing: float) -> n
     return cells[first]
 
 
+def _tube_ends(points: np.ndarray, welded: np.ndarray, triangles: np.ndarray, faces: np.ndarray) -> Tuple[np.ndarray, np.ndarray, float]:
+    """The two ends of a rope piece (the pair of its points farthest apart along its edges) and its longest side branch:
+    how much further the way from one end to the other gets by going through some third point, halved."""
+
+    position, adjacent = {}, {}
+    for f in faces:
+        for k in range(3):
+            a, b = int(welded[f][k]), int(welded[f][(k + 1) % 3])
+            position[a], position[b] = points[triangles[f][k]], points[triangles[f][(k + 1) % 3]]
+            length = float(np.linalg.norm(position[a] - position[b]))
+            adjacent.setdefault(a, {})[b] = length
+            adjacent.setdefault(b, {})[a] = length
+
+    def farthest(start):
+        reached, queue = {start: 0.0}, [(0.0, start)]
+        while queue:
+            travelled, here = heapq.heappop(queue)
+            if travelled > reached[here]:
+                continue
+            for there, length in adjacent[here].items():
+                if travelled + length < reached.get(there, math.inf):
+                    reached[there] = travelled + length
+                    heapq.heappush(queue, (travelled + length, there))
+        return reached
+
+    first = farthest(next(iter(adjacent)))
+    first = max(first, key=first.get)
+    forward = farthest(first)
+    last = max(forward, key=forward.get)
+    back = farthest(last)
+    branch = max((forward[p] + back.get(p, 0.0) - forward[last]) / 2 for p in forward)
+    return position[first], position[last], float(branch)
+
+
 def rigging_defects(points: np.ndarray, triangles: np.ndarray) -> Tuple[List[int], List[int], int]:
     """A generated sailing ship's rigging defects: (the faces of its loose rope loops, the faces of its webs, the loops).
+    The points are z-up.
 
     The ship's outline is the convex outline of everything but its strands and any small fitting that floats wholly outside
     the box of the larger pieces (hull, spars, sails): that fitting is cut too, with the loops. A loose loop is a strand of thin faces that swings out past the
-    outline and is bent: rigging that holds something runs within that outline (stays, shrouds, sheets to a sail's corners) or straight to its end
-    (a bowsprit stay, a yard). A web is one very long, much wider face stretched between a rope's strands in free air (a
+    outline and is bent: rigging that holds something runs within that outline (stays, shrouds, taut sheets) or straight to its end
+    (a bowsprit stay, a yard). A slack bight is a loose loop too, inside the outline or out: a single rope (no side
+    branch) that leaves the line between its own ends in a deep curve, hangs below it, and bows through free air. A web is one very long, much wider face stretched between a rope's strands in free air (a
     cream strip along a stay once textured). Coincident points are welded; the faces are indices into `triangles`."""
 
     points, triangles = np.asarray(points, dtype=float), np.asarray(triangles, dtype=np.int64)
@@ -1455,13 +1496,37 @@ def rigging_defects(points: np.ndarray, triangles: np.ndarray) -> Tuple[List[int
                 loops.extend(faces)
                 count += 1
 
-    # the webs: in a piece that is mostly rope, a long wide face away from every piece that is not rope
     median = np.array([float(np.median(width[pieces == k])) for k in range(int(pieces.max()) + 1)])
     rope = median[pieces] <= ROPE_WIDTH * size
+    solid = _grid_points(points, triangles[~rope], WEB_CLEAR * size) if (~rope).any() else np.zeros((0, 3))
+
+    # the slack bights: rope pieces hanging in a deep curve through free air
+    cut = set(loops)
+    for k in np.flatnonzero(median <= ROPE_WIDTH * size):
+        faces = np.flatnonzero(pieces == k)
+        own = points[np.unique(triangles[faces])]
+        if not len(solid) or cut & set(faces.tolist()) or np.linalg.norm(np.ptp(own, axis=0)) < STRAND_SPAN * size:
+            continue
+        if np.percentile(width[faces], 95) > ROPE_WIDTH * size:  # a finely cut sail has narrow faces and wide ones
+            continue
+        start, end, branch = _tube_ends(points, welded, triangles, faces)
+        chord = float(np.linalg.norm(end - start))
+        if chord <= 0 or branch > STRAND_SPAN * size:  # one rope, not several shrouds joined at the masthead
+            continue
+        along = (end - start) / chord
+        off = own - start - np.outer(np.clip((own - start) @ along, 0.0, chord), along)
+        away = np.linalg.norm(off, axis=1)
+        bow = float(away.max())
+        if bow < max(SLACK_BOW * chord, SLACK_DEPTH * size) or float((-off[:, 2]).max()) < SLACK_DROP * chord:
+            continue
+        if float(np.median(_nearest(own[away > 0.6 * bow], solid, chunk=64))) > SLACK_CLEAR * size:
+            loops.extend(faces.tolist())
+            count += 1
+
+    # the webs: in a piece that is mostly rope, a long wide face away from every piece that is not rope
     wanted = np.flatnonzero(rope & (longest > WEB_LENGTH * size) & (width > WEB_WIDTH * median[pieces]))
     webs: List[int] = []
     if len(wanted):
-        solid = _grid_points(points, triangles[~rope], WEB_CLEAR * size)
         for f in wanted:
             corners = points[triangles[f]]
             probes = np.array([corners.mean(axis=0)] + [(corners[k] + corners[(k + 1) % 3]) / 2 for k in range(3)])

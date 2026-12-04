@@ -747,6 +747,28 @@ class SurfaceCleanupTests(unittest.TestCase):
         triangles = np.vstack([triangles, [(base, base + 6, len(points) - 1)]])
         self.assertEqual(sk.rigging_defects(points, triangles), ([], [], 0))
 
+    def test_a_rope_hanging_in_a_bight_through_free_air_is_slack_and_a_held_rope_is_not(self):
+        hull = box_mesh([-4, -1, 0], [4, 1, 1])
+        mast = box_mesh([-0.05, -0.05, 1], [0.05, 0.05, 7])
+        bight = rope_mesh([(1, -0.4, 3), (1.2, -0.4, 1.9), (1.6, -0.4, 1.6), (2.0, -0.4, 1.9), (2.2, -0.4, 3)])  # inside the outline
+        stay = rope_mesh([(0, 0, 7), (1.5, 0.2, 3.5), (3, 0.5, 1)])  # a stay that gives a little
+        arch = rope_mesh([(-2.2, -0.4, 2), (-1.6, -0.4, 3), (-1.0, -0.4, 2)])  # a sail's foot rope arches up
+        on_deck = rope_mesh([(-3, 0, 1.01), (-2.5, 0.6, 1.01), (-2, 0, 1.01)])  # coiled on the deck
+        parts = [hull, mast, bight, stay, arch, on_deck]
+        points, triangles = assemble(parts)
+        first = np.cumsum([0] + [len(t) for _p, t in parts])
+        self.assertEqual(sk.rigging_defects(points, triangles), (list(range(first[2], first[3])), [], 1))
+        # a forked rope (shrouds joined into one piece) is no single bight: it stays
+        stem, leg, other = (rope_mesh(path) for path in ([(0, 0, 7), (1.6, -0.4, 3)], [(1.6, -0.4, 3), (2.6, -0.4, 1.2)],
+                                                          [(1.6, -0.4, 3), (0.8, -0.4, 1.2)]))
+        leg[0][:3], other[0][:3] = stem[0][3:6], stem[0][3:6]  # the legs start on the stem's last ring
+        points, triangles = assemble([hull, mast, stem, leg, other])
+        self.assertEqual(sk.rigging_defects(points, triangles), ([], [], 0))
+        # the same bight resting against a sail is the sail's rope
+        sail = box_mesh([1.0, -0.38, 1.5], [2.2, -0.18, 3.0])
+        points, triangles = assemble([hull, mast, bight, sail])
+        self.assertEqual(sk.rigging_defects(points, triangles), ([], [], 0))
+
     def test_open_edges_and_pieces(self):
         plate = plate_mesh([0, 0, 0], [1, 1, 0], cells=2)
         self.assertEqual(sk.open_edge_count(plate[1]), 8)
