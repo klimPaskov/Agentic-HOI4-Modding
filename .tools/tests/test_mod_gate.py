@@ -58,7 +58,7 @@ class GateTest(unittest.TestCase):
 		path.write_text(text, encoding="utf-8")
 
 	def ledger(self, features, state="building", **extra):
-		data = {"schema": mod_gate.SCHEMA, "mod": "Test", "state": state, "scope": {"phases": [{"id": "core"}, {"id": "expansion"}], "surfaces": ["country"]}, "features": features, "live_testing": {"run": "no"}}
+		data = {"schema": mod_gate.SCHEMA, "mod": "Test", "state": state, "scope": {"phases": [{"id": "core"}, {"id": "expansion"}], "surfaces": ["country"]}, "features": features, "live_testing": {"run": "no"}, "planning": {"tier": "legacy"}}
 		data.update(extra)
 		self.write("docs/mod/ledger.json", json.dumps(data))
 

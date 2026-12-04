@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shlex
 import shutil
 import subprocess
@@ -52,7 +53,9 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-DEFAULT_CLIENT = "claude -p {prompt} --model {model} --max-turns {turns} --output-format json --permission-mode bypassPermissions {resume}"
+# Only what the public install gives a new user: the mod's own settings and MCP servers, nothing from the user's profile.
+DEFAULT_CLIENT = ("claude -p {prompt} --model {model} --max-turns {turns} --output-format json --permission-mode bypassPermissions "
+	"--setting-sources project,local --strict-mcp-config --mcp-config .mcp.json {resume}")
 MOD_FILES = ("brief.md", "decisions.md", "canon.md", "ledger.json", "progress.md")
 SESSION_TIMEOUT = 4 * 3600
 
@@ -120,11 +123,42 @@ def ledger_state(mod: Path) -> Dict[str, Any]:
 	}
 
 
+def planning_state(mod: Path) -> Dict[str, Any]:
+	"""The planning round (D-201): the level, who chose the direction, and how much research, how many directions and pillars."""
+	try:
+		data = json.loads((mod / "docs" / "mod" / "ledger.json").read_text(encoding="utf-8-sig"))
+	except (OSError, ValueError):
+		return {"recorded": False}
+	planning = data.get("planning") if isinstance(data.get("planning"), dict) else None
+	if planning is None:
+		return {"recorded": False}
+
+	def text(name: str) -> str:
+		try:
+			return (mod / "docs" / "mod" / name).read_text(encoding="utf-8-sig")
+		except OSError:
+			return ""
+
+	choice = planning.get("choice") if isinstance(planning.get("choice"), dict) else {}
+	autonomy = planning.get("autonomy") if isinstance(planning.get("autonomy"), dict) else {}
+	rows = [row for row in data.get("features", []) if isinstance(row, dict)]
+	return {
+		"recorded": True, "tier": planning.get("tier"), "level": autonomy.get("level", "interactive (default)"),
+		"choice_origin": choice.get("origin"), "earlier_choices": len(planning.get("choices") or []),
+		"reviews": len(planning.get("reviews") or []),
+		"sources": len(re.findall(r"^\s*-\s*\[[a-z]+\]", text("research.md"), re.MULTILINE | re.IGNORECASE)),
+		"directions": len(re.findall(r"^##\s+Direction\s+\w+\s*:", text("directions.md"), re.MULTILINE)),
+		"pillars": len(re.findall(r"^\s*-\s*\[V-\d+\]", text("vision.md"), re.MULTILINE)),
+		"features_with_vision": sum(1 for row in rows if isinstance(row.get("vision"), list) and row["vision"]),
+	}
+
+
 def measure(mod: Path, game_check: Optional[str]) -> Dict[str, Any]:
 	"""Everything the verdict uses, read from the mod's files and the checks."""
 	result: Dict[str, Any] = {
 		"files": {name: (mod / "docs" / "mod" / name).is_file() for name in MOD_FILES},
 		"ledger": ledger_state(mod),
+		"planning": planning_state(mod),
 		"gate": gate(mod),
 		"quick": run([sys.executable, "-B", ".tools/check.py", "quick"], mod, timeout=3600).returncode,
 		"commits": len(run(["git", "log", "--oneline"], mod).stdout.splitlines()),
@@ -143,6 +177,8 @@ def verdict(measured: Dict[str, Any], game_check: bool) -> List[str]:
 		reasons.append("no readable ledger")
 	elif ledger.get("state") not in ("building", "complete"):
 		reasons.append(f"ledger state is {ledger.get('state')}")
+	if not measured.get("planning", {}).get("recorded"):
+		reasons.append("no planning round recorded")
 	if measured["gate"]["exit"] != 0:
 		reasons.append(f"gate exit {measured['gate']['exit']}")
 	if measured["quick"] == 1:
@@ -178,7 +214,7 @@ def prepare_prompt(entry: Dict[str, str], config: Dict[str, Any], arguments: arg
 	"""Make the copy and write what the person who starts the session needs; no client runs."""
 	mod = prepare_copy(entry, arguments)
 	script = {"id": entry["id"], "folder": str(mod.resolve()), "first_message": entry["prompt"],
-		"replies": config.get("replies", []), "continue": config.get("continue", "Continue building.")}
+		"replies": entry.get("replies", config.get("replies", [])), "continue": config.get("continue", "Continue building.")}
 	(arguments.out / entry["id"] / "script.json").write_text(json.dumps(script, indent=2), encoding="utf-8")
 	return script
 
@@ -193,7 +229,7 @@ def recorded_sessions(out: Path, prompt_id: str) -> List[Dict[str, Any]]:
 
 def run_prompt(entry: Dict[str, str], config: Dict[str, Any], arguments: argparse.Namespace) -> Dict[str, Any]:
 	mod = prepare_copy(entry, arguments)
-	messages = [entry["prompt"], *config.get("replies", [])]
+	messages = [entry["prompt"], *entry.get("replies", config.get("replies", []))]
 	session: Optional[str] = None
 	log: List[Dict[str, Any]] = []
 	for number in range(arguments.sessions):
@@ -216,10 +252,14 @@ def run_prompt(entry: Dict[str, str], config: Dict[str, Any], arguments: argpars
 
 def write_report(out: Path, results: List[Dict[str, Any]]) -> int:
 	(out / "report.json").write_text(json.dumps({"results": results}, indent=2), encoding="utf-8")
-	lines = ["# New-mod benchmark", "", "| Prompt | Model | Sessions | Features passed | Gate | Result |", "| --- | --- | --- | --- | --- | --- |"]
+	lines = ["# New-mod benchmark", "", "| Prompt | Model | Sessions | Level | Direction by | Research, directions, pillars | Features passed | Gate | Result |",
+		"| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
 	for row in results:
 		ledger = row["measured"]["ledger"]
-		lines.append(f"| {row['id']} | {row['model']} | {len(row['sessions']) or '-'} | {ledger.get('passed', 0)} of {ledger.get('features', 0)} | "
+		plan = row["measured"].get("planning", {})
+		planned = (f"{plan.get('level')} | {plan.get('choice_origin') or '-'} | {plan.get('sources')}, {plan.get('directions')}, {plan.get('pillars')}"
+			if plan.get("recorded") else "- | - | not recorded")
+		lines.append(f"| {row['id']} | {row['model']} | {len(row['sessions']) or '-'} | {planned} | {ledger.get('passed', 0)} of {ledger.get('features', 0)} | "
 			f"exit {row['measured']['gate']['exit']} | {'pass' if row['passed'] else 'fail: ' + '; '.join(row['reasons'])} |")
 	(out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 	print("\n".join(lines))
