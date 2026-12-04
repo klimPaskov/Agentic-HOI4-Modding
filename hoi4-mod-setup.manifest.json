@@ -14802,11 +14802,13 @@
     {
       "id": "workflow.3d",
       "display_name": "3D models workflow",
-      "description": "Install the 3D unit workflow: a pinned, checksum-verified Blender (installed for the current user when no supported Blender is found), the HOI4 mesh add-on io_pdx_mesh and the kit's Blender adapter. The Tripo route needs no key: Tripo runs in the user's own browser. The optional Meshy runtime for old Meshy jobs is installed only when a Meshy key is set.",
+      "description": "Install the 3D unit workflow: a pinned, checksum-verified Blender (installed for the current user when no supported Blender is found), the HOI4 mesh add-on io_pdx_mesh and the kit's Blender adapter. The Tripo route needs no key: Tripo runs in the user's own browser. The optional Meshy runtime is installed only when a Meshy key is set; Tripo is recommended because it gives better, more reliable results and is tested more.",
       "category": "workflow",
       "optional": true,
       "platforms": [
-        "windows"
+        "windows",
+        "macos",
+        "linux"
       ],
       "source": {
         "kind": "tree",
@@ -14852,9 +14854,7 @@
           "id": "node-npx",
           "required": false,
           "version_policy": "repository_script",
-          "commands": [
-            "winget install OpenJS.NodeJS.LTS --scope user --silent --disable-interactivity --accept-source-agreements --accept-package-agreements"
-          ],
+          "commands": [],
           "health_checks": [
             "node --version",
             "npx --version"
@@ -14910,7 +14910,7 @@
               "--verify-reviewed-config",
               "--quiet"
             ],
-            "network_access": "Downloads only pinned files and checks each against its SHA-256 in config/dependencies.lock.json: Blender from download.blender.org when no supported Blender is installed, uv from github.com when UV_EXE is not set, io_pdx_mesh 0.91 from github.com, and the adapter's Python packages that adapter/uv.lock pins. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
+            "network_access": "Downloads only pinned files and checks each against its SHA-256 in config/dependencies.lock.json: Blender from download.blender.org when no supported Blender is installed, uv from github.com when UV_EXE is not set, io_pdx_mesh 0.91 from github.com, the adapter's Python packages that adapter/uv.lock pins, and the humanoid motion library (about 6 MB) from the kit's GitHub release unless the run passes --without-motion-library. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
             "expected_writes": [
               ".tools/3d_pipeline/adapter/.venv/**",
               ".tools/3d_pipeline/config/dependencies.resolved.json",
@@ -14920,9 +14920,10 @@
               ".tools/3d_pipeline/config/*_version.txt",
               ".tools/3d_pipeline/runtime/**",
               ".tools/3d_pipeline/vendor/**",
-              "%LOCALAPPDATA%/hoi4-kit/** (uv, and downloads while they are checked)",
-              "%LOCALAPPDATA%/Programs/Blender <version>/** when no supported Blender is installed",
-              "%LOCALAPPDATA%/HOI4 Mod Setup/runtimes/meshy-0.4.0/** only when a Meshy key is set",
+              ".tools/3d_pipeline/assets/motion/humanoid/**",
+              "uv and checked downloads: %LOCALAPPDATA%/hoi4-kit/** (Windows), ~/Library/Application Support/hoi4-kit/** (macOS), ~/.local/share/hoi4-kit/** (Linux)",
+              "Blender when no supported Blender is installed: %LOCALAPPDATA%/Programs/Blender <version>/** (Windows), ~/Applications/Blender <version>.app (macOS), ~/.local/share/hoi4-kit/blender-<version>/** (Linux)",
+              "only when a Meshy key is set: HOI4 Mod Setup/runtimes/meshy-0.6.9/** under %LOCALAPPDATA% (Windows), ~/Library/Application Support (macOS) or XDG_DATA_HOME, else ~/.local/share (Linux)",
               "the current user's Blender extensions directory"
             ],
             "privilege": "current_user",
@@ -14942,7 +14943,7 @@
         "Blender normalization",
         "bounded mesh, skin, material, action and retarget repair with source-closure verification",
         "response-safe Blender transport and non-replayed paid mutations",
-        "optional Meshy provider for old Meshy jobs, including a text-to-motion client gated by actual app-owned launcher tool schemas",
+        "optional Meshy provider for every kind of model, including a text-to-motion client gated by actual app-owned launcher tool schemas",
         "PDX mesh and animation export"
       ],
       "notes": [
@@ -14950,7 +14951,7 @@
         "The repository-owned blender_hoi4 adapter is the production route. Unrestricted Blender Lab is a development aid installed only with --with-blender-lab.",
         "Run `py -3.13 .tools/3d_pipeline/doctor.py` (macOS and Linux: `python3 .tools/3d_pipeline/doctor.py`) after setup: it checks every 3D requirement and prints the fix for each failure.",
         "Adapter source changes require rebootstrap; publication evidence must be regenerated from the committed revision containing those changes.",
-        "The bootstrap and doctor also run on macOS (Apple Silicon) and Linux (x64) from a kit clone. This Setup component is offered on Windows."
+        "One component on Windows, macOS (Apple Silicon) and Linux (x64). The bootstrap and doctor also run from a kit clone."
       ],
       "expected_files": [
         {

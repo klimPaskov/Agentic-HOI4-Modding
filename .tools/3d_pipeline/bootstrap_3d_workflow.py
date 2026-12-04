@@ -36,6 +36,9 @@ MESHY_RUNTIME_PACKAGE_SHA256 = "a0ee85127d357b8399ee7112f532b851f5df28f1b31e28d6
 MESHY_RUNTIME_LOCK_SHA256 = "2c446d745d7c7dfb9f726d59e0d3d5ad239bda756fb9864e48615d6d15bd44fd"
 MESHY_RUNTIME_TREE_SHA256 = "b322d0b8a4ad03f3f0c4840462c517b79fa41ec44473a5800652c005dab6d082"
 MESHY_RUNTIME_FILE_COUNT = 3956
+# macOS and Linux install with `npm ci --no-bin-links`, so their tree has none of npm's `.bin` command shims. HOI4 Mod Setup pins the same values.
+MESHY_POSIX_RUNTIME_TREE_SHA256 = "beb4eda82b596e10b479d3f6566f05d07498c9deed04634b82f9f781c9af6b32"
+MESHY_POSIX_RUNTIME_FILE_COUNT = 3947
 BLENDER_MCP_REPOSITORY = "https://projects.blender.org/lab/blender_mcp.git"
 BLENDER_MCP_REVISION = "dbbf836ad4b1025f14a2b3b504c43903f39e0b04"
 IO_PDX_RELEASE = "0.91"
@@ -748,6 +751,20 @@ def mesh_y_tree_identity(root: Path) -> tuple[str, int]:
     return digest.hexdigest(), len(files)
 
 
+def meshy_runtime_base() -> Path:
+    """The per-user folder that holds the Meshy runtime. HOI4 Mod Setup's launcher reads the same one on each platform."""
+
+    if WINDOWS:
+        value = os.environ.get("LOCALAPPDATA", "").strip()
+        if not value:
+            raise SetupError("LOCALAPPDATA is unavailable for the reviewed Meshy runtime.")
+        return Path(value)
+    if MACOS:
+        return Path.home() / "Library/Application Support"
+    value = os.environ.get("XDG_DATA_HOME", "").strip()
+    return Path(value) if value else Path.home() / ".local/share"
+
+
 def ensure_meshy_runtime(pipeline_root: Path, npx: Path) -> dict:
     npm = npm_for_npx(npx)
     package_spec = f"{MESHY_PACKAGE}@{MESHY_VERSION}"
@@ -775,18 +792,18 @@ def ensure_meshy_runtime(pipeline_root: Path, npx: Path) -> dict:
         or sha256_path(package_lock).lower() != MESHY_RUNTIME_LOCK_SHA256
     ):
         raise SetupError("The reviewed Meshy runtime lock files do not match their evidence.")
-    local_app_data = os.environ.get("LOCALAPPDATA", "").strip()
-    if not local_app_data:
-        raise SetupError("LOCALAPPDATA is unavailable for the reviewed Meshy runtime.")
-    runtime_root = (
-        Path(local_app_data) / "HOI4 Mod Setup" / "runtimes" / f"meshy-{MESHY_VERSION}"
-    ).resolve()
+    runtime_root = (meshy_runtime_base() / "HOI4 Mod Setup" / "runtimes" / f"meshy-{MESHY_VERSION}").resolve()
+    expected = (
+        (MESHY_RUNTIME_TREE_SHA256, MESHY_RUNTIME_FILE_COUNT)
+        if WINDOWS
+        else (MESHY_POSIX_RUNTIME_TREE_SHA256, MESHY_POSIX_RUNTIME_FILE_COUNT)
+    )
     runtime_root.mkdir(parents=True, exist_ok=True)
     shutil.copy2(package_json, runtime_root / "package.json")
     shutil.copy2(package_lock, runtime_root / "package-lock.json")
     node_modules = runtime_root / "node_modules"
     identity = mesh_y_tree_identity(node_modules) if node_modules.is_dir() else ("", 0)
-    if identity != (MESHY_RUNTIME_TREE_SHA256, MESHY_RUNTIME_FILE_COUNT):
+    if identity != expected:
         if node_modules.exists():
             if node_modules.is_symlink() or runtime_root not in node_modules.resolve().parents:
                 raise SetupError("Refusing an unsafe Meshy runtime replacement target.")
@@ -800,18 +817,19 @@ def ensure_meshy_runtime(pipeline_root: Path, npx: Path) -> dict:
                 "--ignore-scripts",
                 "--no-audit",
                 "--no-fund",
+                *([] if WINDOWS else ["--no-bin-links"]),
             ]
         )
         identity = mesh_y_tree_identity(node_modules)
-    if identity != (MESHY_RUNTIME_TREE_SHA256, MESHY_RUNTIME_FILE_COUNT):
+    if identity != expected:
         raise SetupError("The installed Meshy runtime does not match the reviewed lock.")
     return {
         "package": MESHY_PACKAGE,
         "version": MESHY_VERSION,
         "integrity": MESHY_INTEGRITY,
         "runtime_root": runtime_root.as_posix(),
-        "runtime_tree_sha256": MESHY_RUNTIME_TREE_SHA256,
-        "runtime_file_count": MESHY_RUNTIME_FILE_COUNT,
+        "runtime_tree_sha256": expected[0],
+        "runtime_file_count": expected[1],
         "resolution": "pinned npm lock and verified complete runtime tree",
     }
 

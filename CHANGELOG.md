@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 3D in HOI4 Mod Setup: the 3D models workflow component is offered on Windows, macOS and Linux. The bootstrap installs the optional Meshy runtime into each platform's user data folder (no `LOCALAPPDATA` needed off Windows), uses `npm ci --no-bin-links` there and checks a separate pin for that tree.
 - Add `scripts/benchmark_learning.py`, a multi-session benchmark of the learning system: a correction given in session 1 must not be repeated in fresh later sessions, with a control arm that has learning removed, probes read from Git per session, and a size check of the stores (`scripts/benchmark_learning.example.json`).
 - Manual setup now copies the whole `.tools/` folder. Before, the Claude Code hooks ran scripts that were never copied, so prompts and commands could be blocked.
 - `check.py quick` in a folder without Git now says what to do instead of failing with a traceback.
