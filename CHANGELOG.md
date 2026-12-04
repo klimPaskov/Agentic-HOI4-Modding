@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The always-read HOI4 MCP rules tell an agent to search its deferred tools before calling Agent Tools unavailable, and to leave `workspaceId` out first. Codex listed all 45 tools only after searching.
 - Clients without Claude Code's hooks are told to start each session with `python -B .tools/check.py gate --next`, which prints the saved preferences and lessons the `SessionStart` hook prints in Claude Code.
 - OpenCode subagents start again: the generated `.opencode/agent/*.md` files carry no `model` field, so a subagent runs on the caller's model. `model: inherit` is not an OpenCode value, and every kit subagent resolved to a provider that does not exist.
 - 3D units, armed attacks: `"attack_pose": "chop"`, `"thrust"` or `"slash"` poses the attack as a weapon blow from key poses (`lib/tripo_weapon_strike.py`), with the torso leading, the weapon's head leading and the stroke as short as UNIT-ANIM-SPIN allows. `tripo/strike_sheet.py` draws an attack's key frames, the weapon head's path coloured by speed and the speed graph without Blender, for the fresh reviewer. `tripo/benchmark_3d.py` runs the kit's checks on a fixed set of finished units and compares the result with a baseline. The chop brings the arm down out to the weapon side and lifts the weapon back to its cocked pose after the impact, so it keeps the weapon out of the body (goblin 0.0%, and the hobgoblin after the route's final clearance). Not yet reviewed at game size.
