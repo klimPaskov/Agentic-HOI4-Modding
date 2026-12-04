@@ -380,6 +380,46 @@ def review_problems(root: Path, ledger: Dict[str, Any], level: str) -> List[str]
 	return problems
 
 
+SETUP_STATE = Path(".hoi4-mod-setup/state.json")
+DECISIONS = Path("docs/mod/decisions.md")
+ART_ROW = re.compile(r"^\|[^|\n]*\|\s*[^|\n]*\bart route\b", re.IGNORECASE | re.MULTILINE)
+
+
+def setup_facts(root: Path) -> Dict[str, str]:
+	"""What HOI4 Mod Setup installed for routes the build depends on: image generation and in-game testing."""
+	state = load_json(root / SETUP_STATE) or {}
+	image = state.get("image_generation") if isinstance(state.get("image_generation"), dict) else {}
+	live = state.get("live_testing") if isinstance(state.get("live_testing"), dict) else {}
+	facts: Dict[str, str] = {}
+	if state:
+		facts["image"] = str(image.get("primary_provider") or "none")
+		facts["live"] = str(live.get("provider") or "none")
+	return facts
+
+
+def facts_lines(root: Path) -> List[str]:
+	facts = setup_facts(root)
+	lines = []
+	if facts.get("image") == "none":
+		lines.append("Setup: no image-generation route is installed, so flags, portraits, icons and event pictures cannot be "
+			"generated yet. Put this to the user in the first message, with the choice: add one with HOI4 Mod Setup (the "
+			"hoi4-imagegen route signs in with their ChatGPT account), or build with vanilla art and their own pictures later. "
+			"Record the answer in docs/mod/decisions.md as a row named `Art route`.")
+	if facts.get("live") == "none":
+		lines.append("Setup: no in-game testing route is installed, so the in-game test is a checklist for the user "
+			"(`hoi4-live-playtest`, Manual recipe). Say so when you ask the in-game testing question.")
+	return lines
+
+
+def setup_problems(root: Path) -> List[str]:
+	if setup_facts(root).get("image") != "none":
+		return []
+	if ART_ROW.search(read(root / DECISIONS)):
+		return []
+	return [f"{DECISIONS.as_posix()}: no image-generation route is installed; ask the user how art is made (add a route with "
+		"HOI4 Mod Setup, or vanilla art and their own pictures later) and record the answer as a row named `Art route`"]
+
+
 def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[str]:
 	"""Everything the planning round still needs, in order. While building, also the vision coverage and reviews."""
 	if planning_of(ledger).get("tier") == "legacy":
@@ -398,7 +438,7 @@ def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[st
 		return problems + steps
 	problems += steps + vision_problems(root, tier)
 	if building:
-		problems += feature_vision_problems(root, ledger) + review_problems(root, ledger, level)
+		problems += feature_vision_problems(root, ledger) + review_problems(root, ledger, level) + setup_problems(root)
 	elif not problems:
 		problems.append("planning: research, directions, the choice and the vision are done; write the feature ledger "
 			"(each feature names its `vision` pillars), agree it as the level requires, and set `state` to `building`")
@@ -444,6 +484,8 @@ def start(root: Path, kind: str, name: str, request: str) -> int:
 	level, origin = resolve_level(ledger, state)
 	print(f"Planning started ({tier_of(ledger)} round). Wrote: {', '.join(made) or 'nothing new'}.")
 	print(level_line(level, origin))
+	for line in facts_lines(root):
+		print(line)
 	print("Next: research (`docs/mod/research.md`), then the directions, then the choice, then the vision. "
 		"`python -B .tools/check.py plan` names the next missing step.")
 	return 0

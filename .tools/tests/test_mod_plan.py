@@ -236,6 +236,19 @@ class PlanTest(unittest.TestCase):
 			"features": [{"id": "a", "phase": "core", "surfaces": ["country"], "acceptance": ["x"], "evidence": [], "passes": False}]}))
 		self.assertIn("no `planning` record", "\n".join(self.gate_problems()))
 
+	def test_missing_image_route_is_put_to_the_user_and_recorded(self):
+		self.write(".hoi4-mod-setup/state.json", json.dumps({"image_generation": {"primary_provider": "none"}, "live_testing": {"provider": "none"}}))
+		self.say("Make me an Atlantis mod.")
+		_, out = self.plan("--start", "mod", "--name", "Atlantis")
+		self.assertIn("no image-generation route is installed", out)
+		self.assertIn("no in-game testing route is installed", out)
+		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"]}])
+		self.assertIn("row named `Art route`", "\n".join(mod_plan.plan_problems(self.root, self.ledger(), building=True)))
+		self.write("docs/mod/decisions.md", "| ID | Item | Decision |\n| --- | --- | --- |\n| M-09 | Art route | Vanilla art now, own pictures later |\n")
+		self.assertNotIn("Art route", "\n".join(mod_plan.plan_problems(self.root, self.ledger(), building=True)))
+		self.write(".hoi4-mod-setup/state.json", json.dumps({"image_generation": {"primary_provider": "hoi4_imagegen"}, "live_testing": {"provider": "hoi4_live"}}))
+		self.assertEqual(mod_plan.facts_lines(self.root), [])
+
 	def test_session_start_prints_the_level(self):
 		self.building([{"id": "a", "phase": "core", "vision": ["V-1"]}])
 		out = io.StringIO()

@@ -510,7 +510,13 @@ def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], L
 		return [], ["in-game testing: the user chose none, so the mod was not checked in game"]
 	if live.get("blocker"):
 		issue = blocker_problem(live["blocker"])
-		return ([f"live_testing: {issue}"], []) if issue else ([], [f"in-game smoke test blocked ({live['blocker']['needs']}): {live['blocker']['reason']}"])
+		if issue:
+			return [f"live_testing: {issue}"], []
+		handed = checklist_problems(root, live)
+		if handed:
+			return handed, []
+		return [], [f"in-game smoke test blocked ({live['blocker']['needs']}): {live['blocker']['reason']}. NOT TESTED IN GAME: "
+			f"lead the completion report with that and with the checklist `{live.get('checklist')}` for the user"]
 	required = smoke_required(ledger, final, live.get("when") == "phases")
 	if not required:
 		return [], []
@@ -532,6 +538,27 @@ def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], L
 	if missing:
 		problems.append("in-game smoke test: run it again, since it does not cover " + ", ".join(f"`{name}`" for name in missing))
 	return problems, []
+
+
+CHECK_STEP = re.compile(r"^\s*-\s*\[ \]\s+\S.{8,}$")
+MIN_CHECK_STEPS = 4
+
+
+def checklist_problems(root: Path, live: Dict[str, Any]) -> List[str]:
+	"""An in-game test handed to the user comes with the exact steps to try, so the user is never left to guess."""
+	blocker = live.get("blocker")
+	if not isinstance(blocker, dict) or blocker.get("needs") not in ("in_game", "user"):
+		return []
+	path = inside(root, live.get("checklist"))
+	fix = ("write the manual recipe of `hoi4-live-playtest` as a checklist file (for example `docs/mod/in-game-checklist.md`, "
+		f"at least {MIN_CHECK_STEPS} `- [ ] <step and what to look for>` lines: enable the mod, start as each playable nation, "
+		"what each feature should show, where error.log is) and name it in `live_testing.checklist`")
+	if path is None or not path.is_file():
+		return [f"live_testing: the in-game test is handed to the user without a checklist; {fix}"]
+	steps = [line for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines() if CHECK_STEP.match(line)]
+	if len(steps) < MIN_CHECK_STEPS:
+		return [f"live_testing: `{live.get('checklist')}` has {len(steps)} checklist step(s); {fix}"]
+	return []
 
 
 def smoke_required(ledger: Ledger, final: bool, per_phase: bool) -> List[str]:

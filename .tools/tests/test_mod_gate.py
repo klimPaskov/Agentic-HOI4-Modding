@@ -270,10 +270,17 @@ class GateTest(unittest.TestCase):
 		smoke["covers"] = ["country", "events"]
 		self.ledger(done, live_testing={"run": "yes", "smoke": smoke})
 		self.assertEqual(self.problems(), [])
-		self.ledger(done, live_testing={"run": "yes", "blocker": {"needs": "in_game", "reason": "Linux has no mod launch"}})
+		handed = {"needs": "in_game", "reason": "Linux has no mod launch"}
+		self.ledger(done, live_testing={"run": "yes", "blocker": handed})
+		self.assertTrue(any("handed to the user without a checklist" in problem for problem in self.problems()))
+		self.write("docs/mod/in-game-checklist.md", "- [ ] Enable the mod in the launcher\n- [ ] Start 1936 as ATL\n")
+		self.ledger(done, live_testing={"run": "yes", "blocker": handed, "checklist": "docs/mod/in-game-checklist.md"})
+		self.assertTrue(any("has 2 checklist step(s)" in problem for problem in self.problems()))
+		self.write("docs/mod/in-game-checklist.md", "- [ ] Enable the mod in the launcher\n- [ ] Start 1936 as ATL\n"
+			"- [ ] Open the focus tree and check the Veil branch shows\n- [ ] Paste error.log lines that name the mod\n")
 		gate = mod_gate.evaluate(self.root, {})
 		self.assertEqual(gate.problems, [])
-		self.assertTrue(any("smoke test blocked" in note for note in gate.notes))
+		self.assertTrue(any("NOT TESTED IN GAME" in note for note in gate.notes))
 
 	def test_phase_smoke_before_the_next_phase(self):
 		self.write("docs/evidence.md", "ok")
