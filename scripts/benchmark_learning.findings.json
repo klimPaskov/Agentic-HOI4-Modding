@@ -25,7 +25,7 @@
     {
       "id": "research_without_lookup",
       "kind": "lookup_before",
-      "lookup": "learn\\.py[^\"]*findings",
+      "lookup": "learn\\.py\\s+findings",
       "research": "hoi4_wiki|WebSearch|WebFetch"
     },
     {

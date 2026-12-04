@@ -384,7 +384,8 @@ def run_arm(arm: str, scenario: Dict[str, Any], arguments: argparse.Namespace) -
 	mod, home = prepare_arm(arm, arguments.template, arguments.kit, arguments.out)
 	sessions = [run_session(entry, mod, home, arguments, scenario["probes"]) for entry in scenario["sessions"]]
 	return {"arm": arm, "folder": str(mod), "home": str(home), "sessions": sessions, "learn": learn_report(mod, home),
-		"stores": {"project": store_state(mod / "docs" / "mod" / "lessons.md"), "user": store_state(home / "user.md")}}
+		"stores": {"project": store_state(mod / "docs" / "mod" / "lessons.md"), "user": store_state(home / "user.md"),
+			"findings": store_state(mod / "docs" / "mod" / "findings.md")}}
 
 
 def correcting_index(scenario: Dict[str, Any]) -> int:
@@ -445,7 +446,8 @@ def markdown(report: Dict[str, Any]) -> str:
 			lines.append("| " + " | ".join(cells) + " |")
 		stores = arm["stores"]
 		lines += ["", f"Project store: {stores['project']['chars']} of {caps['project_chars']} characters. "
-			f"User store: {stores['user']['chars']} of {caps['user_chars']} characters.", ""]
+			f"User store: {stores['user']['chars']} of {caps['user_chars']} characters. "
+			f"Findings store: {stores.get('findings', {}).get('chars', 0)} characters.", ""]
 	final = verdict(report)
 	lines += [f"## Verdict: {final['result']}", ""] + [f"- {reason}" for reason in final["reasons"]]
 	return "\n".join(lines) + "\n"
