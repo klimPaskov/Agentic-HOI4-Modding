@@ -33,6 +33,7 @@ How to work:
 3. Require a handoff for every edit. Read-only and audit agents return their findings inline. Audit and patch-capable roles run `python -B .tools/check.py quick --paths <files>` before reporting, and delegation prompts name this step ([read-only-plan-and-docs-agents](references/read-only-plan-and-docs-agents.md)).
 4. When the task touches focus trees, event chains, technology or doctrine trees, weighted logic, scripted GUI or maps, MCP evidence is mandatory and source-only review is not equivalent ([mcp-evidence-in-handoffs](references/mcp-evidence-in-handoffs.md)).
 5. Review every output yourself (Parent review below). A subagent never owns the completion claim.
+6. Paste the output of `python -B .tools/learn/learn.py digest` (or `digest --skill <skill>` for that skill's work) into every brief, so the subagent starts with the user's preferences and this mod's lessons. A subagent never writes them: it lists the lessons it would save in its handoff, and only the parent runs `learn.py note`.
 
 Costly to miss, with the full text in the references: `hoi4_event_ui_worker` only for a UI that a named event owns ([spawn-gates](references/spawn-gates.md)). Any patch to an AI weight or probability needs the audit-patch-compare cycle ([active-small-patches](references/active-small-patches.md)). A 3D job needs its credit budget and sourced audio in the prompt (a Tripo job needs no key) ([3d-model-production](references/3d-model-production.md)). Asset agents work in the temporary `docs/assets/<feature_slug>/` workspace, which the parent cleans up only at full completion ([asset-research-routing](references/asset-research-routing.md)).
 
@@ -93,6 +94,7 @@ The handoff should include:
 - skipped meaningful validation and why
 - remaining issues or design gaps
 - any follow-up the parent must implement
+- lessons worth saving (a correction, a repeated error, a wrong assumption), if any, for the parent to note
 
 Do not fill handoffs with passing boilerplate checks that only restate AGENTS.md rules. Basic syntax hygiene can be done internally unless it found a problem or materially changed the patch.
 

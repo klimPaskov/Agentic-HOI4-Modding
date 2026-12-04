@@ -50,12 +50,14 @@ All of them live in `docs/mod/`, so every session and every client finds them in
 
 `progress.md` sits beside them: a short log each session appends to (what it built, what it verified, what is next).
 
+`lessons.md` sits beside them too: this mod's learned lessons, written only through `python -B .tools/learn/learn.py` (the `hoi4-project-rules` reference `skill-maintenance.md` says when). Create it with the others by running `python -B .tools/learn/learn.py init`, which writes the empty header.
+
 ## Workflow
 
 1. **Inspect.** Read `CLAUDE.md`, the mod's files and any existing `docs/` material. An empty mod is quick. Never ask what the files answer.
 2. **Draft the brief.** Fill `references/creative-brief.md` from the request, with a suggested answer for every field the request leaves open. Say which fields are suggestions.
 3. **Consult once.** Ask the mod-defining questions of `references/mod-consultation.md` in one grouped message, each with its suggested answer and a one-line reason, then list what you will decide yourself. The user can answer "use your suggestions". Before you end the turn to wait, run `python -B .tools/check.py gate --wait "<one-line summary of the questions>"` when the ledger already exists.
-4. **Record.** Write the answers to `docs/mod/decisions.md` (origin `user`, `established` or `agent default`), finish `brief.md`, and write `canon.md` from `references/canon-policy.md`.
+4. **Record.** Write the answers to `docs/mod/decisions.md` (origin `user`, `established` or `agent default`), finish `brief.md`, and write `canon.md` from `references/canon-policy.md`. Run `python -B .tools/learn/learn.py init` to create the empty `docs/mod/lessons.md`.
 5. **Plan the whole mod (or the whole request) in phases.** The brief's build plan aims at the complete mod the idea implies, built in order: a playable core first (the country, its map presence, a focus tree and the first events), then each expansion. The mod is playable after every phase, and nothing is cut: an expansion is the next part of the same mod, never a later maybe. Shrinking the plan needs the user's approval.
 6. **Agree the art style early.** Make the ledger's first art feature the style round: a few pictures in the brief's style (a flag, a portrait, an icon), shown to the user once with `gate --wait`. Every feature that needs art depends on it, and after it each feature makes its own art.
 7. **Write the ledger.** Break the scope into features with `references/feature-ledger.md`: one row per buildable unit that covers every surface of `scope.surfaces`, each in its `phase`, with dependencies in build order, acceptance criteria, machine checks where a file or count proves part of it, and `passes: false`. Set `state` to `building` once the user has agreed the plan, or once you applied the suggestions because the user said to work without questions.
