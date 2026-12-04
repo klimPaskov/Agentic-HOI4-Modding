@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 3D units: the weapon contract (`lib/weapon_contract.py`, written as `weapon_contract.json` beside the motion report) reads each held weapon's hand, grip point, axis, business end, length, two-handed grip and kind (swing, thrust or shoot, from `tripo.weapon.kind` or guessed). New blocking checks in `tripo/owner_motion_checks.py`: TRIPO-OFFHAND-OFF, TRIPO-ATTACK-NO-WEAPON and TRIPO-WEAPON-BELOW-GROUND, and TRIPO-WEAPON-IN-BODY now runs on every frame of every clip with a quicker nearest-face search. The attack and gun direction rules fail a unit only for a swing, a gun held in both hands or a kind the job names.
 - Manual setup now copies the whole `.tools/` folder. Before, the Claude Code hooks ran scripts that were never copied, so prompts and commands could be blocked.
 - `check.py quick` in a folder without Git now says what to do instead of failing with a traceback.
 - The first-run and Linux guides state the accounts you need, the Python and Node.js versions that work, and which distribution Node.js packages are too old.
