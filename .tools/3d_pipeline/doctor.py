@@ -200,6 +200,20 @@ def check_presets(report: Report) -> None:
         report.add("PASS", "tripo presets", "valid")
 
 
+def check_motion_library(report: Report) -> None:
+    """The humanoid motion library (assets/motion/humanoid/, fetched): humanoid unit runs need it for the skin and the motion base."""
+
+    manifest = json.loads((PIPELINE_ROOT / "assets/motion/humanoid.json").read_text(encoding="utf-8"))
+    stamp = PIPELINE_ROOT / "assets/motion/humanoid/.version.json"
+    fix = f"Run {'py -3.13' if os.name == 'nt' else 'python'} .tools/3d_pipeline/tripo/motion_library.py fetch (6.5 MB)."
+    if not stamp.is_file():
+        report.add("FAIL", "motion library", "not fetched: humanoid unit runs need it", fix)
+    elif json.loads(stamp.read_text(encoding="utf-8")).get("sha256") != manifest["sha256"]:
+        report.add("FAIL", "motion library", f"older than the kit's version {manifest['version']}", fix)
+    else:
+        report.add("PASS", "motion library", f"version {manifest['version']}, {manifest['sets']} sets, {manifest['clips']} clips")
+
+
 def run_checks() -> Report:
     report = Report()
     check_python(report)
@@ -214,6 +228,7 @@ def run_checks() -> Report:
     check_io_pdx(report, bootstrap, minor)
     check_uv_and_adapter(report, bootstrap)
     check_presets(report)
+    check_motion_library(report)
     check_game(report, bootstrap)
     check_disk(report)
     check_tripo_routes(report)

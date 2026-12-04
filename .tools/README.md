@@ -85,6 +85,10 @@ Without a ledger the Stop and SessionStart hooks exit at once and print nothing,
 
 `preview/preview.py` keeps the pictures that show the user what the player will see. Each one has one kind, printed on the picture and in its caption: `concept` (drawn before building, a target), `generated` (an asset from a generator), `rendered` (an offline render of the mod's files) or `in-game` (a screenshot from HOI4 Live Tools or the user, the only kind that shows the game). `add` copies the image into `.previews/` at the mod root (the folder ignores itself in Git), resolves an HOI4 Agent Tools `hoi4-agent://` link to its stored file after checking the hash, and writes a copy with the kind band when Pillow is installed. Each preview carries 2 to 6 yes/no items of its intent. `check` answers them after looking, `show` refuses a preview that is unchecked or failing and prints the file and caption to show, and after three failed rounds `show --ask-user` puts the open faults to the user as a question. `wireframe` draws a layout concept from labelled boxes when no image route is set up, `feedback` records the user's answer and `not-in-game` records why a subject was not checked in the game. `status` lists what is due, `add` refuses a render of a new window, mechanic screen, art direction or 3D unit until its subject has a concept (`--change` marks a change to something that exists), `gate` fails on unchecked previews and on such a build without a concept, and `gate --final` also needs a built-result preview and an in-game answer per subject. `.previews/index.html` is the gallery: grouped by subject, filterable by kind, with each item's checks, notes and feedback. The rules for when a preview is due are in `hoi4-project-rules/references/previews.md`.
 
+### Learning store
+
+`learn/learn.py` (standard library only) keeps what the agent learns in small plain files, edited by id and never rewritten whole: the user's preferences in `~/.hoi4-agent/user.md` (folder overridden by `HOI4_AGENT_HOME`, cap 1,500 characters), the mod's lessons in `docs/mod/lessons.md` (cap 2,500 characters, archive `docs/mod/lessons-archive.md`) and de-identified kit candidates in `.hoi4-agent/learning/kit-candidates.md`. Commands: `note`, `digest [--skill S]`, `used`, `contradicted`, `patch`, `supersede`, `archive`, `revert`, `list`, `curate` (at most weekly), `check`, `rules`, `init` and `private on|off`. Every note is scanned and refused when it holds a secret, an email address, a path into a user's home folder, invisible Unicode or an instruction aimed at the model; a lesson that can be a check is saved with `--check forbid:<regex>@<glob>` or `require:<regex>@<glob>` plus `--bad` and `--good` text it must flag and pass, and `check.py quick` and `full` run those rules (the `lessons` check, `learn.py rules`). `check.py gate --next` and the SessionStart hook print the digest. Tests: `tests/test_learn.py`. The workflow is in `CLAUDE.md` section 9 and `hoi4-project-rules` `references/skill-maintenance.md`.
+
 ### ChatGPT source packaging
 
 `package_chatgpt_project_sources.py` builds a curated flat source folder with
@@ -148,7 +152,7 @@ HOI4 Live Tools is a separate, optional MCP server that drives a running game. `
 
 ### 3D model pipeline
 
-`3d_pipeline/` contains the reusable Tripo route, Blender, `io_pdx_mesh`, material, verification, and adapter infrastructure, plus the optional Meshy provider that only old Meshy jobs use.
+`3d_pipeline/` contains the reusable Tripo route, Blender, `io_pdx_mesh`, material, verification, and adapter infrastructure, plus the Meshy provider, fully supported, which only Meshy jobs use.
 Follow `3d_pipeline/README.md` and `hoi4-3d-model-pipeline` for dependency gates, job containment, provider evidence, test commands, and runtime ownership boundaries.
 Do not commit secrets, provider outputs, job artifacts, virtual environments, vendor caches, generated environment reports, or transient process state.
 
