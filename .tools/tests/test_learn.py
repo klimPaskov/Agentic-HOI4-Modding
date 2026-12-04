@@ -8,10 +8,12 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
 import unittest.mock
+from datetime import date
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -40,6 +42,17 @@ class Base(unittest.TestCase):
 
 	def note(self, rule: str, scope: str = "project", *extra: str, today: str = DAY1, evidence: str = "it failed, then a fix passed") -> Tuple[int, str, str]:
 		return self.run_learn("note", "--scope", scope, "--kind", "lesson", "--evidence", evidence, *extra, rule, today=today)
+
+	def test_the_autonomy_item_is_left_to_the_autonomy_reader_when_it_exists(self) -> None:
+		self.assertEqual(self.note("Autonomy: balanced.", "user")[0], 0)
+		self.assertEqual(self.note("Keep commit messages short.", "user")[0], 0)
+		self.assertIn("Autonomy: balanced.", self.run_learn("digest")[1])
+		reader = self.root / ".tools" / "autonomy.py"
+		reader.parent.mkdir(parents=True)
+		reader.write_text("", encoding="utf-8")
+		_, digest, _ = self.run_learn("digest")
+		self.assertNotIn("Autonomy:", digest)
+		self.assertIn("Keep commit messages short.", digest)
 
 	def fill(self, scope: str) -> int:
 		"""Note distinct rules until the store refuses one for its cap; returns how many it took."""
@@ -323,18 +336,30 @@ class Editing(Base):
 
 
 class Curate(Base):
-	def test_unused_agent_items_go_stale_then_to_the_archive_and_user_items_stay(self) -> None:
+	def test_unconfirmed_agent_items_go_stale_but_age_alone_never_hides_or_archives_them(self) -> None:
 		self.note("Agent lesson.")
 		self.note("User convention.", "project", "--origin", "user")
 		self.run_learn("curate", "--force", today=DAY1)
 		_, out, _ = self.run_learn("curate", "--force", today=DAY40)
 		self.assertIn("P-001 stale", out)
+		self.assertNotIn("P-002", out)
 		_, out, _ = self.run_learn("curate", "--force", today=DAY70)
-		self.assertIn("P-001 archived", out)
-		self.assertIn("[P-001]", self.text("docs/mod/lessons-archive.md"))
+		self.assertNotIn("archived", out)
 		digest = self.run_learn("digest", today=DAY70)[1]
 		self.assertIn("User convention.", digest)
-		self.assertNotIn("Agent lesson.", digest)
+		self.assertIn("[P-001] (not confirmed lately", digest)
+
+	def test_a_full_store_archives_its_oldest_stale_agent_items_first(self) -> None:
+		taken = self.fill("project")
+		self.run_learn("used", f"P-{taken:03d}", today=DAY40)
+		_, out, _ = self.run_learn("curate", "--force", today=DAY70)
+		self.assertIn("P-001 archived to make room", out)
+		self.assertNotIn(f"P-{taken:03d} archived", out)
+		items = self.run_learn("list", today=DAY70)[1]
+		self.assertIn(f"P-{taken:03d}", items)
+		budget = re.search(r"\((\d+)/(\d+) characters\)", items)
+		assert budget is not None
+		self.assertLessEqual(int(budget.group(1)), int(budget.group(2)) * 0.8)
 
 	def test_a_used_item_is_not_aged_out(self) -> None:
 		self.note("Agent lesson.")
@@ -345,9 +370,10 @@ class Curate(Base):
 	def test_a_stale_item_that_is_used_becomes_active_again(self) -> None:
 		self.note("Agent lesson.")
 		self.run_learn("curate", "--force", today=DAY40)
-		self.assertNotIn("Agent lesson.", self.run_learn("digest", today=DAY40)[1])
+		self.assertIn("(not confirmed lately", self.run_learn("digest", today=DAY40)[1])
 		self.run_learn("used", "P-001", today=DAY40)
-		self.assertIn("Agent lesson.", self.run_learn("digest", today=DAY40)[1])
+		digest = self.run_learn("digest", today=DAY40)[1]
+		self.assertIn("[P-001] Agent lesson.", digest)
 
 	def test_disputed_agent_items_are_archived(self) -> None:
 		self.note("Agent lesson.")
@@ -486,7 +512,7 @@ class Wiring(Base):
 		script = self.root / ".tools" / "learn" / "learn.py"
 		script.parent.mkdir(parents=True)
 		script.write_text((Path(learn.__file__)).read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
-		self.note("Use tabs.")
+		self.note("Use tabs.", today=date.today().isoformat())
 		with unittest.mock.patch.dict(os.environ, {"HOI4_AGENT_HOME": str(self.home)}):
 			self.assertIn("Use tabs.", mod_gate.learn_digest(self.root))
 			script.write_text("raise SystemExit(3)\n", encoding="utf-8", newline="\n")
