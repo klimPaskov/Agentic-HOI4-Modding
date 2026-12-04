@@ -37,6 +37,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +45,7 @@ sys.path.insert(0, str(PIPELINE_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import weapon_sheets
-from lib import designer_preview, heavy_job, pdx_deform, video_encode
+from lib import designer_preview, heavy_job, pdx_deform, pdx_motion, video_encode, weapon_body
 
 DESIGNER_ZOOM = 3  # each game pixel of the designer preview becomes a 3 by 3 block
 CLOSEUP_PX = 720
@@ -321,6 +322,68 @@ def hands_sheet(folder: Path, out: Path, roles: List[str], px: int = HAND_PX, sh
     return target
 
 
+WEAPON_PX = 360  # a weapon close-up tile's side in pixels
+WEAPON_FRAMES = 5
+WEAPON_MARGIN = 2.4  # the frame's width is this many times the weapon's reach from the hand, so the whole weapon stays in it at any turn
+WEAPON_MIN_SHARE = 0.3
+WEAPON_VIEWS = (("front", 35, 20), ("side", 90, 10), ("high", 0, 60))  # (name, azimuth toward the weapon's side, elevation)
+
+
+def weapon_hands(mesh: pdx_deform.SkinnedMesh) -> Dict[str, float]:
+    """Hand bone -> the reach of the weapon it carries (its farthest point from the hand joint at rest), as a share of the unit's height."""
+
+    joints = pdx_motion.rest_joints(mesh)
+    height = max(mesh.height, 1e-6)
+    return {hand: float(np.linalg.norm(mesh.positions[vertices] - joints[mesh.bones.index(hand)], axis=1).max()) / height
+            for hand, vertices in weapon_body.weapon_vertices(mesh).items() if len(vertices)}
+
+
+def weapon_request(hand: str, reach: float, px: int = WEAPON_PX) -> dict:
+    """The render arguments for one weapon's close-ups: three views centred on the hand that holds it, framed on the weapon's reach."""
+
+    side = hand_side(hand)
+    names = [f"{hand}_{name}" for name, _azimuth, _elevation in WEAPON_VIEWS]
+    angles = {f"{hand}_{name}": [side * azimuth, elevation] for name, azimuth, elevation in WEAPON_VIEWS}
+    share = max(WEAPON_MIN_SHARE, WEAPON_MARGIN * reach)
+    return {"views": names, "angles": angles, "size": px,
+            "extra": {**weapon_sheets.OWNER_LOOK, "view_focus": {name: hand for name in names}, "focus_share": share}}
+
+
+def weapon_sheet(folder: Path, out: Path, roles: List[str], px: int = WEAPON_PX) -> Optional[Path]:
+    """`sheets/weapon_closeup.png`: for each weapon a hand carries, one row per clip (the rest pose first), five frames across the clip, each from
+    the front three-quarter on the weapon's side, from the side and from above. A reviewer and the user judge which end is gripped, the hand on
+    the grip, the second hand on a two-handed weapon, the strike made with the business end, and the weapon clear of the body, the other arm
+    and the ground. One Blender start per weapon."""
+
+    meshes = sorted(folder.glob("*.mesh"))
+    if not meshes:
+        raise SystemExit(f"no .mesh in {folder}")
+    weapons = weapon_hands(pdx_deform.load_mesh(meshes[0]))
+    if not weapons:
+        print(f"skipped the weapon close-ups: {meshes[0].stem} carries no weapon")
+        return None
+    parts = []
+    for hand, reach in sorted(weapons.items()):
+        request = weapon_request(hand, reach, px)
+        index = weapon_sheets.render_tiles(folder, out, roles, WEAPON_FRAMES, request["views"], request["angles"], px, 1.0,
+                                           tiles_name="weapon_closeup_tiles", extra=request["extra"])
+        tiles = out / "weapon_closeup_tiles"
+        names = [clip["name"] for clip in index["clips"]]
+        parts.append(weapon_sheets.sheet(
+            index, tiles, request["views"], names,
+            lambda name, frame, view, hand=hand: f"weapon in {hand}{weapon_sheets.CAPTION_BREAK}frame {frame}, {view.rsplit('_', 1)[1]}"))
+        shutil.rmtree(tiles, ignore_errors=True)
+    image = Image.new("RGB", (max(part.width for part in parts), sum(part.height for part in parts)), GROUND)
+    top = 0
+    for part in parts:
+        image.paste(part, (0, top))
+        top += part.height
+    target = out / "sheets" / "weapon_closeup.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    image.save(target)
+    return target
+
+
 def make_videos(folder: Path, out: Path, settings: Dict, roles: List[str], designer: bool = False, grid: bool = False, step: Optional[int] = FRAME_STEP,
                 closeup_px: int = CLOSEUP_PX, keep_tiles: bool = False, strips: bool = True, closeup_share: float = CLOSEUP_SHARE,
                 min_seconds: float = MIN_SECONDS, plays: int = PLAYS, hold: float = HOLD_SECONDS) -> dict:
@@ -407,7 +470,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--grid", action="store_true", help="also make the all-clips grid with the vanilla reference beside the clips")
     parser.add_argument("--sheet", action="store_true", help="also make the still image of the approval, sheets/preview_size.png (a second Blender start)")
     parser.add_argument("--hands", action="store_true", help="also make the hand close-up sheet, sheets/hands_closeup.png (the idle and the attack, or every clip with --roles all; --sheet makes it too)")
-    parser.add_argument("--stills-only", action="store_true", help="make only the still sheets (--sheet, --hands) and no videos")
+    parser.add_argument("--weapons", action="store_true", help="also make the weapon close-up sheet, sheets/weapon_closeup.png (every clip; --sheet makes it too)")
+    parser.add_argument("--stills-only", action="store_true", help="make only the still sheets (--sheet, --hands, --weapons) and no videos")
     parser.add_argument("--min-seconds", type=float, default=MIN_SECONDS, help="every video runs at least this long (default 8)")
     parser.add_argument("--plays", type=int, default=PLAYS, help="a one-shot clip (attack, defend, death) plays at least this often (default 3)")
     parser.add_argument("--hold", type=float, default=HOLD_SECONDS, help="seconds held on the last frame after each play of a one-shot clip (default 0.5)")
@@ -425,7 +489,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         weapon_sheets.RIDER.update(folder=str(args.rider), stem=args.rider_stem, scale=args.rider_scale, roles=dict(pair.split("=", 1) for pair in args.rider_roles))
     if args.mod_root:
         weapon_sheets.MOD_ROOT = args.mod_root.resolve()
-    if args.entity_scale is None and not args.jobs_config and not (args.designer or args.grid or args.sheet or args.hands):
+    if args.entity_scale is None and not args.jobs_config and not (args.designer or args.grid or args.sheet or args.hands or args.weapons):
         args.entity_scale = 1.0  # the close-up is framed on the unit itself: the entity scale only sizes the designer view
     settings = video_settings(args.jobs_config, args.unit, args.entity_scale, args.reference, args.reference_scale)
     if not args.stills_only:
@@ -437,6 +501,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.hands or args.sheet:
         every = [role.lower() for role in args.roles] == ["all"]
         print(hands_sheet(args.folder.resolve(), args.out.resolve(), [] if every else list(HAND_ROLES)))
+    if args.weapons or args.sheet:
+        print(weapon_sheet(args.folder.resolve(), args.out.resolve(), []))
     if args.sheet:
         weapon_sheets.LOOK.update(SCENE)  # the still sheet for the user has the videos' look; weapon_sheets.py --sheet preview alone keeps the reviewers' magenta
         weapon_sheets.PREVIEW.update(settings)

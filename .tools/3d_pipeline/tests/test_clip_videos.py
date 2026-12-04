@@ -249,6 +249,19 @@ class Scope(unittest.TestCase):
         self.assertIn('"hands_closeup.png"', text)
         self.assertIn("hands_closeup.png", (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8"))
 
+    def test_the_weapon_close_ups_frame_the_whole_weapon_from_three_views_on_its_side(self):
+        request = V.weapon_request("RightHand", 0.4, 360)
+        self.assertEqual(request["views"], ["RightHand_front", "RightHand_side", "RightHand_high"])
+        self.assertEqual(set(request["extra"]["view_focus"].values()), {"RightHand"})
+        self.assertAlmostEqual(request["extra"]["focus_share"], V.WEAPON_MARGIN * 0.4)
+        self.assertLess(request["angles"]["RightHand_side"][0], 0, "a right-hand weapon is seen from the unit's right")
+        self.assertEqual(V.weapon_request("LeftHand", 0.05)["extra"]["focus_share"], V.WEAPON_MIN_SHARE, "a short weapon keeps a readable frame")
+
+    def test_the_weapon_sheet_is_made_by_weapons_and_by_sheet(self):
+        text = (PIPELINE / "tripo" / "clip_videos.py").read_text(encoding="utf-8")
+        self.assertIn("if args.weapons or args.sheet:", text)
+        self.assertIn("weapon_closeup.png", (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8"))
+
     def test_the_route_names_the_approval_step_and_its_order(self):
         text = (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8")
         self.assertIn("clip_videos.py", text)
