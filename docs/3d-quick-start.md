@@ -2,7 +2,7 @@
 
 You need no 3D knowledge. You choose what kind of model you want, give your agent a picture of it, click through Tripo with a card the kit writes for you, and the agent does the rest. The full guide is [3D units](3d-units.md).
 
-**Before the first unit.** Set up once with [Set up the 3D workflow](3d-setup.md). On Windows, macOS and Linux, tick **3D models workflow** in HOI4 Mod Setup and leave the optional Meshy key empty to use Tripo. Then run the check and fix every FAIL line it shows:
+**Before the first unit.** Set up once with [Set up the 3D workflow](3d-setup.md). On Windows, the tested platform, tick **3D models workflow** in HOI4 Mod Setup and leave the optional Meshy key empty to use Tripo. On macOS and Linux, Setup does not offer it yet, so follow [macOS and Linux](3d-setup.md#macos-and-linux). Then run the check and fix every FAIL line it shows:
 
 ```powershell
 py -3.13 .tools/3d_pipeline/doctor.py

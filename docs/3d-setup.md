@@ -56,7 +56,7 @@ On Fedora the same libraries are `libX11 libXi libXxf86vm libXfixes libXrender l
 
 ## macOS and Linux
 
-The 3D tools come with the kit. On every platform, tick **3D models workflow** in HOI4 Mod Setup. These commands are the manual fallback for when Setup cannot run the step. Run them from a terminal in your mod folder:
+The 3D tools come with the kit. HOI4 Mod Setup installs the workflow on Windows, the tested platform. On macOS and Linux Setup does not offer it yet, so use these commands, which are also the Windows fallback when Setup cannot run the step. Run them from a terminal in your mod folder:
 
 A new Mac has no Python 3.13. Install it with [Homebrew](https://brew.sh) (`brew install python@3.13`), or without Homebrew through uv:
 

@@ -19,7 +19,7 @@
 5. Install HOI4 Agent Tools with `python -I .tools/mcp/bootstrap_hoi4_agent_tools.py`, then approve the project server in your coding client and check that it connects. The bootstrap uses its own verified npm toolchain and leaves your npm installation alone. A first install can take several minutes, and it prints the step it is on. The shipped `.mcp.json` sets `HOI4_AGENT_TOOLS_PROFILES=all`, which makes the server list all its tools instead of the 13 core ones. Keep it in every registration you write by hand. For generated images, install [hoi4-imagegen](https://github.com/klimPaskov/hoi4-imagegen-mcp#readme) the way its README says and register it the same way.
 6. In the mod folder, run `python -B .tools/check.py setup`. It installs the Python packages the checks need (into `.tools/.venv` when the system Python refuses them), adds the machine-local paths to `.gitignore`, writes the generated files such as `AGENTS.md` and the agent map, and ends with a `doctor` report. Without this step `check.py full` reports those files as out of date. If the report says the game folder was not found, run it again with `--save-game-dir "<game folder>"`. Commit the result.
 
-On native Linux, follow the [Linux setup guide](linux.md) for the Node.js and Python prerequisites, the current-user install prefix and every client's MCP registration.
+On native Linux, follow the [Linux setup guide](linux.md) for the Node.js and Python prerequisites, the current-user install prefix and every client's MCP registration. On macOS, follow the [macOS guide](macos.md): the shipped `.mcp.json` starts the Windows command, so register the server as that guide shows.
 
 ## Other coding clients
 

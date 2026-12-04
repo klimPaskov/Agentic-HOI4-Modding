@@ -138,6 +138,7 @@
           "requirements-dev.txt",
           "ruff.toml",
           "lib/*.py",
+          "learn/*.py",
           "audits/*.py",
           "gfx/*.py",
           "gfx/*.json",
@@ -289,6 +290,11 @@
           "path": ".tools/gfx/test_gfx.py",
           "sha256": "2b009909cf5c91a2909428fd2e6b2a7618801e919db11e43a2b4074398f07b5a",
           "size": 19817
+        },
+        {
+          "path": ".tools/learn/learn.py",
+          "sha256": "e5ba95e88f86ee4c1f13dd23a3c0dbc73d7e6f7a87b5be55727ac895a1c0efff",
+          "size": 44649
         },
         {
           "path": ".tools/lib/__init__.py",
@@ -13364,6 +13370,78 @@
       ]
     },
     {
+      "id": "docs.3d",
+      "display_name": "3D model guides",
+      "description": "The guides the 3D skill and agent point to: units, setup, quick start, effects, Canvas links and resources.",
+      "category": "documentation",
+      "optional": false,
+      "platforms": [
+        "all"
+      ],
+      "source": {
+        "kind": "tree",
+        "path": "docs",
+        "include": [
+          "3d-*.md"
+        ],
+        "exclude": []
+      },
+      "destination": {
+        "path": "docs/",
+        "ownership": "managed",
+        "outside_project": false
+      },
+      "dependencies": [],
+      "conflicts": [
+        "existing 3D guides with the same path"
+      ],
+      "conflict_policy": "replace_if_unmodified",
+      "validation": [],
+      "update": {
+        "strategy": "replace_if_unmodified",
+        "remove_obsolete": false,
+        "preserve_local_additions": true
+      },
+      "capabilities": [
+        "3D unit guides"
+      ],
+      "notes": [
+        "The guides apply once the 3D models workflow is installed."
+      ],
+      "expected_files": [
+        {
+          "path": "docs/3d-canvas.md",
+          "sha256": "960117157f4cf98575ba312627ca35108acdec99b0428c16c121743a04733c2b",
+          "size": 8190
+        },
+        {
+          "path": "docs/3d-effects.md",
+          "sha256": "693c9097bf0be89a9ebb13c0cb2c8cb209d85ae4ede8d6b1ffb53ddc9cc1bb67",
+          "size": 31750
+        },
+        {
+          "path": "docs/3d-quick-start.md",
+          "sha256": "8a09adca5ff60cd804ee0c66fb80846b2013337157bd28ea17d3c89b457844c9",
+          "size": 5475
+        },
+        {
+          "path": "docs/3d-resources.md",
+          "sha256": "dd8b352653b2089f1b4f218761735a4f4281d97f75fddbc2fa93008af170bd30",
+          "size": 3903
+        },
+        {
+          "path": "docs/3d-setup.md",
+          "sha256": "c1ec03ee2a374cb88be5a5dc0dd69fe4e52bc7abe296bec094ad8d0fd075932a",
+          "size": 10194
+        },
+        {
+          "path": "docs/3d-units.md",
+          "sha256": "ef94a0bdfd91b18c861879a054be1f1dda509758a139a33612116c2f601d12b6",
+          "size": 364506
+        }
+      ]
+    },
+    {
       "id": "docs.runtimes",
       "display_name": "Agent runtime reference",
       "description": "Install the per-runtime reference for instruction files, skill roots, subagent registries, and MCP registration.",
@@ -13383,7 +13461,8 @@
       },
       "dependencies": [
         "core.agents",
-        "docs.linux"
+        "docs.linux",
+        "docs.3d"
       ],
       "conflicts": [
         "existing docs/runtimes.md"
