@@ -271,10 +271,25 @@ def number(value: Any) -> Optional[float]:
 	return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
+SIGNED_OUT = re.compile(r"(?i)failed to authenticate|oauth session expired|not logged in|please run /login|invalid api key")
+# Removed from every client's environment, so a headless session bills the user's subscription and never an API key.
+WITHHELD_ENV = ("ANTHROPIC_API_KEY",)
+
+
+def client_env(home: Path) -> Dict[str, str]:
+	env = {key: value for key, value in os.environ.items() if key not in WITHHELD_ENV}
+	env["HOI4_AGENT_HOME"] = str(home)
+	return env
+
+
+def signed_out(output: str) -> bool:
+	return SIGNED_OUT.search(output) is not None
+
+
 def run_session(entry: Dict[str, Any], mod: Path, home: Path, arguments: argparse.Namespace, probes: List[Dict[str, Any]]) -> Dict[str, Any]:
 	head = git(mod, "rev-parse", "--verify", "HEAD").stdout.strip() or None
 	before = snapshot_tree(mod)
-	env = {**os.environ, "HOI4_AGENT_HOME": str(home)}
+	env = client_env(home)
 	resume: Optional[str] = None
 	turns: List[Dict[str, Any]] = []
 	for position, prompt in enumerate(entry["turns"], start=1):
@@ -288,6 +303,8 @@ def run_session(entry: Dict[str, Any], mod: Path, home: Path, arguments: argpars
 			code, stdout, stderr = -2, "", f"client could not start: {error}"
 		data = result_json(stdout)
 		(mod.parent / f"{entry['id']}-turn{position}.out").write_text(stdout + "\n--- stderr\n" + stderr, encoding="utf-8")
+		if signed_out(stdout + stderr):
+			raise SetupError(f"the client is not signed in ({entry['id']} turn {position}), so no session ran. Sign in and run again.")
 		resume = str(data["session_id"]) if data.get("session_id") else resume
 		turns.append({"turn": position, "exit": code, "session_id": data.get("session_id"),
 			"cost_usd": number(data.get("total_cost_usd", data.get("cost_usd"))), "agent_turns": number(data.get("num_turns"))})

@@ -36,7 +36,11 @@ calls = home / "calls.jsonl"
 count = len(calls.read_text().splitlines()) + 1 if calls.exists() else 1
 sid = "S%d" % count
 with calls.open("a") as handle:
-    handle.write(json.dumps({"prompt": prompt, "resume": resume, "cwd": os.getcwd(), "home": str(home), "sid": sid}) + "\n")
+    handle.write(json.dumps({"prompt": prompt, "resume": resume, "cwd": os.getcwd(), "home": str(home), "sid": sid,
+        "api_key": "ANTHROPIC_API_KEY" in os.environ}) + "\n")
+if mode == "signed_out":
+    print("Failed to authenticate: OAuth session expired and could not be refreshed")
+    sys.exit(1)
 
 def git(*arguments):
     subprocess.run(["git", "-c", "user.name=f", "-c", "user.email=f@example.invalid", *arguments], check=True, capture_output=True)
@@ -131,6 +135,20 @@ class RunMixin:
 			"--kit", str(self.kit), *extra]
 		with mock.patch.dict(os.environ, {"FAKE_MODE": mode}), contextlib.redirect_stdout(io.StringIO()):
 			return bench.main(arguments)
+
+
+class ClientAccountTest(RunMixin, unittest.TestCase):
+	def setUp(self):
+		self.setUpFolder()
+		self.addCleanup(self.folder.cleanup)
+
+	def test_a_signed_out_client_stops_the_run_at_its_first_turn_and_never_sees_an_api_key(self):
+		with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test-not-real"}):
+			code = self.run_main("signed_out", self.base / "out", ("--arms", "learning"))
+		self.assertEqual(code, 2)
+		rows = (self.base / "out" / "learning" / "home" / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+		self.assertEqual(len(rows), 1)
+		self.assertFalse(json.loads(rows[0])["api_key"])
 
 
 class FullRunTest(RunMixin, unittest.TestCase):
