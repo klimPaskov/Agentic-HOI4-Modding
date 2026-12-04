@@ -16,7 +16,7 @@ from typing import Any
 
 
 REQUIRED_KEY_MESSAGE = (
-    "--probe-meshy checks the optional Meshy provider (old Meshy jobs only; the Tripo route needs no key) and needs "
+    "--probe-meshy checks the optional Meshy provider (Meshy jobs only; the Tripo route needs no key) and needs "
     "MESHY_API_KEY, which is missing or blank. Run this PowerShell command, then restart "
     "the shell or Codex:\n\n[Environment]::SetEnvironmentVariable(\n"
     '    "MESHY_API_KEY",\n    "msy_your_actual_key_here",\n    "User"\n)'

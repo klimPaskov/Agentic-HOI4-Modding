@@ -30,7 +30,7 @@ Blocks wrapped in `<!-- HOI4_MOD_SETUP:COMPONENT:<component>:START -->` and the 
 
 ### References
 
-- Before editing engine-facing source, look up the relevant wiki and game documentation with the HOI4 MCP (see HOI4 MCP below). Both are required reading, and the installed documentation is more authoritative than the wiki.
+- Before editing engine-facing source, look up the relevant wiki and game documentation with the HOI4 MCP (see HOI4 MCP below). Both are required reading, and the installed documentation outranks the wiki.
 - Never open the Hearts of Iron IV Wiki on the web.
 - Find a vanilla precedent for every mechanic, event, decision or UI and mirror it. A pattern already in `[MOD_NAME]` wins for consistency, but still check vanilla.
 - Approved reference mods: Kaiserreich (`[STEAM_WORKSHOP_DIR]/1521695605`), `2265420196` and `1458561226`.
@@ -221,13 +221,12 @@ Default route: `hoi4-imagegen`. Start with `hoi4.image_families { family }`, the
 - Animation uses `hoi4-frame-animation` (real planned frames, never one transformed still) or `hoi4-3d-model-pipeline` (real skeletal actions).
 - Sections 6 to 8 in full: `content-integration.md`.
 
-## 9. Skill Maintenance
+## 9. Skill Maintenance and Learning
 
-- Skills are the agent's memory for repeated workflows. Capture a repeated workflow, mistake or convention with `hoi4_skill_maintainer` or `skill-creator`, in the existing skill when one covers it.
-- Never put feature-specific or one-off context into a general skill.
-- Tag each engine fact `[game-tested <version>]`, `[vanilla-confirmed <version>]`, `[docs]` or `[unverified]`.
-- Skills need valid `name` and `description` frontmatter or the runtime skips them.
-- A `SKILL.md` is a router of at most 5,000 tokens with its detail in `references/`. This template stays within 4,000 (`python .tools/sync/check_guidance_size.py`).
+- Save a lesson only when the user corrects you or states a standing preference, an error happens twice, a failing check passes after a fix, an assumption is wrong, or a feature is done. Nothing to save is normal.
+- Route: a personal preference `user`, this mod `project`, all modders `kit`, progress nowhere. Say so in one line, then `python .tools/learn/learn.py note --scope <route> --evidence "<what failed, what fixed it>" "<rule>"`. A testable rule adds `--check`, `--bad`, `--good`.
+- Subagents propose lessons in their handoff. Only the parent writes them.
+- Repeated workflows go into the owning skill, never one-off context.
 
 Full text: `skill-maintenance.md`.
 

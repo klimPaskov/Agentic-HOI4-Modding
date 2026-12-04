@@ -1,0 +1,96 @@
+"""The humanoid motion base (lib/motion_base.py) on the synthetic humanoid of test_skin_stress. No Blender."""
+
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+PIPELINE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PIPELINE))
+sys.path.insert(0, str(PIPELINE / "tests"))
+
+from lib import motion_base as M, pdx_motion, skin_stress as S
+from test_skin_stress import body
+
+
+def clip(mesh):
+    return next(iter(S.rom_clips(mesh).values()))
+
+
+def joint(mesh, anim, name):
+    return pdx_motion.posed_joints(mesh, anim)[:, mesh.bones.index(name)]
+
+
+class Layers(unittest.TestCase):
+    def setUp(self):
+        self.mesh = body()
+        self.anim = clip(self.mesh)
+
+    def test_tempo_plays_the_clip_faster_and_one_keeps_it(self):
+        fast = M.retime(self.anim, 2.0)
+        self.assertEqual(fast.frames, round(self.anim.frames / 2))
+        same = M.retime(self.anim, 1.0)
+        for bone, channel in self.anim.channels.items():
+            np.testing.assert_allclose(same.channels[bone]["q"], channel["q"])
+
+    def test_zero_amplitude_holds_the_mean_pose(self):
+        still = M.apply_layers(self.mesh, self.anim, M.Layers(amplitude=0.0))
+        for bone in S.HUMANOID_BONES:
+            q = still.channels[bone]["q"]
+            q = np.where(q[:, 3:4] < 0, -q, q)
+            self.assertLess(float(np.ptp(q, axis=0).max()), 1e-6, bone)
+
+    def test_lean_brings_the_head_forward_and_stance_widens_the_feet(self):
+        up, left, forward = S.body_axes(self.mesh)
+        plain = M.apply_layers(self.mesh, self.anim, M.Layers())
+        leaning = M.apply_layers(self.mesh, self.anim, M.Layers(lean=10.0))
+        ahead = (joint(self.mesh, leaning, "Head") - joint(self.mesh, plain, "Head")) @ forward
+        self.assertGreater(float(ahead.mean()), 0.01 * self.mesh.height)
+        wide = M.apply_layers(self.mesh, self.anim, M.Layers(stance=8.0))
+        span = lambda a: np.abs((joint(self.mesh, a, "LeftFoot") - joint(self.mesh, a, "RightFoot")) @ left).mean()  # noqa: E731
+        self.assertGreater(span(wide), span(plain) + 0.01 * self.mesh.height)
+
+    def test_every_frame_is_put_back_on_the_ground(self):
+        before = M._lowest_feet(self.mesh, self.anim)
+        after = M._lowest_feet(self.mesh, M.apply_layers(self.mesh, self.anim, M.Layers(lean=7.0, stance=5.0, amplitude=1.2)))
+        np.testing.assert_allclose(after, before, atol=1e-6)
+
+
+class Distinct(unittest.TestCase):
+    def test_the_same_clip_is_not_distinct_and_another_tempo_is(self):
+        mesh = body()
+        anim = M.apply_layers(mesh, clip(mesh), M.Layers())
+        self.assertLess(M.distinctness(mesh, (anim, 1.0), (anim, 1.0)), 1e-6)
+        self.assertEqual(M.distinctness(mesh, (anim, 1.0), (anim, 1.16)), 1.0)
+
+    def test_the_layer_order_is_fixed_per_type_and_differs_between_types(self):
+        self.assertEqual(M.layer_grid("archer", False), M.layer_grid("archer", False))
+        self.assertNotEqual(M.layer_grid("archer", False)[:4], M.layer_grid("spearman", False)[:4])
+        self.assertFalse(M.layer_grid("archer", True)[0].tempo > 1.0)  # a heavy build starts no faster than normal
+
+
+class Record(unittest.TestCase):
+    def test_saving_a_unit_keeps_the_others(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mod" / M.RECORD
+            M.save_unit(path, "a", {"roles": {"idle": {"set": "x", "layers": {}, "kind": ""}}})
+            M.save_unit(path, "b", {"roles": {}})
+            M.save_unit(path, "a", {"roles": {}})
+            self.assertEqual(sorted(M.load_record(path)["units"]), ["a", "b"])
+            self.assertEqual(M.load_record(None)["units"], {})
+
+
+class Refusals(unittest.TestCase):
+    def test_an_empty_library_is_refused_with_the_fetch_command(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(M.BaseError) as raised:
+                M.build(body(), "u", "archer", {}, M.load_record(None), Path(folder))
+        self.assertIn("motion_library.py fetch", str(raised.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()
