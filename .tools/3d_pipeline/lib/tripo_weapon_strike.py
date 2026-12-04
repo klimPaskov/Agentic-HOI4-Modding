@@ -54,9 +54,10 @@ STYLES: Dict[str, Dict[str, dict]] = {
         # inside, 2026-12-04).
         "impact": {"upper": (0.6, -0.3, 0.75), "fore": (0.7, -0.6, 0.35), "head": (0.6, -0.8, -0.05), "lean": -18.0, "turn": -18.0,
                    "off": ((-0.35, -0.85, 0.4), (-0.15, -0.95, 0.25))},
-        # The follow-through keeps the arm out to the side as it lowers, the head down, so the weapon comes back round the body.
-        "follow": {"upper": (0.3, -0.75, 0.6), "fore": (0.45, -0.8, 0.45), "head": (0.3, -0.9, 0.3), "lean": -8.0, "turn": -8.0,
-                   "off": ((-0.2, -0.95, 0.3), (0.1, -0.95, 0.2))},
+        # After the impact the weapon is lifted back to the cocked pose, then lowered to the stance: both are the clean paths of the
+        # stroke and the wind-up run backward. A follow-through down past the body put a long haft into the unit's own legs, shoulder or
+        # head (the ZIN orc 19.8%, hobgoblin 17%, 2026-12-04).
+        "follow": "wind",
     },
     # A thrust (spear, pike, lance, a sword's point): the hand drawn back beside the hip with the point forward, then driven straight ahead.
     "thrust": {
@@ -318,7 +319,8 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
         if name == "stance":
             return {"upper": base[ARMS[side][0]], "fore": base[ARMS[side][1]], "head": base["head"], "lean": 0.0, "turn": 0.0,
                     "off": (base[ARMS[off_side][0]], base[ARMS[off_side][1]])}
-        return keys.get(name, keys["impact"])  # a style without a follow-through holds the impact into the recovery
+        found = keys.get(name, keys["impact"])  # a style without a follow-through holds the impact into the recovery
+        return keys[found] if isinstance(found, str) else found
 
     upper, fore, hand = ARMS[side]
     off_upper, off_fore, off_hand = ARMS[off_side]
@@ -385,6 +387,10 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
     for key in ("wind", "impact", "follow"):  # in the blow's order, each from the pose before it, so no turn goes the long way
         if key not in keys:
             key_rel[key] = previous
+            continue
+        if isinstance(keys[key], str):  # a key named after an earlier one reuses its solved pose exactly ("follow": "wind")
+            key_rel[key] = key_rel[keys[key]]
+            previous = key_rel[key]
             continue
         found = next((f for f, (a_name, b_name, _t) in enumerate(plan) if b_name == key), None)
         if found is None:
