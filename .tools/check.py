@@ -8,6 +8,7 @@
 	python -B .tools/check.py doctor                     # what the checks need on this machine, and how to fix it
 	python -B .tools/check.py setup                      # install what is missing, run the synchronizers, then doctor
 	python -B .tools/check.py setup --git-hook           # also add an optional pre-commit check of generated files
+	python -B .tools/check.py plan                       # the planning round of a big request and the autonomy level (audits/mod_plan.py)
 	python -B .tools/check.py gate                       # may a whole-mod build stop? (docs/mod/ledger.json; see audits/mod_gate.py)
 	python -B .tools/check.py model-ceiling              # no agent pins a model above sonnet and the ceiling hooks are registered
 
@@ -35,6 +36,8 @@ Checks (rule ids and levels are defined by each tool; see `.tools/lib/report.py`
                    profiled icon families and report-image provenance
 - shelf            `audits/audit_shelf.py`                 vanilla reference shelf, its catalog and documents, and the 40
                    hoi4-imagegen family ids in `gfx/profiles.json` (needs no game)
+- lessons          `learn/learn.py rules`                  the check rules in `docs/mod/lessons.md` (forbidden or required text in a
+                   path glob), which the agent wrote after a mistake; nothing to run without that file
 - guidance         `sync/check_guidance_size.py`           single-read ceiling, plus the context budget in the source package
 - generators       `sync/generators.py --check`            every generated file listed in `sync/generators.json`
 - tests            maintained tests in `.tools/`, the 3D pipeline suite in `.tools/3d_pipeline/tests/` and in skill
@@ -304,6 +307,8 @@ CHECKS = (
 		run_report_tool("gfx", "gfx/gfx.py", ("audit",))),
 	Check("shelf", (".claude/skills/hoi4-feature-assets/assets/", ".tools/gfx/", ".tools/audits/audit_shelf.py"), True,
 		run_report_tool("shelf", "audits/audit_shelf.py")),
+	Check("lessons", ("common/", "events/", "history/", "interface/", "localisation/", "gfx/", "map/", "sound/", "music/", "docs/mod/lessons.md"), True,
+		run_report_tool("lessons", "learn/learn.py", ("rules",))),
 	Check("guidance", ("CLAUDE.md", "AGENTS.md", "CLAUDE_template.md", "AGENTS_template.md", ".claude/", ".tools/sync/"), True,
 		run_guidance),
 	Check("generators", generator_prefixes(), True, run_generators),
@@ -321,8 +326,15 @@ QUICK_ONLY = {"script-validate"}
 
 def changed_paths() -> List[str]:
 	"""Return changed, staged and untracked paths reported by git."""
-	completed = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "-z"], cwd=REPO_ROOT,
-		capture_output=True, check=True)
+	try:
+		completed = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "-z"], cwd=REPO_ROOT,
+			capture_output=True)
+	except OSError:
+		completed = None
+	if completed is None or completed.returncode != 0:
+		print("quick: git cannot list the changed files (this folder may not be a Git repository). Run `git init`, "
+			"name the files with --paths, or run `check.py full`.", file=sys.stderr)
+		raise SystemExit(2)
 	paths = []
 	entries = completed.stdout.decode("utf-8", errors="replace").split("\0")
 	index = 0
@@ -377,6 +389,10 @@ def main() -> int:
 		# The gate needs no packages, and its Stop hook runs at every turn's end, so it skips the virtual-environment relaunch.
 		from audits import mod_gate
 		return mod_gate.main(sys.argv[2:])
+	if sys.argv[1:2] == ["plan"]:
+		# The planning round of a big request (research, directions, the choice, the vision) and the autonomy level.
+		from audits import mod_plan
+		return mod_plan.main(sys.argv[2:])
 	if sys.argv[1:2] == ["model-ceiling"]:
 		# Like the gate, its hooks run at every shell command and need no packages, so no virtual-environment relaunch.
 		from audits import model_ceiling
@@ -385,7 +401,7 @@ def main() -> int:
 	if relaunched is not None:
 		return relaunched
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "model-ceiling"))
+	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling"))
 	parser.add_argument("--paths", nargs="+", metavar="PATH", help="quick: check these paths instead of the git changes")
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")

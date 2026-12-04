@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "dcb73ba3ea0ab2ad640cc910ff139995d3e97a0c",
+  "generated_for_revision": "ca5f642afa49ddad56378b10e97487633dbaabd2",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -58,8 +58,8 @@
       "expected_files": [
         {
           "path": "AGENTS_template.md",
-          "sha256": "4597bbb6b9b0cc8ca62842a4d2a3deb42eb5a83e8f038d16c84ca30a6a685c00",
-          "size": 15996
+          "sha256": "9647c180de9e4943672d5e92c2832029caccfa4c6f9253b4da0b6913a7a03ccc",
+          "size": 15998
         }
       ]
     },
@@ -108,8 +108,8 @@
       "expected_files": [
         {
           "path": "CLAUDE_template.md",
-          "sha256": "3090238dc638bf04ea751c0c05bf830b185186f32643054e6221c760a3ff3313",
-          "size": 15996
+          "sha256": "648bf015cca92d0db6a7a17aa8fba7b2b92aa53f8210d002973123590a9da1a9",
+          "size": 15998
         }
       ]
     },
@@ -197,8 +197,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "92fde155ec5fc722d1604a982c22d571c4a6613be9368f73a20d800d2626f178",
-          "size": 21052
+          "sha256": "85145521608ad5101134bdb79fd10fff92e7deb6e6e10867334874dd0cdba35f",
+          "size": 23867
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -232,8 +232,13 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "7aa2610ad9bb91c692e94dd2cf6628269fd138cfea7058b249770a00bca33708",
-          "size": 45060
+          "sha256": "f280db0d69593938c1467ef316b1d3c1f8a5323ca20dc42e2f213aa5313a4770",
+          "size": 48305
+        },
+        {
+          "path": ".tools/audits/mod_plan.py",
+          "sha256": "e2d00373c5e7e6a2811f18163ccbbe50b8b772630f7b645af7f6e4dee48b5899",
+          "size": 27343
         },
         {
           "path": ".tools/audits/model_ceiling.py",
@@ -247,8 +252,8 @@
         },
         {
           "path": ".tools/check.py",
-          "sha256": "48e48a633b54535ccbb80a9e0cd79f7d1b9d7560b06fc863484d67aa4eb0d203",
-          "size": 23368
+          "sha256": "6d28eaedf3b09807eb69296dd0a39112a40764263927add8ab6f850c989893ff",
+          "size": 24461
         },
         {
           "path": ".tools/gfx/README.md",
@@ -332,8 +337,8 @@
         },
         {
           "path": ".tools/quality.py",
-          "sha256": "9592a1540d37b0526cf5cc46c188710b2846ca1cec87d92e1a03a1941e43cd64",
-          "size": 11709
+          "sha256": "be7d413a94bebcc416fc1be047b7890e6eec8cd4c306cb02aed3cb75297ab522",
+          "size": 11752
         },
         {
           "path": ".tools/quality_baseline.json",
@@ -511,6 +516,11 @@
           "size": 19872
         },
         {
+          "path": ".tools/tests/test_check_quick.py",
+          "sha256": "426daf3d84745ceb38604a7ca07c7628cf8fa42e68f8d24a2d777d614991ab01",
+          "size": 890
+        },
+        {
           "path": ".tools/tests/test_game_dir.py",
           "sha256": "65fe662f2016260166f2bea3f5ab69f5d1040ac3212fb722565bff1673fa2a2c",
           "size": 2940
@@ -526,14 +536,24 @@
           "size": 2620
         },
         {
+          "path": ".tools/tests/test_learn.py",
+          "sha256": "fff68f433f0dd36838c2fd2d129f17d7ec8a6036fe614b7e975aae2528e75be1",
+          "size": 23888
+        },
+        {
           "path": ".tools/tests/test_load_rules.py",
           "sha256": "5e5fcd71bb66cb44ab4f85a1c1018db8f4cca1a1dbc5d2e827e5aa45cf430001",
           "size": 4465
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "2a9327a463b330d55da203c2cf3c67c952855446bf1573d9209e728f30bcc49c",
-          "size": 22889
+          "sha256": "c5d0bab21df317ade61ed0fdf7251fda5fe36669503048266efc8e2aef950410",
+          "size": 22921
+        },
+        {
+          "path": ".tools/tests/test_mod_plan.py",
+          "sha256": "ba4765446ecf19b8d21eb9b6dea5a94d1a176c20fe526c3235ef7f016e718e57",
+          "size": 12753
         },
         {
           "path": ".tools/tests/test_model_ceiling.py",
@@ -826,8 +846,8 @@
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "314f0bd24a9919fae5f4245cf75a1838e5a2cf9dd878ccd3634ee67617a619ca",
-          "size": 12766
+          "sha256": "af2a3952def0da69dfe442cd990df9189940a5fbea9e9dd5f10ab9af5b162218",
+          "size": 13162
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-ai-probability-auditor.md",
@@ -993,8 +1013,8 @@
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "14ebf340c71c0db71791dfd5e432e4136e87c0df634cdaff8806ab4f38f71c05",
-          "size": 12822
+          "sha256": "ffdaf4af2afddcff15b40ced664a3437055a18454a5e27be41e4cb49958c0938",
+          "size": 13218
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-ai-probability-auditor.md",
@@ -1160,8 +1180,8 @@
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-3d-model-pipeline.md",
-          "sha256": "44466414961eed1d7ceaa5d650f562ee12f2452946ae78cc91640907baf9cf80",
-          "size": 12752
+          "sha256": "a8ef502b3819cc273b9a755fb423380d7e8f8fdb97953117d033dccd93a22272",
+          "size": 13148
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-ai-probability-auditor.md",
@@ -1827,8 +1847,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "87bcf49e8a9ce0e0e52241d4598ec3a8755f7359c0e665daa16e9587c288d92d",
-          "size": 8797
+          "sha256": "dd805006ada1f65a0f486d2791648895e0bbd3f37b0cae5dc05e99ff61f99005",
+          "size": 8792
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -1842,8 +1862,8 @@
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/production-guide.md",
-          "sha256": "219a01c3502e03a7af2298bba1babbf6b7997d49d4397f2ee1fb2d43c0bef4ac",
-          "size": 82658
+          "sha256": "ad9ac3053b014c63f516b4d998a3fec7bb9b0b41416e48ab944341351b656981",
+          "size": 82695
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/source-reference-policy.md",
@@ -6637,8 +6657,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "7fc251a0e71fa37887e38aef8b61747092e38edcd700c48539c29852d80d675a",
-          "size": 12043
+          "sha256": "8d53e77ae477129a80845d17d9904e64a574dccb42b1bc31568380883f2fcf18",
+          "size": 13160
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -6647,18 +6667,23 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/creative-brief.md",
-          "sha256": "31729acbaf4d9af6032b560a991c4ae34330cf6e5610bdf7fc8e5cc8f0a7ba78",
-          "size": 4372
+          "sha256": "6c51bcfac0ec80355562cc707c2f1c79e346f848cb0e1e7c0c3366250e833b35",
+          "size": 4422
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "ca0b2b11ed219fe5d0a449ce9adee8ec7d4e6b0e7b7419468bc554816eb4a988",
-          "size": 10780
+          "sha256": "e722bf4e3dbee35bd6876b2f8c9a8783f355f724416926137f4b2300c287f300",
+          "size": 11339
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
-          "sha256": "144c371cafb5bb1ad11e17d9eed4f9535148a0f2e129b791b3a785d70ff31f18",
-          "size": 4653
+          "sha256": "900a3f6a99a937841c4d47640f1cc577e72b119d8435d853b1d18c19443233b5",
+          "size": 4894
+        },
+        {
+          "path": ".claude/skills/hoi4-new-mod/references/planning-round.md",
+          "sha256": "262d8b9c29c134e2dab210240139b6118870764eb40f47a81c3593cc5ab29dbd",
+          "size": 5887
         },
         {
           "path": ".claude/skills/hoi4-on-actions/SKILL.md",
@@ -6672,8 +6697,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/agent-runtimes.md",
-          "sha256": "6065acc52b2c47f9a6c6276083dc7e9eb67fee353a00b26793df484d3c6e51da",
-          "size": 3171
+          "sha256": "a63409e38480b65828b31b6a3a36805faf3a2c13fc89d0456e2ddb78218631d1",
+          "size": 3684
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/checks-and-tools.md",
@@ -6722,8 +6747,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/skill-maintenance.md",
-          "sha256": "36d67bac76cd2acc9ff73fde920250873a42dadac73f9d39160d95e716a80d37",
-          "size": 3675
+          "sha256": "6c2cc546154e9169d31795aadef5090241396ab22ced0a524cf87367f1373325",
+          "size": 8295
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/skill-routing.md",
@@ -6777,13 +6802,13 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/SKILL.md",
-          "sha256": "2821bb0a3d25d988b1dae47fc7213d56135a47a6ff365a2b585aa96213fcbb0e",
-          "size": 11620
+          "sha256": "9a3d30d2e3acf2dcf931703607bf3da3921d1acc72cab028445b4931a7551ada",
+          "size": 12060
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/3d-model-production.md",
-          "sha256": "d6b94c835bb8152eece27cd99995ee7ee55dc2559026d5c8e8055cde67056dab",
-          "size": 6323
+          "sha256": "6bc2044734a1d775a923d5c42fbc86093b94ad3bc2eff3515b24e0657ad409d8",
+          "size": 6318
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/active-small-patches.md",
@@ -6968,8 +6993,8 @@
       "expected_files": [
         {
           "path": ".claude/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "bce4ea9dc25263e41aae7da81e22459940a4ce1ce405d323100edc2b71f01714",
-          "size": 12659
+          "sha256": "be2e1fcf319c07fa90db626ff84c1b0a111dcecbed27aa80ef9fde5e25888d01",
+          "size": 13055
         },
         {
           "path": ".claude/agents/hoi4-ai-probability-auditor.md",
@@ -7168,8 +7193,8 @@
       "expected_files": [
         {
           "path": ".codex/agents/hoi4_3d_model_pipeline.toml",
-          "sha256": "3a882fd2893fdd138fea562ea7630b17ba6a87f966c0f54e2fbdd542efcb8835",
-          "size": 12953
+          "sha256": "2809185695fa288930bbf3030984d364c0ba462133f0a067356a14f7acdb69be",
+          "size": 13349
         },
         {
           "path": ".codex/agents/hoi4_ai_probability_auditor.toml",
@@ -7311,8 +7336,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "87bcf49e8a9ce0e0e52241d4598ec3a8755f7359c0e665daa16e9587c288d92d",
-          "size": 8797
+          "sha256": "dd805006ada1f65a0f486d2791648895e0bbd3f37b0cae5dc05e99ff61f99005",
+          "size": 8792
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -7326,8 +7351,8 @@
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/production-guide.md",
-          "sha256": "219a01c3502e03a7af2298bba1babbf6b7997d49d4397f2ee1fb2d43c0bef4ac",
-          "size": 82658
+          "sha256": "ad9ac3053b014c63f516b4d998a3fec7bb9b0b41416e48ab944341351b656981",
+          "size": 82695
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/source-reference-policy.md",
@@ -12121,8 +12146,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "7fc251a0e71fa37887e38aef8b61747092e38edcd700c48539c29852d80d675a",
-          "size": 12043
+          "sha256": "8d53e77ae477129a80845d17d9904e64a574dccb42b1bc31568380883f2fcf18",
+          "size": 13160
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -12131,18 +12156,23 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/creative-brief.md",
-          "sha256": "31729acbaf4d9af6032b560a991c4ae34330cf6e5610bdf7fc8e5cc8f0a7ba78",
-          "size": 4372
+          "sha256": "6c51bcfac0ec80355562cc707c2f1c79e346f848cb0e1e7c0c3366250e833b35",
+          "size": 4422
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "ca0b2b11ed219fe5d0a449ce9adee8ec7d4e6b0e7b7419468bc554816eb4a988",
-          "size": 10780
+          "sha256": "e722bf4e3dbee35bd6876b2f8c9a8783f355f724416926137f4b2300c287f300",
+          "size": 11339
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
-          "sha256": "144c371cafb5bb1ad11e17d9eed4f9535148a0f2e129b791b3a785d70ff31f18",
-          "size": 4653
+          "sha256": "900a3f6a99a937841c4d47640f1cc577e72b119d8435d853b1d18c19443233b5",
+          "size": 4894
+        },
+        {
+          "path": ".claude/skills/hoi4-new-mod/references/planning-round.md",
+          "sha256": "262d8b9c29c134e2dab210240139b6118870764eb40f47a81c3593cc5ab29dbd",
+          "size": 5887
         },
         {
           "path": ".claude/skills/hoi4-on-actions/SKILL.md",
@@ -12156,8 +12186,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/agent-runtimes.md",
-          "sha256": "6065acc52b2c47f9a6c6276083dc7e9eb67fee353a00b26793df484d3c6e51da",
-          "size": 3171
+          "sha256": "a63409e38480b65828b31b6a3a36805faf3a2c13fc89d0456e2ddb78218631d1",
+          "size": 3684
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/checks-and-tools.md",
@@ -12206,8 +12236,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/skill-maintenance.md",
-          "sha256": "36d67bac76cd2acc9ff73fde920250873a42dadac73f9d39160d95e716a80d37",
-          "size": 3675
+          "sha256": "6c2cc546154e9169d31795aadef5090241396ab22ced0a524cf87367f1373325",
+          "size": 8295
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/skill-routing.md",
@@ -12261,13 +12291,13 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/SKILL.md",
-          "sha256": "2821bb0a3d25d988b1dae47fc7213d56135a47a6ff365a2b585aa96213fcbb0e",
-          "size": 11620
+          "sha256": "9a3d30d2e3acf2dcf931703607bf3da3921d1acc72cab028445b4931a7551ada",
+          "size": 12060
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/3d-model-production.md",
-          "sha256": "d6b94c835bb8152eece27cd99995ee7ee55dc2559026d5c8e8055cde67056dab",
-          "size": 6323
+          "sha256": "6bc2044734a1d775a923d5c42fbc86093b94ad3bc2eff3515b24e0657ad409d8",
+          "size": 6318
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/active-small-patches.md",
@@ -13323,8 +13353,8 @@
       "expected_files": [
         {
           "path": "README.md",
-          "sha256": "a8e3ea8b58c51b85c626d0c3326ad9c51fde3dd3c74ed25a1838b4c34ca40ac9",
-          "size": 5661
+          "sha256": "9a85c20396f12b058dd31e87f54fa5292f9d351dee1ab39890a644102301d81e",
+          "size": 5811
         }
       ]
     },
@@ -14925,8 +14955,8 @@
       "expected_files": [
         {
           "path": ".tools/3d_pipeline/README.md",
-          "sha256": "b116523d944995207ef279694c261d54cb934b1ae567242e070e43e58bade24b",
-          "size": 19543
+          "sha256": "356577000e372d50adec3eb5518f3af2fb4550df1be21d0171a3a2b83b02f97d",
+          "size": 19539
         },
         {
           "path": ".tools/3d_pipeline/adapter/.python-version",
@@ -15145,8 +15175,8 @@
         },
         {
           "path": ".tools/3d_pipeline/bootstrap_3d_workflow.py",
-          "sha256": "87663e7e8b514d438f6594cb88f5e74a4ad741af21c972669d28042e34ab9af7",
-          "size": 96287
+          "sha256": "26791ad7c2382c3d4e521834cc4fe75b4f7c9941b29a22312d88cca0d7332f25",
+          "size": 98744
         },
         {
           "path": ".tools/3d_pipeline/build_io_pdx_py313_compat.py",
@@ -15265,8 +15295,8 @@
         },
         {
           "path": ".tools/3d_pipeline/doctor.py",
-          "sha256": "d0379a4571d7ae08e8c1122bf86129b051d499aaeadb1bf3fd075e8c444138af",
-          "size": 11304
+          "sha256": "8fe064d2d7145f806a22fb3f8cd1205d5df90fe1f71db9b8d8f4df70fdc4a308",
+          "size": 12276
         },
         {
           "path": ".tools/3d_pipeline/fit_prop.py",
@@ -15369,6 +15399,11 @@
           "size": 11109
         },
         {
+          "path": ".tools/3d_pipeline/lib/motion_base.py",
+          "sha256": "7d812c2af5f3182567e829b02895577c8d87f441fbc6acdc18e8856b14e14fe5",
+          "size": 20398
+        },
+        {
           "path": ".tools/3d_pipeline/lib/mount_size.py",
           "sha256": "1d8577c3c8f52992db8d25782930efe6748dd55fa614553f17302bf4a7a6cc78",
           "size": 10729
@@ -15435,8 +15470,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/skin_template.py",
-          "sha256": "99add6d62520cc6918212c3d762af55817b6c2abddd6f78b1038e8a1b27edfde",
-          "size": 7534
+          "sha256": "1beca7f421061889c4abe4fb36f4591f12ec7c364d046d9d339d60cf9e8ea8da",
+          "size": 11796
         },
         {
           "path": ".tools/3d_pipeline/lib/stage_verdict.py",
@@ -16425,8 +16460,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_blender_stdio_response.py",
-          "sha256": "b4b3c0833df398eef77fe0e116bb693c5af248c338acd1f60965701fd3ff35f5",
-          "size": 5635
+          "sha256": "63a19446be42009a3a249f10f9035aa990e6ae22c95430810fc9b297c886426f",
+          "size": 5776
         },
         {
           "path": ".tools/3d_pipeline/tests/test_bounded_recovery_primitives.py",
@@ -16644,6 +16679,11 @@
           "size": 6925
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_motion_base.py",
+          "sha256": "9407d93eb08aa1db7e8a92c2c5cf8af8c69f6adc4262dea88aed755edd621090",
+          "size": 4143
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_motion_checks.py",
           "sha256": "8935f86a0dfada88990b12c92c1d9051dc63eebc6552746d0a654e5e30b65846",
           "size": 14838
@@ -16715,8 +16755,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_public_install.py",
-          "sha256": "b793f7a2e06ec72927b95fce940cf7790cd051aa40089de9d6962e0c2cdd7bde",
-          "size": 13915
+          "sha256": "9ffb72169a7cc9092236aa67928387da6a6d9896bcce3fa202f6bf903d01e193",
+          "size": 15394
         },
         {
           "path": ".tools/3d_pipeline/tests/test_quadruped_clips.py",
@@ -16884,6 +16924,11 @@
           "size": 2541
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_tripo_api.py",
+          "sha256": "450a32241a841f9a6a238980f15d69fabaae5b553a545dce9ead0f33f4d05a8e",
+          "size": 6412
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_tripo_arm_seat.py",
           "sha256": "fb97de48e0a89adc76f1e34ca945e8e8fb4ca464f2204e5f2722292ec49d4652",
           "size": 4067
@@ -16895,8 +16940,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_browser_rules.py",
-          "sha256": "98e69ec113ac333a10fe8ce27ecd64f04697df7e96ca9adfb1cb345e319873a5",
-          "size": 2740
+          "sha256": "e316e4de7a9d438155e907db80039b0aafdb7060cde615037d96c040ccded113",
+          "size": 2744
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_burn.py",
@@ -17115,8 +17160,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_unit_run.py",
-          "sha256": "a5ae3ddb0b58ed83d09f570d885675d969311bd44c2e4fe545937b2ffb55d811",
-          "size": 7872
+          "sha256": "3b5783fb5701ebb26691ae517af6a902b246cf154906a6083bca57feaaf171f1",
+          "size": 9803
         },
         {
           "path": ".tools/3d_pipeline/tests/test_visual_preflight.py",
@@ -17155,8 +17200,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/access_route.py",
-          "sha256": "ebb3781d6f75237cf4f3c6a2b92bf75a44e35a5862d678686476987b7817c3e9",
-          "size": 8022
+          "sha256": "78d5ffd47121e4b7ccd2b272bccae2d6dd826963fee98c23893d752a9f326acb",
+          "size": 8338
         },
         {
           "path": ".tools/3d_pipeline/tripo/anim_claims.py",
@@ -17177,6 +17222,11 @@
           "path": ".tools/3d_pipeline/tripo/assemble_separate.py",
           "sha256": "e105fc0d44f2f1980ea547d1efad7220cfdec7d0b10779c71d17c8737c3c6a80",
           "size": 77247
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/canvas_links.py",
+          "sha256": "33d2375bf5fcb5edd2ec0f7ec19a794a17c1f647243f44d78724a322a213eab0",
+          "size": 3670
         },
         {
           "path": ".tools/3d_pipeline/tripo/chain_replay.py",
@@ -17289,9 +17339,14 @@
           "size": 2881
         },
         {
+          "path": ".tools/3d_pipeline/tripo/motion_base.py",
+          "sha256": "2c63f08cd6b931591b832d2b9a3cff73f979de68875a84e5644506277add8b76",
+          "size": 5020
+        },
+        {
           "path": ".tools/3d_pipeline/tripo/motion_library.py",
-          "sha256": "e7f6b81dcf27477956176e80413bc9cd474fec32cde351d0afb76e2ac61075d0",
-          "size": 6035
+          "sha256": "57810da3163239da242d75758adbc88165469a596ed40039209f2265d5d3fbca",
+          "size": 6209
         },
         {
           "path": ".tools/3d_pipeline/tripo/new_job.py",
@@ -17355,8 +17410,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/skin_template.py",
-          "sha256": "61648e09ba4b69d37c13a5bec06e916378e7f4ff55f151d76470f47d9fb31f2c",
-          "size": 4072
+          "sha256": "ae0ee59d1f979e2bbe27f8a72a363fbf34236135b07cf65e44bd65a68527ec4e",
+          "size": 4274
         },
         {
           "path": ".tools/3d_pipeline/tripo/span_check.py",
@@ -17384,6 +17439,11 @@
           "size": 14402
         },
         {
+          "path": ".tools/3d_pipeline/tripo/tripo_api.py",
+          "sha256": "c0b6fe7c0225ba8f6e4f6da24a3deadf80e11003436f34cae432eeff57973257",
+          "size": 10264
+        },
+        {
           "path": ".tools/3d_pipeline/tripo/tripo_canvas.js",
           "sha256": "91d3add1246f3f8498d6a3f065d33d47c3d737626ba017e9b21993ba105fe983",
           "size": 10744
@@ -17405,8 +17465,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/unit_run.py",
-          "sha256": "9505d46316fe36d895844b702e2f785a035d8ee4e9fd894deb95bd0cb345b3f1",
-          "size": 17089
+          "sha256": "736e0aa178fb09cc41721ea33ac5d847f9d252caeefee9ff80eddc16c3f865eb",
+          "size": 20051
         },
         {
           "path": ".tools/3d_pipeline/tripo/weapon_sheets.py",
@@ -17420,8 +17480,8 @@
         },
         {
           "path": ".tools/3d_pipeline/verify_environment.py",
-          "sha256": "9a33f26e44d371a1d4e2809acadb92033dc408150d4c00da9477cd5b47e7f0b6",
-          "size": 8375
+          "sha256": "a61d9e4523cd7042082aae234313a17a8b130b34e9e84fd8ff457baf5683f00a",
+          "size": 8371
         },
         {
           "path": ".tools/3d_pipeline/wire_unit.py",
@@ -18271,8 +18331,8 @@
       "expected_files": [
         {
           "path": "docs/linux.md",
-          "sha256": "a6a22e8532f8e3174acfec7197d5afd26784a2c75905389c86db23fccd08f032",
-          "size": 8969
+          "sha256": "9573ddfd8a8f63cba805b51ccd16eb59765972cf89855a768824f6da474799fc",
+          "size": 9060
         }
       ]
     },
@@ -18376,8 +18436,8 @@
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
-          "size": 12751
+          "sha256": "bc7f8f6399a7d422172b7b671223456b9d75b5c806de510174dd52a1acb3c7e7",
+          "size": 13147
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-ai-probability-auditor.md",
@@ -18646,8 +18706,8 @@
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
-          "size": 12751
+          "sha256": "bc7f8f6399a7d422172b7b671223456b9d75b5c806de510174dd52a1acb3c7e7",
+          "size": 13147
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-ai-probability-auditor.md",
@@ -18916,8 +18976,8 @@
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "20390619bb66c9ef517b2f6ef0e49fa85e76d14ee8fa09b22ddc6352ee024ec7",
-          "size": 12737
+          "sha256": "4dea443259ac5895820fc82ba120bef13fd2a2c3f8ec181365f90d2d4d16b2e5",
+          "size": 13133
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-ai-probability-auditor.md",
@@ -19185,8 +19245,8 @@
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
-          "size": 12751
+          "sha256": "bc7f8f6399a7d422172b7b671223456b9d75b5c806de510174dd52a1acb3c7e7",
+          "size": 13147
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-ai-probability-auditor.md",
@@ -19454,8 +19514,8 @@
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
-          "size": 12751
+          "sha256": "bc7f8f6399a7d422172b7b671223456b9d75b5c806de510174dd52a1acb3c7e7",
+          "size": 13147
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-ai-probability-auditor.md",
@@ -19724,8 +19784,8 @@
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
-          "size": 12751
+          "sha256": "bc7f8f6399a7d422172b7b671223456b9d75b5c806de510174dd52a1acb3c7e7",
+          "size": 13147
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-ai-probability-auditor.md",
@@ -19994,8 +20054,8 @@
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "4d340dcb4c62bdeaf5cf22a3555dfb7dbc127e5adf1a3a1eb9b7c74d29679767",
-          "size": 12751
+          "sha256": "bc7f8f6399a7d422172b7b671223456b9d75b5c806de510174dd52a1acb3c7e7",
+          "size": 13147
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-ai-probability-auditor.md",
@@ -20505,8 +20565,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "87bcf49e8a9ce0e0e52241d4598ec3a8755f7359c0e665daa16e9587c288d92d",
-          "size": 8797
+          "sha256": "dd805006ada1f65a0f486d2791648895e0bbd3f37b0cae5dc05e99ff61f99005",
+          "size": 8792
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -20520,8 +20580,8 @@
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/production-guide.md",
-          "sha256": "219a01c3502e03a7af2298bba1babbf6b7997d49d4397f2ee1fb2d43c0bef4ac",
-          "size": 82658
+          "sha256": "ad9ac3053b014c63f516b4d998a3fec7bb9b0b41416e48ab944341351b656981",
+          "size": 82695
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/source-reference-policy.md",
@@ -25315,8 +25375,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "7fc251a0e71fa37887e38aef8b61747092e38edcd700c48539c29852d80d675a",
-          "size": 12043
+          "sha256": "8d53e77ae477129a80845d17d9904e64a574dccb42b1bc31568380883f2fcf18",
+          "size": 13160
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -25325,18 +25385,23 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/creative-brief.md",
-          "sha256": "31729acbaf4d9af6032b560a991c4ae34330cf6e5610bdf7fc8e5cc8f0a7ba78",
-          "size": 4372
+          "sha256": "6c51bcfac0ec80355562cc707c2f1c79e346f848cb0e1e7c0c3366250e833b35",
+          "size": 4422
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "ca0b2b11ed219fe5d0a449ce9adee8ec7d4e6b0e7b7419468bc554816eb4a988",
-          "size": 10780
+          "sha256": "e722bf4e3dbee35bd6876b2f8c9a8783f355f724416926137f4b2300c287f300",
+          "size": 11339
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
-          "sha256": "144c371cafb5bb1ad11e17d9eed4f9535148a0f2e129b791b3a785d70ff31f18",
-          "size": 4653
+          "sha256": "900a3f6a99a937841c4d47640f1cc577e72b119d8435d853b1d18c19443233b5",
+          "size": 4894
+        },
+        {
+          "path": ".claude/skills/hoi4-new-mod/references/planning-round.md",
+          "sha256": "262d8b9c29c134e2dab210240139b6118870764eb40f47a81c3593cc5ab29dbd",
+          "size": 5887
         },
         {
           "path": ".claude/skills/hoi4-on-actions/SKILL.md",
@@ -25350,8 +25415,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/agent-runtimes.md",
-          "sha256": "6065acc52b2c47f9a6c6276083dc7e9eb67fee353a00b26793df484d3c6e51da",
-          "size": 3171
+          "sha256": "a63409e38480b65828b31b6a3a36805faf3a2c13fc89d0456e2ddb78218631d1",
+          "size": 3684
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/checks-and-tools.md",
@@ -25400,8 +25465,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/skill-maintenance.md",
-          "sha256": "36d67bac76cd2acc9ff73fde920250873a42dadac73f9d39160d95e716a80d37",
-          "size": 3675
+          "sha256": "6c2cc546154e9169d31795aadef5090241396ab22ced0a524cf87367f1373325",
+          "size": 8295
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/skill-routing.md",
@@ -25455,13 +25520,13 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/SKILL.md",
-          "sha256": "2821bb0a3d25d988b1dae47fc7213d56135a47a6ff365a2b585aa96213fcbb0e",
-          "size": 11620
+          "sha256": "9a3d30d2e3acf2dcf931703607bf3da3921d1acc72cab028445b4931a7551ada",
+          "size": 12060
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/3d-model-production.md",
-          "sha256": "d6b94c835bb8152eece27cd99995ee7ee55dc2559026d5c8e8055cde67056dab",
-          "size": 6323
+          "sha256": "6bc2044734a1d775a923d5c42fbc86093b94ad3bc2eff3515b24e0657ad409d8",
+          "size": 6318
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/active-small-patches.md",
@@ -26028,8 +26093,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "87bcf49e8a9ce0e0e52241d4598ec3a8755f7359c0e665daa16e9587c288d92d",
-          "size": 8797
+          "sha256": "dd805006ada1f65a0f486d2791648895e0bbd3f37b0cae5dc05e99ff61f99005",
+          "size": 8792
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -26043,8 +26108,8 @@
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/production-guide.md",
-          "sha256": "219a01c3502e03a7af2298bba1babbf6b7997d49d4397f2ee1fb2d43c0bef4ac",
-          "size": 82658
+          "sha256": "ad9ac3053b014c63f516b4d998a3fec7bb9b0b41416e48ab944341351b656981",
+          "size": 82695
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/source-reference-policy.md",
@@ -30838,8 +30903,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "7fc251a0e71fa37887e38aef8b61747092e38edcd700c48539c29852d80d675a",
-          "size": 12043
+          "sha256": "8d53e77ae477129a80845d17d9904e64a574dccb42b1bc31568380883f2fcf18",
+          "size": 13160
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -30848,18 +30913,23 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/creative-brief.md",
-          "sha256": "31729acbaf4d9af6032b560a991c4ae34330cf6e5610bdf7fc8e5cc8f0a7ba78",
-          "size": 4372
+          "sha256": "6c51bcfac0ec80355562cc707c2f1c79e346f848cb0e1e7c0c3366250e833b35",
+          "size": 4422
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "ca0b2b11ed219fe5d0a449ce9adee8ec7d4e6b0e7b7419468bc554816eb4a988",
-          "size": 10780
+          "sha256": "e722bf4e3dbee35bd6876b2f8c9a8783f355f724416926137f4b2300c287f300",
+          "size": 11339
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
-          "sha256": "144c371cafb5bb1ad11e17d9eed4f9535148a0f2e129b791b3a785d70ff31f18",
-          "size": 4653
+          "sha256": "900a3f6a99a937841c4d47640f1cc577e72b119d8435d853b1d18c19443233b5",
+          "size": 4894
+        },
+        {
+          "path": ".claude/skills/hoi4-new-mod/references/planning-round.md",
+          "sha256": "262d8b9c29c134e2dab210240139b6118870764eb40f47a81c3593cc5ab29dbd",
+          "size": 5887
         },
         {
           "path": ".claude/skills/hoi4-on-actions/SKILL.md",
@@ -30873,8 +30943,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/agent-runtimes.md",
-          "sha256": "6065acc52b2c47f9a6c6276083dc7e9eb67fee353a00b26793df484d3c6e51da",
-          "size": 3171
+          "sha256": "a63409e38480b65828b31b6a3a36805faf3a2c13fc89d0456e2ddb78218631d1",
+          "size": 3684
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/checks-and-tools.md",
@@ -30923,8 +30993,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/skill-maintenance.md",
-          "sha256": "36d67bac76cd2acc9ff73fde920250873a42dadac73f9d39160d95e716a80d37",
-          "size": 3675
+          "sha256": "6c2cc546154e9169d31795aadef5090241396ab22ced0a524cf87367f1373325",
+          "size": 8295
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/skill-routing.md",
@@ -30978,13 +31048,13 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/SKILL.md",
-          "sha256": "2821bb0a3d25d988b1dae47fc7213d56135a47a6ff365a2b585aa96213fcbb0e",
-          "size": 11620
+          "sha256": "9a3d30d2e3acf2dcf931703607bf3da3921d1acc72cab028445b4931a7551ada",
+          "size": 12060
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/3d-model-production.md",
-          "sha256": "d6b94c835bb8152eece27cd99995ee7ee55dc2559026d5c8e8055cde67056dab",
-          "size": 6323
+          "sha256": "6bc2044734a1d775a923d5c42fbc86093b94ad3bc2eff3515b24e0657ad409d8",
+          "size": 6318
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/active-small-patches.md",
@@ -31551,8 +31621,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "87bcf49e8a9ce0e0e52241d4598ec3a8755f7359c0e665daa16e9587c288d92d",
-          "size": 8797
+          "sha256": "dd805006ada1f65a0f486d2791648895e0bbd3f37b0cae5dc05e99ff61f99005",
+          "size": 8792
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -31566,8 +31636,8 @@
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/production-guide.md",
-          "sha256": "219a01c3502e03a7af2298bba1babbf6b7997d49d4397f2ee1fb2d43c0bef4ac",
-          "size": 82658
+          "sha256": "ad9ac3053b014c63f516b4d998a3fec7bb9b0b41416e48ab944341351b656981",
+          "size": 82695
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/source-reference-policy.md",
@@ -36361,8 +36431,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "7fc251a0e71fa37887e38aef8b61747092e38edcd700c48539c29852d80d675a",
-          "size": 12043
+          "sha256": "8d53e77ae477129a80845d17d9904e64a574dccb42b1bc31568380883f2fcf18",
+          "size": 13160
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -36371,18 +36441,23 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/creative-brief.md",
-          "sha256": "31729acbaf4d9af6032b560a991c4ae34330cf6e5610bdf7fc8e5cc8f0a7ba78",
-          "size": 4372
+          "sha256": "6c51bcfac0ec80355562cc707c2f1c79e346f848cb0e1e7c0c3366250e833b35",
+          "size": 4422
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "ca0b2b11ed219fe5d0a449ce9adee8ec7d4e6b0e7b7419468bc554816eb4a988",
-          "size": 10780
+          "sha256": "e722bf4e3dbee35bd6876b2f8c9a8783f355f724416926137f4b2300c287f300",
+          "size": 11339
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
-          "sha256": "144c371cafb5bb1ad11e17d9eed4f9535148a0f2e129b791b3a785d70ff31f18",
-          "size": 4653
+          "sha256": "900a3f6a99a937841c4d47640f1cc577e72b119d8435d853b1d18c19443233b5",
+          "size": 4894
+        },
+        {
+          "path": ".claude/skills/hoi4-new-mod/references/planning-round.md",
+          "sha256": "262d8b9c29c134e2dab210240139b6118870764eb40f47a81c3593cc5ab29dbd",
+          "size": 5887
         },
         {
           "path": ".claude/skills/hoi4-on-actions/SKILL.md",
@@ -36396,8 +36471,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/agent-runtimes.md",
-          "sha256": "6065acc52b2c47f9a6c6276083dc7e9eb67fee353a00b26793df484d3c6e51da",
-          "size": 3171
+          "sha256": "a63409e38480b65828b31b6a3a36805faf3a2c13fc89d0456e2ddb78218631d1",
+          "size": 3684
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/checks-and-tools.md",
@@ -36446,8 +36521,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/skill-maintenance.md",
-          "sha256": "36d67bac76cd2acc9ff73fde920250873a42dadac73f9d39160d95e716a80d37",
-          "size": 3675
+          "sha256": "6c2cc546154e9169d31795aadef5090241396ab22ced0a524cf87367f1373325",
+          "size": 8295
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/skill-routing.md",
@@ -36501,13 +36576,13 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/SKILL.md",
-          "sha256": "2821bb0a3d25d988b1dae47fc7213d56135a47a6ff365a2b585aa96213fcbb0e",
-          "size": 11620
+          "sha256": "9a3d30d2e3acf2dcf931703607bf3da3921d1acc72cab028445b4931a7551ada",
+          "size": 12060
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/3d-model-production.md",
-          "sha256": "d6b94c835bb8152eece27cd99995ee7ee55dc2559026d5c8e8055cde67056dab",
-          "size": 6323
+          "sha256": "6bc2044734a1d775a923d5c42fbc86093b94ad3bc2eff3515b24e0657ad409d8",
+          "size": 6318
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/active-small-patches.md",

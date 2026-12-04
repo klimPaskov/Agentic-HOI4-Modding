@@ -25,7 +25,7 @@ The [first-run guide](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/ma
 
 Use Python 3.13, Node.js 24 LTS (or 22.19 or later in major 22) with npm, Git, and an installed copy of HOI4. Start from the [package source](https://github.com/klimPaskov/Agentic-HOI4-Modding) or [release ZIP](https://github.com/klimPaskov/Agentic-HOI4-Modding/releases/latest/download/Agentic-HOI4-Modding.zip).
 
-Copy `CLAUDE_template.md` as `CLAUDE.md`, replace all mod and game-path placeholders, and remove optional workflow blocks you do not install. Copy `.claude/`, `.mcp.json`, `.tools/sync/`, `.tools/mcp/`, `hoi4_wiki/`, and the runtime and MCP integration guides into the mod. Run:
+Copy `CLAUDE_template.md` as `CLAUDE.md`, replace all mod and game-path placeholders, and remove optional workflow blocks you do not install. Copy `.claude/`, `.mcp.json`, the whole `.tools/` folder (the Claude Code hooks run scripts from it), `hoi4_wiki/`, and the runtime and MCP integration guides into the mod. Run:
 
 ```powershell
 python .tools/mcp/bootstrap_hoi4_agent_tools.py

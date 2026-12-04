@@ -4,11 +4,15 @@ From download to a working agent in a few minutes. These are the steps HOI4 Mod 
 
 ## Before you start
 
-You need Git and a coding client (Claude Code, Codex or another one the app lists). Setup also needs these on your computer, and cannot install them for you:
+You need a copy of Hearts of Iron IV, Git (on Windows, [Git for Windows](https://git-scm.com/download/win), which also provides the `sh` the project hooks use) and a coding client (Claude Code, Codex or another one the app lists).
 
-- **Windows:** Python 3.10 or newer (the fresh-install test uses 3.13) from [python.org](https://www.python.org/downloads/windows/). Node.js is optional: if it is missing, the HOI4 Agent Tools bootstrap installs the LTS release with `winget`.
-- **macOS:** Python 3.10 or newer, from python.org or Apple's Command Line Tools (`xcode-select --install`). Node.js is not needed. HOI4 Agent Tools needs an Apple silicon Mac. See the [macOS guide](macos.md).
-- **Linux:** Node.js 22 (22.19 or newer) or 24 from your package manager, so that `/usr/bin/node` is owned by a package. Ubuntu 22.04 ships Node 12, which is too old. NodeSource's `node_22.x` repository works. A Node from nvm, a tarball or a Windows install in WSL does not count, and the Node check blocks the install. Python 3 is the system `python3`. See the [Linux setup guide](linux.md).
+**Accounts and costs.** HOI4 Mod Setup, the kit and the HOI4 tools are free. The coding client needs its own account with its vendor, and most need a paid plan or API credit. Generated images use your ChatGPT sign-in or an image API key. 3D units (optional) use your own [Tripo](https://www.tripo3d.ai/) account.
+
+Setup also needs these on your computer, and cannot install them for you:
+
+- **Windows:** Python 3.13 from [python.org](https://www.python.org/downloads/windows/) (3.10 or newer works, but the 3D option needs 3.11 to 3.13, not 3.14). Node.js is optional: if it is missing, the HOI4 Agent Tools bootstrap installs Node.js 24 for your Windows user. If you already have a newer Node.js, such as 26, install Node.js 24 instead, because HOI4 Agent Tools supports only 22.19 or newer within 22, and 24.
+- **macOS:** Python 3.13 from [python.org](https://www.python.org/downloads/macos/) or Homebrew (3.10 or newer works; check `python3 --version`, the one from Apple's Command Line Tools can be older). Node.js is not needed. HOI4 Agent Tools needs an Apple silicon Mac. See the [macOS guide](macos.md).
+- **Linux:** Node.js 22 (22.19 or newer) or 24 from your package manager, so that `/usr/bin/node` is owned by a package. The distribution packages of Ubuntu 22.04 (Node 12), Ubuntu 24.04 (Node 18) and Debian 12 (Node 18) are too old. NodeSource's `node_22.x` repository works. A Node from nvm, a tarball or a Windows install in WSL does not count, and the Node check blocks the install. Python 3 is the system `python3`. See the [Linux setup guide](linux.md).
 
 ## Install
 
@@ -27,4 +31,4 @@ You need Git and a coding client (Claude Code, Codex or another one the app list
 3. Ask: "Use hoi4_mod_index on this mod." The agent should return an index of your mod without errors.
 4. Then describe what you want to build, for example "Add a focus tree for my country", or a whole mod in one line, such as "Make a mod where the Hanseatic League comes back as a Baltic power". For a whole mod the agent drafts a short brief, asks one batch of questions with a suggested answer for each (reply "use your suggestions" to accept them all), then builds the mod feature by feature, a playable core first, and keeps going until its completion check passes. Its plan and progress stay in `docs/mod/`, so a new session picks up where the last one stopped.
 
-If a step fails, open the app, choose **Manage installation**, then **Update and repair**, and reconnect the client. Problems and ideas go to the [issue tracker](https://github.com/klimPaskov/Agentic-HOI4-Modding/issues).
+If a step fails, open the app, choose **Manage an existing project** on the start screen (or **Manage installation** on the Ready screen), then **Update and repair**, and reconnect the client. Problems and ideas go to the [issue tracker](https://github.com/klimPaskov/Agentic-HOI4-Modding/issues).

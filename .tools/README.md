@@ -75,11 +75,21 @@ A passing check proves only the properties it checks: a size or alpha check does
 - `gate --archive` moves a `complete` ledger and its progress log to `docs/mod/history/` so the next big request starts clean. A ledger covers a whole mod (`scope.kind` `mod`, the default) or one big request on an existing mod (`scope.kind` `addition` with a `scope.request` slug); the same gate checks both (D-171).
 - `gate --hook stop|session-start|prompt` are the adapters for the `Stop`, `SessionStart` and `UserPromptSubmit` hooks in `.claude/settings.json`. The Stop hook blocks with the list of problems, and lets the stop through after `gate.max_idle_blocks` blocks with no change to the files (default 3) or `gate.max_blocks` in one session (default 30). `HOI4_MOD_GATE=off` turns the hooks off.
 
+### Planning round and autonomy level
+
+`audits/mod_plan.py`, run as `python -B .tools/check.py plan`, checks the planning round of a big request before it is built (D-201): `docs/mod/research.md` (real sources, one `[vanilla]` precedent), `docs/mod/directions.md` (several complete, really different creative directions and a recommendation), the chosen direction, and `docs/mod/vision.md` (testable pillars). A whole mod gets the full round and an addition the light one, and a small request none. `plan --start mod|addition` writes the files and a ledger in `planning`. The gate runs the same checks: while the ledger is `planning` a stop is blocked until the round is done or the agent waits for the user, and while it is `building` every feature must name the pillars it serves (`vision`), every pillar needs a feature, and the phase reviews the level asks for must be recorded.
+
+The autonomy level (interactive by default, balanced, autonomous) comes from the user's words in the mod (`plan --autonomy <level> --user-said "<words>"`), then their standing preference in the learning system's user file (an active `Autonomy: <level>.` item), then the default. It decides who picks the direction (`plan --choose ... --user-said` or `--reason`), which questions are asked and which finished phases the user sees (`plan --review <phase> --user-said`). Every `--user-said` must appear in a message the prompt hook recorded. The prompt hook also notices when a message states a level and prints the command, and the session-start hook prints the level in force.
+
 Without a ledger the Stop and SessionStart hooks exit at once and print nothing, and the prompt hook prints one routing line (`ROUTING_HINT`) per user message while no build is active, so each request is sized (big: follow `hoi4-new-mod`; small: do it directly); `HOI4_MOD_GATE=off` silences it. A mod that has no build is otherwise unaffected. Other clients run the same command: before ending a turn during a build, and at the start of every session (`gate --next`). Its state lives in the ignored `.tmp/mod-gate/`.
 
 ### Model ceiling
 
 `audits/model_ceiling.py`, run as `python -B .tools/check.py model-ceiling`, is the model rule of D-170: a helper an agent starts (a subagent, a new session, an orchestrator) never runs on a higher model than the one the user's chat started on. Its `--hook session-start` adapter records the chat's model once per session in `.tmp/model-ceiling/state.json`, and `--hook pre-tool` (`PreToolUse`, matcher `Agent|Task|Bash`) refuses a subagent call whose `model`, or whose definition's pinned `model`, is above it, and a shell command that starts `claude` or `codex` with `--model` or `-m` above it; the refusal names the model to use. Nothing is refused when the chat's model is unknown, and `HOI4_MODEL_CEILING=off` turns the hooks off. Without `--hook` the command checks that no agent in `.claude/agents/` pins a model above `sonnet` and that both hooks are registered in `.claude/settings.json`; it exits 1 on a problem. `scripts/test_agent_sync_contract.py` runs the registration check in CI.
+
+### Learning store
+
+`learn/learn.py` (standard library only) keeps what the agent learns in small plain files, edited by id and never rewritten whole: the user's preferences in `~/.hoi4-agent/user.md` (folder overridden by `HOI4_AGENT_HOME`, cap 1,500 characters), the mod's lessons in `docs/mod/lessons.md` (cap 2,500 characters, archive `docs/mod/lessons-archive.md`) and de-identified kit candidates in `.hoi4-agent/learning/kit-candidates.md`. Commands: `note`, `digest [--skill S]`, `used`, `contradicted`, `patch`, `supersede`, `archive`, `revert`, `list`, `curate` (at most weekly), `check`, `rules`, `init` and `private on|off`. Every note is scanned and refused when it holds a secret, an email address, a path into a user's home folder, invisible Unicode or an instruction aimed at the model; a lesson that can be a check is saved with `--check forbid:<regex>@<glob>` or `require:<regex>@<glob>` plus `--bad` and `--good` text it must flag and pass, and `check.py quick` and `full` run those rules (the `lessons` check, `learn.py rules`). `check.py gate --next` and the SessionStart hook print the digest. Tests: `tests/test_learn.py`. The workflow is in `CLAUDE.md` section 9 and `hoi4-project-rules` `references/skill-maintenance.md`.
 
 ### ChatGPT source packaging
 
@@ -144,7 +154,7 @@ HOI4 Live Tools is a separate, optional MCP server that drives a running game. `
 
 ### 3D model pipeline
 
-`3d_pipeline/` contains the reusable Tripo route, Blender, `io_pdx_mesh`, material, verification, and adapter infrastructure, plus the optional Meshy provider that only old Meshy jobs use.
+`3d_pipeline/` contains the reusable Tripo route, Blender, `io_pdx_mesh`, material, verification, and adapter infrastructure, plus the Meshy provider, fully supported, which only Meshy jobs use.
 Follow `3d_pipeline/README.md` and `hoi4-3d-model-pipeline` for dependency gates, job containment, provider evidence, test commands, and runtime ownership boundaries.
 Do not commit secrets, provider outputs, job artifacts, virtual environments, vendor caches, generated environment reports, or transient process state.
 

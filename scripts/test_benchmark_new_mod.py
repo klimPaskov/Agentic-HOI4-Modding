@@ -36,7 +36,7 @@ else:
     passed = 2 if stall else min(state["n"], 3)
     ledger = {"schema": "hoi4-mod-ledger/1", "mod": "T", "state": "building",
         "scope": {"phases": [{"id": "core"}], "surfaces": ["country"]},
-        "live_testing": {"run": "no"}, "features": [feature(i, i < passed) for i in range(3)]}
+        "live_testing": {"run": "no"}, "planning": {"tier": "legacy"}, "features": [feature(i, i < passed) for i in range(3)]}
     (mod / "ledger.json").write_text(json.dumps(ledger), encoding="utf-8")
 print(json.dumps({"type": "result", "session_id": "s-%d" % state["n"]}))
 '''
@@ -52,6 +52,7 @@ class BenchmarkTest(unittest.TestCase):
 		shutil.copytree(ROOT / ".tools" / "lib", self.template / ".tools" / "lib", ignore=shutil.ignore_patterns("__pycache__"))
 		(self.template / ".tools" / "audits").mkdir()
 		shutil.copy(ROOT / ".tools" / "audits" / "mod_gate.py", self.template / ".tools" / "audits" / "mod_gate.py")
+		shutil.copy(ROOT / ".tools" / "audits" / "mod_plan.py", self.template / ".tools" / "audits" / "mod_plan.py")
 		(self.template / ".gitignore").write_text("/.tmp/\n/.bench_state\n", encoding="utf-8")
 		for command in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "fresh"]):
 			subprocess.run(["git", *command], cwd=self.template, check=True)
@@ -118,7 +119,7 @@ class BenchmarkTest(unittest.TestCase):
 			ledger = {"schema": "hoi4-mod-ledger/1", "state": "complete", "live_testing": live, "features": []}
 			(mod / "docs" / "mod" / "ledger.json").write_text(json.dumps(ledger), encoding="utf-8")
 			state = bench.ledger_state(mod)
-			return bench.verdict({"files": {}, "ledger": state, "gate": {"exit": 0}, "quick": 0}, False)
+			return bench.verdict({"files": {}, "ledger": state, "planning": {"recorded": True}, "gate": {"exit": 0}, "quick": 0}, False)
 		blocker = {"needs": "in_game", "reason": "no provider"}
 		self.assertEqual(verdict_for({"run": "manual", "blocker": blocker}), [])
 		self.assertIn("in-game smoke test not recorded", verdict_for({"run": "manual"}))

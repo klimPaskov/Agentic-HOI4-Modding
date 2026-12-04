@@ -148,7 +148,7 @@ class BlenderOnlyBootstrapTests(unittest.TestCase):
     STEPS = (
         "find_blender", "ensure_uv", "verify_generation_profiles", "resolve_blender_mcp", "ensure_blender_mcp",
         "resolve_io_pdx_mesh", "ensure_io_pdx_mesh", "materialize_hoi4_adapter", "resolve_blender_bridge_settings",
-        "ensure_blender_mcp_addon", "ensure_blender_bridge", "register_claude_routes",
+        "ensure_blender_mcp_addon", "ensure_blender_bridge", "register_claude_routes", "ensure_motion_library",
     )
 
     def run_main(self, root: Path, arguments: list, environment: dict) -> int:
