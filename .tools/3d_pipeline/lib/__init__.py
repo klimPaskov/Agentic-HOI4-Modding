@@ -11,7 +11,9 @@ PY = "py -3.13 -B" if os.name == "nt" else ("python -B" if sys.prefix != getattr
 # (3.9 on some machines) otherwise fails deep inside a tool with an unrelated error.
 if sys.version_info < (3, 10):
     raise SystemExit("The 3D pipeline needs Python 3.10 or later with numpy. Run it with `py -3.13 -B <tool>` on Windows, or with Python 3.11 to 3.13 elsewhere (see docs/3d-setup.md).")
+# The doctor is the first tool a new user runs: it must reach its own report with nothing installed, so it sets this flag.
 try:
-    import numpy  # noqa: F401
+    if not getattr(sys, "hoi4_kit_doctor", False):
+        import numpy  # noqa: F401
 except ImportError:
     raise SystemExit("The 3D pipeline needs numpy: install the kit's packages (`pip install --require-hashes -r .tools/3d_pipeline/requirements.lock`, see docs/3d-setup.md), then run the tool again.") from None
