@@ -336,6 +336,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--rider-roles", nargs="*", default=[], metavar="ROLE=RIDER_ROLE")
     heavy_job.add_argument(parser)
     args = parser.parse_args(argv)
+    if (args.folder / "GEOMETRY_ONLY.txt").exists():  # static_model.py --geometry-only: flat grey placeholder maps
+        raise SystemExit(f"GEOMETRY-ONLY: {args.folder} holds placeholder textures from an untextured source, so it is no model to approve. "
+                         "Texture it, rerun static_model.py without --geometry-only, then film that folder. static_sheets.py still shows its geometry.")
     heavy_job.apply(args)
     video_encode.find_ffmpeg()  # fail before the Blender start when there is no ffmpeg
     if args.rider:

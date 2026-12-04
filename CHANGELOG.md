@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 3D: `tripo/clip_videos.py` refuses a folder from `static_model.py --geometry-only` (GEOMETRY-ONLY). Its flat grey placeholder maps could be filmed and sent for approval as if they were the model's textures.
 - 3D ships: loose rope loops that hold nothing and wide webs stretched along a stay are cut off a generated ship before it is measured (`static_kinds.rigging_defects`). Real rigging stays. A fresh review of a textured cog named both as faults.
 - 3D static models: a one-sided sheet on an open rim longer than vanilla's largest gets a back side within the triangle budget (`static_mesh_ops.line_long_rims`), so a ship's deck panels no longer show the water through them from behind. Two textureless cogs that failed UNIT-HOLE take this path. A thickened flat card also gets a mitre limit, which stops a spike that made one cog 3% too long (STATIC-SIZE).
 - 3D fire creatures: fire attacks get real particles. The fire slots of `hand_mouth_fire`, `heavy_fire` and `fire_breath` carry `"aim": "front"`, so the step hangs each fire locator with its +Y axis along the unit's front (a particle's `velocity_pitch` 90 sends it along +Y, as vanilla's flame tank hangs its flamethrower). New check EFFECT-AIM, a jet-shaped stand-in on the effects sheet and the approval videos, and `tripo/clip_videos.py` stops with FIRE-EFFECTS-MISSING for a job that names fire and has no effects plan (`no_fire_effects` with a reason overrides). The owner refused the devil, dragon and Chaos demon attacks until they showed fire (2026-11-29).

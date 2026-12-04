@@ -223,6 +223,15 @@ class Scope(unittest.TestCase):
             self.assertIn("none of the clips death, move", str(stopped.exception))
         self.assertIn("step", weapon_sheets.render_tiles.__code__.co_varnames)
 
+    def test_a_geometry_only_folder_is_not_filmed_for_approval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "GEOMETRY_ONLY.txt").write_text("placeholder\n", encoding="utf-8")
+            with mock.patch.object(V, "make_videos") as filmed, self.assertRaises(SystemExit) as refused:
+                V.main([str(folder), "--out", str(folder / "videos")])
+            self.assertIn("GEOMETRY-ONLY", str(refused.exception))
+            filmed.assert_not_called()
+
     def test_the_route_names_the_approval_step_and_its_order(self):
         text = (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8")
         self.assertIn("clip_videos.py", text)
