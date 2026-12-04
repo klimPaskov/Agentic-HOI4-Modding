@@ -54,6 +54,20 @@ class Heap(unittest.TestCase):
         values = B.smoothstep(np.linspace(-0.5, 1.5, 50))
         self.assertTrue(np.all(np.diff(values) >= 0.0))
 
+    def test_hips_held_behind_the_feet_slide_within_the_limit(self) -> None:
+        """The demon's own made death doubled the body over with the hips 0.13 hip heights behind the feet, and the shrink toward
+        the point under the feet slid them 0.12, past BURN-IN-PLACE (2026-11-23)."""
+
+        feet, rest_hips = np.array([0.0, 0.0, 0.0]), 1.0
+        hips = np.array([0.0, 0.9, -0.13])
+        point = B.held_point(feet, hips, rest_hips)
+        slide = float(np.linalg.norm((hips - point)[[0, 2]])) * (1.0 - B.END_SCALE)
+        self.assertAlmostEqual(slide, B.HELD_TRAVEL_SHARE * B.TRAVEL_LIMIT, places=6)
+        self.assertLess(point[2], 0.0, "the point moved toward the hips")
+        self.assertEqual(point[1], 0.0, "and stays on the ground")
+        near = np.array([0.0, 0.9, -0.02])
+        np.testing.assert_array_equal(B.held_point(feet, near, rest_hips), feet, "hips close to the feet keep the point under the feet")
+
 
 class Burn(WingedBiped):
     def bowed(self, frames: int = 30, lie: bool = False):
@@ -119,6 +133,28 @@ class Burn(WingedBiped):
         heap = pdx_deform.dominant_bones(mesh) == mesh.bones.index(B.HEAP_BONE)
         posed = pdx_deform.skin(mesh, pdx_deform.skinning_matrices(mesh, pdx_deform.load_anim(idle))[0])[heap]
         self.assertLess(float(np.ptp(posed, axis=0).max()), 0.01 * mesh.height)
+
+    def test_the_torso_settles_onto_the_ground(self) -> None:
+        plan, death, _idle = self.burnt()
+        mesh = pdx_deform.load_mesh(self.mesh_path)
+        found, numbers = B.burn_findings(mesh, pdx_deform.load_anim(death), plan, "unit_death", B.mesh_locators(self.mesh_path))
+        self.assertEqual(found, [], numbers)
+        self.assertLessEqual(numbers["torso_hover"], B.HOVER_TOLERANCE)
+        self.assertLessEqual(numbers["torso_sink"], B.SINK_LIMIT)
+
+    def test_a_torso_that_hangs_over_the_heap_fails_the_hover(self) -> None:
+        """Run l2 of the demon (2026-11-29): the legs and wings melted and the bent torso hung on their stumps over the heap, 1.5 to 2.4 s.
+        Without the settle the hips only keep the legs on the ground."""
+
+        real = B.settle_weight
+        B.settle_weight = lambda t: np.zeros(len(np.asarray(t)))
+        try:
+            plan, death, _idle = self.burnt()
+        finally:
+            B.settle_weight = real
+        mesh = pdx_deform.load_mesh(self.mesh_path)
+        found, numbers = B.burn_findings(mesh, pdx_deform.load_anim(death), plan, "unit_death", B.mesh_locators(self.mesh_path))
+        self.assertIn("BURN-HOVER", [item["rule"] for item in found], numbers)
 
     def test_a_body_that_lies_down_fails_the_stand(self) -> None:
         plan, death, _idle = self.burnt(lie=True)
