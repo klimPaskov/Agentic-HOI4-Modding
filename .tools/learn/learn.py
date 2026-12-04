@@ -54,9 +54,12 @@ NEWLINE_MARK = "¶"
 KEYS = ("origin", "date", "last", "kind", "skill", "used", "contradicted", "status", "superseded-by", "archived",
 	"evidence", "check", "bad", "good")
 KEY_BOUNDARY = re.compile(r", (?:" + "|".join(KEYS) + r"): ")
+AUTONOMY_PREFIX = "Autonomy: "
+AUTONOMY_READER = Path(".tools") / "autonomy.py"
 ITEM_LINE = re.compile(r"^- \[([UPK]-\d{3,})\] (.+)$")
 BUDGET_LINE = re.compile(r"^Budget: \d+/\d+ characters\s*$")
-VISIBLE = ("active", "disputed")
+VISIBLE = ("active", "disputed", "stale")
+ROOM_SHARE = 0.8
 KINDS = ("preference", "lesson", "convention")
 ORIGINS = ("user", "agent", "untrusted")
 STATUSES = ("active", "stale", "disputed", "archived")
@@ -761,7 +764,7 @@ def flush_outbox(ctx: Context) -> None:
 def digest_block(title: str, items: Sequence[Item]) -> List[str]:
 	lines = [title]
 	for item in items:
-		mark = " (disputed: verify before relying on it)" if item.status == "disputed" else ""
+		mark = {"disputed": " (disputed: verify before relying on it)", "stale": " (not confirmed lately: run `learn.py used` when it helps)"}.get(item.status, "")
 		check = " [checked by `learn.py rules`]" if item.check else ""
 		lines.append(f"- [{item.id}]{mark} {item.text}{check}")
 	return lines
@@ -777,6 +780,9 @@ def pick(items: Sequence[Item], skill: str) -> List[Item]:
 def command_digest(ctx: Context, skill: str) -> int:
 	table = stores(ctx)
 	user_items = open_doc(table["user"]).items() + outbox_doc(ctx).items()
+	if (ctx.root / AUTONOMY_READER).is_file():
+		# The autonomy reader prints the level in force at session start, so the digest does not repeat it.
+		user_items = [item for item in user_items if not item.text.startswith(AUTONOMY_PREFIX)]
 	project_items = open_doc(table["project"]).items()
 	lines: List[str] = []
 	user = pick(user_items, skill)
@@ -816,7 +822,11 @@ def age_days(today: str, then: str) -> int:
 
 
 def curate_store(ctx: Context, store: Store) -> List[str]:
-	"""Age out agent-origin items nobody used; the user's own items never expire."""
+	"""Mark unconfirmed agent-origin items stale and archive disputed ones; the user's own items never expire.
+
+	Age alone never hides or archives a lesson, because agents seldom run `used`: a stale item stays in the digest.
+	Stale items leave only when the store passes ROOM_SHARE of its cap, oldest first, so a full store makes room.
+	"""
 	doc = open_doc(store)
 	notes: List[str] = []
 	for item in doc.items():
@@ -826,13 +836,19 @@ def curate_store(ctx: Context, store: Store) -> List[str]:
 		if item.status == "disputed":
 			move_to_archive(ctx, store, doc, item)
 			notes.append(f"{item.id} archived (disputed)")
-		elif days >= ARCHIVE_DAYS:
-			move_to_archive(ctx, store, doc, item)
-			notes.append(f"{item.id} archived (unused for {days} days)")
 		elif days >= STALE_DAYS and item.status == "active":
 			doc.replace(replace(item, status="stale"))
 			write_doc(doc)
-			notes.append(f"{item.id} stale (unused for {days} days)")
+			notes.append(f"{item.id} stale (not confirmed for {days} days)")
+	if store.cap is None:
+		return notes
+	stale = sorted((item for item in doc.items() if item.status == "stale" and item.origin != "user"
+		and age_days(ctx.today, item.last or item.date) >= ARCHIVE_DAYS), key=lambda item: item.last or item.date)
+	for item in stale:
+		if chars(doc.items()) <= store.cap * ROOM_SHARE:
+			break
+		move_to_archive(ctx, store, doc, item)
+		notes.append(f"{item.id} archived to make room (not confirmed for {age_days(ctx.today, item.last or item.date)} days)")
 	return notes
 
 

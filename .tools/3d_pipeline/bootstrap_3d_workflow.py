@@ -1862,6 +1862,21 @@ def write_dependency_record(root: Path, payload: dict) -> Path:
     return lock_path.resolve()
 
 
+def ensure_motion_library(pipeline_root: Path, root: Path) -> dict:
+    """Fetch the humanoid motion library (the humanoid template's motion base and skin-fit training set) when it is missing or older than
+    the kit's manifest. It runs the kit's own `tripo/motion_library.py fetch` from `--project-root`, which checks the download's SHA-256."""
+
+    manifest = json.loads((pipeline_root / "assets/motion/humanoid.json").read_text(encoding="utf-8"))
+    tool = pipeline_root / "tripo/motion_library.py"
+    result = subprocess.run([sys.executable, "-B", str(tool), "fetch"], cwd=str(root), capture_output=True, text=True, timeout=600)
+    if result.returncode != 0:
+        raise SetupError(f"the humanoid motion library could not be fetched from {manifest['url']}: "
+                         f"{(result.stdout + result.stderr).strip()[-600:]}. Fix the network or proxy, then run "
+                         f"`{'py -3.13' if WINDOWS else 'python'} .tools/3d_pipeline/tripo/motion_library.py fetch`, "
+                         "or rerun this setup with --without-motion-library")
+    return {"version": manifest["version"], "sha256": manifest["sha256"], "sets": manifest["sets"], "clips": manifest["clips"]}
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quiet", action="store_true")
@@ -1889,6 +1904,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Also install the unrestricted Blender Lab MCP and its bridge, a development aid for kit maintainers. The Tripo "
         "route never needs it, so a normal setup skips it.",
+    )
+    parser.add_argument(
+        "--without-motion-library",
+        action="store_true",
+        help="Skip the humanoid motion library download (6.5 MB, the humanoid template's motion base). Humanoid unit runs need it; "
+        "fetch it later with tripo/motion_library.py fetch.",
     )
     parser.add_argument(
         "--without-meshy",
@@ -2043,6 +2064,7 @@ def main() -> int:
         if not args.quiet:
             for line in explain_outcomes(claude_registration, config_path is not None and not args.verify_reviewed_config):
                 print(line, file=sys.stderr)
+        motion_library = "skipped" if args.without_motion_library else ensure_motion_library(pipeline_root, root)
         resolved_at = utc_now()
 
         payload = {
@@ -2061,6 +2083,7 @@ def main() -> int:
             "blender_bridge": blender_bridge,
             "io_pdx_mesh": io_pdx_mesh,
             "blender_hoi4_adapter": blender_hoi4_adapter,
+            "motion_library": motion_library,
             "config_path": config_path.as_posix() if config_path else None,
             "claude_registration": claude_registration,
             "template_removed": True,
