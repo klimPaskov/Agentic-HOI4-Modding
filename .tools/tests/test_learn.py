@@ -586,5 +586,133 @@ class Wiring(Base):
 		self.assertNotIn("learn.py", prompt("Add a news event about the navy's first new ship."))
 
 
+class Findings(Base):
+	SOURCE = "https://example.org/research/events"
+
+	def finding(self, text: str, *extra: str, source: str = SOURCE, today: str = DAY1, evidence: str = "an event chain needs it") -> Tuple[int, str, str]:
+		args = ["note", "--scope", "findings", "--evidence", evidence]
+		if source:
+			args += ["--source", source]
+		return self.run_learn(*args, *extra, text, today=today)
+
+	def stored(self, item_id: str) -> "learn.Item":
+		item = learn.open_doc(learn.stores(self.context())["findings"]).get(item_id)
+		assert item is not None
+		return item
+
+	def context(self) -> "learn.Context":
+		return learn.Context(self.root, self.home, DAY1)
+
+	def test_a_note_with_a_source_and_a_stage_is_stored(self) -> None:
+		code, out, _ = self.finding("Hidden events fire without a popup.", "--stage", "investigated")
+		self.assertEqual(code, 0)
+		self.assertIn("F-001", out)
+		item = self.stored("F-001")
+		self.assertEqual((item.kind, item.stage, item.source, item.origin), ("finding", "investigated", self.SOURCE, "agent"))
+		self.assertIn("Budget: ", self.text("docs/mod/findings.md"))
+		self.assertEqual(self.finding("Second one about focus trees.")[0], 0)
+		self.assertEqual(self.stored("F-002").stage, "discovered")
+		self.assertEqual(self.finding("Hidden events fire without a popup.")[0], 1, "duplicates are refused")
+
+	def test_a_finding_needs_a_source_and_the_scope_rules_hold(self) -> None:
+		code, _, err = self.finding("No source here.", source="")
+		self.assertEqual(code, 1)
+		self.assertIn("--source", err)
+		code, _, err = self.finding("From a stranger.", "--origin", "untrusted")
+		self.assertEqual(code, 1)
+		self.assertIn("untrusted", err)
+		code, _, err = self.run_learn("note", "--scope", "project", "--kind", "finding", "--evidence", "e", "A finding in lessons.")
+		self.assertEqual(code, 1)
+		self.assertIn("findings scope", err)
+		code, _, err = self.run_learn("note", "--scope", "project", "--kind", "lesson", "--source", "x", "--evidence", "e", "A lesson with a source.")
+		self.assertEqual(code, 1)
+		self.assertFalse((self.root / "docs/mod/findings.md").exists())
+
+	def test_a_stage_move_follows_the_evidence_rules(self) -> None:
+		self.finding("Hidden events fire without a popup.")
+		move = lambda stage, evidence: self.run_learn("stage", "F-001", stage, "--evidence", evidence, today=DAY40)
+		for stage, evidence in (("implemented", "it works now"), ("tested-and-verified", "all fine"), ("rejected", "no"), ("superseded", "old")):
+			code, _, err = move(stage, evidence)
+			self.assertEqual(code, 1, stage)
+			self.assertEqual(self.stored("F-001").stage, "discovered")
+			self.assertTrue(err)
+		self.assertEqual(move("validated", "ran the scenario test")[0], 0)
+		self.assertEqual(self.stored("F-001").last, DAY40)
+		self.assertIn("validated: ran the scenario test", self.stored("F-001").evidence)
+		self.assertEqual(move("implemented", "merged in https://github.com/example/mod/pull/12")[0], 0)
+		self.assertEqual(move("tested-and-verified", "commit 3fa9c21b")[0], 0)
+		self.assertEqual(move("tested-and-verified", "covered by P-001")[0], 0)
+		self.assertEqual(move("rejected", "does not apply to this mod")[0], 0)
+		self.assertEqual(self.run_learn("stage", "P-001", "validated", "--evidence", "x")[0], 1)
+
+	def test_retrieval_ranks_by_distinct_words_and_the_open_list_skips_closed_stages(self) -> None:
+		self.finding("Hidden events fire without a popup.", "--stage", "validated")
+		self.finding("Focus trees need a continuous focus for every branch.", "--stage", "implemented", source="docs/focus.md")
+		self.finding("Hidden events and popup events differ in localisation.", source="https://example.org/loc", evidence="localisation of events")
+		self.finding("Old idea about trade.", "--stage", "rejected", source="docs/trade.md")
+		code, out, _ = self.run_learn("findings", "hidden", "events", "popup")
+		self.assertEqual(code, 0)
+		lines = out.strip().splitlines()
+		self.assertTrue(lines[0].startswith("F-001 [validated]"), out)
+		self.assertTrue(lines[1].startswith("F-003 [discovered]"), out)
+		self.assertIn(self.SOURCE, lines[0])
+		self.assertEqual(len(lines), 2)
+		_, out, _ = self.run_learn("findings")
+		self.assertIn("F-001", out)
+		self.assertIn("F-003", out)
+		self.assertNotIn("F-002", out)
+		self.assertNotIn("F-004", out)
+		code, out, _ = self.run_learn("findings", "submarines", "convoys")
+		self.assertEqual((code, out), (0, "No findings match: submarines convoys.\n"))
+
+	def test_guidance_never_tells_an_agent_to_read_the_findings_file(self) -> None:
+		guidance = (Path(__file__).resolve().parents[2] / ".claude/skills/hoi4-project-rules/references/skill-maintenance.md").read_text(encoding="utf-8")
+		self.assertIn("learn.py findings <topic>", guidance)
+		for sentence in re.findall(r"[^.]*findings\.md[^.]*\.", guidance):
+			self.assertNotRegex(sentence, r"(?i)\b(?:read|open|cat|load)\b")
+
+	def test_the_digest_holds_one_line_and_no_finding_text(self) -> None:
+		self.finding("Hidden events fire without a popup.")
+		self.finding("Focus trees need a continuous focus for every branch.")
+		_, digest, _ = self.run_learn("digest")
+		self.assertEqual(digest.strip(), "2 open findings: run learn.py findings <topic> before new research on it.")
+		self.assertNotIn("popup", digest)
+		self.assertNotIn("F-001", digest)
+
+	def test_a_lesson_used_three_times_without_a_check_gets_a_promotion_line(self) -> None:
+		self.note("Every effect starts with the prefix.")
+		self.note("Another rule with a check.", "project", "--check", "forbid:foo@a.txt", "--bad", "foo", "--good", "bar")
+		for _ in range(3):
+			self.run_learn("used", "P-001")
+			self.run_learn("used", "P-002")
+		_, digest, _ = self.run_learn("digest")
+		self.assertIn("Promote: P-001 helped 3 times and has no check.", digest)
+		self.assertNotIn("Promote: P-002", digest)
+
+	def test_curate_archives_an_old_rejected_finding_and_only_ages_an_old_discovered_one(self) -> None:
+		self.finding("Rejected idea about trade routes.", "--stage", "rejected")
+		self.finding("Discovered idea about naval doctrine.")
+		self.assertEqual(self.run_learn("curate", "--force", today=DAY40)[0], 0)
+		self.assertIn("F-001", self.text("docs/mod/findings.md"))
+		code, out, _ = self.run_learn("curate", "--force", today=DAY70)
+		self.assertEqual(code, 0)
+		self.assertIn("F-001 archived", out)
+		self.assertIn("F-001", self.text("docs/mod/findings-archive.md"))
+		self.assertEqual(self.stored("F-002").status, "stale")
+		self.assertEqual(self.run_learn("check")[0], 0)
+		self.assertEqual(self.run_learn("revert", "F-001")[0], 0)
+		self.assertEqual(self.run_learn("archive", "F-001")[0], 0)
+
+	def test_an_old_format_item_line_still_parses(self) -> None:
+		line = ("- [P-004] Use tabs. (origin: agent, date: 2026-11-01, last: 2026-11-01, kind: lesson, skill: -, used: 0, "
+			"contradicted: 0, status: active, evidence: it failed)")
+		item = learn.parse_item(line)
+		assert item is not None
+		self.assertEqual((item.stage, item.source), ("", ""))
+		self.assertEqual(learn.format_item(item), line)
+		finding = learn.Item("F-009", "A result.", "agent", DAY1, DAY1, "finding", "-", 0, 0, "active", "", "", "e", "", "", "", "validated", "docs/a, b.md")
+		self.assertEqual(learn.parse_item(learn.format_item(finding)), finding)
+
+
 if __name__ == "__main__":
 	unittest.main()
