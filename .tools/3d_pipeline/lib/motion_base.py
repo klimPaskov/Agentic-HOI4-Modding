@@ -13,10 +13,13 @@ library (`lib/skin_stress.LIBRARY`, fetched by `tripo/motion_library.py fetch`),
    - carry: for a unit that holds a weapon, the arm (or both arms, when the other hand rests on the weapon in the unit's own idle) keeps
      the unit's own grip (the mean pose of its own exported idle) and only `swing` of the library arm's motion. The weapon is held as the
      unit's own export holds it, never as another unit held another weapon.
-   After the layers every frame is put back on the ground: the hips move so the lowest foot is where it was before the layers.
+   After the layers the whole clip turns about the up axis by its mean hip turn (`hip_turn`), so it faces the unit's front on average: a
+   library unit that stood sideways in its defend or idle would otherwise turn this unit sideways too. Then every frame is put back on
+   the ground: the hips move so the lowest foot is where it was before the layers.
 3. **Gates**, each clip on this unit's skin, with the route's own limits (nothing here loosens a check): the skin stress clip limits
    (girdle and swell, `skin_stress.measure`), TRIPO-BODY-PASS and TRIPO-LIMB-WARP (`body_pass`), TRIPO-WEAPON-IN-BODY (`weapon_body`),
-   and the four roles distinct from each other (UNIT-ANIM-SAME's rule, `pdx_motion.SAME_RATIO`).
+   the hips facing within `MAX_TURN` of the front in every frame (TRIPO-BASE-FACING), and the four roles distinct from each other
+   (UNIT-ANIM-SAME's rule, `pdx_motion.SAME_RATIO`).
 4. **Distinct in the mod.** The mod's record (`<mod root>/.hoi4_3d/motion_base.json`, beside the clip claims of `lib/anim_claims.py`)
    lists every earlier unit's source clip and layers. Each of them is rebuilt on this unit's skeleton, and a candidate must differ from
    every one of the same role by at least `DISTINCT_RATIO` of the larger clip's motion (`pdx_motion.clip_distance`), with a different
@@ -65,6 +68,7 @@ MAX_LIMB_CHANGE = 0.10
 MAX_WEAPON_INSIDE = 0.49
 MAX_BACKWARD_SHARE = 0.35
 MIN_RETREATS = 3
+MAX_TURN = 40.0  # degrees the hip line may turn from the front in any frame of a base clip; the exported Tripo units' own clips turn up to 32
 
 
 class BaseError(RuntimeError):
@@ -176,6 +180,31 @@ def carry_pose(mesh: pdx_deform.SkinnedMesh, own_idle: Optional[pdx_deform.Anima
     return {b: _mean(own_idle.channels[b]["q"]).as_quat() for b in bones if b in own_idle.channels}
 
 
+def hip_turn(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> np.ndarray:
+    """Per frame, the degrees the hip line (right thigh to left thigh) turns about the up axis from the front, positive toward forward."""
+
+    up, left, forward = skin_stress.body_axes(mesh)
+    joints = pdx_motion.posed_joints(mesh, anim)
+    line = joints[:, mesh.bones.index("LeftUpLeg")] - joints[:, mesh.bones.index("RightUpLeg")]
+    return np.degrees(np.arctan2(line @ forward, line @ left))
+
+
+def _face_front(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, root: str) -> None:
+    """Turns the whole clip about the up axis by minus its mean hip turn (the root's turn and travel together)."""
+
+    if root not in anim.channels:
+        return
+    mean = float(hip_turn(mesh, anim).mean())
+    if abs(mean) < 1e-6:
+        return
+    up, left, forward = skin_stress.body_axes(mesh)
+    sign = 1.0 if float(np.cross(up, left) @ forward) > 0 else -1.0  # a turn of +a about up moves left toward forward when sign > 0
+    turn = Rotation.from_rotvec(up * np.radians(-mean * sign))
+    channel = anim.channels[root]
+    channel["q"] = (turn * _rot(channel["q"])).as_quat()
+    channel["t"] = turn.apply(channel["t"])
+
+
 def _lowest_feet(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> np.ndarray:
     feet = [i for i, n in enumerate(mesh.bones) if n in ("LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase")]
     return pdx_motion.posed_joints(mesh, anim)[:, feet, 1].min(axis=1)
@@ -210,6 +239,7 @@ def apply_layers(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, layer
             q = ch[bone]["q"]
             motion = (_mean(q).inv() * _rot(q)).as_rotvec() * layers.swing * layers.amplitude
             ch[bone]["q"] = (_rot(grip) * Rotation.from_rotvec(motion)).as_quat()
+    _face_front(mesh, out, root)
     if root in ch:
         drop = _lowest_feet(mesh, out) - ground
         ch[root]["t"] = ch[root]["t"] - np.outer(drop, [0.0, 1.0, 0.0])
@@ -275,6 +305,11 @@ def save_unit(path: Path, unit: str, entry: dict) -> None:
 
 def _gate(mesh: pdx_deform.SkinnedMesh, role: str, anim: pdx_deform.Animation, armed: bool) -> Tuple[List[str], Dict[str, object]]:
     faults, numbers = [], {}
+    turn = float(np.abs(hip_turn(mesh, anim)).max())
+    numbers["turn"] = round(turn, 1)
+    if turn > MAX_TURN:
+        faults.append(f"TRIPO-BASE-FACING hips turn {turn:.0f} degrees from the front")
+        return faults, numbers
     change, bone = body_pass.limb_warp(mesh, anim)
     numbers["warp"] = round(float(change), 4)
     if change > MAX_LIMB_CHANGE:
