@@ -195,7 +195,9 @@ def plan_sound(spec: Dict[str, Any], registration: wiring.Registration, clip_sam
 
     sound: Dict[str, Any] = {"plan": False, "events": [], "problems": []}
     entity_block = registration.entity_block
-    static = bool(job and static_checks(job))
+    states = set(unit_sounds.state_sounds(entity_block))
+    # a static model (its registration records its static checks, or an older one whose entity has no move, attack or death) has no unit sounds
+    static = bool(job and static_checks(job)) or not states & set(unit_sounds.REQUIRED_ROLES)
     try:
         events = wiring.parse_sound_plan(spec.get("sound_plan") or plan_section(spec).get("sound_plan"))
         events += effect_sounds((job / "runtime" / "files") if job else None, registration.stem, events)
@@ -233,7 +235,8 @@ def default_sounds(spec: Dict[str, Any], registration: wiring.Registration, clip
     sounding = unit_sounds.state_sounds(registration.entity_block)
     covered = {event.role for event in planned} | {role for role, effects in sounding.items() if effects}
     anims = {path.stem[len(stem) + 1 :]: path for path in sorted(folder.glob(f"{stem}_*.anim"))}
-    anims = {role: path for role, path in anims.items() if role not in covered}
+    states = set(sounding)
+    anims = {role: path for role, path in anims.items() if role not in covered and role in states}  # a cavalry entity has no death state
     plan: List[dict] = []
     if anims:
         plan, notes = unit_sounds.default_plan(str(unit_type), folder / f"{stem}.mesh", anims, clip_samples=clip_samples)
@@ -242,10 +245,10 @@ def default_sounds(spec: Dict[str, Any], registration: wiring.Registration, clip
         sound["default"] = True
         warnings.append("default sounds: " + ", ".join(f"{item['role']}@{item['frame']} {item['soundeffect']}" for item in plan)
                         + " (base-game soundeffects from config/unit_sounds.json; a job's sound_plan replaces them role by role)")
-    attack = next((item for item in plan if item["role"] == "attack"), None) or next(
-        ({"role": "attack", "soundeffect": e.soundeffect, "frame": e.frame} for e in planned if e.role == "attack"), None)
-    if attack and "support_attack" not in anims and "support_attack" not in covered and 'name = "support_attack"' in registration.entity_block:
-        plan.append(dict(attack, role="support_attack"))  # the state plays the attack clip, so it plays the attack's sound
+    attacks = [item for item in plan if item["role"] == "attack"] or [
+        {"role": "attack", "soundeffect": e.soundeffect, "frame": e.frame} for e in planned if e.role == "attack"]
+    if attacks and "support_attack" not in anims and "support_attack" not in covered and "support_attack" in states:
+        plan += [dict(item, role="support_attack") for item in attacks]  # the state plays the attack clip, so it plays the attack's sounds
     return [wiring.SoundEvent(item["role"], item["soundeffect"], item["frame"], "") for item in plan]
 
 

@@ -116,6 +116,38 @@ class Timing(unittest.TestCase):
         self.assertGreaterEqual(frames["attack"], 9)
         self.assertLessEqual(frames["attack"], 13)
 
+    def test_each_blow_of_a_clip_gets_its_own_sound(self) -> None:
+        positions, triangles, bones = body()
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            write_mesh(folder / "u.mesh", positions, triangles, bones)
+            # two blows: the hand swings down over frames 8 to 12, back up by 25, down again over 40 to 44
+            def pose(frame):
+                if frame <= 12:
+                    share = min(max(frame - 8, 0), 4) / 4.0
+                elif frame <= 25:
+                    share = 1.0 - (frame - 12) / 13.0
+                else:
+                    share = min(max(frame - 40, 0), 4) / 4.0
+                return {"HandR": ((1.0, -1.5 * share, 0.0), (0.0, 0.0, 0.0, 1.0))}
+            write_anim(folder / "u_attack.anim", 60, pose)
+            plan, notes = unit_sounds.default_plan("infantry_melee", folder / "u.mesh", {"attack": folder / "u_attack.anim"})
+        self.assertEqual(notes, [])
+        frames = [item["frame"] for item in plan]
+        self.assertEqual(len(frames), 2, frames)
+        self.assertTrue(9 <= frames[0] <= 13 and 41 <= frames[1] <= 45, frames)
+
+    def test_a_clip_with_no_readable_blow_falls_back_and_says_so(self) -> None:
+        positions, triangles, bones = body()
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            write_mesh(folder / "u.mesh", positions, triangles, bones)
+            write_anim(folder / "u_attack.anim", 31, lambda f: {"HandR": ((1.0, 0.001 * f, 0.0), (0.0, 0.0, 0.0, 1.0))})
+            plan, notes = unit_sounds.default_plan("infantry_melee", folder / "u.mesh", {"attack": folder / "u_attack.anim"},
+                                                   clip_samples={"u_attack.anim": 31})
+        self.assertEqual(plan, [{"role": "attack", "soundeffect": "metal_impact", "frame": 12}])
+        self.assertTrue(any("no readable blow" in note for note in notes), notes)
+
     def test_an_unreadable_clip_falls_back_to_a_share_of_the_clip_and_says_so(self) -> None:
         with tempfile.TemporaryDirectory() as name:
             folder = Path(name)

@@ -27,6 +27,9 @@ REQUIRED_ROLES = ("move", "attack", "death")  # a state of these names, when the
 ATTACK_ROLES = ("attack", "defend", "support_attack")
 LANDED_SHARE = 1.0 / 3.0  # the stroke has landed once the end's speed falls to this share of its peak
 GROUND_SHARE = 0.9  # the body has reached the ground once it has made this share of its whole drop
+MIN_STROKE = 0.02  # a blow moves its hand or weapon at least this share of the body's height in a frame (the devil's 0.12, a still rider's 0.006)
+STROKE_SHARE = 0.6  # another blow in the same clip is at least this share of the fastest
+STROKE_GAP = 15  # frames between two blows (half a second at 30)
 
 _STATE = re.compile(r'state\s*=\s*\{\s*name\s*=\s*"?([A-Za-z0-9_]+)"?')
 _SOUND = re.compile(r'\bsoundeffect\s*=\s*"?([A-Za-z0-9_]+)"?')
@@ -47,34 +50,47 @@ def sounds_for(unit_type: str, config: Optional[dict] = None) -> Dict[str, str]:
     return chosen
 
 
-def strike_frame(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> int:
-    """The frame the attack's stroke lands: after the fastest end's speed peak, the first frame it has slowed to `LANDED_SHARE`."""
+def strike_frames(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> List[int]:
+    """The frames the attack's strokes land, one per blow: on the fastest end, each speed peak of at least `STROKE_SHARE` of its fastest
+    and `STROKE_GAP` frames from a stronger one, then the first frame after it that has slowed to `LANDED_SHARE`. Raises ValueError for a
+    clip with no readable blow (no end moves `MIN_STROKE` of the body's height in a frame), so the caller does not guess a frame silently."""
 
     from . import strike_path
 
-    tracks, reference, _front, _height = strike_path.end_tracks(mesh, anim)
-
-    def peak_speed(track: np.ndarray) -> float:
-        return float(np.linalg.norm(np.diff(track - reference, axis=0), axis=1).max()) if len(track) >= 3 else 0.0
-
+    tracks, reference, _front, height = strike_path.end_tracks(mesh, anim)
+    speeds = {name: np.linalg.norm(np.diff(track - reference, axis=0), axis=1) for name, track in tracks.items() if len(track) >= 3}
+    if not speeds:
+        raise ValueError("no hand, weapon or limb end to time the blow")
     # The blow is a hand's or a weapon's: a wing or tail that moves as fast does not time it, unless no hand or weapon moves much.
-    striking = {name: track for name, track in tracks.items() if ":tip" in name or any(word in name.lower() for word in strike_path.HAND_WORDS)}
-    fastest = max((peak_speed(track) for track in tracks.values()), default=0.0)
-    if striking and max(peak_speed(track) for track in striking.values()) >= 0.5 * fastest:
-        tracks = striking
-    best_frame, best_speed = 0, -1.0
-    for track in tracks.values():
-        relative = track - reference
-        if len(relative) < 3:
-            continue
-        speed = np.linalg.norm(np.diff(relative, axis=0), axis=1)
-        peak = int(speed.argmax())
-        if speed[peak] <= best_speed:
-            continue
-        best_speed = float(speed[peak])
+    striking = {name: speed for name, speed in speeds.items() if ":tip" in name or any(word in name.lower() for word in strike_path.HAND_WORDS)}
+    fastest = max(float(speed.max()) for speed in speeds.values())
+    if striking and max(float(speed.max()) for speed in striking.values()) >= 0.5 * fastest:
+        speeds = striking
+    speed = max(speeds.values(), key=lambda item: float(item.max()))
+    top = float(speed.max())
+    if top < MIN_STROKE * max(height, 1e-6):
+        raise ValueError(f"no readable blow: the fastest end moves {top / max(height, 1e-6):.3f} of the body's height a frame (a blow moves at least {MIN_STROKE})")
+    peaks = [i for i in range(len(speed)) if speed[i] >= STROKE_SHARE * top
+             and (i == 0 or speed[i] >= speed[i - 1]) and (i == len(speed) - 1 or speed[i] >= speed[i + 1])]
+    kept: List[int] = []
+    for peak in sorted(peaks, key=lambda i: -speed[i]):
+        if all(abs(peak - other) >= STROKE_GAP for other in kept):
+            kept.append(peak)
+    frames = []
+    for peak in sorted(kept):
         after = np.nonzero(speed[peak:] <= LANDED_SHARE * speed[peak])[0]
-        best_frame = peak + 1 + (int(after[0]) if len(after) else 0)
-    return int(min(max(best_frame, 0), anim.frames - 1))
+        frames.append(int(min(peak + 1 + (int(after[0]) if len(after) else 0), anim.frames - 1)))
+    landed: List[int] = []
+    for frame in sorted(set(frames)):  # two strokes that land within the gap are one blow's sound
+        if not landed or frame - landed[-1] >= STROKE_GAP:
+            landed.append(frame)
+    return landed
+
+
+def strike_frame(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> int:
+    """The frame the attack's strongest stroke lands (the first of `strike_frames` for a one-blow clip)."""
+
+    return strike_frames(mesh, anim)[0]
 
 
 def ground_frame(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> int:
@@ -112,19 +128,20 @@ def default_plan(unit_type: str, mesh_path: Path, anim_paths: Dict[str, Path], c
         effect = chosen.get(role)
         if not effect:
             continue
-        frame = 0
+        frames = [0]
         if role in FALLBACK_SHARE:
             try:
                 if mesh is None:
                     raise ValueError("no mesh")
                 anim = pdx_deform.load_anim(anim_paths[role])
-                frame = strike_frame(mesh, anim) if role in ATTACK_ROLES else ground_frame(mesh, anim)
-            except Exception as error:  # noqa: BLE001
+                frames = strike_frames(mesh, anim) if role in ATTACK_ROLES else [ground_frame(mesh, anim)]
+            except Exception as error:  # noqa: BLE001 - an unreadable clip or one with no readable blow gets a fixed share, with a note
                 samples = (clip_samples or {}).get(Path(anim_paths[role]).name, 0)
-                frame = int(FALLBACK_SHARE[role] * max(samples - 1, 0))
+                frames = [int(FALLBACK_SHARE[role] * max(samples - 1, 0))]
                 if mesh is not None:
-                    notes.append(f"default sounds: {Path(anim_paths[role]).name} could not be read ({error}), so its sound sits at frame {frame}")
-        plan.append({"role": role, "soundeffect": effect, "frame": int(frame)})
+                    notes.append(f"default sounds: {Path(anim_paths[role]).name}: {error}, so its sound sits at frame {frames[0]}. "
+                                 "Check the clip, or give the job a sound_plan for this role")
+        plan += [{"role": role, "soundeffect": effect, "frame": int(frame)} for frame in frames]
     return plan, notes
 
 
