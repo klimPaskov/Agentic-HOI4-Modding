@@ -52,6 +52,16 @@ Use the matching tool, then add the picture with `preview.py add`. A `hoi4-agent
 - **3D units:** the approval stills and game-size sheet of `hoi4-3d-model-pipeline` as `rendered`, with tool `blender`.
 - **A mechanic:** the window, decisions and event windows that the player uses for it, one preview each, under one subject. Add the `hoi4.mechanic_test` result as a note, never as a picture.
 
+### True size for a video or a large picture
+
+A game window has no true size above 1x. Show it at that size inside a composed frame, and never scale it up.
+
+1. Render windows with `hoi4.gui_render` at `{"width": 1920, "height": 1080, "uiScale": 1}` and use the `cropped` PNG. An event window is about 600 px wide.
+2. Render a focus tree with `hoi4.focus_render` and `view: "game"`. It is drawn at the game's 1x size, and a whole tree is often wider than 1200 px.
+3. For a close-up, crop that PNG at 1:1. Choose each crop so that no focus or element is cut at an edge.
+4. Never use `uiScale` above 1, `reviewScale`, or a resize to enlarge. They stretch the same 1x textures and bitmap fonts, so the result looks soft. Of the render tools, only `hoi4.focus_render` has a size option at all, and its `reviewScale` only shrinks.
+5. A larger picture of an event's own art may stand beside the window only when the mod has its full-resolution source. A picture that is not defined (`GUI_SPRITE_MISSING`) is a fault to fix first.
+
 ## Check before showing
 
 Do this for every preview before the user sees it. Looking at the picture is the check. A passing tool result is not.
