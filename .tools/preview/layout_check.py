@@ -7,6 +7,7 @@ These are the faults a render can measure, so no reviewer has to notice them:
 - matching panels that differ: the same icon or button in sibling panels of equal size has another size or position
 - ragged columns: the same text in sibling panels runs to a different number of lines
 - cut-off text: measured text larger than its fixed box
+- unclear button labels: a button whose whole label could mean navigation or a reply, such as Back or OK
 
 Usage: `layout_check.py <window>-layout.json` prints one `fault:` line per finding and exits 1 when there is one.
 `preview.py add --layout <file>` runs the same checks and records each finding as a failed item.
@@ -26,6 +27,8 @@ DRAWN_TYPES = ("iconType", "buttonType", "progressbarType", "checkboxType")
 # Scrollbars and their parts sit on a list's frame by design in the base game's own windows.
 SCROLLBAR_TYPES = ("extendedScrollbarType", "scrollbarType")
 VARYING_NAME_PARTS = ("fill", "progress")
+# A whole button label that reads as navigation or a reply, not as the action (window-quality.md, rule 2).
+UNCLEAR_LABELS = ("back", "ok", "okay", "yes", "no", "next", "go", "select", "click", "button", "here")
 
 
 def visible_elements(layout: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -175,9 +178,23 @@ def text_faults(elements: List[Dict[str, Any]]) -> List[str]:
 	return faults
 
 
+def label_faults(elements: List[Dict[str, Any]]) -> List[str]:
+	faults, seen = [], set()
+	for element in elements:
+		text = element.get("text")
+		if element.get("elementType") != "buttonType" or not isinstance(text, dict):
+			continue
+		label = " ".join(text.get("lines") or []).strip().strip(".!").lower()
+		if label in UNCLEAR_LABELS and label not in seen:
+			seen.add(label)
+			faults.append(f"the button label \"{label.capitalize()}\" ({element['name']}) can mean navigation or a reply: "
+				"name what the button does with a verb that has no second meaning")
+	return faults
+
+
 def layout_faults(layout: Dict[str, Any]) -> List[str]:
 	elements = visible_elements(layout)
-	return frame_faults(elements) + panel_faults(elements) + text_faults(elements)
+	return frame_faults(elements) + panel_faults(elements) + text_faults(elements) + label_faults(elements)
 
 
 def read_layout(path: Path) -> Dict[str, Any]:

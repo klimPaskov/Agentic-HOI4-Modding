@@ -7,13 +7,13 @@ description: Design, implement, repair, or review Hearts of Iron IV scripted GUI
 
 Use this skill for scripted GUI composition, layout, interaction presentation, and visual acceptance, including attached decision displays and custom windows. It owns reusable GUI layout guidance.
 
-Actively use MCP live previews while building or repairing a GUI: edit, render, inspect the images, correct defects, and rerender throughout implementation. Do not postpone visual review until the whole window is built or treat a final screenshot as a substitute for this loop.
+Actively use MCP live previews while building or repairing a GUI: edit, render, inspect the images, correct defects, and rerender throughout implementation. Never leave review to a final screenshot.
 
 `hoi4-decisions-missions` retains presentation-layer choice, gameplay action integrity, costs, requirements, AI equivalents, cleanup, and balance. Use `hoi4-feature-assets` for reference-image and final asset production, and `hoi4-frame-animation` when the accepted interface needs animation.
 
 ## Previews
 
-Concept, render, then a fresh reviewer judges it beside a base-game window: `hoi4-project-rules/references/previews.md`.
+Follow the [window quality rules](references/window-quality.md) for each new or rebuilt window. Concept, render, then a fresh reviewer judges it beside a base-game window: `hoi4-project-rules/references/previews.md`.
 
 ## Scope and source reading
 
@@ -25,7 +25,7 @@ In a scripted GUI definition, `weight` and `ignore_lower_weights` sit beside `ai
 Use `parent_window_name` for the parent window, because the documentation's `parent_window_window` is a slip. [docs] [unverified] (executable string)
 Font overrides for Chinese and Korean live in `core_chinese.gfx` and `core_korean.gfx`, not `code_chinese.gfx`. [vanilla-confirmed 1.19.3]
 
-Name the authorized window, files, entry point, parent or context, linked assets, states, resolutions, and exclusions before editing. Route a dedicated UI introduced and owned by one named event to `hoi4_event_ui_worker` under `hoi4-subagents`. Shared event logs, event-detail frameworks, settings, super-event frameworks, shared registries, and unrelated interfaces remain parent-owned and require their own task authorization. Using this skill or opening a shared window does not authorize changing it.
+Name the authorized window, files, entry point, parent or context, linked assets, states, resolutions, and exclusions before editing. Route a dedicated UI introduced and owned by one named event to `hoi4_event_ui_worker` under `hoi4-subagents`. Shared event logs, event-detail frameworks, settings, super-event frameworks, shared registries, and unrelated interfaces remain parent-owned and require their own task authorization. Opening a shared window does not authorize changing it.
 
 ## Reference image before implementation
 

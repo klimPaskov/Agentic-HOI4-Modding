@@ -418,6 +418,16 @@ class LayoutCheckTests(unittest.TestCase):
 				item["rect"]["height"] = 20
 		self.assertEqual(layout_check.layout_faults(layout), [])
 
+	def test_a_bare_back_label_fails_and_an_action_verb_passes(self):
+		import layout_check
+		def button(label):
+			return {"scene": {"elements": [element("b", "tc_back", "buttonType", 0, 0, 120, 30,
+				text={"fixedSize": False, "lines": [label], "measuredWidth": 40, "measuredHeight": 16})]}}
+		self.assertIn('"Back"', "\n".join(layout_check.layout_faults(button("Back"))))
+		self.assertIn('"Ok"', "\n".join(layout_check.layout_faults(button("OK"))))
+		self.assertEqual(layout_check.layout_faults(button("Support")), [])
+		self.assertEqual(layout_check.layout_faults(button("Back the company")), [])
+
 
 if __name__ == "__main__":
 	unittest.main()
