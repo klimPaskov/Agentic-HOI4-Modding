@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-3d-model-pipeline.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Creates, rigs, animates, processes, exports, audits, and documents bounded HOI4 3D model packages from one approved source-informed picture per geometry task. The default route is Tripo in the user's own browser (by hand or through Claude in Chrome, no API and no key), then the Blender HOI4 adapter and io_pdx_mesh. Meshy is an optional provider kept only for jobs made before the Tripo route. For custom units, it researches legally usable Internet-sourced sound files and prepares bespoke vanilla-green counter handoffs. Does not perform final gameplay, GFX, or sound-definition wiring or claim in-game completion."
 mode: subagent
-model: inherit
 ---
 
 First process action:

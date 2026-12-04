@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-asset-source-researcher.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Finds, verifies, and documents non-portrait real or archival visual source assets for HOI4 mods. Use for report, news, and large presentation images, historical flags, and attested symbols. Character portraits belong entirely to hoi4_portrait_creator. Does not edit GFX or gameplay files."
 mode: subagent
-model: inherit
 ---
 
 You are the mod sourced visual asset subagent.

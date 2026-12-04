@@ -204,6 +204,10 @@ def main():
     assert sorted(module.RUNTIMES) == sorted(in_clients)
     assert module.verify(in_clients) == 0
     check_projections(module, agents, profiles, in_clients)
+    # OpenCode names models as provider/model: "model: inherit" resolves to a provider that does not exist.
+    for path in sorted((CLIENTS / ".opencode" / "agent").glob("*.md")):
+        frontmatter = path.read_text(encoding="utf-8").split("\n---", 1)[0]
+        assert "\nmodel:" not in frontmatter, path.name
     if tomllib is not None:
         config = tomllib.loads((ROOT / ".codex" / "config.toml").read_text(encoding="utf-8"))
         registered = {name for name in config["agents"] if isinstance(config["agents"][name], dict)}

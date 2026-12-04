@@ -24,7 +24,6 @@
     }
   },
   "cursor": { "model": "inherit" },
-  "opencode": { "model": "inherit" },
   "qoder": {
     "tools": {
       "read-only": "Read, Grep, Glob, Bash, WebFetch, WebSearch",

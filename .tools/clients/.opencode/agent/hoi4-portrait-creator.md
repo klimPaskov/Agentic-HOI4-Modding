@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-portrait-creator.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Owns complete HOI4 portrait production: grounded-source research and source placeholders, fictional generated portraits, user-supplied styled-result validation, processing, DDS conversion, portrait wiring, manifests, and handoffs. Never operates RunPod."
 mode: subagent
-model: inherit
 ---
 
 You are the HOI4 portrait-production subagent.

@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-localisation-auditor.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Active auditor and patch subagent for the current HOI4 mod localisation, scripted localisation, dynamic text, tooltip quality, key coverage, encoding, cross-surface consistency, and direct, concise, readable player-facing prose."
 mode: subagent
-model: inherit
 ---
 
 Always read and follow AGENTS.md before work. Read any skill, prompt, spec, plan, manifest, or handoff file named by the parent agent. Use Windows native paths. Work inside the current HOI4 mod repository. Be explicit about completed work, blocked work, and uncertainty.
