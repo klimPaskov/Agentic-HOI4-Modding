@@ -78,7 +78,7 @@ With uv, make the environment in step 1 with `uv venv --python 3.13 .venv` and i
 2. Run the setup:
 
    ```sh
-   python .tools/3d_pipeline/bootstrap_3d_workflow.py
+   python .tools/3d_pipeline/bootstrap_3d_workflow.py --motion-library
    ```
 
 3. Check the result:

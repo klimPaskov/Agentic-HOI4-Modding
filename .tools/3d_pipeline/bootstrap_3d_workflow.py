@@ -1896,7 +1896,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="Set up only the Blender stage (the Tripo route): skip the Meshy key, balance check and runtime. "
         "Chosen automatically when MESHY_API_KEY is not set. The lock records that Meshy was not verified.",
     )
+    parser.add_argument(
+        "--motion-library",
+        action="store_true",
+        help="Also download the humanoid motion library (about 6 MB, checked against its SHA-256). HOI4 Mod Setup ticks it by default.",
+    )
     return parser
+
+
+def fetch_motion_library(pipeline_root: Path) -> None:
+    """Download the humanoid motion library with the project's own tool, which needs the standard library only."""
+
+    tool = pipeline_root / "tripo" / "motion_library.py"
+    done = subprocess.run([sys.executable, "-B", str(tool), "fetch"], capture_output=True, text=True, timeout=600)
+    if done.returncode != 0:
+        raise SetupError(f"The motion library could not be installed: {(done.stdout + done.stderr).strip()[-400:]}")
 
 
 def check_meshy_setup(args: argparse.Namespace) -> bool:
@@ -1990,6 +2004,8 @@ def main() -> int:
         if str(pipeline_root) not in sys.path:
             sys.path.insert(0, str(pipeline_root))
 
+        if args.motion_library:
+            fetch_motion_library(pipeline_root)
         npx_executable = None if without_meshy else ensure_npx()
         blender_executable, blender_shortcut, blender_version = find_blender(pipeline_root)
         uv_executable = ensure_uv(pipeline_root)

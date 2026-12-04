@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -251,6 +252,24 @@ class TripoRoutes(unittest.TestCase):
         with patch.object(self.route, "chrome_executable", return_value=Path("chrome")):
             result = self.route.detect(environ={"HOI4_TRIPO_ROUTE": "by_hand"})
         self.assertEqual(result["chosen"], "by_hand")
+
+
+class MotionLibraryStep(unittest.TestCase):
+    def test_the_flag_is_off_unless_asked_for(self) -> None:
+        self.assertFalse(bootstrap.build_parser().parse_args([]).motion_library)
+        self.assertTrue(bootstrap.build_parser().parse_args(["--motion-library"]).motion_library)
+
+    def test_fetch_loads_with_the_standard_library_only(self) -> None:
+        code = "import sys; sys.modules['numpy'] = None; import runpy; sys.argv=['m','--help']; runpy.run_path(r'%s', run_name='__main__')"
+        tool = PIPELINE_ROOT / "tripo" / "motion_library.py"
+        done = subprocess.run([sys.executable, "-B", "-c", code % tool], capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_a_failed_fetch_stops_the_setup_with_the_reason(self) -> None:
+        failed = subprocess.CompletedProcess([], 2, "motion library: fetch failed: no network", "")
+        with patch.object(bootstrap.subprocess, "run", return_value=failed), self.assertRaises(bootstrap.SetupError) as raised:
+            bootstrap.fetch_motion_library(PIPELINE_ROOT)
+        self.assertIn("no network", str(raised.exception))
 
 
 class Doctor(unittest.TestCase):

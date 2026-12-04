@@ -1014,7 +1014,7 @@ This ran end to end on several models in November 2026. Tripo changes its page f
 
 ## The Meshy provider
 
-Meshy is fully supported for every kind of model the workflow makes. A job without `"provider": "tripo"` runs the Meshy route: `run_pilot.py --phase candidate <unit>` makes the model through the Meshy API, and `run_pilot.py <unit>` rigs and animates it from Meshy's clip library. That route needs a Meshy key and a paid Meshy plan, and its prices are in `.tools/3d_pipeline/config/meshy_pricing.json`. `plan_clips.py` plans Meshy library clips so that two units do not share one. Exported Meshy units need nothing from Meshy any more: the checks, repairs, weapon fit and review all run on the files you have.
+Meshy is fully supported for every kind of model the workflow makes. A job without `"provider": "tripo"` runs the Meshy route: `run_pilot.py --phase candidate <unit>` makes the model through the Meshy API, and `run_pilot.py <unit>` rigs and animates it from Meshy's clip library. That route needs a Meshy key and a paid Meshy plan, and its prices are in `.tools/3d_pipeline/config/meshy_pricing.json`. `plan_clips.py` plans Meshy library clips so that two units do not share one. Exported Meshy units need nothing from Meshy any more: the checks, repairs, weapon fit and review can all be run on the files you have. Some newer steps run on their own only for Tripo jobs today (the post-export motion passes, automatic mesh repairs, held weapon bones and the resumable run), so ask your agent to run the ones a Meshy model needs.
 
 ## Unit types and bodies
 
