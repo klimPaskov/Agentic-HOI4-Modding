@@ -223,6 +223,15 @@ class Scope(unittest.TestCase):
             self.assertIn("none of the clips death, move", str(stopped.exception))
         self.assertIn("step", weapon_sheets.render_tiles.__code__.co_varnames)
 
+    def test_a_stand_in_flame_is_not_what_approves_the_fire(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            plan = {"events": [{"role": "attack", "standin": "fire"}, {"role": "death", "standin": "smoke"}]}
+            (folder / "unit_effects.json").write_text(json.dumps(plan), encoding="utf-8")
+            self.assertIn("FIRE-NEEDS-GAME-CAPTURE", V.fire_note(folder, "unit", ["attack"]))
+            self.assertIn("attack", V.fire_note(folder, "unit", ["all"]))
+            self.assertIsNone(V.fire_note(folder, "unit", ["death", "idle"]))
+
     def test_a_geometry_only_folder_is_not_filmed_for_approval(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
