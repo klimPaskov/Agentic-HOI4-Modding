@@ -100,7 +100,7 @@
   "hand_fire": {
    "from": "flamethrower_particle",
    "standin": "fire",
-   "duration_s": 0.3,
+   "duration_s": 0.8,
    "colour": [
     255,
     70,
@@ -109,14 +109,15 @@
    "scale": 0.7
   },
   "fire_smoke": {
-   "vanilla": "flamethrower_smoke_effect",
+   "from": "flamethrower_smoke_effect",
    "standin": "smoke",
-   "duration_s": 1.5
+   "duration_s": 1.5,
+   "scale": 1
   },
   "heavy_flame": {
    "from": "flamethrower_particle",
    "standin": "fire",
-   "duration_s": 0.6,
+   "duration_s": 1.4,
    "colour": [
     255,
     96,
@@ -204,14 +205,16 @@
    "scale": 1.0
   },
   "fire_breath": {
-   "vanilla": "flamethrower_particle",
+   "from": "flamethrower_particle",
    "standin": "fire",
-   "duration_s": 0.8
+   "duration_s": 1.2,
+   "scale": 1
   },
   "fire_breath_smoke": {
-   "vanilla": "flamethrower_smoke_effect",
+   "from": "flamethrower_smoke_effect",
    "standin": "smoke",
-   "duration_s": 1.5
+   "duration_s": 1.5,
+   "scale": 1
   },
   "feathers": {
    "from": "raid_air_leaflet_success_effect",
@@ -464,6 +467,7 @@
    "slots": [
     {
      "locator": "fire_hand_r",
+     "aim": "front",
      "spot": "hand_tip",
      "bone": "RightHand",
      "roles": [
@@ -477,6 +481,7 @@
     },
     {
      "locator": "fire_hand_l",
+     "aim": "front",
      "spot": "hand_tip",
      "bone": "LeftHand",
      "roles": [
@@ -486,10 +491,12 @@
      "particles": [
       "hand_fire",
       "fire_smoke"
-     ]
+     ],
+     "frame_from": "fire_hand_r"
     },
     {
      "locator": "fire_mouth",
+     "aim": "front",
      "spot": "head_front",
      "bone": "Head",
      "roles": [
@@ -498,7 +505,8 @@
      "frame": "strike",
      "particles": [
       "hand_fire"
-     ]
+     ],
+     "frame_from": "fire_hand_r"
     }
    ],
    "vanilla": "no vanilla unit shoots fire from hand or mouth. The flame is vanilla's flamethrower_particle (flame tanks, at the barrel tip), recoloured orange-red, with the flame tank's own smoke"
@@ -510,20 +518,8 @@
    ],
    "slots": [
     {
-     "locator": "fire_mouth",
-     "spot": "head_front",
-     "bone": "Head",
-     "roles": [
-      "attack"
-     ],
-     "frame": "strike",
-     "particles": [
-      "heavy_flame",
-      "dark_smoke"
-     ]
-    },
-    {
      "locator": "fire_hand_r",
+     "aim": "front",
      "spot": "hand_tip",
      "bone": "RightHand",
      "roles": [
@@ -535,7 +531,23 @@
      ]
     },
     {
+     "locator": "fire_mouth",
+     "aim": "front",
+     "spot": "head_front",
+     "bone": "Head",
+     "roles": [
+      "attack"
+     ],
+     "frame": "strike",
+     "particles": [
+      "heavy_flame",
+      "dark_smoke"
+     ],
+     "frame_from": "fire_hand_r"
+    },
+    {
      "locator": "fire_hand_l",
+     "aim": "front",
      "spot": "hand_tip",
      "bone": "LeftHand",
      "roles": [
@@ -544,7 +556,8 @@
      "frame": "strike",
      "particles": [
       "heavy_flame"
-     ]
+     ],
+     "frame_from": "fire_hand_r"
     }
    ],
    "vanilla": "the flame tank's flamethrower_particle, recoloured a deeper lava orange and larger, and its smoke tinted near black"
@@ -730,6 +743,7 @@
    "slots": [
     {
      "locator": "fire_mouth",
+     "aim": "front",
      "spot": "head_front",
      "bone": "Head",
      "roles": [
@@ -742,7 +756,7 @@
      ]
     }
    ],
-   "vanilla": "flame tanks fire flamethrower_particle at the flamethrower locator (bone barrel_tip) at 0.1 s and flamethrower_smoke_effect at 0.2 s"
+   "vanilla": "no vanilla unit breathes fire. The flame is a copy of vanilla's flamethrower_particle and its smoke, unchanged except that they emit for the breath alone (vanilla's emit for 10 and 12 s)"
   },
   "feather_shed": {
    "label": "a feathered wing sheds loose feathers: a few at each wing tip in the wing beat, more in the death (colour and size per job)",
