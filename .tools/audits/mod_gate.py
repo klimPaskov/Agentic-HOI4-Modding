@@ -951,7 +951,10 @@ def report(root: Path) -> int:
 		return 2
 	if not gate.active:
 		return 0
-	print(f"gate: {len(gate.problems)} problem(s)" if gate.problems else "gate: every feature passed with evidence and the checks are clean")
+	clean = "the checks are clean"
+	if any("could not run" in note for note in gate.notes):
+		clean = "the checks that ran found no errors; the ones noted above did not run"
+	print(f"gate: {len(gate.problems)} problem(s)" if gate.problems else f"gate: every feature passed with evidence and {clean}")
 	return 1 if gate.problems else 0
 
 
