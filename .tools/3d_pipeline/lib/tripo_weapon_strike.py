@@ -49,8 +49,14 @@ STYLES: Dict[str, Dict[str, dict]] = {
     "chop": {
         "wind": {"upper": (-0.15, 0.6, 0.78), "fore": (-0.55, 0.8, -0.2), "head": (-0.75, -0.2, -0.3), "lean": 12.0, "turn": 28.0,
                  "off": ((0.55, -0.1, 0.5), (0.85, 0.35, 0.15))},
-        "impact": {"upper": (0.85, -0.25, 0.25), "fore": (0.75, -0.6, 0.0), "head": (0.6, -0.8, -0.05), "lean": -18.0, "turn": -18.0,
+        # The arm comes down out to the weapon side, not along the line from the shoulder: a haft held part way up has its butt behind the
+        # palm, and with the arm in line the butt went into the unit's own shoulder (the ZIN goblin and hobgoblin, 11 to 16% of the weapon
+        # inside, 2026-12-04).
+        "impact": {"upper": (0.6, -0.3, 0.75), "fore": (0.7, -0.6, 0.35), "head": (0.6, -0.8, -0.05), "lean": -18.0, "turn": -18.0,
                    "off": ((-0.35, -0.85, 0.4), (-0.15, -0.95, 0.25))},
+        # The follow-through keeps the arm out to the side as it lowers, the head down, so the weapon comes back round the body.
+        "follow": {"upper": (0.3, -0.75, 0.6), "fore": (0.45, -0.8, 0.45), "head": (0.3, -0.9, 0.3), "lean": -8.0, "turn": -8.0,
+                   "off": ((-0.2, -0.95, 0.3), (0.1, -0.95, 0.2))},
     },
     # A thrust (spear, pike, lance, a sword's point): the hand drawn back beside the hip with the point forward, then driven straight ahead.
     "thrust": {
@@ -74,7 +80,8 @@ PHASES: Tuple[Tuple[str, float, str, str, str], ...] = (
     ("cocked", 0.14, "wind", "wind", "smooth"),
     ("strike", 0.14, "wind", "impact", "in"),
     ("impact", 0.17, "impact", "impact", "smooth"),
-    ("recover", 0.70, "impact", "stance", "smooth"),
+    ("follow", 0.30, "impact", "follow", "smooth"),
+    ("recover", 0.45, "follow", "stance", "smooth"),
 )
 STRIKE_SECONDS = 0.14
 CYCLE_SECONDS = 2.0  # a clip longer than this repeats the blow, one per cycle, each ending on the stance
@@ -311,7 +318,7 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
         if name == "stance":
             return {"upper": base[ARMS[side][0]], "fore": base[ARMS[side][1]], "head": base["head"], "lean": 0.0, "turn": 0.0,
                     "off": (base[ARMS[off_side][0]], base[ARMS[off_side][1]])}
-        return keys[name]
+        return keys.get(name, keys["impact"])  # a style without a follow-through holds the impact into the recovery
 
     upper, fore, hand = ARMS[side]
     off_upper, off_fore, off_hand = ARMS[off_side]
@@ -359,7 +366,8 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
                 rotations, positions = _frame_world(mesh, channels, fps, frame)
                 hand_world = rotations[mesh.bones.index(hand)]
                 head_now = hand_world @ tip_local
-                head_target = body_turn @ axes_of(side) @ tripo_guard._unit(np.asarray(target["head"], float))
+                aim_head = base["head"] if isinstance(target["head"], str) else np.asarray(target["head"], float)  # "stance": the stance's own angle
+                head_target = body_turn @ axes_of(side) @ tripo_guard._unit(aim_head)
                 wrist = _angle(head_now, head_target)
                 hand_turn = tripo_guard._arc(head_now, head_target, min(1.0, MAX_WRIST_DEGREES / max(wrist, 1e-9)))
                 _set(channels, mesh, hand, frame, hand_turn @ hand_world, rotations)
@@ -370,8 +378,11 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
     key_rel: Dict[str, Dict[str, np.ndarray]] = {"stance": stance_rel}
     wrist_worst = 0.0
     previous = stance_rel
-    for key in ("wind", "impact"):  # in the blow's order, each from the pose before it, so no turn goes the long way
-        found = next((f for f, (a_name, b_name, _t) in enumerate(plan) if a_name == key and b_name == key), None)
+    for key in ("wind", "impact", "follow"):  # in the blow's order, each from the pose before it, so no turn goes the long way
+        if key not in keys:
+            key_rel[key] = previous
+            continue
+        found = next((f for f, (a_name, b_name, _t) in enumerate(plan) if b_name == key), None)
         if found is None:
             continue
         key_rel[key], wrist = solve_key(found, key, previous)

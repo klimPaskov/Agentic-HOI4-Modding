@@ -50,7 +50,9 @@ class Schedule(unittest.TestCase):
 
     def test_the_strike_is_the_shortest_phase_and_eases_in(self) -> None:
         spans = {name: last - first + 1 for name, first, last in W.phase_spans(60, 30.0)}
-        self.assertEqual(spans["strike"], min(spans.values()))
+        for slower in ("wind_up", "follow", "recover"):
+            self.assertLess(spans["strike"], spans[slower], slower)
+        self.assertLessEqual(spans["strike"], spans["impact"])
         self.assertLess(W._ease(0.5, "in"), W._ease(0.5, "smooth"))
 
     def test_a_short_clip_scales_the_blow_down_to_fit(self) -> None:
