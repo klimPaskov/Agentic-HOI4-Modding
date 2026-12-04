@@ -80,7 +80,9 @@ DEFECTS = (
 BUILDER_NAMES = ("self", "builder", "agent")
 # The Stop hook: a changed window file needs a render of a window that passed its quality review after the change.
 COVERING_STATUSES = ("reviewed", "minor", "shown", "asked")
-COMMIT_WINDOW_HOURS = 12
+EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
+# A window path inside a tool call's input, with backslashes already turned into slashes.
+WINDOW_PATH = re.compile(r"""(?:^|(?<=[/"\s]))(interface/[^"'\s<>|]*?\.gui)\b""")
 HOOK_MAX_BLOCKS = 3
 HOOK_STATE = "hook-state.json"
 AGENT_LINK = re.compile(r"^hoi4-agent://workspace/(?P<ws>[^/]+)/artifact/(?P<sha>[0-9a-f]{64})/[^/]+/(?P<name>[^/]+)$")
@@ -108,12 +110,18 @@ def load(root: Path) -> Dict[str, Any]:
 	return data
 
 
-def save(root: Path, data: Dict[str, Any]) -> None:
+def ensure_store(root: Path) -> Path:
+	"""The store folder, made on first use with a `.gitignore` that keeps it out of Git."""
 	folder = store_root(root)
 	folder.mkdir(parents=True, exist_ok=True)
 	ignore = folder / ".gitignore"
 	if not ignore.exists():
 		ignore.write_text("# Previews are local working pictures. Remove this file to commit them.\n*\n", encoding="utf-8", newline="\n")
+	return folder
+
+
+def save(root: Path, data: Dict[str, Any]) -> None:
+	folder = ensure_store(root)
 	text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
 	temporary = folder / "manifest.json.tmp"
 	temporary.write_text(text, encoding="utf-8", newline="\n")
@@ -602,12 +610,36 @@ def git_paths(root: Path, *args: str) -> List[str]:
 	return [line.strip() for line in result.stdout.splitlines() if line.strip()] if result.returncode == 0 else []
 
 
-def changed_windows(root: Path, now_seconds: float) -> List[str]:
-	"""Window files (`interface/**/*.gui`) changed and not yet committed, or committed in the last COMMIT_WINDOW_HOURS."""
-	since = int(now_seconds - COMMIT_WINDOW_HOURS * 3600)
+def session_windows(root: Path, transcript: Optional[str]) -> List[str]:
+	"""Window files this session edited, read from its transcript: file edits and Agent Tools GUI rewrites."""
+	if not transcript:
+		return []
+	found = set()
+	try:
+		with open(transcript, encoding="utf-8", errors="replace") as lines:
+			for line in lines:
+				if '"tool_use"' not in line or ".gui" not in line:
+					continue
+				try:
+					content = (json.loads(line).get("message") or {}).get("content")
+				except ValueError:
+					continue
+				for item in content if isinstance(content, list) else []:
+					if not isinstance(item, dict) or item.get("type") != "tool_use":
+						continue
+					name = str(item.get("name", ""))
+					if name in EDIT_TOOLS or "gui_rewrite" in name:
+						found.update(WINDOW_PATH.findall(json.dumps(item.get("input"), ensure_ascii=False).replace("\\\\", "/")))
+	except OSError:
+		return []
+	return [path for path in found if (root / path).is_file()]
+
+
+def changed_windows(root: Path, transcript: Optional[str] = None) -> List[str]:
+	"""Window files (`interface/**/*.gui`) not yet committed, or edited in this session (committed or not)."""
 	paths = set(git_paths(root, "ls-files", "--modified", "--others", "--exclude-standard", "--", "interface"))
 	paths.update(git_paths(root, "diff", "--cached", "--name-only", "--relative", "--", "interface"))
-	paths.update(git_paths(root, "log", f"--since=@{since}", "--name-only", "--relative", "--pretty=format:", "--", "interface"))
+	paths.update(session_windows(root, transcript))
 	return sorted(path for path in paths if path.endswith(".gui") and (root / path).is_file())
 
 
@@ -618,14 +650,14 @@ def stamp(text: Optional[str]) -> float:
 		return 0.0
 
 
-def unreviewed_windows(root: Path, data: Dict[str, Any], now_seconds: float) -> List[str]:
+def unreviewed_windows(root: Path, data: Dict[str, Any], transcript: Optional[str] = None) -> List[str]:
 	"""Changed window files with no reviewed render of a window made after the file's last change."""
 	gui_subjects = {slug for slug, subject in data["subjects"].items() if subject.get("surface") == "gui"}
 	covered = [max(stamp(record.get("created")), stamp((record.get("review") or {}).get("at")))
 		for record in data["previews"] if record["subject"] in gui_subjects and record["kind"] in QUALITY_KINDS
 		and record["status"] in COVERING_STATUSES]
 	newest = max(covered, default=0.0)
-	return [path for path in changed_windows(root, now_seconds) if int((root / path).stat().st_mtime) > newest]
+	return [path for path in changed_windows(root, transcript) if int((root / path).stat().st_mtime) > newest]
 
 
 def hook_reason(files: Sequence[str], blocks: int) -> str:
@@ -641,7 +673,7 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	"""Claude Code `Stop` hook: block while a changed window has no reviewed render, at most HOOK_MAX_BLOCKS times."""
 	if os.environ.get("HOI4_PREVIEW_GATE", "").strip().lower() in ("off", "0", "false", "no"):
 		return 0
-	files = unreviewed_windows(root, load(root), _dt.datetime.now(_dt.timezone.utc).timestamp())
+	files = unreviewed_windows(root, load(root), payload.get("transcript_path"))
 	state_path = store_root(root) / HOOK_STATE
 	try:
 		state = json.loads(state_path.read_text(encoding="utf-8"))
@@ -658,7 +690,7 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 		print(json.dumps({"decision": "block", "reason": hook_reason(files, blocks)}))
 	sessions[session] = blocks
 	if files or state_path.is_file():
-		store_root(root).mkdir(parents=True, exist_ok=True)
+		ensure_store(root)
 		state_path.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
 	return 0
 

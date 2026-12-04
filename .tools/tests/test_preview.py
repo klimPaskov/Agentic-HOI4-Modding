@@ -464,8 +464,9 @@ class StopHookTests(PreviewTestCase):
 		subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "user.name=t", "-c", "user.email=t@t", *arguments],
 			cwd=self.root, check=True, capture_output=True, env=env)
 
-	def stop(self, session="s1"):
-		with unittest.mock.patch("sys.stdin", io.StringIO(json.dumps({"session_id": session}))):
+	def stop(self, session="s1", transcript=None):
+		payload = {"session_id": session, "transcript_path": str(transcript) if transcript else None}
+		with unittest.mock.patch("sys.stdin", io.StringIO(json.dumps(payload))):
 			code, output = self.run_tool("gate", "--hook", "stop")
 		self.assertEqual(code, 0, output)
 		return json.loads(output) if output.strip() else {}
@@ -491,6 +492,8 @@ class StopHookTests(PreviewTestCase):
 		answer = self.stop()
 		self.assertNotIn("decision", answer)
 		self.assertIn("was not previewed", answer["systemMessage"])
+		# The hook's own state stays out of Git like the rest of the store.
+		self.assertTrue((self.root / ".hoi4-agent" / "previews" / ".gitignore").is_file())
 		self.assertEqual(self.stop(session="s2").get("decision"), "block")
 
 	def test_a_checked_render_without_its_quality_review_still_blocks(self):
@@ -510,7 +513,7 @@ class StopHookTests(PreviewTestCase):
 		self.age(self.window, 60)
 		self.assertEqual(self.stop().get("decision"), "block")
 
-	def test_a_focus_render_does_not_cover_a_window_and_old_commits_and_other_files_are_ignored(self):
+	def test_a_focus_render_does_not_cover_a_window_and_earlier_commits_and_other_files_are_ignored(self):
 		(self.root / "common").mkdir()
 		(self.root / "common" / "ideas.txt").write_text("ideas = {}\n", encoding="utf-8")
 		self.assertEqual(self.stop(), {})
@@ -519,16 +522,31 @@ class StopHookTests(PreviewTestCase):
 		self.add("--expect", "x")
 		self.run_tool("check", "p001", "--pass", "1")
 		self.assertEqual(self.stop().get("decision"), "block")
-		old = dict(os.environ, GIT_AUTHOR_DATE="2020-01-01T00:00:00Z", GIT_COMMITTER_DATE="2020-01-01T00:00:00Z")
+		# A window committed before this session, even today, is not this session's change.
 		self.git("add", "-A")
-		self.git("commit", "-q", "-m", "old", env=old)
+		self.git("commit", "-q", "-m", "earlier session")
 		self.assertEqual(self.stop(), {})
 
-	def test_a_window_committed_this_session_still_needs_its_preview(self):
+	def transcript(self, *calls):
+		path = self.root / "transcript.jsonl"
+		lines = [json.dumps({"type": "user", "message": {"content": "build the window"}})]
+		lines += [json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": data}]}})
+			for name, data in calls]
+		path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+		return path
+
+	def test_a_window_this_session_edited_and_committed_still_needs_its_preview(self):
 		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
 		self.git("add", "-A")
 		self.git("commit", "-q", "-m", "window")
-		self.assertEqual(self.stop().get("decision"), "block")
+		edited = self.transcript(("Edit", {"file_path": str(self.window), "old_string": "a", "new_string": "b"}))
+		self.assertIn("interface/trade_council.gui", self.stop(transcript=edited)["reason"])
+		rewrite = self.transcript(("mcp__hoi4_agent_tools__hoi4_gui_rewrite", {"relativePath": "interface/trade_council.gui"}))
+		self.assertEqual(self.stop(transcript=rewrite).get("decision"), "block")
+		read_only = self.transcript(("Read", {"file_path": str(self.window)}),
+			("mcp__hoi4_agent_tools__hoi4_gui_render", {"relativePath": "interface/trade_council.gui"}))
+		self.assertEqual(self.stop(transcript=read_only), {})
+		self.assertEqual(self.stop(transcript=self.root / "missing.jsonl"), {})
 
 	def test_the_gate_can_be_turned_off(self):
 		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
