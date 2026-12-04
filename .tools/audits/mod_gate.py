@@ -79,6 +79,14 @@ DEFAULT_MAX_BLOCKS = 30
 DEFAULT_MAX_IDLE = 3
 QUICK_TIMEOUT = 900
 LEARN_TIMEOUT = 30
+LEARN_SCRIPT = Path(".tools") / "learn" / "learn.py"
+# A user message that corrects the agent or states a standing rule. The benchmark showed a model answer "I'll remember"
+# without running `learn.py note`, so the hook says so the moment such a message arrives.
+CORRECTION = re.compile(r"(?i)\b(always|never|from now on|do not|don't|stop doing|i said|i told you|correction|corrections|"
+	r"in (?:any|every) (?:project|mod)|must have|that'?s wrong|you forgot)\b")
+CORRECTION_HINT = ("If this message corrects you or states a standing rule or preference, run `python -B .tools/learn/learn.py "
+	"note` for it now (`--scope user --origin user` for the person's own preference, `--scope project` for this mod) and say "
+	"so in one line. Saying you will remember is not enough: only a note reaches the next session.")
 FULL_TIMEOUT = 1800
 FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules", "gui-rules")
 MOD_TEXT_DIRS = ("common", "events", "history", "localisation", "interface", "map")
@@ -869,6 +877,8 @@ def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 	text = str((payload or {}).get("prompt") or "").strip()
 	if routing_wanted(ledger) and not error and not gate_off():
 		print(ROUTING_HINT)
+	if text and not gate_off() and CORRECTION.search(text) and (root / LEARN_SCRIPT).is_file():
+		print(CORRECTION_HINT)
 	stated = mod_plan.detect_level(text) if text and not gate_off() else None
 	if stated:
 		print(f"The user may have stated an autonomy level ({stated}). If they did, record it with `python -B .tools/check.py "

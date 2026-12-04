@@ -5,6 +5,8 @@
 	python -B .tools/learn/learn.py digest [--skill hoi4-events]   # what a session prints at its start
 	python -B .tools/learn/learn.py used P-003 | contradicted P-003
 	python -B .tools/learn/learn.py patch P-003 "<new text>" | supersede P-003 "<new rule>" | archive P-003 | revert P-003
+	python -B .tools/learn/learn.py note --scope findings --stage discovered --source "<url or path>" --evidence "<problem it solves>" "<finding>"
+	python -B .tools/learn/learn.py stage F-001 validated --evidence "<what was checked>" | findings [topic words]
 	python -B .tools/learn/learn.py list [--scope S] [--all]       # the entries with their ids and sizes
 	python -B .tools/learn/learn.py curate [--force]               # age out unused agent items, at most weekly
 	python -B .tools/learn/learn.py check                          # format, ids, caps, duplicates, privacy scan
@@ -16,6 +18,8 @@ Stores (one writer each, edited by id, never rewritten whole, never deleted from
 - user     `~/.hoi4-agent/user.md` (folder overridden by `HOI4_AGENT_HOME`), ids `U-001`, cap 1,500 characters. When the
            home folder cannot be written the item waits in `.hoi4-agent/learning/user-outbox.md` and moves on the next run.
 - project  `docs/mod/lessons.md`, ids `P-001`, cap 2,500 characters, archive `docs/mod/lessons-archive.md`.
+- findings `docs/mod/findings.md`, ids `F-001`, cap 4,000 characters, archive `docs/mod/findings-archive.md`: research results with a
+           `stage` and a `source`. Never printed in the digest (one line counts the open ones); `findings <topic>` retrieves them.
 - kit      `.hoi4-agent/learning/kit-candidates.md`, ids `K-001`: de-identified lessons for the kit's maintainer. The
            script prints a drafted issue; the user files it, an agent never posts.
 
@@ -44,6 +48,7 @@ from typing import Dict, List, NamedTuple, Optional, Pattern, Sequence, Set, Tup
 REPO_ROOT = Path(__file__).resolve().parents[2]
 USER_CAP = 1500
 PROJECT_CAP = 2500
+FINDINGS_CAP = 4000
 STALE_DAYS = 30
 ARCHIVE_DAYS = 60
 CURATE_EVERY_DAYS = 7
@@ -52,20 +57,38 @@ MAX_EVIDENCE = 500
 MAX_SAMPLE = 2000
 NEWLINE_MARK = "¶"
 KEYS = ("origin", "date", "last", "kind", "skill", "used", "contradicted", "status", "superseded-by", "archived",
-	"evidence", "check", "bad", "good")
+	"stage", "source", "evidence", "check", "bad", "good")
 KEY_BOUNDARY = re.compile(r", (?:" + "|".join(KEYS) + r"): ")
 AUTONOMY_PREFIX = "Autonomy: "
 AUTONOMY_READER = Path(".tools") / "autonomy.py"
-ITEM_LINE = re.compile(r"^- \[([UPK]-\d{3,})\] (.+)$")
+ITEM_LINE = re.compile(r"^- \[([UPKF]-\d{3,})\] (.+)$")
 BUDGET_LINE = re.compile(r"^Budget: \d+/\d+ characters\s*$")
 VISIBLE = ("active", "disputed", "stale")
 ROOM_SHARE = 0.8
-KINDS = ("preference", "lesson", "convention")
+GAP_LESSONS = 3
+KINDS = ("preference", "lesson", "convention", "fact", "finding")
+# The research stages of a finding (decision D-222), as slugs; `learn.py stage` moves one along.
+STAGES = ("discovered", "investigated", "needs-verification", "selected-for-experiment", "validated", "approved", "implemented",
+	"tested-and-verified", "already-covered", "rejected", "deferred", "superseded")
+CLOSED_STAGES = ("implemented", "tested-and-verified", "already-covered", "rejected", "superseded")
+DONE_STAGES = ("implemented", "tested-and-verified")
+REASON_STAGES = ("rejected", "superseded")
+# A deferred finding names when to look at it again, so it is not forgotten or reopened at random.
+LOOK_AGAIN = re.compile(r"(?i)\b(?:when|after|until|once|if|before)\b")
+LOOK_AGAIN_HINT = "a deferred finding needs its look-again condition in the evidence, for example \"after the release\" or \"when the game updates\""
+PROMOTE_USED = 3
+TOP_FINDINGS = 5
+STOP_WORDS = frozenset(("the and for with that this from are was were has have had not but you your its into when then than "
+	"can will all any use used using via per our out how why what who too also just only may might should would could "
+	"shall there their them they these those which while about over under more most some such each other").split())
+PROOF_REFERENCE = re.compile(r"https?://\S+/pull/\d+|\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b|\b[PKF]-\d{3,}\b")
+# The kit's evidence tags for engine facts, required at the end of a `fact` item.
+FACT_TAG = re.compile(r"\[(game-tested|vanilla-confirmed|docs|unverified)(?: [0-9][0-9.]*)?\]\s*\.?$")
 ORIGINS = ("user", "agent", "untrusted")
 STATUSES = ("active", "stale", "disputed", "archived")
-PREFIX_SCOPE = {"U": "user", "P": "project", "K": "kit"}
+PREFIX_SCOPE = {"U": "user", "P": "project", "K": "kit", "F": "findings"}
 SCOPE_PREFIX = {scope: prefix for prefix, scope in PREFIX_SCOPE.items()}
-SKIP_FOR_RULES = ("docs/mod/lessons.md", "docs/mod/lessons-archive.md")
+SKIP_FOR_RULES = ("docs/mod/lessons.md", "docs/mod/lessons-archive.md", "docs/mod/findings.md", "docs/mod/findings-archive.md")
 FIND_ITEM_LIMIT = 80
 
 SECRET_PATTERNS = (
@@ -118,6 +141,8 @@ class Item:
 	check: str = ""
 	bad: str = ""
 	good: str = ""
+	stage: str = ""
+	source: str = ""
 
 
 class Store(NamedTuple):
@@ -164,6 +189,10 @@ def format_item(item: Item) -> str:
 		fields.append(("superseded-by", item.superseded_by))
 	if item.archived:
 		fields.append(("archived", item.archived))
+	if item.stage:
+		fields.append(("stage", item.stage))
+	if item.source:
+		fields.append(("source", encode(item.source)))
 	fields.append(("evidence", encode(item.evidence)))
 	if item.check:
 		fields += [("check", encode(item.check)), ("bad", encode(item.bad)), ("good", encode(item.good))]
@@ -206,10 +235,12 @@ def parse_item(line: str) -> Optional[Item]:
 		return None
 	if values["status"] not in STATUSES or values["origin"] not in ORIGINS or values["kind"] not in KINDS:
 		return None
+	if values.get("stage", "") not in ("",) + STAGES:
+		return None
 	return Item(match.group(1), rest[:cut], values["origin"], values["date"], values["last"], values["kind"], values["skill"],
 		int(values["used"]), int(values["contradicted"]), values["status"], values.get("superseded-by", ""),
 		values.get("archived", ""), decode(values["evidence"]), decode(values.get("check", "")),
-		decode(values.get("bad", "")), decode(values.get("good", "")))
+		decode(values.get("bad", "")), decode(values.get("good", "")), values.get("stage", ""), decode(values.get("source", "")))
 
 
 def normal(text: str) -> str:
@@ -295,6 +326,10 @@ def stores(ctx: Context) -> Dict[str, Store]:
 			"Written through `python .tools/learn/learn.py`, edited by id (patch, supersede, archive), never by hand."),
 		"kit": Store("kit", learning / "kit-candidates.md", learning / "kit-archive.md", None, "Kit lesson candidates",
 			"De-identified lessons for the kit's maintainer. Not loaded at session start. The user files them."),
+		"findings": Store("findings", ctx.root / "docs" / "mod" / "findings.md", ctx.root / "docs" / "mod" / "findings-archive.md",
+			FINDINGS_CAP, "Findings for this mod",
+			"Research results with their stage. Not loaded at session start: `learn.py findings <topic>` retrieves them. Written through "
+			"`python .tools/learn/learn.py`, edited by id (stage, patch, supersede, archive), never by hand."),
 	}
 
 
@@ -554,6 +589,37 @@ class NewNote:
 	bad: str
 	good: str
 	rule: str
+	stage: str = ""
+	source: str = ""
+
+
+def refuse_unproven_fact(scope: str, rule: str) -> None:
+	"""A fact about the game or a tool carries the kit's evidence tag, so an unverified conclusion never reads as a standard."""
+	tag = FACT_TAG.search(rule)
+	if scope == "user":
+		raise Refused("a fact about the game or a tool is not a personal preference; note it in the project scope")
+	if tag is None:
+		raise Refused("a fact ends with its evidence tag: [game-tested <version>], [vanilla-confirmed <version>], [docs] or "
+			"[unverified]. Tag what you actually checked.")
+	if scope == "kit" and tag.group(1) == "unverified":
+		raise Refused("a kit candidate fact must be verified ([game-tested], [vanilla-confirmed] or [docs]); keep an unverified "
+			"one in the project scope until it is checked, then `supersede` it with the verified tag")
+
+
+def refuse_finding_misuse(note: NewNote) -> None:
+	"""Findings need a source and a known stage, and nothing else carries the finding kind, a stage or a source."""
+	if note.scope == "findings":
+		note.kind = "finding"
+		if not note.source.strip():
+			raise Refused("a finding needs `--source` (a URL or a file path where the result comes from), so it can be checked again")
+		if note.stage and note.stage not in STAGES:
+			raise Refused(f"--stage is one of: {', '.join(STAGES)}")
+		if note.stage == "deferred" and not LOOK_AGAIN.search(note.evidence):
+			raise Refused(LOOK_AGAIN_HINT)
+	elif note.kind == "finding":
+		raise Refused("the kind `finding` belongs to the findings scope only: use `note --scope findings`")
+	elif note.stage or note.source:
+		raise Refused("--stage and --source belong to the findings scope only")
 
 
 def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Item]) -> Item:
@@ -565,13 +631,17 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 		raise Refused("a user preference is stored only from the user's own words; use `--origin user` when they said it, or note nothing")
 	if note.check and note.scope == "user":
 		raise Refused("a check rule applies to this mod's files, so it belongs in the project or kit scope")
-	for label, text in (("rule", note.rule), ("evidence", note.evidence), ("--bad sample", note.bad), ("--good sample", note.good)):
+	refuse_finding_misuse(note)
+	for label, text in (("rule", note.rule), ("evidence", note.evidence), ("--bad sample", note.bad), ("--good sample", note.good),
+			("source", note.source)):
 		scan(label, text)
 	scan("check", note.check, email=False)
 	rule = clean_line("rule", note.rule, MAX_RULE)
 	evidence = clean_line("evidence", note.evidence, MAX_EVIDENCE) if note.evidence.strip() else ""
 	if not evidence:
 		raise Refused("evidence is required: say what failed and what fixed it, or what the user said")
+	if note.kind == "fact":
+		refuse_unproven_fact(note.scope, rule)
 	check = bad = good = ""
 	if note.check:
 		check, bad, good = validate_check(note.check, note.bad, note.good)
@@ -580,10 +650,12 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 		if hits:
 			raise Refused("a kit candidate must not identify the mod, and it names " + ", ".join(f"`{hit}`" for hit in hits)
 				+ ". Rewrite it in general terms and note it again.")
+	source = clean_line("source", note.source, MAX_RULE) if note.scope == "findings" else ""
+	stage = (note.stage or "discovered") if note.scope == "findings" else ""
 	skill = note.skill.strip() or "-"
 	if not re.match(r"^[a-z0-9][a-z0-9-]*$|^-$", skill):
 		raise Refused("--skill is a skill folder name such as hoi4-events")
-	item = Item("", rule, note.origin, ctx.today, ctx.today, note.kind, skill, 0, 0, "active", "", "", evidence, check, bad, good)
+	item = Item("", rule, note.origin, ctx.today, ctx.today, note.kind, skill, 0, 0, "active", "", "", evidence, check, bad, good, stage, source)
 	refuse_duplicate(existing, rule)
 	return item
 
@@ -617,8 +689,8 @@ def command_note(ctx: Context, note: NewNote) -> int:
 
 
 def locate(ctx: Context, item_id: str) -> Tuple[Store, Doc, Item]:
-	if not re.match(r"^[UPK]-\d{3,}$", item_id):
-		raise Refused(f"`{item_id}` is not an item id (U-001, P-001 or K-001)")
+	if not re.match(r"^[UPKF]-\d{3,}$", item_id):
+		raise Refused(f"`{item_id}` is not an item id (U-001, P-001, K-001 or F-001)")
 	store = stores(ctx)[PREFIX_SCOPE[item_id[0]]]
 	doc = open_doc(store)
 	item = doc.get(item_id)
@@ -661,6 +733,8 @@ def command_patch(ctx: Context, item_id: str, text: str) -> int:
 	store, doc, item = locate(ctx, item_id)
 	scan("rule", text)
 	rule = clean_line("rule", text, MAX_RULE)
+	if item.kind == "fact":
+		refuse_unproven_fact(store.scope, rule)
 	items = doc.items()
 	refuse_duplicate(items, rule, skip=item.id)
 	updated = replace(item, text=rule, contradicted=0, status="active", last=ctx.today)
@@ -673,7 +747,8 @@ def command_patch(ctx: Context, item_id: str, text: str) -> int:
 
 def move_to_archive(ctx: Context, store: Store, doc: Doc, item: Item, superseded_by: str = "") -> None:
 	archive = open_doc(store, archive=True)
-	archive.append(replace(item, status="archived", archived=ctx.today, superseded_by=superseded_by))
+	stage = "superseded" if superseded_by and store.scope == "findings" else item.stage
+	archive.append(replace(item, status="archived", archived=ctx.today, superseded_by=superseded_by, stage=stage))
 	write_doc(archive)
 	doc.remove(item.id)
 	write_doc(doc)
@@ -691,6 +766,9 @@ def command_supersede(ctx: Context, item_id: str, note: NewNote) -> int:
 	note.scope = store.scope
 	note.kind = note.kind or old.kind
 	note.skill = note.skill or old.skill
+	if store.scope == "findings":
+		note.source = note.source or old.source
+		note.stage = note.stage or old.stage
 	if not note.evidence.strip():
 		note.evidence = f"supersedes {old.id}: {old.evidence}"[:MAX_EVIDENCE]
 	remaining = [other for other in doc.items() if other.id != old.id]
@@ -705,8 +783,74 @@ def command_supersede(ctx: Context, item_id: str, note: NewNote) -> int:
 	return 0
 
 
+def open_findings(items: Sequence[Item]) -> List[Item]:
+	return [item for item in items if item.status in VISIBLE and item.stage not in CLOSED_STAGES]
+
+
+def command_stage(ctx: Context, item_id: str, stage: str, evidence: str) -> int:
+	"""Move a finding to a new stage; the evidence says why, and some stages need proof."""
+	store, doc, item = locate(ctx, item_id)
+	if store.scope != "findings":
+		raise Refused(f"{item_id} is not a finding; only F- items have a stage")
+	if stage not in STAGES:
+		raise Refused(f"the stage is one of: {', '.join(STAGES)}")
+	scan("evidence", evidence)
+	reason = clean_line("evidence", evidence, MAX_EVIDENCE) if evidence.strip() else ""
+	if not reason:
+		raise Refused("evidence is required to move a finding: say what was checked or decided")
+	if stage in DONE_STAGES and not PROOF_REFERENCE.search(reason):
+		raise Refused(f"moving to {stage} needs evidence that names a pull request URL, a commit hash or an item id (P-, K-, F-)")
+	if stage in REASON_STAGES and len(reason.split()) < 3:
+		raise Refused(f"moving to {stage} needs the reason in a few words")
+	if stage == "deferred" and not LOOK_AGAIN.search(reason):
+		raise Refused(LOOK_AGAIN_HINT)
+	joined = f"{item.evidence} | {stage}: {reason}"
+	if len(joined) > MAX_EVIDENCE:
+		joined = joined[-(MAX_EVIDENCE - 3):]
+		joined = "..." + joined[joined.find(" | ") + 3:] if " | " in joined else "..." + joined
+		joined = joined[:MAX_EVIDENCE]
+	updated = replace(item, stage=stage, last=ctx.today, evidence=joined)
+	items = doc.items()
+	refuse_over_cap(store, [other for other in items if other.id != item.id], len(format_item(updated)))
+	doc.replace(updated)
+	write_doc(doc)
+	print(f"learn: {item.id} is now {stage}")
+	return 0
+
+
+def finding_words(text: str) -> Set[str]:
+	return {word for word in re.findall(r"[a-z0-9]{3,}", text.lower()) if word not in STOP_WORDS}
+
+
+def command_findings(ctx: Context, words: Sequence[str]) -> int:
+	"""List the open findings, or rank active and archived ones against the words of a topic. On demand only.
+
+	Archived findings count for a topic, because a rejected or superseded result is what stops the same research twice."""
+	store = stores(ctx)["findings"]
+	items = [item for item in open_doc(store).items() if item.status in VISIBLE]
+	query = finding_words(" ".join(words))
+	if words and not query:
+		print(f"No findings match: {' '.join(words)}.")
+		return 0
+	if not query:
+		shown = open_findings(items)
+	else:
+		pool = items + open_doc(store, archive=True).items()
+		scored = [(len(query & finding_words(f"{item.text} {item.evidence} {item.source}")), item) for item in pool]
+		scored = [pair for pair in scored if pair[0] > 0]
+		scored.sort(key=lambda pair: (-pair[0], pair[1].id))
+		shown = [item for _, item in scored[:TOP_FINDINGS]]
+	if not shown:
+		print(f"No findings match: {' '.join(words)}." if query else "learn: no open findings")
+		return 0
+	for item in shown:
+		where = ", archived" if item.status == "archived" else ""
+		print(f"{item.id} [{item.stage or 'discovered'}{where}] {item.text} (source: {item.source})")
+	return 0
+
+
 def command_revert(ctx: Context, item_id: str) -> int:
-	if not re.match(r"^[UPK]-\d{3,}$", item_id):
+	if not re.match(r"^[UPKF]-\d{3,}$", item_id):
 		raise Refused(f"`{item_id}` is not an item id")
 	store = stores(ctx)[PREFIX_SCOPE[item_id[0]]]
 	archive = open_doc(store, archive=True)
@@ -777,6 +921,30 @@ def pick(items: Sequence[Item], skill: str) -> List[Item]:
 	return [item for item in shown if item.skill == "-"]
 
 
+def skill_gaps(ctx: Context, project_items: Sequence[Item]) -> List[str]:
+	"""One line per sign that a skill is missing a rule or does not exist; the agent proposes, it never edits a kit skill."""
+	counts: Dict[str, int] = {}
+	for item in project_items:
+		if item.skill != "-" and item.status in VISIBLE:
+			counts[item.skill] = counts.get(item.skill, 0) + 1
+	skills = ctx.root / ".claude" / "skills"
+	lines: List[str] = []
+	for name, count in sorted(counts.items()):
+		if skills.is_dir() and not (skills / name / "SKILL.md").is_file():
+			lines.append(f"Gap: lessons are tagged `{name}`, but no such skill is installed. Fix the tag with `patch`, or propose the "
+				"missing skill to the user as a kit candidate.")
+		elif count >= GAP_LESSONS:
+			lines.append(f"Gap: {count} lessons correct `{name}` in this mod. If they hold for every mod, propose them as one kit "
+				"candidate (`note --scope kit`) so the skill itself improves.")
+	return lines
+
+
+def promotion_notices(project_items: Sequence[Item]) -> List[str]:
+	"""A lesson that helped three times and is still prose may be worth a check; the agent proposes it, the script never edits."""
+	return [f"Promote: {item.id} helped {item.used} times and has no check. If it is testable, supersede it with --check, --bad and --good."
+		for item in project_items if item.used >= PROMOTE_USED and not item.check and item.status == "active"]
+
+
 def command_digest(ctx: Context, skill: str) -> int:
 	table = stores(ctx)
 	user_items = open_doc(table["user"]).items() + outbox_doc(ctx).items()
@@ -798,6 +966,12 @@ def command_digest(ctx: Context, skill: str) -> int:
 	if tagged and not skill:
 		names = ", ".join(f"{name} ({count})" for name, count in sorted(tagged.items()))
 		lines.append(f"Skill-tagged lessons exist for {names}; run `learn.py digest --skill <name>` before that work.")
+	lines += skill_gaps(ctx, project_items) if not skill else []
+	if not skill:
+		lines += promotion_notices(project_items)
+		waiting = len(open_findings(open_doc(table["findings"]).items()))
+		if waiting:
+			lines.append(f"{waiting} open findings: run learn.py findings <topic> before new research on it.")
 	if lines:
 		print("\n".join(lines))
 	return 0
@@ -810,7 +984,8 @@ def command_list(ctx: Context, scope: str, everything: bool) -> int:
 		items = open_doc(store).items()
 		print(f"{name}: {store.path} ({chars(items)}/{store.cap if store.cap else '-'} characters)")
 		for item in items:
-			print(f"  {format_item(item)}" if everything else f"  {item.id} [{item.status}] {item.text}")
+			state = f"{item.status}, {item.stage}" if item.stage else item.status
+			print(f"  {format_item(item)}" if everything else f"  {item.id} [{state}] {item.text}")
 	return 0
 
 
@@ -836,6 +1011,9 @@ def curate_store(ctx: Context, store: Store) -> List[str]:
 		if item.status == "disputed":
 			move_to_archive(ctx, store, doc, item)
 			notes.append(f"{item.id} archived (disputed)")
+		elif store.scope == "findings" and item.stage in REASON_STAGES and days >= ARCHIVE_DAYS:
+			move_to_archive(ctx, store, doc, item)
+			notes.append(f"{item.id} archived ({item.stage} for {days} days; `learn.py findings` still finds it in the archive)")
 		elif days >= STALE_DAYS and item.status == "active":
 			doc.replace(replace(item, status="stale"))
 			write_doc(doc)
@@ -854,14 +1032,14 @@ def curate_store(ctx: Context, store: Store) -> List[str]:
 
 def command_curate(ctx: Context, force: bool) -> int:
 	table = stores(ctx)
-	if not (table["project"].path.exists() or table["user"].path.exists()):
+	if not any(table[name].path.exists() for name in ("project", "user", "findings")):
 		return 0
 	state = read_state(ctx)
 	previous = state.get("last_curate")
 	if not force and isinstance(previous, str) and age_days(ctx.today, previous) < CURATE_EVERY_DAYS:
 		return 0
 	notes: List[str] = []
-	for name in ("user", "project"):
+	for name in ("user", "project", "findings"):
 		try:
 			notes += curate_store(ctx, table[name])
 		except Refused as error:
@@ -913,11 +1091,17 @@ def item_problems(store: Store, item: Item, where: str, ids: Set[str], texts: Di
 	if item.id in ids:
 		problems.append(f"{where}: error LEARN-ID {item.id} is not unique")
 	ids.add(item.id)
+	if store.scope == "findings" and (item.kind != "finding" or not item.source):
+		problems.append(f"{where}: error LEARN-FINDING {item.id} needs the kind finding and a source")
+	if store.scope == "findings" and item.stage == "deferred" and not LOOK_AGAIN.search(item.evidence):
+		problems.append(f"{where}: error LEARN-FINDING {item.id} is deferred without a look-again condition")
+	if store.scope != "findings" and (item.kind == "finding" or item.stage or item.source):
+		problems.append(f"{where}: error LEARN-FINDING {item.id} has finding fields outside the findings store")
 	key = normal(item.text)
 	if key in texts:
 		problems.append(f"{where}: error LEARN-DUPLICATE {item.id} repeats {texts[key]}")
 	texts.setdefault(key, item.id)
-	for label, text in (("rule", item.text), ("evidence", item.evidence), ("bad sample", item.bad), ("good sample", item.good)):
+	for label, text in (("rule", item.text), ("evidence", item.evidence), ("bad sample", item.bad), ("good sample", item.good), ("source", item.source)):
 		try:
 			scan(label, text)
 		except Refused as error:
@@ -933,7 +1117,7 @@ def item_problems(store: Store, item: Item, where: str, ids: Set[str], texts: Di
 def command_check(ctx: Context) -> int:
 	table = stores(ctx)
 	problems: List[str] = []
-	for name in ("user", "project", "kit"):
+	for name in ("user", "project", "kit", "findings"):
 		extra = outbox_doc(ctx).items() if name == "user" else []
 		problems += check_store(table[name], extra)
 	for problem in problems:
@@ -995,6 +1179,8 @@ def command_private(ctx: Context, switch: str) -> int:
 def add_note_options(parser: argparse.ArgumentParser, required: bool) -> None:
 	parser.add_argument("--kind", choices=KINDS, default=None if not required else "lesson")
 	parser.add_argument("--skill", default="")
+	parser.add_argument("--stage", choices=STAGES, default="", help="findings only (default: discovered)")
+	parser.add_argument("--source", default="", help="findings only: the URL or file path the result comes from")
 	parser.add_argument("--origin", choices=ORIGINS, default=None)
 	parser.add_argument("--evidence", default="")
 	parser.add_argument("--check", default="", metavar="SPEC", help="forbid:<regex>@<glob> or require:<regex>@<glob>")
@@ -1021,6 +1207,12 @@ def build_parser() -> argparse.ArgumentParser:
 	supersede.add_argument("id")
 	add_note_options(supersede, False)
 	supersede.add_argument("rule")
+	stage = sub.add_parser("stage", help="move a finding to a new research stage")
+	stage.add_argument("id")
+	stage.add_argument("new_stage", choices=STAGES)
+	stage.add_argument("--evidence", default="")
+	findings = sub.add_parser("findings", help="list the open findings, or the ones that fit a topic")
+	findings.add_argument("words", nargs="*")
 	listing_parser = sub.add_parser("list", help="the entries with ids and sizes")
 	listing_parser.add_argument("--scope", choices=tuple(SCOPE_PREFIX), default="")
 	listing_parser.add_argument("--all", action="store_true", help="print each item line in full")
@@ -1041,7 +1233,7 @@ def build_parser() -> argparse.ArgumentParser:
 def note_from(arguments: argparse.Namespace, scope: str) -> NewNote:
 	origin = arguments.origin or ("user" if scope == "user" else "agent")
 	return NewNote(scope, arguments.kind or "", origin, arguments.skill, arguments.evidence, arguments.check, arguments.bad,
-		arguments.good, arguments.rule)
+		arguments.good, arguments.rule, arguments.stage, arguments.source)
 
 
 def dispatch(ctx: Context, arguments: argparse.Namespace) -> int:
@@ -1060,6 +1252,17 @@ def dispatch(ctx: Context, arguments: argparse.Namespace) -> int:
 		return command_archive(ctx, arguments.id)
 	if command == "revert":
 		return command_revert(ctx, arguments.id)
+	if command == "stage":
+		return command_stage(ctx, arguments.id, arguments.new_stage, arguments.evidence)
+	if command == "findings":
+		return command_findings(ctx, arguments.words)
+	if command in ("list", "curate", "check", "rules", "init"):
+		return dispatch_store(ctx, arguments)
+	return command_private(ctx, arguments.switch)
+
+
+def dispatch_store(ctx: Context, arguments: argparse.Namespace) -> int:
+	command = arguments.command
 	if command == "list":
 		return command_list(ctx, arguments.scope, arguments.all)
 	if command == "curate":
@@ -1071,9 +1274,7 @@ def dispatch(ctx: Context, arguments: argparse.Namespace) -> int:
 		if arguments.paths_from is not None:
 			paths += [line.strip() for line in arguments.paths_from.read_text(encoding="utf-8").splitlines() if line.strip()]
 		return command_rules(ctx, arguments.json, paths, arguments.fail_on)
-	if command == "init":
-		return command_init(ctx)
-	return command_private(ctx, arguments.switch)
+	return command_init(ctx)
 
 
 def home_folder() -> Path:
