@@ -1,0 +1,52 @@
+name: Dependency audit
+
+# Weekly, so a new advisory shows up here and not as a surprise on someone's pull request.
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/dependency-audit.yml"
+      - "scripts/audit_npm.py"
+      - "scripts/audit-exceptions.json"
+      - ".tools/**/package.json"
+      - ".tools/**/package-lock.json"
+      - ".tools/**/requirements*.txt"
+      - ".tools/**/pyproject.toml"
+      - ".tools/**/uv.lock"
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      # Fails on a high or critical advisory that scripts/audit-exceptions.json does not list.
+      - run: python scripts/audit_npm.py
+
+  python-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pip-audit==2.9.0 uv==0.11.14
+      - run: pip-audit -r .tools/requirements.txt -r .tools/requirements-dev.txt
+      - run: uv export --frozen --no-hashes --no-emit-project --directory .tools/3d_pipeline/adapter -o "$RUNNER_TEMP/adapter.txt"
+      - run: pip-audit --no-deps -r "$RUNNER_TEMP/adapter.txt"
