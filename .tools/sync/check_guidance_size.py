@@ -213,7 +213,31 @@ def scan(root: Path, limits: Limits, strict: bool) -> Tuple[List[str], int]:
                 problems.append(f"UNREACHABLE: {path.relative_to(root).as_posix()} is not linked from {skill.name}/SKILL.md or from a reference it reaches, so an agent that reads only the skill never learns it exists. Add it to the reference map.")
     if strict and limits.budget:
         problems += session_problems(root, limits.budget)
+    if strict:
+        problems += research_report_loads(root)
     return problems, checked
+
+
+# A research report or raw evidence path: a file in a `research/` folder, a RESEARCH*.md file, or anything under `.work/`.
+RESEARCH_PATH = re.compile(r"(?<![\w-])((?:[\w.-]+/)*research/[\w./-]+\.md|(?:[\w.-]+/)*RESEARCH[\w.-]*\.md|\.work/[\w./-]+)")
+RESEARCH_SUMMARY = re.compile(r"(register|summary|README)[\w.-]*\.md$", re.I)
+
+
+def research_report_loads(root: Path) -> List[str]:
+    """Guidance that every session or every skill use loads must point at a research register or summary, never a report.
+
+    A research report is long and mostly history. Named from the template, an agent description or a SKILL.md, an agent
+    reads it on every matching task, so it grows the context without helping the task.
+    """
+    found: List[str] = []
+    paths = [root / name for name in TEMPLATES if (root / name).is_file()]
+    paths += sorted((root / ".claude" / "agents").glob("*.md")) + sorted((root / ".claude" / "skills").glob("*/SKILL.md"))
+    for path in paths:
+        text = re.sub(r"```.*?```", "", read_text(path), flags=re.S)
+        for target in sorted(set(RESEARCH_PATH.findall(text))):
+            if not RESEARCH_SUMMARY.search(target):
+                found.append(f"RESEARCH: {path.relative_to(root).as_posix()} points at {target}, a research report or raw evidence. Guidance that is loaded for every task must point at a register or summary (a file named register, summary or README) that an agent opens on demand.")
+    return found
 
 
 def main(argv: Optional[List[str]] = None) -> int:

@@ -630,6 +630,16 @@ class ContextBudget(unittest.TestCase):
 		self.assertEqual(result.returncode, 1)
 		self.assertIn("SESSION: the always-loaded guidance is about", result.stdout)
 
+	def test_guidance_points_at_research_registers_never_reports(self):
+		self.mod.write(".claude/skills/skill-a/SKILL.md", "---\nname: skill-a\ndescription: Use when a fixture needs one sentence.\n---\n\nRead docs/research/register.md first. The hoi4-text-audio-research skill is a topic, not a report.\n")
+		result = self.check()
+		self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+		self.mod.write(".claude/agents/hoi4-beta.md", agent_text("hoi4-beta") + "\nRead docs/research/tool-search-survey.md and .work/bench/run.log.\n")
+		result = self.check()
+		self.assertEqual(result.returncode, 1)
+		self.assertIn("RESEARCH: .claude/agents/hoi4-beta.md points at .work/bench/run.log", result.stdout)
+		self.assertIn("points at docs/research/tool-search-survey.md", result.stdout)
+
 	def test_a_long_agent_description_fails(self):
 		self.set_budget(agent_description_max_chars=10)
 		result = self.check()
