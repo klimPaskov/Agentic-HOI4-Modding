@@ -860,6 +860,31 @@ def _particle_findings(plan: Dict[str, Any], vanilla: Dict[str, Any], game: Opti
 
 
 AIM_LIMIT_DEGREES = 25.0  # EFFECT-AIM: how far an aimed locator's +Y axis may turn from the unit's front
+SWEEP_LIMIT_DEGREES = 100.0  # EFFECT-SWEEP: how fast, in degrees a second, an aimed jet may turn as its burst starts
+SWEEP_SECONDS = 0.5  # the start of the burst that is judged
+SWEEP_FRAMES = 3  # the turn rate is taken over this many frames, so one jittery key does not count
+
+
+def _sweep_finding(node: str, clip: str, directions: Sequence[np.ndarray], frames: Sequence[int], fps: float) -> Optional[Dict[str, Any]]:
+    """EFFECT-SWEEP: the burst starts once the limb that fires it is steady. Particles keep the direction they left in, so a hand that
+    still swings draws rings and hooks of fire. The strike frame is where the locator reaches farthest, which can be mid-swing."""
+
+    window = max(int(round(SWEEP_SECONDS * fps)), 1)
+    rates = [float(np.degrees(np.arccos(np.clip(float(a @ b), -1.0, 1.0)))) * fps for a, b in zip(directions, directions[1:])]
+
+    smooth = [float(np.mean(rates[index:index + SWEEP_FRAMES])) for index in range(len(rates))]
+
+    def at(frame: int) -> float:
+        return max(smooth[frame:frame + window], default=0.0)
+
+    first = frames[0]
+    if at(first) <= SWEEP_LIMIT_DEGREES:
+        return None
+    steady = next((frame for frame in range(first + 1, len(directions)) if at(frame) <= SWEEP_LIMIT_DEGREES), None)
+    fix = f"it is steady from frame {steady}: set that frame for the fire slots in the job's effects `frames`" if steady is not None else \
+        "it never settles: use a clip that holds the aim while it fires"
+    return _finding("EFFECT-SWEEP", f"locator {node} starts its flame at frame {first} of {clip} while its jet still turns "
+                    f"up to {at(first):.0f} degrees a second (limit {SWEEP_LIMIT_DEGREES:.0f}), which draws rings of fire; {fix}")
 
 
 def _aim_findings(folder: Path, plan: Dict[str, Any], present: Dict[str, Dict[str, Any]], mesh: pdx_deform.SkinnedMesh) -> List[Dict[str, Any]]:
@@ -888,9 +913,14 @@ def _aim_findings(folder: Path, plan: Dict[str, Any], present: Dict[str, Dict[st
         matrices, fps = clips[clip]
         bone = str(props["pa"][0])
         axis = quaternion_axis_y(mesh, bone, props.get("q", [0.0, 0.0, 0.0, 1.0]))
-        angles = [float(np.degrees(np.arccos(np.clip(float((bone_turn(mesh, matrices, bone, frame) @ axis) @ ahead), -1.0, 1.0))))
-                  for frame in burst_frames(len(matrices), first, seconds, fps)]
+        directions = [bone_turn(mesh, matrices, bone, frame) @ axis for frame in range(len(matrices))]
+        directions = [direction / np.linalg.norm(direction) for direction in directions]
+        frames = burst_frames(len(matrices), first, seconds, fps)
+        angles = [float(np.degrees(np.arccos(np.clip(float(directions[frame] @ ahead), -1.0, 1.0)))) for frame in frames]
         angle = float(np.mean(angles))
+        sweep = _sweep_finding(node, clip, directions, frames, fps)
+        if sweep:
+            out.append(sweep)
         if angle > AIM_LIMIT_DEGREES:
             out.append(_finding("EFFECT-AIM", f"locator {node} points its flame {angle:.0f} degrees away from the unit's front on average while it "
                                 f"fires in {clip} (limit {AIM_LIMIT_DEGREES:.0f}); rerun the effects step, give clips that fire it at different "
