@@ -169,6 +169,28 @@ class GeometryTests(unittest.TestCase):
         hull = np.stack([side * half, y, z], axis=1)
         self.assertAlmostEqual(sk.waterline_height(hull, 0.95), 0.47, delta=0.05)
 
+    def test_a_round_hull_is_not_sunk_by_the_beam_rule(self):
+        # A cog is widest at its rail, so the beam rule puts the waterline at the rail and sank the whole hull (the cog's mast and sail
+        # stood in the sea). The keel goes no deeper than vanilla's draft, and the hull above it stays.
+        rng = np.random.default_rng(5)
+        n = 20000
+        z = rng.random(n) * 1.0
+        half = 0.2 + 0.8 * z  # round bottom, widest at the rail z = 1
+        y = (rng.random(n) * 2 - 1) * 4.0
+        side = np.where(rng.random(n) < 0.5, -1, 1)
+        hull = np.stack([side * half, y, z], axis=1)
+        mast = np.stack([np.zeros(500), np.zeros(500), 1.0 + rng.random(500) * 1.5], axis=1)
+        points = np.concatenate([hull, mast])
+        contract = {"size": {"source": 8.0, "centre_share": [0.0, 0.0, 0.1], "ground_share": 0.0}, "rules": {},
+                    "waterline": {"width_share": 0.95, "draft_share": 0.0362}}
+        self.assertGreater(sk.waterline_height(points, 0.95), 0.9 * 1.0 * 1.0)  # the beam rule alone sits at the rail
+        scale, offset = sk.placement(points, "ship", contract)
+        placed = points * scale + offset
+        draft = 0.0362 * 8.0
+        self.assertAlmostEqual(float(placed[:, 2].min()), -draft, places=6)  # keel at the draft, nothing to cut
+        hull_height = float(np.ptp(hull[:, 2])) * scale
+        self.assertGreater(float(placed[:n, 2].max()), 0.6 * hull_height)  # most of the hull stands above the water (the beam rule left none)
+
     def test_placement_gives_vanilla_size_and_ground(self):
         contract = {"size": {"source": 8.0, "centre_share": [0.0, 0.0, 0.2], "ground_share": 0.0}, "rules": {}}
         scale, offset = sk.placement(tank(), "vehicle", contract)
