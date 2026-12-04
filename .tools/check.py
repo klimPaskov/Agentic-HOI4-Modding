@@ -40,6 +40,8 @@ Checks (rule ids and levels are defined by each tool; see `.tools/lib/report.py`
 - gui-rules        `audits/audit_gui_rules.py`             interface engine rules a render does not show: a text box
                    with an extended scrollbar, quoted lower-case words, the event window's Description and
                    picture places, negative sizes read as the parent's size (hoi4-scripted-gui)
+- previews         `preview/preview.py`                    a window file that is not committed has a render that passed
+                   its quality review after the change (the Claude Code Stop hook also covers this session's commits)
 - gfx              `gfx/gfx.py audit`                      frame strips, flag ladder, achievement size, runtime binaries,
                    profiled icon families and report-image provenance
 - shelf            `audits/audit_shelf.py`                 vanilla reference shelf, its catalog and documents, and the 40
@@ -185,6 +187,23 @@ def load_runner() -> ModuleType:
 	return module
 
 
+def run_previews(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[str]]:
+	"""A changed window file needs a reviewed render (`preview/preview.py`). The same rule as its Claude Code Stop hook,
+	here for every client, because Codex and other clients run no hooks."""
+	script = TOOLS / "preview" / "preview.py"
+	spec = importlib.util.spec_from_file_location("hoi4_preview", script)
+	if spec is None or spec.loader is None or not script.is_file():
+		return [], ".tools/preview/preview.py is missing"
+	module = importlib.util.module_from_spec(spec)
+	sys.modules[spec.name] = module
+	try:
+		spec.loader.exec_module(module)
+		found = module.check_findings(REPO_ROOT, paths)
+	except Exception as error:  # noqa: BLE001 - report any failure as a check that could not run
+		return [], f"previews: {error}"
+	return [Finding("previews", "PREVIEW-WINDOW-UNREVIEWED", "error", path, 0, message) for path, message in found], None
+
+
 def generator_prefixes() -> Tuple[str, ...]:
 	"""Path prefixes of every generator input and output, so `quick` knows when to run the generators check."""
 	try:
@@ -318,6 +337,7 @@ CHECKS = (
 		run_report_tool("compat-rules", "audits/audit_compat_rules.py")),
 	Check("gui-rules", ("interface/",), True,
 		run_report_tool("gui-rules", "audits/audit_gui_rules.py")),
+	Check("previews", ("interface/",), True, run_previews),
 	Check("gfx", ("gfx/", "interface/", "sound/", "music/"), True,
 		run_report_tool("gfx", "gfx/gfx.py", ("audit",))),
 	Check("shelf", (".claude/skills/hoi4-feature-assets/assets/", ".tools/gfx/", ".tools/audits/audit_shelf.py"), True,

@@ -107,6 +107,11 @@
             "type": "command",
             "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" gate --hook stop",
             "timeout": 1800
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/preview/preview.py\" --root \"${CLAUDE_PROJECT_DIR}\" gate --hook stop",
+            "timeout": 120
           }
         ]
       }
