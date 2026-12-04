@@ -26,21 +26,21 @@ import zipfile
 
 
 PACKAGE_NAME = "hoi4-agent-tools"
-PACKAGE_VERSION = "4.19.0"
+PACKAGE_VERSION = "4.21.0"
 PACKAGE_SPEC = f"{PACKAGE_NAME}@{PACKAGE_VERSION}"
 # Reviewed npm registry integrity and clean published installation evidence.
-PACKAGE_INTEGRITY = "sha512-oHGpxKt1zz4Qa24J431MjrRCzKs+zzqSMI19WYj5HgbFOWVnBbKxFkPwPlfo5rqhiCp1sjKIw68/HwkH0Y/pPQ=="
-PACKAGE_TREE_SHA256 = "7e1997075278604d37cb49f3b945a1c6e8f0cc24f2d0785229fbeb2161792035"
-PACKAGE_FILE_COUNT = 5934
-LINUX_PACKAGE_TREE_SHA256 = "f3cd35def973709760c0cfdc44bd2ed94d264cfed6a8c1e8d4d9f1dd18b0a701"
-LINUX_PACKAGE_FILE_COUNT = 5798
+PACKAGE_INTEGRITY = "sha512-hWaxhoIjRhmknh2cqV5as4lXJ8vtYHRzmC4sugBk7FF74pRj9+H9baFBZ6NnizWOIcJBT5fzJL35cEej5DTPuQ=="
+PACKAGE_TREE_SHA256 = "cabcdf45f7be7953297ae34ec1e693cfa69bb25040e9f7055afa12bf6b434005"
+PACKAGE_FILE_COUNT = 5941
+LINUX_PACKAGE_TREE_SHA256 = "0578fdca194b36a2787933f7250938c1729c90595adb4cb218f5e98674bebb3c"
+LINUX_PACKAGE_FILE_COUNT = 5805
 LINUX_PACKAGE_SYMLINKS = {
     "node_modules/.bin/node-which": "../which/bin/node-which",
     "node_modules/.bin/opencollective-postinstall": "../opencollective-postinstall/index.js",
     "node_modules/.bin/semver": "../semver/bin/semver.js",
 }
-MACOS_PACKAGE_TREE_SHA256 = "50289d38ed56433bc39d7a72e587cd8d608c3fc5b7b9b0a29ea6952cfd4cc6ce"
-MACOS_PACKAGE_FILE_COUNT = 5787
+MACOS_PACKAGE_TREE_SHA256 = "36aad79f54073a970649a291fa8be22f4524813db51531105d72a86d1609cae1"
+MACOS_PACKAGE_FILE_COUNT = 5794
 MACOS_PACKAGE_SYMLINKS = dict(LINUX_PACKAGE_SYMLINKS)
 # macOS has no reviewed system Node.js location, so the bootstrap installs the official Node.js build into the
 # private prefix. Archive and binary SHA-256 come from https://nodejs.org/dist/v24.22.0/SHASUMS256.txt and the
@@ -75,8 +75,8 @@ NODE_DOWNLOAD_PAGE = "https://nodejs.org/en/download"
 MAX_NODE_ARCHIVE_BYTES = 160 * 1024 * 1024
 MAX_NODE_BINARY_BYTES = 256 * 1024 * 1024
 RUNTIME_ENTRY = "dist/bin/stdio.js"
-RUNTIME_ENTRY_SHA256 = "60e5c3031bf583e1129c4d2d27017a26c4cf2dd6bd086c31ce9cb9c068eb13ec"
-RUNTIME_ENTRY_SIZE = 4587
+RUNTIME_ENTRY_SHA256 = "e7408c17baa9e85d80568e070204e1696bd1af3a00ac52b9d070407fcefe375f"
+RUNTIME_ENTRY_SIZE = 4799
 REGISTRY = "https://registry.npmjs.org"
 MAX_OUTPUT_BYTES = 2 * 1024 * 1024
 MAX_PACKAGE_FILE_BYTES = 32 * 1024 * 1024

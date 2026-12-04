@@ -13063,7 +13063,7 @@
           "id": "hoi4-agent-tools.cmd",
           "required": true,
           "version_policy": "manifest",
-          "version": "4.19.0",
+          "version": "4.21.0",
           "health_checks": [
             "hoi4-agent-tools.cmd resolves",
             "MCP initialize succeeds"
@@ -13082,11 +13082,11 @@
           "target": "hoi4-agent-tools.cmd",
           "parameters": {
             "package_name": "hoi4-agent-tools",
-            "package_version": "4.19.0",
-            "package_integrity": "sha512-oHGpxKt1zz4Qa24J431MjrRCzKs+zzqSMI19WYj5HgbFOWVnBbKxFkPwPlfo5rqhiCp1sjKIw68/HwkH0Y/pPQ==",
+            "package_version": "4.21.0",
+            "package_integrity": "sha512-hWaxhoIjRhmknh2cqV5as4lXJ8vtYHRzmC4sugBk7FF74pRj9+H9baFBZ6NnizWOIcJBT5fzJL35cEej5DTPuQ==",
             "runtime_entry": "dist/bin/stdio.js",
-            "runtime_entry_sha256": "60e5c3031bf583e1129c4d2d27017a26c4cf2dd6bd086c31ce9cb9c068eb13ec",
-            "runtime_entry_size": 4587,
+            "runtime_entry_sha256": "e7408c17baa9e85d80568e070204e1696bd1af3a00ac52b9d070407fcefe375f",
+            "runtime_entry_size": 4799,
             "required_tools": [
               "hoi4.error_log",
               "hoi4.explain_error",
@@ -13106,8 +13106,8 @@
             "expected_writes": [],
             "privilege": "current_user",
             "rollback_boundary": "The health action performs no writes and starts no tool call.",
-            "package_tree_sha256": "7e1997075278604d37cb49f3b945a1c6e8f0cc24f2d0785229fbeb2161792035",
-            "package_file_count": 5934,
+            "package_tree_sha256": "cabcdf45f7be7953297ae34ec1e693cfa69bb25040e9f7055afa12bf6b434005",
+            "package_file_count": 5941,
             "platform_targets": {
               "windows": "hoi4-agent-tools.cmd",
               "linux": "hoi4-agent-tools",
@@ -13115,17 +13115,17 @@
             },
             "platform_pins": {
               "windows": {
-                "package_tree_sha256": "7e1997075278604d37cb49f3b945a1c6e8f0cc24f2d0785229fbeb2161792035",
-                "package_file_count": 5934,
-                "runtime_entry_sha256": "60e5c3031bf583e1129c4d2d27017a26c4cf2dd6bd086c31ce9cb9c068eb13ec",
-                "runtime_entry_size": 4587,
+                "package_tree_sha256": "cabcdf45f7be7953297ae34ec1e693cfa69bb25040e9f7055afa12bf6b434005",
+                "package_file_count": 5941,
+                "runtime_entry_sha256": "e7408c17baa9e85d80568e070204e1696bd1af3a00ac52b9d070407fcefe375f",
+                "runtime_entry_size": 4799,
                 "package_symlinks": {}
               },
               "linux": {
-                "package_tree_sha256": "f3cd35def973709760c0cfdc44bd2ed94d264cfed6a8c1e8d4d9f1dd18b0a701",
-                "package_file_count": 5798,
-                "runtime_entry_sha256": "60e5c3031bf583e1129c4d2d27017a26c4cf2dd6bd086c31ce9cb9c068eb13ec",
-                "runtime_entry_size": 4587,
+                "package_tree_sha256": "0578fdca194b36a2787933f7250938c1729c90595adb4cb218f5e98674bebb3c",
+                "package_file_count": 5805,
+                "runtime_entry_sha256": "e7408c17baa9e85d80568e070204e1696bd1af3a00ac52b9d070407fcefe375f",
+                "runtime_entry_size": 4799,
                 "package_symlinks": {
                   "node_modules/.bin/node-which": "../which/bin/node-which",
                   "node_modules/.bin/opencollective-postinstall": "../opencollective-postinstall/index.js",
@@ -13133,10 +13133,10 @@
                 }
               },
               "macos": {
-                "package_tree_sha256": "50289d38ed56433bc39d7a72e587cd8d608c3fc5b7b9b0a29ea6952cfd4cc6ce",
-                "package_file_count": 5787,
-                "runtime_entry_sha256": "60e5c3031bf583e1129c4d2d27017a26c4cf2dd6bd086c31ce9cb9c068eb13ec",
-                "runtime_entry_size": 4587,
+                "package_tree_sha256": "36aad79f54073a970649a291fa8be22f4524813db51531105d72a86d1609cae1",
+                "package_file_count": 5794,
+                "runtime_entry_sha256": "e7408c17baa9e85d80568e070204e1696bd1af3a00ac52b9d070407fcefe375f",
+                "runtime_entry_size": 4799,
                 "package_symlinks": {
                   "node_modules/.bin/node-which": "../which/bin/node-which",
                   "node_modules/.bin/opencollective-postinstall": "../opencollective-postinstall/index.js",
