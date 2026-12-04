@@ -347,7 +347,8 @@ class GateTests(PreviewTestCase):
 		code, output = self.add("--expect", "three panels", "--change", "--reference", str(self.image), "--tool", "hoi4.gui_render",
 			"--layout", str(layout), surface="gui")
 		self.assertEqual(code, 0, output)
-		self.run_tool("check", "p001", "--pass", "1")
+		_code, output = self.run_tool("check", "p001", "--pass", "1")
+		self.assertIn("covers the border", output)
 		record = self.manifest()["previews"][0]
 		self.assertEqual(record["status"], "needs-fix")
 		self.assertTrue(any("covers the border" in item["text"] for item in record["expect"]))

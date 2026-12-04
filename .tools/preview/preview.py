@@ -380,7 +380,9 @@ def command_check(args: argparse.Namespace, root: Path) -> int:
 			print(f"{args.id} checked: every item holds. Show it with `preview.py show {args.id}`.")
 		return 0
 	rounds = lineage_rounds(data, args.id)
-	print(f"{args.id} needs a fix: " + "; ".join(item["note"] for item in failed))
+	print(f"{args.id} needs a fix:")
+	for item in failed:
+		print(f"- {item['text'] if item['text'].startswith('(measured)') else item['note']}")
 	if rounds >= MAX_SELF_ROUNDS:
 		print(f"This is round {rounds}. Stop fixing alone: show the user the target and what still fails, and ask how to go on.")
 	else:
