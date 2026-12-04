@@ -139,6 +139,21 @@ class Blow(ArmedBiped):
             degrees = np.degrees(np.arccos(np.clip((np.trace(step, axis1=1, axis2=2) - 1) / 2, -1, 1)))
             self.assertLess(float(degrees.max()), 20.0, f"{name} turns {degrees.max():.1f} degrees at frame {int(degrees.argmax())}")
 
+    def test_the_torso_turns_into_the_blow_smoothly(self) -> None:
+        """The torso keyed with the four-frame stroke threw the upper body round 46 degrees in four frames (17.8 a frame), which read as a
+        cut to a profile view at game size (the ZIN goblin, 2026-12-04). Smoothed, it turned 3.9 a frame."""
+
+        from lib import tripo_pose
+
+        attack = self.clip("attack", 72, self.still)
+        out = self.folder / "unit_attack_chop.anim"
+        W.strike_attack(self.mesh_path, attack, strike_path.unit_front(self.mesh), "chop", self.clip("idle", 72, self.still), out_path=out)
+        rotations, _positions = tripo_pose._world_rotations(self.mesh, pdx_deform.load_anim(out))
+        chest = rotations[:, NAMES.index("Spine02")]
+        step = np.einsum("fji,fjk->fik", chest[:-1], chest[1:])
+        degrees = np.degrees(np.arccos(np.clip((np.trace(step, axis1=1, axis2=2) - 1) / 2, -1, 1)))
+        self.assertLess(float(degrees.max()), 8.0, f"the chest turns {degrees.max():.1f} degrees at frame {int(degrees.argmax())}")
+
     def test_an_unknown_style_is_refused(self) -> None:
         attack = self.clip("attack", 40, self.still)
         with self.assertRaises((KeyError, ValueError)):

@@ -47,12 +47,14 @@ STYLES: Dict[str, Dict[str, dict]] = {
     # An overhead chop (axe, mace, hammer, club, a sword brought down): the weapon cocked up and back over the shoulder, then brought down in
     # front of the body. The head points up and back in the wind-up and forward and down at the impact.
     "chop": {
-        "wind": {"upper": (-0.15, 0.6, 0.78), "fore": (-0.55, 0.8, -0.2), "head": (-0.75, -0.2, -0.3), "lean": 12.0, "turn": 28.0,
+        "wind": {"upper": (-0.15, 0.6, 0.78), "fore": (-0.55, 0.8, -0.2), "head": (-0.75, -0.2, -0.3), "lean": 12.0, "turn": 20.0,
                  "off": ((0.55, -0.1, 0.5), (0.85, 0.35, 0.15))},
         # The arm comes down in front and partly out to the weapon side, not along the line from the shoulder: a haft held part way up has its butt behind the
         # palm, and with the arm in line the butt went into the unit's own shoulder (the ZIN goblin and hobgoblin, 11 to 16% of the weapon
         # inside, 2026-12-04).
-        "impact": {"upper": (0.68, -0.33, 0.65), "fore": (0.75, -0.57, 0.3), "head": (0.6, -0.8, -0.05), "lean": -18.0, "turn": -18.0,
+        # The hand stops in front at about the belly and the head lands forward of the feet: an impact down by the feet was hidden behind
+        # the unit's own leg from the game's 3/4 camera, and a torso turned far into the blow showed the unit in profile (2026-12-04).
+        "impact": {"upper": (0.75, -0.25, 0.6), "fore": (0.85, -0.45, 0.3), "head": (0.6, -0.8, 0.05), "lean": -10.0, "turn": -6.0,
                    "off": ((-0.35, -0.85, 0.4), (-0.15, -0.95, 0.25))},
         # After the impact the weapon is lifted back to the cocked pose, then lowered to the stance: both are the clean paths of the
         # stroke and the wind-up run backward. A follow-through down past the body put a long haft into the unit's own legs, shoulder or
@@ -90,6 +92,7 @@ OFF_ARM_WEIGHT = 0.8  # the other arm's counter-swing goes most of the way to it
 MAX_WRIST_DEGREES = 80.0
 HEAD_END_SHARE = 0.2  # the share of the weapon's length at each end whose width is compared
 HEAD_WIDER = 1.3  # the head's end must be this much wider than the other end, else the farthest end from the hand leads
+TORSO_SMOOTH_SECONDS = 0.08  # the torso's lean and turn are smoothed over this (a Gaussian's sigma), see _torso_curves
 TURN_MARGIN = 2.0  # degrees under UNIT-ANIM-SPIN's limit the fastest joint may turn per frame
 
 
@@ -402,11 +405,14 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
     for frame in scratch:
         for name, channel in channels.items():
             channel["q"][frame] = before_keys[name][frame]
+    lean_curve, turn_curve = _torso_curves(plan, pose, fps)
     for frame, (a_name, b_name, t) in enumerate(plan):
         if a_name == "stance" and b_name == "stance":
+            if abs(lean_curve[frame]) > 0.05 or abs(turn_curve[frame]) > 0.05:  # the smoothed torso runs a little past its phases
+                torso_pose(frame, float(lean_curve[frame]), float(turn_curve[frame]))
             continue
+        rotations, body_turn = torso_pose(frame, float(lean_curve[frame]), float(turn_curve[frame]))
         a, b = pose(a_name), pose(b_name)
-        rotations, body_turn = torso_pose(frame, (1.0 - t) * a["lean"] + t * b["lean"], (1.0 - t) * a["turn"] + t * b["turn"])
         ra, rb = key_rel.get(a_name, stance_rel), key_rel.get(b_name, stance_rel)
         # The upper arms turn against the chest, every bone below against its parent: two bones slerped against the chest separately can
         # take opposite ways round, and the joint between them spins.
@@ -432,6 +438,31 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
     target.write_bytes(bytes(data))
     return {"changed": True, "style": style, "hand": hand_name, "frames": int(anim.frames),
             "phases": [list(p) for p in phase_spans(anim.frames, fps, strike_seconds)], "wrist_turn_max": round(wrist_worst, 1), "joints": joints}
+
+
+def _torso_curves(plan, pose, fps: float) -> Tuple[np.ndarray, np.ndarray]:
+    """The torso's lean and turn in every frame: the key poses' values along the plan, smoothed over TORSO_SMOOTH_SECONDS. The arm's stroke
+    is a few frames long, and a torso keyed with it threw the whole upper body round about 46 degrees in four frames, which read as a cut to a
+    profile view (the ZIN goblin, 2026-12-04). Smoothed, the body starts into the blow a little before the arm, as a real one does."""
+
+    lean = np.zeros(len(plan))
+    turn = np.zeros(len(plan))
+    for frame, (a_name, b_name, t) in enumerate(plan):
+        if a_name == "stance" and b_name == "stance":
+            continue
+        a, b = pose(a_name), pose(b_name)
+        lean[frame] = (1.0 - t) * a["lean"] + t * b["lean"]
+        turn[frame] = (1.0 - t) * a["turn"] + t * b["turn"]
+    sigma = max(TORSO_SMOOTH_SECONDS * fps, 1e-6)
+    reach = int(math.ceil(3 * sigma))
+    weights = np.exp(-0.5 * (np.arange(-reach, reach + 1) / sigma) ** 2)
+    weights /= weights.sum()
+
+    def smooth(values: np.ndarray) -> np.ndarray:
+        padded = np.concatenate([np.full(reach, values[0]), values, np.full(reach, values[-1])])
+        return np.convolve(padded, weights, mode="valid")
+
+    return smooth(lean), smooth(turn)
 
 
 def _slerp_matrix(a: np.ndarray, b: np.ndarray, t: float) -> np.ndarray:
