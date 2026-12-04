@@ -65,6 +65,10 @@ Do this for every preview before the user sees it. Looking at the picture is the
 
 A concept is checked against the user's request and what the engine can build. A render is checked against the chosen concept or the spec. An in-game screenshot is checked against the render.
 
+An item about a state (locked, after backing, at full influence) passes only when that state shows in the picture. Open the picture of the other state beside it and name what differs, such as the button's colour. If the two look the same, the item fails: the render did not draw that state, so say so and check it another way.
+
+Before the final report, run `preview.py gate --final` and fix everything it lists. Every subject needs its latest preview shown to the user and either an in-game screenshot or a `not-in-game` reason.
+
 ## Feedback and the gallery
 
 Record what the user says about a preview with `preview.py feedback <id> --text "<their words>" [--verdict accepted|rejected]`, and act on it before the next preview. `.hoi4-agent/previews/index.html` at the mod root is the gallery. It groups previews by subject, shows each kind's label and lets the user filter by kind. `preview.py status` lists what is due. `preview.py gate` fails while a preview is unchecked or a built surface had no concept. `preview.py gate --final` also needs a built-result preview and an in-game answer for every subject, so run it before the final report of a feature the player sees.

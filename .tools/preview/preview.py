@@ -165,6 +165,15 @@ def source_file(value: str, mod_root: Path) -> Path:
 	return path
 
 
+def source_label(value: str, source: Path, mod_root: Path) -> str:
+	if value.startswith("hoi4-agent://"):
+		return value
+	try:
+		return source.resolve().relative_to(mod_root.resolve()).as_posix()
+	except ValueError:
+		return source.name
+
+
 # --- labelled copy ----------------------------------------------------------------------------------
 
 def labelled_copy(source: Path, target: Path, kind: str, title: str) -> bool:
@@ -265,7 +274,7 @@ def command_add(args: argparse.Namespace, root: Path) -> int:
 		subject["change"] = True
 	record = {
 		"id": preview_id, "subject": args.subject, "kind": args.kind, "title": args.title, "stage": args.stage,
-		"tool": args.tool, "source": args.file, "sha256": sha256(original), "file": f"files/{original.name}",
+		"tool": args.tool, "source": source_label(args.file, source, root), "sha256": sha256(original), "file": f"files/{original.name}",
 		"shown": f"shown/{shown_name}", "labelled": labelled, "expect": [{"text": text, "ok": None, "note": ""} for text in args.expect],
 		"notes": args.note, "revises": args.revises, "status": "unchecked", "created": now(), "feedback": [],
 	}
@@ -382,6 +391,8 @@ def subject_findings(slug: str, subject: Dict[str, Any], records: List[Dict[str,
 	for record in current:
 		if record["status"] in ("unchecked", "needs-fix"):
 			findings.append(f"{slug}: {record['id']} is {record['status']}")
+		elif final and record["status"] == "checked":
+			findings.append(f"{slug}: {record['id']} was checked but never shown to the user (`preview.py show {record['id']}`)")
 	if final and "rendered" not in kinds and "in-game" not in kinds and subject.get("surface") not in ("art",):
 		findings.append(f"{slug}: no rendered or in-game preview of the built result")
 	if final and not subject.get("inGame"):
@@ -530,26 +541,28 @@ a{color:#8cc8ff}
 .card .body{padding:10px 12px}.kind{display:inline-block;font-weight:700;font-size:12px;padding:2px 8px;border-radius:4px;color:#fff}
 .concept{background:#965ac8}.generated{background:#2882a0}.rendered{background:#c88c1e}.in-game{background:#28964a}
 .status{float:right;font-size:12px;opacity:.85}.meta{font-size:12px;opacity:.7;margin-top:4px}
-ul.expect{margin:6px 0 0;padding-left:18px}li.ok::marker{content:"\\2713  ";color:#6c6}li.no::marker{content:"\\2717  ";color:#e66}
-li.open::marker{content:"?  ";color:#aaa}.note{opacity:.75}.fb{font-size:13px;border-left:3px solid #555;padding-left:8px;margin-top:6px}
+ul.expect{margin:6px 0 0;padding-left:0;list-style:none}.mark{display:inline-block;width:1.2em;font-weight:700}
+li.ok .mark{color:#6c6}li.no .mark{color:#e66}li.open .mark{color:#aaa}.card.superseded{opacity:.6}.fixed{font-size:13px;margin-top:6px;color:#8cc8ff}.note{opacity:.75}.fb{font-size:13px;border-left:3px solid #555;padding-left:8px;margin-top:6px}
 .compare{font-size:13px;margin-top:6px}.compare img.before{width:45%;max-height:200px;margin-top:4px;opacity:.9}.ingame{margin:0 24px;font-size:13px;opacity:.85}
-#zoom{display:none;position:fixed;inset:0;background:#000d;z-index:9;align-items:center;justify-content:center}
-#zoom img{max-width:96vw;max-height:96vh}
+#zoom{display:none;position:fixed;inset:0;background:#000d;z-index:9;overflow:auto;align-items:flex-start;justify-content:center;cursor:zoom-out}
+#zoom img{max-width:none;margin:2vh auto}#empty{display:none;margin:28px 24px}
 """
 
 SCRIPT = """
 const buttons=[...document.querySelectorAll('.filters button')];
 buttons.forEach(b=>b.onclick=()=>{buttons.forEach(x=>x.classList.remove('on'));b.classList.add('on');
-document.querySelectorAll('.card').forEach(c=>{c.style.display=(b.dataset.kind==='all'||c.dataset.kind===b.dataset.kind)?'':'none'})});
-const zoom=document.getElementById('zoom');document.querySelectorAll('.card img').forEach(i=>i.onclick=()=>{zoom.firstChild.src=i.src;zoom.style.display='flex'});
+document.querySelectorAll('.card').forEach(c=>{c.style.display=(b.dataset.kind==='all'||c.dataset.kind===b.dataset.kind)?'':'none'});
+let any=false;document.querySelectorAll('section.subject').forEach(s=>{const v=[...s.querySelectorAll('.card')].some(c=>c.style.display!=='none');s.style.display=v?'':'none';any=any||v});
+document.getElementById('empty').style.display=any?'none':'block'});
+const zoom=document.getElementById('zoom');document.querySelectorAll('.card img').forEach(i=>i.onclick=()=>{zoom.firstChild.src=i.src;zoom.firstChild.style.maxWidth=(i.naturalWidth>innerWidth*0.96?'none':'96vw');zoom.style.display='flex';zoom.scrollTo(0,0)});
 zoom.onclick=()=>zoom.style.display='none';
 """
 
 
-def card(record: Dict[str, Any], earlier: Optional[Dict[str, Any]] = None) -> str:
+def card(record: Dict[str, Any], earlier: Optional[Dict[str, Any]] = None, later: Optional[str] = None) -> str:
 	escape = html.escape
 	items = "".join(
-		f"<li class='{ {True: 'ok', False: 'no', None: 'open'}[item['ok']] }'>{escape(item['text'])}"
+		f"<li class='{MARKS[item['ok']][0]}'><span class='mark'>{MARKS[item['ok']][1]}</span>{escape(item['text'])}"
 		+ (f" <span class='note'>({escape(item['note'])})</span>" if item["note"] else "") + "</li>"
 		for item in record["expect"]
 	)
@@ -558,14 +571,20 @@ def card(record: Dict[str, Any], earlier: Optional[Dict[str, Any]] = None) -> st
 	if earlier:
 		compare = (f"<div class='compare'>Revises <a href='#{escape(earlier['id'])}'>{escape(earlier['id'])}</a>. The earlier version:"
 			f"<img class='before' loading='lazy' src='{escape(earlier['shown'])}' alt='before: {escape(earlier['title'])}'></div>")
+	if later:
+		compare += f"<div class='fixed'>Replaced by <a href='#{escape(later)}'>{escape(later)}</a>.</div>"
 	notes = "".join(f"<div class='meta'>{escape(note)}</div>" for note in record["notes"])
 	label = KINDS[record["kind"]][0]
+	classes = "card superseded" if later else "card"
 	return (
-		f"<div class='card' data-kind='{record['kind']}' id='{record['id']}'><img loading='lazy' src='{escape(record['shown'])}' alt='{escape(record['title'])}'>"
+		f"<div class='{classes}' data-kind='{record['kind']}' id='{record['id']}'><img loading='lazy' src='{escape(record['shown'])}' alt='{escape(record['title'])}'>"
 		f"<div class='body'><span class='kind {record['kind']}'>{label}</span><span class='status'>{escape(record['status'])}</span>"
 		f"<div><b>{escape(record['id'])}</b> {escape(record['title'])}</div><ul class='expect'>{items}</ul>{notes}{compare}{feedback}"
 		f"<div class='meta'>{escape(record['stage'])} · {escape(record['tool'] or '')} · {escape(record['created'])} · <a href='{escape(record['file'])}'>original</a></div></div></div>"
 	)
+
+
+MARKS = {True: ("ok", "✓"), False: ("no", "✗"), None: ("open", "?")}
 
 
 def in_game_line(subject: Dict[str, Any]) -> str:
@@ -582,9 +601,10 @@ def write_gallery(root: Path, data: Dict[str, Any]) -> None:
 	for slug, subject in sorted(data["subjects"].items()):
 		records = [record for record in data["previews"] if record["subject"] == slug]
 		by_id = {record["id"]: record for record in records}
-		cards = "".join(card(record, by_id.get(record.get("revises") or "")) for record in reversed(records))
-		sections.append(f"<h2>{html.escape(slug)} <small>({html.escape(str(subject.get('surface')))})</small></h2>"
-			f"<p class='ingame'>{in_game_line(subject)}</p><div class='grid'>{cards}</div>")
+		later = {record["revises"]: record["id"] for record in records if record.get("revises")}
+		cards = "".join(card(record, by_id.get(record.get("revises") or ""), later.get(record["id"])) for record in reversed(records))
+		sections.append(f"<section class='subject'><h2>{html.escape(slug)} <small>({html.escape(str(subject.get('surface')))})</small></h2>"
+			f"<p class='ingame'>{in_game_line(subject)}</p><div class='grid'>{cards}</div></section>")
 	legend = "".join(f"<span><span class='kind {kind}'>{label}</span> {html.escape(meaning)}</span>" for kind, (label, meaning) in KINDS.items())
 	filters = "<button class='on' data-kind='all'>All</button>" + "".join(
 		f"<button data-kind='{kind}'>{label.title()}</button>" for kind, (label, _) in KINDS.items())
@@ -592,6 +612,7 @@ def write_gallery(root: Path, data: Dict[str, Any]) -> None:
 		"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>Mod previews</title>"
 		f"<style>{STYLE}</style></head><body><header><h1>Previews</h1><div class='filters'>{filters}</div>"
 		f"<div class='legend'>{legend}</div></header>{''.join(sections) or '<p class=ingame>No previews yet.</p>'}"
+		"<p id='empty'>No previews of this kind yet.</p>"
 		f"<div id='zoom'><img alt=''></div><script>{SCRIPT}</script></body></html>\n"
 	)
 	(store_root(root) / "index.html").write_text(page, encoding="utf-8", newline="\n")

@@ -202,6 +202,11 @@ class GateTests(PreviewTestCase):
 		self.assertEqual(code, 1)
 		self.assertIn("no in-game screenshot", output)
 		self.run_tool("not-in-game", "council", "--reason", "the user chose no in-game tests")
+		code, output = self.run_tool("gate", "--final")
+		self.assertEqual(code, 1)
+		self.assertIn("p002 was checked but never shown to the user", output)
+		self.run_tool("show", "p001")
+		self.run_tool("show", "p002")
 		self.assertEqual(self.run_tool("gate", "--final")[0], 0)
 		self.assertIn("Not checked in the game: the user chose no in-game tests", (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8"))
 
@@ -266,6 +271,25 @@ class GateTests(PreviewTestCase):
 		code, output = self.add("--expect", "x")
 		self.assertEqual(code, 1)
 		self.assertIn("PNG", output)
+
+	def test_source_is_kept_relative_to_the_mod_and_never_as_an_outside_path(self):
+		self.add("--expect", "x")
+		self.assertEqual(self.manifest()["previews"][0]["source"], "render.png")
+		with tempfile.TemporaryDirectory() as outside:
+			self.image = write_png(Path(outside) / "elsewhere.png")
+			self.add("--expect", "x")
+		self.assertEqual(self.manifest()["previews"][1]["source"], "elsewhere.png")
+
+	def test_gallery_marks_replaced_cards_and_hides_empty_subjects_under_a_filter(self):
+		self.add("--expect", "readable")
+		self.run_tool("check", "p001", "--fail", "1:cut off")
+		self.add("--expect", "readable", "--revises", "p001")
+		page = (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8")
+		self.assertIn("class='card superseded'", page)
+		self.assertIn("Replaced by <a href='#p002'>p002</a>", page)
+		self.assertIn("<section class='subject'>", page)
+		self.assertIn("No previews of this kind yet.", page)
+		self.assertIn("<span class='mark'>✗</span>readable", page)
 
 	def test_gallery_escapes_text(self):
 		self.add("--expect", "<script>alert(1)</script>")
