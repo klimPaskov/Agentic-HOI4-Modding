@@ -816,15 +816,20 @@ def finding_words(text: str) -> Set[str]:
 
 
 def command_findings(ctx: Context, words: Sequence[str]) -> int:
-	"""List the open findings, or rank the active ones against the words of a topic. On demand only."""
-	items = [item for item in open_doc(stores(ctx)["findings"]).items() if item.status in VISIBLE]
+	"""List the open findings, or rank active and archived ones against the words of a topic. On demand only.
+
+	Archived findings count for a topic, because a rejected or superseded result is what stops the same research twice."""
+	store = stores(ctx)["findings"]
+	items = [item for item in open_doc(store).items() if item.status in VISIBLE]
 	query = finding_words(" ".join(words))
 	if words and not query:
-		raise Refused("the topic has no word of three or more letters to match")
+		print(f"No findings match: {' '.join(words)}.")
+		return 0
 	if not query:
 		shown = open_findings(items)
 	else:
-		scored = [(len(query & finding_words(f"{item.text} {item.evidence} {item.source}")), item) for item in items]
+		pool = items + open_doc(store, archive=True).items()
+		scored = [(len(query & finding_words(f"{item.text} {item.evidence} {item.source}")), item) for item in pool]
 		scored = [pair for pair in scored if pair[0] > 0]
 		scored.sort(key=lambda pair: (-pair[0], pair[1].id))
 		shown = [item for _, item in scored[:TOP_FINDINGS]]
@@ -832,7 +837,8 @@ def command_findings(ctx: Context, words: Sequence[str]) -> int:
 		print(f"No findings match: {' '.join(words)}." if query else "learn: no open findings")
 		return 0
 	for item in shown:
-		print(f"{item.id} [{item.stage or 'discovered'}] {item.text} (source: {item.source})")
+		where = ", archived" if item.status == "archived" else ""
+		print(f"{item.id} [{item.stage or 'discovered'}{where}] {item.text} (source: {item.source})")
 	return 0
 
 

@@ -664,6 +664,8 @@ class Findings(Base):
 		self.assertNotIn("F-004", out)
 		code, out, _ = self.run_learn("findings", "submarines", "convoys")
 		self.assertEqual((code, out), (0, "No findings match: submarines convoys.\n"))
+		code, out, _ = self.run_learn("findings", "of", "a")
+		self.assertEqual((code, out), (0, "No findings match: of a.\n"))
 
 	def test_guidance_never_tells_an_agent_to_read_the_findings_file(self) -> None:
 		guidance = (Path(__file__).resolve().parents[2] / ".claude/skills/hoi4-project-rules/references/skill-maintenance.md").read_text(encoding="utf-8")
@@ -699,6 +701,9 @@ class Findings(Base):
 		self.assertIn("F-001 archived", out)
 		self.assertIn("F-001", self.text("docs/mod/findings-archive.md"))
 		self.assertEqual(self.stored("F-002").status, "stale")
+		code, out, _ = self.run_learn("findings", "trade", "routes", today=DAY70)
+		self.assertEqual(code, 0)
+		self.assertTrue(out.startswith("F-001 [rejected, archived] Rejected idea about trade routes."), out)
 		self.assertEqual(self.run_learn("check")[0], 0)
 		self.assertEqual(self.run_learn("revert", "F-001")[0], 0)
 		self.assertEqual(self.run_learn("archive", "F-001")[0], 0)
