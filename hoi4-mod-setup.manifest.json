@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "67173c30b00cc5b19205a2c5abf10964f0b04089",
+  "generated_for_revision": "ca5f642afa49ddad56378b10e97487633dbaabd2",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -252,8 +252,8 @@
         },
         {
           "path": ".tools/check.py",
-          "sha256": "701cca97d4ce4f482beadb0ad47bb0ced355cc8817b3919696cd9979e08c2494",
-          "size": 24168
+          "sha256": "6d28eaedf3b09807eb69296dd0a39112a40764263927add8ab6f850c989893ff",
+          "size": 24461
         },
         {
           "path": ".tools/gfx/README.md",
@@ -514,6 +514,11 @@
           "path": ".tools/tests/test_audits.py",
           "sha256": "3d34401c1b4955cb614039d1e110aa61acfb593e3eb4ff896ceb05ef31706cbc",
           "size": 19872
+        },
+        {
+          "path": ".tools/tests/test_check_quick.py",
+          "sha256": "426daf3d84745ceb38604a7ca07c7628cf8fa42e68f8d24a2d777d614991ab01",
+          "size": 890
         },
         {
           "path": ".tools/tests/test_game_dir.py",
@@ -18326,8 +18331,8 @@
       "expected_files": [
         {
           "path": "docs/linux.md",
-          "sha256": "a6a22e8532f8e3174acfec7197d5afd26784a2c75905389c86db23fccd08f032",
-          "size": 8969
+          "sha256": "9573ddfd8a8f63cba805b51ccd16eb59765972cf89855a768824f6da474799fc",
+          "size": 9060
         }
       ]
     },
