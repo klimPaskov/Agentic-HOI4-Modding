@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 3D effects: a fire attack is approved from an in-game capture. The review stand-in places and times the flame but does not draw the game's particle, and `tripo/clip_videos.py` now says so (FIRE-NEEDS-GAME-CAPTURE, `fire_review` in `videos.json`). A fire burst also ends 0.45 s before its clip does.
+- 3D effects: EFFECT-SWEEP finds a fire burst that starts while the hand or head is still swinging and names the frame where it is steady. A demon's burst began 100 to 270 degrees a second into its swing and drew rings of fire.
 - 3D: `tripo/clip_videos.py` refuses a folder from `static_model.py --geometry-only` (GEOMETRY-ONLY). Its flat grey placeholder maps could be filmed and sent for approval as if they were the model's textures.
 - 3D ships: loose rope loops that hold nothing and wide webs stretched along a stay are cut off a generated ship before it is measured (`static_kinds.rigging_defects`). Real rigging stays. A fresh review of a textured cog named both as faults.
 - 3D static models: a one-sided sheet on an open rim longer than vanilla's largest gets a back side within the triangle budget (`static_mesh_ops.line_long_rims`), so a ship's deck panels no longer show the water through them from behind. Two textureless cogs that failed UNIT-HOLE take this path. A thickened flat card also gets a mitre limit, which stops a spike that made one cog 3% too long (STATIC-SIZE).

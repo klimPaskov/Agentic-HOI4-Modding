@@ -590,7 +590,10 @@ class _Planner:
             for key in slot.get("particles", []):
                 particle = _particle_entry(self.stem, key, self.data["particles"][key], self.colours.get(key),
                                            max(max(anim.frames, 1) / fps - seconds, 0.5), self.vanilla, self.sprites)
-                self.particles.setdefault(particle["name"], particle)
+                particle = self.particles.setdefault(particle["name"], particle)
+                if slot.get("aim") and particle["standin"] == "fire" and not particle["loop"]:
+                    room = max(anim.frames, 1) / fps - seconds - FIRE_TAIL_S  # the flame is out before the clip starts over
+                    particle["duration_s"] = round(max(min(particle["duration_s"], room), FIRE_MIN_S), 3)
                 self.events.append({"profile": profile, "role": role, "clip": path.stem, "node": slot["locator"], "bone": entry["bone"],
                                     "measure_bone": bone, "frame": frame, "time": round(seconds, 3), "particle": particle["name"],
                                     "standin": particle["standin"], "duration_s": particle["duration_s"], "loop": particle["loop"],
@@ -863,6 +866,8 @@ AIM_LIMIT_DEGREES = 25.0  # EFFECT-AIM: how far an aimed locator's +Y axis may t
 SWEEP_LIMIT_DEGREES = 100.0  # EFFECT-SWEEP: how fast, in degrees a second, an aimed jet may turn as its burst starts
 SWEEP_SECONDS = 0.5  # the start of the burst that is judged
 SWEEP_FRAMES = 3  # the turn rate is taken over this many frames, so one jittery key does not count
+FIRE_TAIL_S = 0.45  # an aimed burst stops this long before its clip ends: vanilla's flamethrower puffs live 0.42 to 0.45 s
+FIRE_MIN_S = 0.3  # and still lasts at least this long
 
 
 def _sweep_finding(node: str, clip: str, directions: Sequence[np.ndarray], frames: Sequence[int], fps: float) -> Optional[Dict[str, Any]]:
