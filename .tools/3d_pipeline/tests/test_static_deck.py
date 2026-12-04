@@ -105,6 +105,54 @@ class DeckSheets(unittest.TestCase):
         vertices, faces, _uvs, _report = self.patches(sides() + sound_deck() + rope)
         self.assertEqual(len(faces), 0, vertices)
 
+    def test_a_long_thin_wedge_is_closed_to_its_tip(self):
+        # a deck that stops short of one bulwark in a wedge, pointed at one end
+        gap = level(-1.5, 1.2, -5.0, 5.0) + level(1.2, 1.5, -5.0, -3.0) + level(1.2, 1.5, 2.0, 5.0)
+        gap += [((1.2, -3.0, DECK), (1.5, -3.0, DECK), (1.5, 2.0, DECK))]
+        vertices, faces, _uvs, report = self.patches(sides() + gap)
+        self.assertEqual(report["holes"], 1)
+        for y in (-2.6, -1.0, 0.5, 1.9):
+            x = 1.2 + 0.3 * (y + 3.0) / 5.0 * 0.5  # halfway across the wedge
+            self.assertTrue(within((x, y), vertices, faces), (x, y))
+
+    def test_a_sheet_follows_the_deck_beside_the_hole_not_a_far_low_corner(self):
+        points, triangles = ship(sides() + broken_deck())
+        points[:, 2] = np.where(np.abs(points[:, 2] - DECK) < 1e-9, DECK + 0.02 * points[:, 1], points[:, 2])  # sheer
+        vertices, _faces, _uvs, report = static_deck.deck_patches(points, triangles, planar_uvs(points, triangles))
+        self.assertEqual(report["holes"], 2)
+        under = DECK + 0.02 * vertices[:, 1] - vertices[:, 2]
+        self.assertTrue((under > 0).all() and (under < 0.05).all(), under)
+
+    def test_a_cap_on_a_sheet_closes_nothing_and_is_found(self):
+        deck = level(-1.5, 1.5, -5.0, 5.0)
+        cap = level(-1.0, 1.0, -2.0, 2.0, DECK + 0.03)
+        points, triangles = ship(sides() + deck + cap)
+        capped = np.arange(len(triangles)) >= len(triangles) - len(cap)
+        self.assertEqual(list(static_deck.doubled_caps(points, triangles, capped)), list(np.flatnonzero(capped)))
+        back = [face[::-1] for face in cap]  # a back side is turned the other way: it stays
+        points, triangles = ship(sides() + deck + back)
+        self.assertEqual(len(static_deck.doubled_caps(points, triangles, capped)), 0)
+        points, triangles = ship(sides() + level(-1.5, 1.5, -5.0, -3.0) + level(-1.5, 1.5, 3.0, 5.0) + cap)
+        capped = np.arange(len(triangles)) >= len(triangles) - len(cap)
+        self.assertEqual(len(static_deck.doubled_caps(points, triangles, capped)), 0)  # nothing under it
+
+    def test_a_level_cap_in_a_deck_takes_the_planking(self):
+        gap = level(-1.5, 1.5, -5.0, -1.0) + level(-1.5, 1.5, 1.0, 5.0) + level(-1.5, -0.5, -1.0, 1.0)
+        gap += level(0.5, 1.5, -1.0, 1.0)
+        cap = level(-0.5, 0.5, -1.0, 1.0)
+        points, triangles = ship(sides() + gap + cap)
+        capped = np.arange(len(triangles)) >= len(triangles) - len(cap)
+        uvs = planar_uvs(points, triangles)
+        uvs[capped] = 0.9
+        mapped = static_deck.planked_caps(points, triangles, uvs, capped)
+        self.assertEqual(sorted(mapped), list(np.flatnonzero(capped)))
+        deck_points, deck_faces = ship(gap)
+        for corners in mapped.values():
+            self.assertGreater(float(np.ptp(corners, axis=0).max()), 0.01)
+            u, v = corners.mean(axis=0)
+            self.assertTrue(within(((u - 0.5) / 0.1, (v - 0.5) / 0.05), deck_points, deck_faces))
+        self.assertEqual(len(static_deck.deck_patches(points, triangles, uvs, capped)[1]), 0)
+
     def test_geometry_without_a_texture_is_closed_too(self):
         points, triangles = ship(sides() + broken_deck())
         _vertices, faces, uvs, report = static_deck.deck_patches(points, triangles)
