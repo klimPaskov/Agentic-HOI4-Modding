@@ -23,7 +23,7 @@ library (`lib/skin_stress.LIBRARY`, fetched by `tripo/motion_library.py fetch`),
    tempo counting as a difference (`TEMPO_STEP`). Among the passing candidates the most distinct one wins. A reskin of the same people
    (`reskin_of`) is not compared with the unit it reskins.
 5. **Varied retreats.** A retreat that walks backward (`retreat_gait.retreat_kind`) is refused when it would bring the mod's backward share
-   past TRIPO-RETREAT-VARIETY's limit, and a retreat of a kind the mod has fewest of is preferred.
+   past TRIPO-RETREAT-VARIETY's limit, a retreat of a kind the mod has fewest of is preferred, and a backward walk loses every tie.
 
 `build` returns the four clips and a report. `tripo/motion_base.py` writes them into the unit's files and adds the unit to the record.
 """
@@ -309,7 +309,7 @@ def build(mesh: pdx_deform.SkinnedMesh, unit: str, unit_type: str, own: Dict[str
     loaded = {name: skin_stress.clip_set(path) for name, path in sets.items()}
     carry = carry_pose(mesh, own.get("idle"))
     armed = bool(weapon_body.weapon_vertices(mesh))
-    grid = layer_grid(unit_type or unit, is_bulky(mesh))
+    grid = layer_grid(f"{unit_type}:{unit}", is_bulky(mesh))
     others = {u: e for u, e in record.get("units", {}).items() if u != unit and u != reskin_of and e.get("reskin_of") not in (unit,)}
 
     def carried(name: str, role: str) -> Optional[pdx_deform.Animation]:
@@ -356,7 +356,7 @@ def build(mesh: pdx_deform.SkinnedMesh, unit: str, unit_type: str, own: Dict[str
         order = {layers: i for i, layers in enumerate(grid)}
         # distinct enough first, then a retreat of the kind the mod has fewest of, then the most distinct (in steps of a quarter), then the
         # type's own layer order
-        scored.sort(key=lambda row: (not (row[0] >= DISTINCT_RATIO and row[1] >= DISTINCT_RATIO), kinds.count(row[5]) if role == "retreat" else 0,
+        scored.sort(key=lambda row: (not (row[0] >= DISTINCT_RATIO and row[1] >= DISTINCT_RATIO), (kinds.count(row[5]) + (row[5] == "backward")) if role == "retreat" else 0,
                                      -int(min(row[0], row[1]) / 0.25), order[row[3]]))
         picked = None
         tried = 0
