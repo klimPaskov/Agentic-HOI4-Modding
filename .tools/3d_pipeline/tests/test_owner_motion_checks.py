@@ -128,7 +128,7 @@ class Limits(unittest.TestCase):
             self.assertGreater(getattr(MC, name), 0.0, name)
 
     def test_the_rules_are_named(self):
-        self.assertEqual(len(MC.RULES), 5)
+        self.assertEqual(len(MC.RULES), 6)
 
 
 if __name__ == "__main__":

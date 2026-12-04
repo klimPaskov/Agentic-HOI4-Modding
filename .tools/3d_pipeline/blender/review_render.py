@@ -469,6 +469,19 @@ def fit_clip_extent(frames):
         CLIP_FIT[name] = (right * ((r0 + r1) / 2) + up * ((u0 + u1) / 2) + direction * depth, max(r1 - r0, u1 - u0, 1e-3))
 
 
+def focus_point(view):
+    """The posed world position of the bone this view focuses on (`view_focus` for the view, else `focus_bone`), or None."""
+
+    name = request.get("view_focus", {}).get(view) or request.get("focus_bone")
+    if not name or rig is None:
+        return None
+    bone = rig.pose.bones.get(name)
+    if bone is None:
+        print("REVIEW_FOCUS_MISSING", name)
+        return None
+    return rig.matrix_world @ bone.center
+
+
 def aim(view):
     azimuth, elevation = (math.radians(value) for value in VIEWS[view])
     direction = Vector((math.sin(azimuth) * math.cos(elevation), -math.cos(azimuth) * math.cos(elevation), math.sin(elevation)))
@@ -484,6 +497,12 @@ def aim(view):
         camera_data.ortho_scale = float(request["view_ortho"][view])
     elif view in request.get("view_share", {}):
         camera_data.ortho_scale = (CLIP_FIT[view][1] if fitted else span) * float(request["view_share"][view])
+    focus = focus_point(view)
+    if focus is not None:
+        # `focus_bone` (a bone name; `view_focus` gives one view its own): the camera centres on that bone's posed place in this frame and
+        # keeps the view direction, with a fixed width of `focus_share` (default 0.22) times the unit's height (the hand close-ups).
+        camera.location = focus + direction * span * 6
+        camera_data.ortho_scale = max(rest_high.z - rest_low.z, 1e-3) * float(request.get("focus_share", 0.22))
     camera_data.clip_end = span * 20
 
 
