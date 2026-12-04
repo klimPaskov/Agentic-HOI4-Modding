@@ -18,7 +18,12 @@ errors one per line (`path:line: level RULE message`), then one summary line per
 `quick` and `--verbose` also print warnings. Review candidates are counted on the console and
 listed only in the `--json` report.
 
+A check that did not run has no counts: its line reads `not run` with the reason, and a last
+`checks:` line says how many did not run and why. That is never a pass. The `--json` report lists
+them under `not_run`.
+
 Exit codes: 0 no errors, 1 errors found, 2 a check could not run or the arguments were invalid.
+An `optional` check whose service or tool is unavailable does not change the exit code.
 The command never edits tracked files; the checks it starts write only to temporary folders and
 to the `--json` destination.
 
@@ -75,7 +80,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import ModuleType
-from typing import Callable, List, NamedTuple, Optional, Sequence, Set, Tuple
+from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from lib import doctor, setup
 from lib.report import LEVELS, Finding, format_finding, relative, to_json
@@ -105,11 +110,15 @@ class Check(NamedTuple):
 Runner = Callable[[Optional[List[str]]], Tuple[List[Finding], Optional[str]]]
 
 
+class Skipped(str):
+	"""Why an optional check did not run. It is reported like any other, but it does not change the exit status."""
+
+
 def run_report_tool(name: str, script: str, extra: Sequence[str] = (), optional: bool = False) -> Runner:
 	"""Run a tool that writes the shared `findings` JSON and return its findings.
 
 	`extra` arguments come first, so a subcommand such as `gfx.py audit` works. An `optional`
-	tool that exits 2 (its service is unavailable) is reported as skipped instead of failing.
+	tool that exits 2 (its service is unavailable) is reported as not run instead of failing.
 	"""
 
 	def runner(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[str]]:
@@ -128,10 +137,11 @@ def run_report_tool(name: str, script: str, extra: Sequence[str] = (), optional:
 				return [], f"{script} timed out after {AUDIT_TIMEOUT_SECONDS} s"
 			if completed.returncode != 0 or not destination.exists():
 				tail = (completed.stderr or completed.stdout).strip().splitlines()[-3:]
+				# The tools open their own messages with the check's name, which the report line already has.
+				reason = " | ".join(re.sub(rf"^{re.escape(name)}: (could not run: )?", "", line) for line in tail)
 				if optional and completed.returncode == 2:
-					print(f"{name}: skipped: {' | '.join(tail)}")
-					return [], None
-				return [], f"{script} exited {completed.returncode}: {' | '.join(tail)}"
+					return [], Skipped(reason)
+				return [], f"{script} exited {completed.returncode}: {reason}"
 			payload = json.loads(destination.read_text(encoding="utf-8"))
 		return [Finding(**row) for row in payload.get("findings", [])], None
 
@@ -369,19 +379,49 @@ def requested(arguments: argparse.Namespace) -> List[str]:
 	return [relative(path) for path in arguments.paths] if arguments.paths else changed_paths()
 
 
+def short_reason(reason: str) -> str:
+	"""One clause of a reason, so that checks with the same cause read as one on the total line."""
+	parts = reason.split(" | ")
+	crashed = re.match(r"(\S+ exited (?!2:)-?\d+): ", parts[0])
+	if crashed and len(parts) > 1:
+		return f"{crashed.group(1)}: {parts[-1]}"  # a traceback's last line names the error
+	return re.sub(r"^\S+ exited 2: ", "", parts[0]).split(". ")[0]
+
+
+def summary_line(name: str, findings: Sequence[Finding], reason: Optional[str]) -> str:
+	"""Counts for a check that ran. A check that did not run gets no counts, so it cannot read as clean."""
+	counts = ", ".join(f"{sum(1 for f in findings if f.level == level)} {level}" for level in LEVELS)
+	if reason is None:
+		return f"{name}: {counts}"
+	if findings:
+		return f"{name}: {counts} (incomplete: {reason})"
+	return f"{name}: not run{' (optional)' if isinstance(reason, Skipped) else ''}: {reason}"
+
+
+def total_line(total: int, not_run: Dict[str, str]) -> str:
+	causes: Dict[str, List[str]] = {}
+	for name, reason in not_run.items():
+		causes.setdefault(short_reason(reason), []).append(name)
+	listed = " | ".join(f"{', '.join(names)}: {cause}" for cause, names in causes.items())
+	return f"checks: {total - len(not_run)} of {total} ran, {len(not_run)} did not run (not a pass): {listed}"
+
+
 def print_report(checks: Sequence[Check], outcomes: Sequence[Tuple[List[Finding], Optional[str]]],
-		all_findings: List[Finding], failures: List[str], shown: Tuple[str, ...]) -> None:
-	"""Print the shown findings, one summary line per check, and every check that could not run."""
+		all_findings: List[Finding], shown: Tuple[str, ...]) -> Dict[str, str]:
+	"""Print the shown findings, one summary line per check, and how many did not run and why; return those."""
 	for finding in sorted(all_findings, key=lambda f: (f.path, f.line, f.rule, f.message)):
 		if finding.level in shown:
 			print(format_finding(finding))
-	for check, (findings, _) in zip(checks, outcomes):
-		counts = {level: sum(1 for f in findings if f.level == level) for level in LEVELS}
-		print(f"{check.name}: " + ", ".join(f"{counts[level]} {level}" for level in LEVELS))
-	for failure in failures:
-		print(failure)
-	if failures:
+	not_run: Dict[str, str] = {}
+	for check, (findings, reason) in zip(checks, outcomes):
+		print(summary_line(check.name, findings, reason))
+		if reason is not None:
+			not_run[check.name] = reason
+	if not_run:
+		print(total_line(len(checks), not_run))
+	if any(not isinstance(reason, Skipped) for reason in not_run.values()):
 		print("Run `python -B .tools/check.py setup` to install and configure what this machine is missing (`doctor` only reports it).")
+	return not_run
 
 
 def main() -> int:
@@ -446,11 +486,11 @@ def main() -> int:
 	# Tests, guidance limits and projections are repository-wide contracts, so their findings are never path-filtered.
 	for check, (findings, failure) in zip(checks, outcomes):
 		all_findings.extend(findings)
-		if failure:
+		if failure is not None and not isinstance(failure, Skipped):
 			failures.append(f"{check.name}: could not run: {failure}")
 
 	shown = ("error", "warning") if arguments.mode == "quick" or arguments.verbose else ("error",)
-	print_report(checks, outcomes, all_findings, failures, shown)
+	not_run = print_report(checks, outcomes, all_findings, shown)
 
 	if arguments.json:
 		arguments.json.parent.mkdir(parents=True, exist_ok=True)
@@ -459,6 +499,7 @@ def main() -> int:
 			"paths": paths,
 			"checks": [check.name for check in checks],
 			"failures": failures,
+			"not_run": not_run,
 			"findings": to_json(sorted(all_findings, key=lambda f: (f.check, f.path, f.line, f.rule, f.message))),
 		}, indent=2, sort_keys=True), encoding="utf-8")
 	if failures:
