@@ -36,7 +36,7 @@ Also make a preview whenever the user asks how something will look, when a revie
 
 Use the matching tool, then add the picture with `preview.py add`. A `hoi4-agent://` link from a tool result can be passed to `--file` directly. Give one `--subject` slug per thing being built, and use it for every preview of that thing. A render of a new window, mechanic screen, 3D unit or art direction is refused until the subject has a concept. When you change something that already exists, add `--change`.
 
-- **Scripted GUI, custom window, super event:** `hoi4.gui_render` with the window name and a scenario that sets the values the player would see (`hoi4-scripted-gui`). Add the `cropped` image. Add one preview per meaningful state, such as empty and full, locked and unlocked.
+- **Scripted GUI, custom window, super event:** `hoi4.gui_render` with the window name and a scenario that sets the values the player would see (`hoi4-scripted-gui`). Add the `cropped` image with `--layout <the render's -layout.json>` and a `--reference` (see Quality review). Add one preview per meaningful state, such as empty and full, locked and unlocked.
 - **Focus tree:** `hoi4.focus_render` with `view: "game"`. Add the PNG and read the layout verdict (`hoi4-focus-trees`).
 - **Event window:** use `hoi4.event_render` with `view: "window"` when the server offers it. Otherwise call `hoi4.gui_render` on the base game's `EventWindow` (`EventWindow_News` for a news event) with `generatedScenarios: {"enabled": false}` and this scenario, filled from the event:
 
@@ -68,6 +68,30 @@ A concept is checked against the user's request and what the engine can build. A
 An item about a state (locked, after backing, at full influence) passes only when that state shows in the picture. Open the picture of the other state beside it and name what differs, such as the button's colour. If the two look the same, the item fails: the render did not draw that state, so say so and check it another way.
 
 Before the final report, run `preview.py gate --final` and fix everything it lists. Every subject needs its latest preview shown to the user and either an in-game screenshot or a `not-in-game` reason.
+
+## Quality review
+
+The items above only say that things are present. A window can have every item and still look plainly worse than the game, so a built window, event window or mechanic screen (`rendered` or `in-game` of surface gui, event or mechanic) gets a quality review before the user sees it. `preview.py` refuses to show it without one.
+
+1. **Reference.** Render a base-game window of the same kind with `hoi4.gui_render` at the same resolution: a panel window for a panel window, an event window for an event. `bul_internal_factions_decision_ui_window` (faction rows with icons) and `add_equipment_to_international_market_window` (a titled panel window with buttons) are good defaults. An accepted window of this mod also counts. Pass its `cropped` PNG with `--reference`.
+2. **Measured faults.** Pass the render's layout JSON with `--layout`. `layout_check.py` measures icons, bars and buttons that touch a panel frame, matching icons with different sizes or places, matching text that runs to a different number of lines, and text that does not fit its box. Each one is a failed item. Fix the `.gui` file and render again. It never passes by explanation.
+3. **A fresh reviewer.** The agent that built the window does not grade it. Start a subagent with no build context and give it only the shown picture, the reference pictures and this task: "List every way the first picture is worse than the reference at the same size, then answer each item of the defect checklist with yes or no." Paste the checklist from `preview.py review --help` or the list below.
+4. **Record its answer** with `preview.py review <id> --by <reviewer name> --clear <numbers> --defect "N:<what>" --worse "<one way it is worse>"`, or `--none-worse` when the reviewer found nothing. Any defect or any `--worse` line sends the preview back to a fix.
+
+The defect checklist, which blocks:
+
+1. Nothing overlaps or touches a frame, a border or another element.
+2. Icons of one role share one style and one size. Borrowed icons in mixed styles fail.
+3. Every button label says what it does. A bare "Back" or "OK" that can mean "go back" fails.
+4. Every control shows its real state. An action that is not available now looks locked.
+5. Columns and rows line up, and matching text blocks have the same height.
+6. No texture seams, stretched sprites or cut edges.
+7. Typefaces and the title style match the reference.
+8. No dead space or crowding that the reference does not have.
+9. Every colour difference has a meaning the player can read.
+10. Nothing looks worse than the reference at the same size.
+
+The caption `show` prints keeps the two apart: "Items present: 4 of 4. Quality reviewed by ... beside 1 reference(s)." Never call a preview accepted or finished because its items hold.
 
 ## Feedback and the gallery
 

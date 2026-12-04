@@ -14,7 +14,14 @@ Commands, all run from the mod root (see `.claude/skills/hoi4-project-rules/refe
 	python -B .tools/preview/preview.py add --subject <slug> --surface gui --kind rendered --file <png> \
 		--title "Council window" --expect "four ring cards in a 2x2 grid" --expect "no text overflow"
 	python -B .tools/preview/preview.py check <id> --pass 1 --fail "2:summary line overflows"
+	python -B .tools/preview/preview.py review <id> --by fresh-reviewer --clear 1 2 3 ... --worse "..."
 	python -B .tools/preview/preview.py show <id>
+
+A built window, event or mechanic screen (`rendered` or `in-game` of surface gui, event or mechanic) also needs
+`--reference` (a base-game or accepted window of the same kind at the same size) and, for a `hoi4.gui_render`
+render, `--layout` (its layout JSON, measured by `layout_check.py`). Its items only say that things are present.
+Before the user sees it, a reviewer who did not build it compares it with the reference and answers the defect
+checklist (`review`). `show` refuses until that review passes.
 	python -B .tools/preview/preview.py status
 	python -B .tools/preview/preview.py gate
 
@@ -36,6 +43,9 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import layout_check  # noqa: E402
+
 SCHEMA = "hoi4-previews/1"
 STORE = ".hoi4-agent/previews"
 KINDS: Dict[str, Tuple[str, str]] = {
@@ -51,6 +61,22 @@ CONCEPT_FIRST = ("gui", "mechanic", "art", "3d")
 IN_GAME_TOOLS = ("hoi4_screenshot", "hoi4_screen", "user")
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 MAX_SELF_ROUNDS = 3
+# Built results judged for quality beside a reference before the user sees them (previews.md, "Quality review").
+QUALITY_SURFACES = ("gui", "event", "mechanic")
+QUALITY_KINDS = ("rendered", "in-game")
+DEFECTS = (
+	"nothing overlaps or touches a frame, a border or another element",
+	"icons of one role share one style and one size",
+	"every button label says what it does (never a bare Back or OK that can mean go back)",
+	"every control shows its real state (an action that is not available looks locked)",
+	"columns and rows line up, and matching text blocks have the same height",
+	"no texture seams, stretched sprites or cut edges",
+	"typefaces and the title style match the reference",
+	"no dead space or crowding that the reference does not have",
+	"every colour difference has a meaning the player can read",
+	"nothing looks worse than the reference at the same size",
+)
+BUILDER_NAMES = ("self", "builder", "agent")
 AGENT_LINK = re.compile(r"^hoi4-agent://workspace/(?P<ws>[^/]+)/artifact/(?P<sha>[0-9a-f]{64})/[^/]+/(?P<name>[^/]+)$")
 
 
@@ -243,6 +269,12 @@ def validate_add(args: argparse.Namespace, data: Dict[str, Any]) -> None:
 	if args.kind == "rendered" and surface in CONCEPT_FIRST and not has_concept and not (args.change or subject.get("change")):
 		raise Refused(f"no concept for {args.subject}. A new {surface} gets a concept before it is built (previews.md): "
 			"make one and add it with --kind concept. For a change to something that already exists, add --change.")
+	if args.kind in QUALITY_KINDS and surface in QUALITY_SURFACES:
+		if not args.reference:
+			raise Refused(f"a built {surface} is judged beside a reference: render a base-game window of the same kind "
+				"(or an accepted window of this mod) at the same size and pass it with --reference (previews.md, Quality review)")
+		if args.tool == "hoi4.gui_render" and not args.layout:
+			raise Refused("pass the render's <window>-layout.json with --layout, so its measured faults are checked")
 
 
 def lineage_rounds(data: Dict[str, Any], preview_id: Optional[str]) -> int:
@@ -251,6 +283,20 @@ def lineage_rounds(data: Dict[str, Any], preview_id: Optional[str]) -> int:
 		rounds += 1
 		preview_id = find(data, preview_id).get("revises")
 	return rounds
+
+
+def store_references(references: Sequence[str], files: Path, preview_id: str, root: Path) -> List[str]:
+	stored = []
+	for number, value in enumerate(references, 1):
+		source = source_file(value, root)
+		target = files / f"{preview_id}-ref{number}{source.suffix.lower()}"
+		shutil.copyfile(source, target)
+		stored.append(f"files/{target.name}")
+	return stored
+
+
+def needs_quality(record: Dict[str, Any], subject: Dict[str, Any]) -> bool:
+	return record["kind"] in QUALITY_KINDS and subject.get("surface") in QUALITY_SURFACES
 
 
 def command_add(args: argparse.Namespace, root: Path) -> int:
@@ -277,7 +323,12 @@ def command_add(args: argparse.Namespace, root: Path) -> int:
 		"tool": args.tool, "source": source_label(args.file, source, root), "sha256": sha256(original), "file": f"files/{original.name}",
 		"shown": f"shown/{shown_name}", "labelled": labelled, "expect": [{"text": text, "ok": None, "note": ""} for text in args.expect],
 		"notes": args.note, "revises": args.revises, "status": "unchecked", "created": now(), "feedback": [],
+		"builtBy": args.built_by, "references": store_references(args.reference, files, preview_id, root), "review": None,
 	}
+	if args.layout:
+		measured = layout_check.layout_faults(layout_check.read_layout(Path(args.layout)))
+		record["expect"].extend({"text": f"(measured) {fault}", "ok": False, "note": "measured by layout_check"} for fault in measured)
+		record["measured"] = len(measured)
 	if args.kind == "in-game":
 		record["status"] = "checked" if not args.expect else "unchecked"
 		subject["inGame"] = {"state": "captured", "preview": preview_id, "at": now()}
@@ -322,7 +373,11 @@ def command_check(args: argparse.Namespace, root: Path) -> int:
 	replace(data, record)
 	save(root, data)
 	if not failed:
-		print(f"{args.id} checked: every item holds. Show it with `preview.py show {args.id}`.")
+		if needs_quality(record, data["subjects"][record["subject"]]):
+			print(f"{args.id}: every item is present. That is not a quality verdict. Next, a reviewer who did not build it "
+				f"compares it with its reference and answers the defect checklist: `preview.py review {args.id} --by <reviewer> ...`.")
+		else:
+			print(f"{args.id} checked: every item holds. Show it with `preview.py show {args.id}`.")
 		return 0
 	rounds = lineage_rounds(data, args.id)
 	print(f"{args.id} needs a fix: " + "; ".join(item["note"] for item in failed))
@@ -333,11 +388,49 @@ def command_check(args: argparse.Namespace, root: Path) -> int:
 	return 0
 
 
+def review_answers(args: argparse.Namespace) -> Tuple[List[int], List[Tuple[int, str]]]:
+	cleared = [number for number, _ in parse_answers(args.clear, len(DEFECTS), False)]
+	defects = parse_answers(args.defect, len(DEFECTS), True)
+	open_items = [str(n) for n in range(1, len(DEFECTS) + 1) if n not in cleared and n not in {d for d, _ in defects}]
+	if open_items:
+		raise Refused("answer every item of the defect checklist with the reference in view; still open: " + ", ".join(open_items))
+	if not args.worse and not args.none_worse:
+		raise Refused("list every way the preview is worse than the reference with --worse, or say --none-worse")
+	return cleared, defects
+
+
+def command_review(args: argparse.Namespace, root: Path) -> int:
+	data = load(root)
+	record = find(data, args.id)
+	if args.by.lower() in BUILDER_NAMES or args.by == record.get("builtBy"):
+		raise Refused("the agent that built it does not grade it: give the picture, the reference and the defect checklist "
+			"to a fresh reviewer, and record its answer with its own --by name")
+	if not record.get("references"):
+		raise Refused(f"{args.id} has no reference; add the preview again with --reference")
+	if record["status"] != "checked":
+		raise Refused(f"{args.id} is {record['status']}: its items must all hold before the quality review")
+	_cleared, defects = review_answers(args)
+	record["review"] = {"by": args.by, "at": now(), "defects": [{"item": DEFECTS[n - 1], "what": what} for n, what in defects],
+		"worse": list(args.worse), "passed": not defects and not args.worse}
+	record["status"] = "reviewed" if record["review"]["passed"] else "needs-fix"
+	replace(data, record)
+	save(root, data)
+	if record["review"]["passed"]:
+		print(f"{args.id} quality reviewed by {args.by}: no defect and nothing worse than the reference. Show it with `preview.py show {args.id}`.")
+		return 0
+	print(f"{args.id} needs a fix: {len(defects)} defect(s), {len(args.worse)} way(s) worse than the reference.")
+	print(f"Fix the source, render again and add it with --revises {args.id}, then check and review it again.")
+	return 0
+
+
 def command_show(args: argparse.Namespace, root: Path) -> int:
 	data = load(root)
 	record = find(data, args.id)
 	if record["status"] in ("unchecked", "needs-fix") and not args.ask_user:
 		raise Refused(f"{args.id} is {record['status']}: check it against its intent and fix it before the user sees it")
+	quality = needs_quality(record, data["subjects"][record["subject"]])
+	if quality and record["status"] == "checked" and not args.ask_user:
+		raise Refused(f"{args.id} has its items but no quality review: run `preview.py review {args.id}` with a fresh reviewer first")
 	if args.ask_user and record["status"] == "needs-fix":
 		if lineage_rounds(data, args.id) < MAX_SELF_ROUNDS:
 			raise Refused(f"fix {args.id} first; asking the user with open faults is for after {MAX_SELF_ROUNDS} rounds")
@@ -349,13 +442,24 @@ def command_show(args: argparse.Namespace, root: Path) -> int:
 	save(root, data)
 	label, meaning = KINDS[record["kind"]]
 	print(f"Show this file in chat: {store_root(root) / record['shown']}")
-	print(f"Caption: {label} ({meaning}). {record['title']}.")
+	print(f"Caption: {label} ({meaning}). {record['title']}. {verdict_line(record, quality)}")
 	if record["notes"]:
 		print("Say also: " + " ".join(record["notes"]))
 	if record["status"] == "asked":
 		print("Open faults to put to the user as a question: " + "; ".join(i["note"] for i in record["expect"] if i["ok"] is False))
 	print(f"Gallery: {store_root(root) / 'index.html'}")
 	return 0
+
+
+def verdict_line(record: Dict[str, Any], quality: bool) -> str:
+	items = [item for item in record["expect"] if not item["text"].startswith("(measured)")]
+	present = f"Items present: {sum(1 for item in items if item['ok'])} of {len(items)}."
+	review = record.get("review")
+	if review and review["passed"]:
+		return f"{present} Quality reviewed by {review['by']} beside {len(record.get('references', []))} reference(s)."
+	if quality:
+		return f"{present} Quality not reviewed."
+	return f"{present} No quality review for this kind of preview."
 
 
 def command_feedback(args: argparse.Namespace, root: Path) -> int:
@@ -391,7 +495,9 @@ def subject_findings(slug: str, subject: Dict[str, Any], records: List[Dict[str,
 	for record in current:
 		if record["status"] in ("unchecked", "needs-fix"):
 			findings.append(f"{slug}: {record['id']} is {record['status']}")
-		elif final and record["status"] == "checked":
+		elif record["status"] == "checked" and needs_quality(record, subject):
+			findings.append(f"{slug}: {record['id']} has its items but no quality review beside a reference (`preview.py review {record['id']}`)")
+		if final and record["status"] in ("checked", "reviewed"):
 			findings.append(f"{slug}: {record['id']} was checked but never shown to the user (`preview.py show {record['id']}`)")
 	if final and "rendered" not in kinds and "in-game" not in kinds and subject.get("surface") not in ("art",):
 		findings.append(f"{slug}: no rendered or in-game preview of the built result")
@@ -543,7 +649,7 @@ a{color:#8cc8ff}
 .status{float:right;font-size:12px;opacity:.85}.meta{font-size:12px;opacity:.7;margin-top:4px}
 ul.expect{margin:6px 0 0;padding-left:0;list-style:none}.mark{display:inline-block;width:1.2em;font-weight:700}
 li.ok .mark{color:#6c6}li.no .mark{color:#e66}li.open .mark{color:#aaa}.card.superseded{opacity:.6}.fixed{font-size:13px;margin-top:6px;color:#8cc8ff}.note{opacity:.75}.fb{font-size:13px;border-left:3px solid #555;padding-left:8px;margin-top:6px}
-.compare{font-size:13px;margin-top:6px}.compare img.before{width:45%;max-height:200px;margin-top:4px;opacity:.9}.ingame{margin:0 24px;font-size:13px;opacity:.85}
+.review{font-size:13px;margin-top:8px;font-weight:600}.compare{font-size:13px;margin-top:6px}.compare img.before{width:45%;max-height:200px;margin-top:4px;opacity:.9}.ingame{margin:0 24px;font-size:13px;opacity:.85}
 #zoom{display:none;position:fixed;inset:0;background:#000d;z-index:9;overflow:auto;align-items:flex-start;justify-content:center;cursor:zoom-out}
 #zoom img{max-width:none;margin:2vh auto}#empty{display:none;margin:28px 24px}
 """
@@ -576,15 +682,37 @@ def card(record: Dict[str, Any], earlier: Optional[Dict[str, Any]] = None, later
 	notes = "".join(f"<div class='meta'>{escape(note)}</div>" for note in record["notes"])
 	label = KINDS[record["kind"]][0]
 	classes = "card superseded" if later else "card"
+	status = STATUS_TEXT.get(record["status"], record["status"])
 	return (
 		f"<div class='{classes}' data-kind='{record['kind']}' id='{record['id']}'><img loading='lazy' src='{escape(record['shown'])}' alt='{escape(record['title'])}'>"
-		f"<div class='body'><span class='kind {record['kind']}'>{label}</span><span class='status'>{escape(record['status'])}</span>"
-		f"<div><b>{escape(record['id'])}</b> {escape(record['title'])}</div><ul class='expect'>{items}</ul>{notes}{compare}{feedback}"
+		f"<div class='body'><span class='kind {record['kind']}'>{label}</span><span class='status'>{escape(status)}</span>"
+		f"<div><b>{escape(record['id'])}</b> {escape(record['title'])}</div>"
+		f"<div class='meta'>Items present (not a quality verdict):</div><ul class='expect'>{items}</ul>{review_block(record)}{notes}{compare}{feedback}"
 		f"<div class='meta'>{escape(record['stage'])} · {escape(record['tool'] or '')} · {escape(record['created'])} · <a href='{escape(record['file'])}'>original</a></div></div></div>"
 	)
 
 
 MARKS = {True: ("ok", "✓"), False: ("no", "✗"), None: ("open", "?")}
+STATUS_TEXT = {"unchecked": "not checked yet", "checked": "items present", "reviewed": "quality reviewed",
+	"needs-fix": "needs a fix", "shown": "shown to the user", "asked": "put to the user as a question"}
+
+
+def review_block(record: Dict[str, Any]) -> str:
+	escape = html.escape
+	references = record.get("references") or []
+	if not references and not record.get("review"):
+		return ""
+	thumbs = "".join(f"<img class='before' loading='lazy' src='{escape(path)}' alt='reference'>" for path in references)
+	review = record.get("review")
+	if not review:
+		verdict = "<div class='review'>Quality review beside the reference: not done yet.</div>"
+	elif review["passed"]:
+		verdict = f"<div class='review'>Quality review by {escape(review['by'])}: no defect, nothing worse than the reference.</div>"
+	else:
+		found = [f"{d['item']}: {d['what']}" for d in review["defects"]] + [f"worse than the reference: {w}" for w in review["worse"]]
+		verdict = (f"<div class='review'>Quality review by {escape(review['by'])} failed:</div><ul class='expect'>"
+			+ "".join(f"<li class='no'><span class='mark'>{MARKS[False][1]}</span>{escape(item)}</li>" for item in found) + "</ul>")
+	return f"{verdict}<div class='compare'>Reference:{thumbs}</div>"
 
 
 def in_game_line(subject: Dict[str, Any]) -> str:
@@ -636,12 +764,22 @@ def parser() -> argparse.ArgumentParser:
 	add.add_argument("--note", action="append", default=[], help="what the picture cannot show, such as approximations")
 	add.add_argument("--revises", help="id of the preview this one fixes")
 	add.add_argument("--change", action="store_true", help="the subject changes something that exists, so it needs no concept")
+	add.add_argument("--reference", action="append", default=[], help="a same-kind base-game or accepted window at the same size; repeat")
+	add.add_argument("--layout", help="the <window>-layout.json of a hoi4.gui_render render, measured for faults")
+	add.add_argument("--built-by", default="builder", help="who built the subject (the reviewer must be someone else)")
 	check = sub.add_parser("check", help="answer a preview's items by looking at it")
 	check.add_argument("id")
 	check.add_argument("--pass", dest="passed", nargs="*", default=[], metavar="N")
 	check.add_argument("--fail", dest="failed", nargs="*", default=[], metavar="N:WHAT")
 	check.add_argument("--extra-fault", action="append", default=[], help="a fault seen that no item covers")
 	check.add_argument("--by", default="self", choices=("self", "reviewer"))
+	review = sub.add_parser("review", help="a fresh reviewer's quality verdict beside the reference")
+	review.add_argument("id")
+	review.add_argument("--by", required=True, help="the reviewer, never the builder")
+	review.add_argument("--clear", nargs="*", default=[], metavar="N", help="defect checklist items that do not occur")
+	review.add_argument("--defect", nargs="*", default=[], metavar="N:WHAT", help="defect checklist items that occur")
+	review.add_argument("--worse", action="append", default=[], help="one way the preview is worse than the reference; repeat")
+	review.add_argument("--none-worse", action="store_true", help="nothing is worse than the reference")
 	show = sub.add_parser("show", help="mark a checked preview as shown and print what to show")
 	show.add_argument("id")
 	show.add_argument("--ask-user", action="store_true", help=f"after {MAX_SELF_ROUNDS} failed rounds, show it to ask the user")
@@ -665,7 +803,7 @@ def parser() -> argparse.ArgumentParser:
 
 COMMANDS = {
 	"wireframe": command_wireframe,
-	"add": command_add, "check": command_check, "show": command_show, "feedback": command_feedback,
+	"add": command_add, "check": command_check, "review": command_review, "show": command_show, "feedback": command_feedback,
 	"not-in-game": command_not_in_game, "status": command_status, "gate": command_gate, "build": command_build,
 }
 

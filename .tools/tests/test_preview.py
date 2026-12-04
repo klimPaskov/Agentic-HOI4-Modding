@@ -21,6 +21,40 @@ except ImportError:  # the labelled copy falls back to a plain copy without Pill
 	Image = None
 
 
+def element(element_id, name, kind, x, y, w, h, parent=None, **extra):
+	found = {"id": element_id, "name": name, "elementType": kind, "rect": {"x": x, "y": y, "width": w, "height": h}, "visible": True}
+	if parent:
+		found["parentId"] = parent
+	found.update(extra)
+	return found
+
+
+def frame(element_id, parent, x, y, w, h):
+	return element(element_id, f"{parent}_bg", "background", x, y, w, h, parent, spriteRenderMode="cornered-tile")
+
+
+def text(lines):
+	return {"text": {"fixedSize": True, "lines": ["word"] * lines, "measuredWidth": 50, "measuredHeight": 16 * lines}}
+
+
+def faulty_layout():
+	"""A window with two framed panels: bars on the frame, mismatched icons, ragged text and cut-off text."""
+	elements = [element("w", "win", "containerWindowType", 0, 0, 400, 300), frame("wb", "w", 0, 0, 400, 300),
+		# Full-bleed art on the root window's own frame is allowed, as in the base game's windows.
+		element("art", "header_art", "iconType", 0, 0, 400, 40, "w")]
+	for index, (token, icon, lines) in enumerate((("east", (60, 60), 2), ("west", (74, 56), 3))):
+		x = 20 + index * 190
+		panel = f"p{index}"
+		elements += [
+			element(panel, f"tc_{token}_panel", "containerWindowType", x, 50, 180, 200, "w"), frame(f"{panel}b", panel, x, 50, 180, 200),
+			element(f"{panel}i", f"tc_{token}_icon", "iconType", x + 60, 60, *icon, panel),
+			element(f"{panel}r", f"tc_{token}_bar", "iconType", x + 1, 130, 178, 16, panel),
+			element(f"{panel}t", f"tc_{token}_tier", "instantTextboxType", x + 10, 150, 160, 60, panel, **text(lines)),
+		]
+	elements.append(element("cut", "summary", "instantTextboxType", 20, 260, 360, 10, "w", **text(1)))
+	return {"scene": {"elements": elements}}
+
+
 def write_png(path, size=(120, 80)):
 	if Image is None:
 		# A valid 1x1 PNG, enough for the store when Pillow is missing.
@@ -49,6 +83,10 @@ class PreviewTestCase(unittest.TestCase):
 	def add(self, *extra, kind="rendered", subject="council", surface="focus"):
 		return self.run_tool("add", "--subject", subject, "--surface", surface, "--kind", kind, "--file", str(self.image),
 			"--title", "Council window", *extra)
+
+	def review(self, preview_id, *extra, by="fresh-reviewer"):
+		clear = [str(n) for n in range(1, len(preview.DEFECTS) + 1)]
+		return self.run_tool("review", preview_id, "--by", by, "--clear", *clear, *(extra or ("--none-worse",)))
 
 	def manifest(self):
 		return json.loads((self.root / ".hoi4-agent" / "previews" / "manifest.json").read_text(encoding="utf-8"))
@@ -180,9 +218,9 @@ class GateTests(PreviewTestCase):
 		code, output = self.add("--expect", "x", surface="gui")
 		self.assertEqual(code, 1)
 		self.assertIn("--change", output)
-		code, output = self.add("--expect", "x", "--change", surface="gui")
+		code, output = self.add("--expect", "x", "--change", "--reference", str(self.image), surface="gui")
 		self.assertEqual(code, 0, output)
-		self.assertEqual(self.add("--expect", "y", surface="gui")[0], 0)
+		self.assertEqual(self.add("--expect", "y", "--reference", str(self.image), surface="gui")[0], 0)
 		code, output = self.run_tool("gate")
 		self.assertEqual(code, 1)
 		self.assertNotIn("concept", output)
@@ -190,13 +228,17 @@ class GateTests(PreviewTestCase):
 
 	def test_map_and_event_renders_need_no_concept(self):
 		self.assertEqual(self.add("--expect", "x", surface="map")[0], 0)
-		self.assertEqual(self.add("--expect", "x", subject="ev", surface="event")[0], 0)
+		self.assertEqual(self.add("--expect", "x", "--reference", str(self.image), subject="ev", surface="event")[0], 0)
 
 	def test_gate_passes_concept_then_checked_render_and_final_needs_in_game_answer(self):
 		self.add("--expect", "x", kind="concept", surface="gui")
 		self.run_tool("check", "p001", "--pass", "1")
-		self.add("--expect", "x", surface="gui")
+		self.add("--expect", "x", "--reference", str(self.image), surface="gui")
 		self.run_tool("check", "p002", "--pass", "1")
+		code, output = self.run_tool("gate")
+		self.assertEqual(code, 1)
+		self.assertIn("p002 has its items but no quality review", output)
+		self.review("p002")
 		self.assertEqual(self.run_tool("gate")[0], 0)
 		code, output = self.run_tool("gate", "--final")
 		self.assertEqual(code, 1)
@@ -291,11 +333,89 @@ class GateTests(PreviewTestCase):
 		self.assertIn("No previews of this kind yet.", page)
 		self.assertIn("<span class='mark'>✗</span>readable", page)
 
+	def test_built_window_needs_a_reference_and_a_gui_render_needs_its_layout(self):
+		code, output = self.add("--expect", "x", "--change", surface="gui")
+		self.assertEqual(code, 1)
+		self.assertIn("--reference", output)
+		code, output = self.add("--expect", "x", "--change", "--reference", str(self.image), "--tool", "hoi4.gui_render", surface="gui")
+		self.assertEqual(code, 1)
+		self.assertIn("--layout", output)
+
+	def test_measured_faults_fail_the_preview_even_when_every_item_holds(self):
+		layout = self.root / "w-layout.json"
+		layout.write_text(json.dumps(faulty_layout()), encoding="utf-8")
+		code, output = self.add("--expect", "three panels", "--change", "--reference", str(self.image), "--tool", "hoi4.gui_render",
+			"--layout", str(layout), surface="gui")
+		self.assertEqual(code, 0, output)
+		self.run_tool("check", "p001", "--pass", "1")
+		record = self.manifest()["previews"][0]
+		self.assertEqual(record["status"], "needs-fix")
+		self.assertTrue(any("covers the border" in item["text"] for item in record["expect"]))
+
+	def test_the_builder_cannot_grade_and_the_checklist_must_be_answered(self):
+		self.add("--expect", "x", "--change", "--reference", str(self.image), surface="gui")
+		self.run_tool("check", "p001", "--pass", "1")
+		code, output = self.run_tool("show", "p001")
+		self.assertEqual(code, 1)
+		self.assertIn("no quality review", output)
+		self.assertEqual(self.review("p001", by="self")[0], 1)
+		code, output = self.run_tool("review", "p001", "--by", "fresh-reviewer", "--clear", "1", "--none-worse")
+		self.assertEqual(code, 1)
+		self.assertIn("still open", output)
+		code, output = self.run_tool("review", "p001", "--by", "fresh-reviewer", "--clear", *[str(n) for n in range(1, len(preview.DEFECTS) + 1)])
+		self.assertEqual(code, 1)
+		self.assertIn("--worse", output)
+
+	def test_a_defect_or_anything_worse_than_the_reference_fails_the_review(self):
+		self.add("--expect", "x", "--change", "--reference", str(self.image), surface="gui")
+		self.run_tool("check", "p001", "--pass", "1")
+		code, output = self.review("p001", "--worse", "the title is pushed into the corner")
+		self.assertEqual(code, 0, output)
+		self.assertEqual(self.manifest()["previews"][0]["status"], "needs-fix")
+		self.add("--expect", "x", "--revises", "p001", "--reference", str(self.image), surface="gui")
+		self.run_tool("check", "p002", "--pass", "1")
+		self.review("p002")
+		code, output = self.run_tool("show", "p002")
+		self.assertEqual(code, 0, output)
+		self.assertIn("Items present: 1 of 1. Quality reviewed by fresh-reviewer beside 1 reference(s).", output)
+
+	def test_a_focus_tree_caption_says_it_had_no_quality_review(self):
+		self.add("--expect", "x")
+		self.run_tool("check", "p001", "--pass", "1")
+		self.assertIn("No quality review for this kind of preview.", self.run_tool("show", "p001")[1])
+
 	def test_gallery_escapes_text(self):
 		self.add("--expect", "<script>alert(1)</script>")
 		page = (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8")
 		self.assertNotIn("<script>alert(1)", page)
 		self.assertIn("&lt;script&gt;", page)
+
+
+class LayoutCheckTests(unittest.TestCase):
+	def test_measures_frame_contact_mismatched_icons_ragged_and_cut_text(self):
+		import layout_check
+		faults = layout_check.layout_faults(faulty_layout())
+		joined = "\n".join(faults)
+		self.assertIn("tc_east_bar sits 1px from the frame of tc_east_panel", joined)
+		self.assertIn("tc_*_icon has different sizes in the matching panels east/west: 60x60, 74x56", joined)
+		self.assertIn("tc_*_tier runs to 2, 3 lines", joined)
+		self.assertIn("the text of summary", joined)
+		self.assertNotIn("header_art", joined)
+
+	def test_a_clean_layout_has_no_faults(self):
+		import layout_check
+		layout = faulty_layout()
+		for item in layout["scene"]["elements"]:
+			if item["name"].endswith("_bar"):
+				item["rect"]["x"] += 9
+				item["rect"]["width"] -= 18
+			if item["name"].endswith("_icon"):
+				item["rect"].update(width=60, height=60)
+			if item["name"].endswith("_tier"):
+				item.update(text(3))
+			if item["name"] == "summary":
+				item["rect"]["height"] = 20
+		self.assertEqual(layout_check.layout_faults(layout), [])
 
 
 if __name__ == "__main__":

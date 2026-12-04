@@ -13,7 +13,7 @@ Actively use MCP live previews while building or repairing a GUI: edit, render, 
 
 ## Previews
 
-Concept first, then a checked, labelled render each round: `hoi4-project-rules/references/previews.md`.
+Concept, render, then a fresh reviewer judges it beside a base-game window: `hoi4-project-rules/references/previews.md`.
 
 ## Scope and source reading
 
