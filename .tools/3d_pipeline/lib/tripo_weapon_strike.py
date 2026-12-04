@@ -81,8 +81,8 @@ PHASES: Tuple[Tuple[str, float, str, str, str], ...] = (
     ("cocked", 0.14, "wind", "wind", "smooth"),
     ("strike", 0.14, "wind", "impact", "in"),
     ("impact", 0.17, "impact", "impact", "smooth"),
-    ("follow", 0.30, "impact", "follow", "smooth"),
-    ("recover", 0.45, "follow", "stance", "smooth"),
+    ("follow", 0.55, "impact", "follow", "smooth"),  # slow, so the lift back reads as a reset, not a second blow
+    ("recover", 0.40, "follow", "stance", "smooth"),
 )
 STRIKE_SECONDS = 0.14
 CYCLE_SECONDS = 2.0  # a clip longer than this repeats the blow, one per cycle, each ending on the stance
