@@ -14,7 +14,7 @@ class TripoBrowserRules(unittest.TestCase):
     def setUp(self) -> None:
         text = DOC.read_text(encoding="utf-8")
         start = text.index("The agent works in your Chrome through Claude in Chrome")
-        self.section = text[start:text.index("## Old Meshy jobs", start)]
+        self.section = text[start:text.index("## The Meshy provider", start)]
 
     def test_the_agent_starts_only_with_memory_free(self) -> None:
         self.assertRegex(self.section, r"at least 3 GB of RAM free")

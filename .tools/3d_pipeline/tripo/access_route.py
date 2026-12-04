@@ -12,11 +12,11 @@ Three routes reach Tripo. The user picks one, and the agent uses the first that 
 - `by_hand`: the user clicks through the Tripo website with the card the kit writes, and the agent guides each step. It needs
   only a browser and a Tripo account, so it is always available.
 - `api`: Tripo's API with the user's own key in `TRIPO_API_KEY` (Tripo's API platform bills separately from the website).
-  The key is found and, with `--probe-api`, checked for free. The kit has no Tripo API client yet, so this route is reported
-  as found but not usable, and the agent falls back to `chrome` or `by_hand`.
+  The key is found and, with `--probe-api`, checked for free. The client is `tripo/tripo_api.py`. It is NOT RECOMMENDED
+  (the API costs more credits than the website) and untested against the live API, so it is offered beside the other two
+  but never picked on its own: the user names it with HOI4_TRIPO_ROUTE=api.
 
-Meshy is still a supported provider for old Meshy jobs, but it is not recommended: the kit's checks and presets are tuned on
-Tripo models. Nothing here spends credits. The key is never printed.
+Meshy is a fully supported provider for every kind of model. Tripo is recommended: better, more reliable results, tested more. Nothing here spends credits. The key is never printed.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from typing import Any, Dict, List, Optional
 
 TRIPO_KEY_ENV = "TRIPO_API_KEY"
 TRIPO_BALANCE_URL = "https://api.tripo3d.ai/v2/openapi/user/balance"
-API_CLIENT_AVAILABLE = False  # set when the kit ships a reviewed Tripo API client
+API_CLIENT_AVAILABLE = True  # tripo/tripo_api.py
 SETUP_PAGE = "docs/3d-setup.md#reaching-tripo"
 
 
@@ -82,14 +82,14 @@ def detect(probe_api: bool = False, environ: Optional[Dict[str, str]] = None) ->
         routes["api"] = {
             "ready": False,
             "detail": f"no {TRIPO_KEY_ENV} set",
-            "setup": f"Optional. Create a key on Tripo's API platform (platform.tripo3d.ai, billed separately from the website) and set {TRIPO_KEY_ENV}.",
+            "setup": f"Optional, not recommended (costs more than the website). Create a key on Tripo's API platform (platform.tripo3d.ai, billed separately from the website) and set {TRIPO_KEY_ENV}.",
         }
     else:
         probe = probe_api_key(key) if probe_api else {"ok": None, "detail": "key found (not checked, use --probe-api)"}
         routes["api"] = {
             "ready": False if not API_CLIENT_AVAILABLE else probe["ok"] is not False,
-            "detail": probe["detail"] + ("" if API_CLIENT_AVAILABLE else ". The kit has no Tripo API client yet, so this route cannot run models"),
-            "setup": "Use the chrome or by_hand route meanwhile. The key stays unused." if not API_CLIENT_AVAILABLE else "",
+            "detail": probe["detail"] + ". Not recommended: the API costs more credits than the website, and the client is untested against the live API",
+            "setup": "Run it with tripo/tripo_api.py after the user agrees to a credit cap. Set HOI4_TRIPO_ROUTE=api to choose it.",
         }
     del key
 
@@ -106,9 +106,10 @@ def detect(probe_api: bool = False, environ: Optional[Dict[str, str]] = None) ->
     routes["by_hand"] = {
         "ready": True,
         "detail": "always available: you click through studio.tripo3d.ai with the kit's card, and the agent guides each step",
-        "setup": "Make a Tripo account at studio.tripo3d.ai and sign in in any browser.",
+        "setup": "Make a Tripo account at studio.tripo3d.ai (the invite link in docs/3d-resources.md#tripo-sign-up gives sign-up benefits) and sign in in any browser.",
     }
-    order = [name for name in ("api", "chrome", "by_hand") if routes[name]["ready"]]
+    # The API route is last: it is never picked unless the user names it, because of its cost.
+    order = [name for name in ("chrome", "by_hand", "api") if routes[name]["ready"]]
     preferred = environ.get("HOI4_TRIPO_ROUTE", "").strip()
     warnings = []
     if preferred and preferred not in routes:
@@ -123,7 +124,7 @@ def detect(probe_api: bool = False, environ: Optional[Dict[str, str]] = None) ->
         "chosen": chosen,
         "preferred": preferred or None,
         "routes": routes,
-        "meshy": "supported for old Meshy jobs, not recommended: the checks and presets are tuned on Tripo models",
+        "meshy": "a fully supported provider for every kind of model; Tripo is recommended for better, more reliable results",
         "setup_page": SETUP_PAGE,
     }
 
