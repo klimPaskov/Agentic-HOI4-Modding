@@ -16,7 +16,6 @@ sys.path.insert(0, str(PIPELINE / "tripo"))
 
 import owner_motion_checks as MC
 from lib import body_pass, strike_path
-from lib import pdx_deform as P
 from test_designer_checks import moving
 from test_map_outline import humanoid
 

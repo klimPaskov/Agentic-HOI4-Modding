@@ -3,7 +3,6 @@ No Blender: the tiles are drawn here. The encoder tests need ffmpeg and skip wit
 
 from __future__ import annotations
 
-import argparse
 import json
 import sys
 import tempfile

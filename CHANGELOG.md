@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The `quality` check runs again. mypy stopped on `audits/mod_plan.py` (a module imported under two names), so ruff, mypy and the complexity ratchet had not run since PR 247, on CI or on Windows. `quality.py` now passes `--explicit-package-bases`, the annotations are fixed, and the 43 lint findings that had piled up are fixed. The 23 complexity errors of code written meanwhile are recorded as limits with a reason per file (`reasons` in `.tools/quality_baseline.json`, written by `quality.py --accept-complexity REASON`); the ratchet only stops growth from here.
+- `check.py full --require-all` (and `HOI4_KIT_REQUIRE_ALL_CHECKS=1`) turns a check that cannot run into a failure, optional ones included. The Validate workflow gives it, so a check cannot go quiet in CI again.
+
 ## 2026-12-04
 
 - Kit findings: `docs/findings/<area>.md` holds the kit's own research results per area (3D, learning, previews, context, compatibility, install, testing) in the `finding` format, written with `learn.py --area` and checked by `learn.py check`. A new finding now meets the same evidence rules as a stage move, and a pull request URL no longer reads as a token. In-game testing steps: a logged trigger probe, error-log baselines, reload artefacts, normal and old-save launches, and a diff of overridden vanilla `.gui` files after a patch.

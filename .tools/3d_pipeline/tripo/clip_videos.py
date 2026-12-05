@@ -309,7 +309,7 @@ def hands_sheet(folder: Path, out: Path, roles: List[str], px: int = HAND_PX, sh
         label = {"front": "front 3/4", "palm": "mirrored"}
         parts.append(weapon_sheets.sheet(
             index, tiles, views, names,
-            lambda name, frame, view, bone=bone: f"{bone}{weapon_sheets.CAPTION_BREAK}frame {frame}, {label[view.rsplit('_', 1)[1]]}"))
+            lambda name, frame, view, bone=bone, label=label: f"{bone}{weapon_sheets.CAPTION_BREAK}frame {frame}, {label[view.rsplit('_', 1)[1]]}"))
     image = Image.new("RGB", (max(part.width for part in parts), sum(part.height for part in parts)), GROUND)
     top = 0
     for part in parts:

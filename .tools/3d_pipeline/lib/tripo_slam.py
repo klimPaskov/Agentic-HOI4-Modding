@@ -60,7 +60,7 @@ def schedule(frames: int):
         index = max(i for i, key in enumerate(KEYS) if key[0] <= share) if share < 1.0 else len(KEYS) - 2
         a, b = KEYS[index], KEYS[index + 1]
         t = _ease((share - a[0]) / max(b[0] - a[0], 1e-9), b[4])
-        mix = lambda x, y: (1.0 - t) * np.asarray(x, float) + t * np.asarray(y, float)
+        mix = lambda x, y, t=t: (1.0 - t) * np.asarray(x, float) + t * np.asarray(y, float)
         out.append((float(mix(a[1], b[1])), float(mix(a[2], b[2])), mix(a[3][0], b[3][0]), mix(a[3][1], b[3][1])))
     return out
 

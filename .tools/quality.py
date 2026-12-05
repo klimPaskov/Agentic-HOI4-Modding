@@ -156,9 +156,20 @@ def evaluate(rows: List[Dict[str, Any]], baseline: Dict[str, Dict[str, int]]) ->
 	return findings, measured
 
 
-def write_baseline(entries: Dict[str, Dict[str, int]]) -> None:
+def read_reasons() -> Dict[str, str]:
+	"""The one-line reason recorded for each file whose complexity limit was accepted by hand (`--accept-complexity`)."""
+	if not BASELINE.is_file():
+		return {}
+	return {str(path): str(reason) for path, reason in json.loads(BASELINE.read_text(encoding="utf-8")).get("reasons", {}).items()}
+
+
+def write_baseline(entries: Dict[str, Dict[str, int]], reasons: Optional[Dict[str, str]] = None) -> None:
 	"""Write the baseline with LF endings on every platform; `write_text` would write CRLF on Windows."""
-	text = json.dumps({"ruff": RUFF, "entries": entries}, indent=1, sort_keys=True) + "\n"
+	kept = {path: reason for path, reason in sorted((read_reasons() if reasons is None else reasons).items()) if path in entries}
+	document: Dict[str, Any] = {"ruff": RUFF, "entries": entries}
+	if kept:
+		document["reasons"] = kept
+	text = json.dumps(document, indent=1, sort_keys=True) + "\n"
 	BASELINE.write_bytes(text.encode("utf-8"))
 
 
@@ -185,16 +196,38 @@ def adopt(findings: List[Finding], measured: Dict[str, Dict[str, int]], baseline
 	return 0
 
 
+def accept_complexity(findings: List[Finding], measured: Dict[str, Dict[str, int]], baseline: Dict[str, Dict[str, int]], reason: str) -> int:
+	"""Raise the recorded complexity limits to what the errors measure, each file with a reason; any other error blocks it."""
+	errors = [f for f in findings if f.level == "error"]
+	other = [f for f in errors if f.rule != "QUALITY-COMPLEXITY"]
+	if other:
+		print_findings(CHECK, other)
+		print(f"{CHECK}: nothing accepted; fix the errors above first")
+		return 1
+	merged = {path: dict(entries) for path, entries in baseline.items()}
+	reasons = read_reasons()
+	files = sorted({f.path for f in errors})
+	for path in files:
+		keys = {key: value for key, value in measured[path].items() if key.split(" ", 1)[0] in RATCHET_CODES}
+		merged.setdefault(path, {}).update(keys)
+		names = sorted({key.split(" ", 1)[1] for key in keys if key.startswith("C901")})
+		reasons[path] = reason + (f" ({', '.join(names)})" if names else "")
+	write_baseline(dict(sorted(merged.items())), reasons)
+	print(f"{CHECK}: accepted the complexity limits of {len(files)} file(s) into {relative(BASELINE)}")
+	return 0
+
+
 def main() -> int:
 	parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
 	parser.add_argument("--json", type=Path, help="also write the findings as JSON")
 	parser.add_argument("--write-baseline", action="store_true", help="record the current findings; refused while errors remain")
 	parser.add_argument("--adopt", action="store_true", help="record the findings of files the baseline has never seen")
+	parser.add_argument("--accept-complexity", metavar="REASON", help="record the complexity errors (new or grown) as the limit, with this one-line reason per file; refused while any other error remains")
 	add_arguments(parser)
 	arguments = parser.parse_args()
 	paths = requested_paths(arguments)
-	if (arguments.write_baseline or arguments.adopt) and paths:
-		parser.error("--write-baseline and --adopt need the whole tree; omit --paths")
+	if (arguments.write_baseline or arguments.adopt or arguments.accept_complexity) and paths:
+		parser.error("--write-baseline, --adopt and --accept-complexity need the whole tree; omit --paths")
 	baseline: Dict[str, Dict[str, int]] = json.loads(BASELINE.read_text(encoding="utf-8"))["entries"] if BASELINE.is_file() else {}
 	baseline = {path: {normalise_key(key): value for key, value in entries.items()} for path, entries in baseline.items()}
 	try:
@@ -209,6 +242,8 @@ def main() -> int:
 	findings.sort(key=lambda f: (f.path, f.line, f.rule, f.message))
 	if arguments.adopt:
 		return adopt(findings, measured, baseline)
+	if arguments.accept_complexity:
+		return accept_complexity(findings, measured, baseline, arguments.accept_complexity)
 	if arguments.write_baseline:
 		# The first baseline records every older finding, including strict files' complex functions;
 		# after that, and always for strict defects and type errors, an error blocks the write.

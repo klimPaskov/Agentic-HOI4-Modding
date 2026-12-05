@@ -13,7 +13,6 @@ import os
 import pkgutil
 import re
 import shutil
-import site
 import socket
 import stat
 import subprocess
@@ -508,7 +507,7 @@ def kit_game_dir(root: Path) -> Path:
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             return Path(module.game_dir())
-        except Exception:  # noqa: BLE001 - a broken helper falls back to Steam's default folder
+        except Exception:  # noqa: BLE001, S110 - a broken helper falls back to Steam's default folder
             pass
     return default_game_root()
 

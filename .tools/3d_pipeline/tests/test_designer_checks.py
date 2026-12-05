@@ -19,7 +19,7 @@ sys.path.insert(0, str(PIPELINE / "tripo"))
 import designer_checks as DC
 from lib import designer_read as D
 from lib import pdx_deform as P
-from test_map_outline import compose, humanoid, quat
+from test_map_outline import humanoid, quat
 
 REST = np.array([0.0, 0.0, 0.0, 1.0])
 
@@ -121,7 +121,7 @@ class Silhouette(unittest.TestCase):
         curled = dict(lie, Spine=quat(0, 70.0), Spine02=quat(0, 60.0), LeftUpLeg=quat(0, 120.0), RightUpLeg=quat(0, 120.0),
                       LeftLeg=quat(0, -150.0), RightLeg=quat(0, -150.0), LeftArm=quat(0, 100.0), RightArm=quat(0, 100.0),
                       LeftForeArm=quat(0, 120.0), RightForeArm=quat(0, 120.0))
-        down = lambda f: np.array([0.0, -0.85 * f / 23, 0.0])  # noqa: E731
+        down = lambda f: np.array([0.0, -0.85 * f / 23, 0.0])
         camera = D.DesignerCamera(self.mesh, 1.0)
         apart = D.death_end(camera, moving(self.mesh, [{}, spread], root_shift=down))["solidity"]
         lump = D.death_end(camera, moving(self.mesh, [{}, curled], root_shift=down))["solidity"]

@@ -32,10 +32,10 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-import clausewitz  # noqa: E402
+import clausewitz
 
 FOLDERS = ("common", "events", "history", "interface", "map", "localisation", "gfx")
 SCRIPT = ("common", "events", "history")
@@ -253,7 +253,7 @@ def references(root: Path, known: Dict[str, Set[str]], documented: Optional[Set[
 			and key.split("_", 1)[0] in prefixes)
 
 	def walk(items: List[clausewitz.Node], rel: str, parent: Optional[str]) -> None:
-		for key, op, value, line in items:
+		for key, _op, value, line in items:
 			site = f"{rel}:{line}"
 			if key is not None:
 				if TAG.match(key) and key in known["tag"] and isinstance(value, list):

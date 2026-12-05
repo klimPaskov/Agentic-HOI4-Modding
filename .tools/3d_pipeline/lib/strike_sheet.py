@@ -20,7 +20,7 @@ It shows pose and motion, not materials: the Blender sheets stay the judge of th
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Optional, Sequence, Tuple
 
 import numpy as np
 

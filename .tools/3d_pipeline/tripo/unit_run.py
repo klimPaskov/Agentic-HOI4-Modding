@@ -233,7 +233,7 @@ def build_steps(args: argparse.Namespace, run: Path, manifest: Dict[str, dict]) 
     files = run / "unit_files"
     review = run / "review"
     root = job_root(jobs, unit)
-    tool = lambda *parts: PY + [str(PIPELINE.joinpath(*parts))]  # noqa: E731
+    tool = lambda *parts: PY + [str(PIPELINE.joinpath(*parts))]
 
     def fill_inbox() -> None:
         inbox.mkdir(parents=True, exist_ok=True)

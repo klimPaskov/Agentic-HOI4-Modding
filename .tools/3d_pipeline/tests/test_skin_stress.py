@@ -38,7 +38,7 @@ def skeleton(arm_drop_degrees: float = 0.0):
     parents = [names.index(JOINTS[n][0]) if JOINTS[n][0] else -1 for n in names]
     positions = {n: np.array(JOINTS[n][1], dtype=float) for n in names}
     a = np.radians(arm_drop_degrees)
-    for side, sign in (("Left", 1), ("Right", -1)):
+    for side, _sign in (("Left", 1), ("Right", -1)):
         pivot = positions[f"{side}Arm"]
         for part in ("ForeArm", "Hand"):
             d = positions[f"{side}{part}"] - pivot

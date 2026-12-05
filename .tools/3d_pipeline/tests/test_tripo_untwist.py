@@ -46,7 +46,7 @@ class Untwist(StanceTwistClip):
 
     def test_the_turn_is_no_faster_than_the_twist_it_removes(self) -> None:
         _result, clip, after, _path, _out = self.untwisted(45.0, 15.0)
-        track, original = after.channels["Spine"]["q"], clip.channels["Spine"]["q"]
+        track = after.channels["Spine"]["q"]
         steps = max(P.quaternion_turn(a, b) for a, b in zip(track[:-1], track[1:]))
         rate = float(np.nanmax(np.abs(np.diff(P.stance_twist(self.mesh, clip)))))
         self.assertLessEqual(steps, rate + 0.5, "the spine never turns faster than the chest's twist grows")
@@ -57,7 +57,7 @@ class Untwist(StanceTwistClip):
         self.assertEqual(path.read_bytes(), out.read_bytes())
 
     def test_a_role_without_a_limit_is_left_alone(self) -> None:
-        clip = self.wrung(45.0, 15.0)
+        self.wrung(45.0, 15.0)
         out = self.folder / "out.anim"
         result = U.untwist_clip(self.mesh_path, self.folder / "unit_attack.anim", out, "dance")
         self.assertFalse(result.changed)
