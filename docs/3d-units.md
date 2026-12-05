@@ -260,7 +260,7 @@ Three rules hold for every unit and asset, at every step:
         "runtime_height": 5.8814594268
       },
       "tripo": {
-        "roles": {"idle": "idle", "move": "walk", "attack": "A soldier swings an axe down", "defend": "hit_to_body_01", "retreat": "flee_01", "death": "defeat_02"},
+        "roles": {"idle": "idle", "move": "walk", "attack": "A soldier swings an axe down", "defend": "hit_to_body_01", "retreat": "flee_01", "death": "defeat_03"},
         "trim": {"idle": 120},
         "posture": "upright",
         "weapon": {"part": "tripo_part_1", "bone": "Weapon", "source": "rigged", "release_roles": ["death"],
@@ -1041,7 +1041,7 @@ py -3.13 -B .tools/3d_pipeline/tripo/mcp_plan.py plan --jobs-config <your 3d_job
 2. **The picture is made first, off the MCP.** The MCP has no image tool, so the 3D-ready picture comes from step 1 of the route as before. The agent uploads it with an upload grant.
 3. **Each paid call once.** The agent calls each tool once with the plan's idempotency key. When a call times out, it looks the task up by the same key (`tripo_get_model_task_by_idempotency_key`) and never calls again. It polls the task about every 15 seconds and uses each finished step's new model id as the next step's source.
 4. **The ledger.** The MCP has no balance tool. After each finished paid call the agent runs `tripo/mcp_plan.py record --jobs-config <your 3d_jobs.json> <unit> --step <step> --tool <tool> --task-id <id> --model-id <id>`, which writes the reference price into the job's ledger. After the unit, compare the ledger once with **Usage History** on Studio's **Membership** page.
-5. **Preset clips are retargets.** The website applies a preset for free, the MCP charges a retarget for each (about 10 credits, Tripo's reference). The plan tries one free-library candidate per role by default (`--candidates 2` tries two), without clips another unit of the mod holds and without the clips that never fit. The plan gives each clip's preset id (`preset:biped:<id>`), the same name the website's export gives the clip. A made clip is `tripo_text_to_motion` (20) plus its retarget (10), only when the attack check finds no candidate.
+5. **Preset clips are retargets.** The website applies a preset for free, the MCP charges a retarget for each (about 10 credits, Tripo's reference). The plan tries one free-library candidate per role by default (`--candidates 2` tries two), without clips another unit of the mod holds and without the clips that never fit. The plan gives each clip's preset id (`preset:biped:<id>`). The id is the name the clip exports under, not the tile's name, so the tile `defeat_02` is `preset:biped:defeat_03`, the fall. The preset `defeat_02` slumps and stands again, and a live MCP death made from it never lay down. A made clip is `tripo_text_to_motion` (20) plus its retarget (10), only when the attack check finds no candidate.
 6. **One export with every clip.** `tripo_export_model` takes the retarget task ids in order and bakes them into one GLB. The agent saves it with the card's file name:
 
    ```

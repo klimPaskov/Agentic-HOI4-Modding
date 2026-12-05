@@ -119,7 +119,7 @@ class Plan(unittest.TestCase):
         self.assertEqual(plan["website_total"], 50)
         self.assertEqual(plan["steps"][-1]["fetch_to"], "inbox/orc__rigged.glb")
         self.assertEqual(plan["steps"][-1]["then"],
-                         'py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <job folder>/inbox/orc__rigged.glb --death "defeat_02"')
+                         'py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <job folder>/inbox/orc__rigged.glb --death "defeat_03"')
 
     def test_held_and_never_fitting_clips_are_left_out(self) -> None:
         preset = {"name": "humanoid", **tripo_presets.get("humanoid")}
@@ -189,7 +189,9 @@ class Plan(unittest.TestCase):
 
     def test_the_kit_clip_name_is_the_preset_id(self) -> None:
         self.assertEqual(tripo_mcp.preset_motion_id("walk"), "preset:biped:walk")
-        self.assertEqual(tripo_mcp.preset_motion_id("defeat_02"), "preset:biped:defeat_02")
+        # the tile defeat_02 exports as defeat_03, and the MCP's id is the export name: the preset defeat_02 never lies down
+        self.assertEqual(tripo_mcp.preset_motion_id("defeat_02"), "preset:biped:defeat_03")
+        self.assertEqual(tripo_mcp.preset_motion_id("defeat"), "preset:biped:defeat_02")
         self.assertIsNone(tripo_mcp.preset_motion_id("stretch"))
         self.assertIsNone(tripo_mcp.preset_motion_id("moonwalk"))
         preset = {"name": "humanoid", **tripo_presets.get("humanoid")}

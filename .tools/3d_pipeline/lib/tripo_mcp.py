@@ -113,11 +113,15 @@ def shortlist(clips: Dict[str, List[str]], per_role: int = 1, held: Optional[Dic
 
 
 def preset_motion_id(title: str, config: Optional[Dict[str, Any]] = None) -> Optional[str]:
-    """The retarget motion_id of a biped preset from the kit's clip name (the preset id, as the website's export names the clip), or None
-    when the live list did not hold it."""
+    """The retarget motion_id of a biped preset from the kit's candidate name, or None when the live list did not hold it. The candidates
+    are the website's tile names, and the MCP's preset ids are the names the clips export under (lib/anim_claims.export_name): the
+    tile `defeat_02` is the preset `defeat_03`, a fall, while the preset `defeat_02` (the tile `defeat`) slumps and stands again
+    (live test, December 2026)."""
+
+    from lib import anim_claims
 
     table = (config or load()).get("preset_motion_ids") or {}
-    name = title
+    name = anim_claims.export_name(title)
     if name not in (table.get("biped_ids") or []):
         return None
     return f"{table.get('prefix', 'preset:biped:')}{name}"
@@ -205,8 +209,10 @@ def build_plan(slug: str, spec: Dict[str, Any], preset: Dict[str, Any], *, attem
         if target and any(call.get("fetch") for call in entry["calls"]):
             item["fetch_to"] = target
         if entry.get("after") and target:
+            from lib import anim_claims
+
             # The death falls, so tripo/mcp_in_place.py judges it against the wider death limit.
-            deaths = [c["clip"] for c in candidates if c.get("role") == "death"]
+            deaths = [anim_claims.export_name(c["clip"]) for c in candidates if c.get("role") == "death"]
             item["then"] = entry["after"].replace("<the saved rigged GLB>", f"<job folder>/{target}") + "".join(
                 f' --death "{clip}"' for clip in deaths)
         plan_steps.append(item)

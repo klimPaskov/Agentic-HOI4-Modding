@@ -362,7 +362,7 @@
   "candidates_per_role": 1,
   "verified_live_schema": "The tool names and arguments here were checked against the live server's tools/list on 5 December 2026 (39 tools). Prices and results are not yet checked by a paid run.",
   "preset_motion_ids": {
-    "about": "Retarget takes the preset id (motion_id preset:<topology>:<id>). The kit's candidate names are those ids: the website's own exports name each clip by its id (defeat_02 and defeat_03 both appear), while a few website tile titles differ from it (the tile of defeat_03 reads defeat_02). Read from the live tripo_list_motion_presets on 5 December 2026: 101 biped presets, one walk or march for quadruped, hexapod, octopod, serpentine and aquatic, none for avian.",
+    "about": "Retarget takes the preset id (motion_id preset:<topology>:<id>). The ids are the names the clips export under, not the website's tile names that the kit's candidates use: lib/anim_claims.export_name maps one to the other (the tile defeat_02 is the preset defeat_03, a fall, and the tile defeat is the preset defeat_02, which slumps and stands again). Read from the live tripo_list_motion_presets on 5 December 2026: 101 biped presets, one walk or march for quadruped, hexapod, octopod, serpentine and aquatic, none for avian.",
     "prefix": "preset:biped:",
     "biped_ids": [
       "wave_goodbye_02",
