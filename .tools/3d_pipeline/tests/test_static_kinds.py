@@ -160,6 +160,15 @@ class GeometryTests(unittest.TestCase):
         self.assertAlmostEqual(cut["hub"][0], 0.0, delta=0.05)
         self.assertAlmostEqual(cut["hub"][2], 2.0, delta=0.1)
 
+    def test_a_plane_with_no_blade_disc_at_the_nose_has_no_propeller_part(self):
+        # a twin-engined plane carries its propellers on the wings and a glazed nose has none: the cut answers None, not an error
+        fuselage = cylinder([0.0, 0.0, 2.0], 0.8, -5.0, 5.0, axis="y", count=6000)
+        wing = box([-7.0, -2.5, 1.8], [7.0, -0.5, 2.0], 6000)
+        plane = np.concatenate([fuselage, wing])
+        rule = {"search_share": 0.2, "width_threshold": 0.6}
+        self.assertIsNone(sk.try_propeller_cut(plane, rule))
+        self.assertIsNotNone(sk.try_propeller_cut(self.plane(), rule))
+
     def test_waterline_is_where_the_hull_reaches_its_beam(self):
         rng = np.random.default_rng(3)
         z = rng.random(20000) * 2.0

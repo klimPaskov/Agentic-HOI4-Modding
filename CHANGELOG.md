@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 3D static models: a plane with no blade disc at its nose (twin-engined with propellers on the wings, or a glazed nose) no longer stops the route with `no propeller found`. It stays one rigid body, as vanilla's planes are (their only bone is `root`), and the report says `propeller: none`. `wire_unit.py` gives a static model's death state the kit's default death sound (`explosion_small`), because the game's land units have none and D-233 allows no silent unit; its move and attack sounds stay as vanilla's entity wrote them.
+
 - 3D static models: two false failures on big models are fixed at the root. STATIC-PART-GAP samples the mount's surface at 20000 points (was 2000) with a faster distance, so a hull the size of a super-heavy tank no longer fails on sampling noise. UNIT-INSIDE-OUT no longer counts a closed part of fewer than four triangles (a doubled sheet has no inside to turn out). Tests for both.
 
 ## 2026-12-05.1

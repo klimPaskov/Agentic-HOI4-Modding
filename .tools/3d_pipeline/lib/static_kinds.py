@@ -694,6 +694,17 @@ def propeller_cut(points: np.ndarray, rule: dict) -> dict:
     return {"cut_y": cut_y, "hub": hub, "disc_span": float(disc[peak])}
 
 
+def try_propeller_cut(points: np.ndarray, rule: dict) -> Optional[dict]:
+    """`propeller_cut`, or None for a plane with no blade disc at its nose: a twin-engined one carries its propellers on the wings, a
+    jet or a glazed nose has none. Vanilla's planes have no propeller part at all (their only bone is `root`), so such a plane stays
+    one rigid body, and the propeller bone the contract asks for sits at the nose with no vertices."""
+
+    try:
+        return propeller_cut(points, rule)
+    except ValueError:
+        return None
+
+
 def rim_coverage(points: np.ndarray, centre: np.ndarray, sectors: int = 12) -> float:
     """The share of the `sectors` angular sectors round the axle (seen from the side) that the piece's outer vertices
     (beyond half its largest radius) reach: 1 for a round wheel, under a half for a coarse polygon or an arm."""
@@ -2563,7 +2574,7 @@ def plan(points: np.ndarray, triangles: np.ndarray, contract: dict, front: Optio
         out["turret_cut"] = turret_cut(placed, contract["rules"]["turret"])
         out["barrel_cut"] = barrel_cut(placed, out["turret_cut"]["cut_z"], contract["rules"]["barrel"])
     elif kind == "plane":
-        out["propeller_cut"] = propeller_cut(placed, contract["rules"]["propeller"])
+        out["propeller_cut"] = try_propeller_cut(placed, contract["rules"]["propeller"])
     elif kind == "ship":
         out["draft"] = contract["waterline"]["draft_share"] * contract["size"]["source"]
     return out

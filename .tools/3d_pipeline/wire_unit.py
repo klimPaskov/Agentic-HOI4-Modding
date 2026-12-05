@@ -203,8 +203,11 @@ def plan_sound(spec: Dict[str, Any], registration: wiring.Registration, clip_sam
         events += effect_sounds((job / "runtime" / "files") if job else None, registration.stem, events)
         # a registration that already carries sounds (run_pilot writes them since D-233) gets no second copy of the same event
         events = [e for e in events if wiring.sound_event_line(e.soundeffect, e.frame).strip() not in entity_block]
-        if not static and job is not None:
-            events += default_sounds(spec, registration, clip_samples, job, events, warnings, sound)
+        if job is not None:
+            # a static model's vanilla entity already sounds on move and attack, but the game's land units have no death sound, so its
+            # death state gets the kit's default alone (D-233: no unit is delivered silent); a unit gets every role's default
+            defaults = default_sounds(spec, registration, clip_samples, job, events, warnings, sound, STATIC_SOUND_TYPE if static else None)
+            events += [e for e in defaults if e.role == "death"] if static else defaults
         sounding = any(unit_sounds.state_sounds(entity_block).values())
         if not events and not sounding and not static:
             errors.append("no sound plan: the unit's entity would have no sound events. Give the job a unit_type with a default in "
@@ -223,13 +226,16 @@ def plan_sound(spec: Dict[str, Any], registration: wiring.Registration, clip_sam
     return entity_block, sound
 
 
+STATIC_SOUND_TYPE = "vehicle"  # every static kind's death sounds as a vehicle's: the base game's explosion_small (config/unit_sounds.json)
+
+
 def default_sounds(spec: Dict[str, Any], registration: wiring.Registration, clip_samples: Dict[str, int], job: Path,
-                   planned: Sequence[Any], warnings: List[str], sound: Dict[str, Any]) -> List[Any]:
+                   planned: Sequence[Any], warnings: List[str], sound: Dict[str, Any], unit_type: Optional[str] = None) -> List[Any]:
     """The kit's default sound events (lib/unit_sounds.py) for each role whose clip the job's own plan gives no sound."""
 
     folder = job / "runtime" / "files"
     stem = registration.stem
-    unit_type = spec.get("unit_type") or plan_section(spec).get("unit_type") or ""
+    unit_type = unit_type or spec.get("unit_type") or plan_section(spec).get("unit_type") or ""
     if unit_type and unit_type not in unit_sounds.load_config()["types"]:
         warnings.append(f"default sounds: unit type {unit_type} has no row in config/unit_sounds.json, so it gets the defaults")
     sounding = unit_sounds.state_sounds(registration.entity_block)

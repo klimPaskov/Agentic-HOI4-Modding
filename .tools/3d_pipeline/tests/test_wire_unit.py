@@ -731,6 +731,21 @@ class SoundEventText(unittest.TestCase):
             self.assertIn('event = { time = 0.4 sound = { soundeffect = "ghoul_step" } }', (mod / "gfx/entities/ab_units.asset").read_text(encoding="utf-8"))
 
 
+class StaticDeathSound(unittest.TestCase):
+    def test_a_static_models_death_gets_the_default_sound_and_its_other_roles_stay_as_vanilla_wrote_them(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job, mod = make_job(root), make_mod(root)
+            path = job / "runtime" / "registration.md"
+            text = path.read_text(encoding="utf-8")
+            path.write_bytes(text.replace("\n", "\nStatic checks: `--model-kind vehicle`\n", 1).encode("utf-8"))
+            _code, result = run(job, mod)
+            entity = (mod / "gfx/entities/ab_units.asset").read_text(encoding="utf-8")
+            self.assertEqual([e["role"] for e in result["sound"]["events"]], ["death"], result["sound"])
+            self.assertIn('soundeffect = "explosion_small"', entity)
+            self.assertNotIn("infantry_move_animation", entity)
+
+
 class RealChecks(unittest.TestCase):
     """The two real subprocess checks, on a fixture whose mesh is not a mesh: the verdict must be FAIL and the exit code 1."""
 
