@@ -15,6 +15,7 @@ import importlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -74,11 +75,24 @@ def check_packages(report: Report) -> None:
     if not missing:
         report.add("PASS", "python packages", ", ".join(found))
         return
+    # The bootstrap installs the packages into the kit's own environment when the running Python has none (see lib/__init__.py).
+    venv_python = PIPELINE_ROOT / ".venv" / ("Scripts/python.exe" if WINDOWS else "bin/python")
+    if venv_python.is_file():
+        try:
+            probe = subprocess.run(
+                [str(venv_python), "-c", "import numpy, PIL, scipy; print(numpy.__version__, PIL.__version__, scipy.__version__)"],
+                capture_output=True, text=True, timeout=120,
+            )
+        except (OSError, subprocess.SubprocessError):
+            probe = None
+        if probe is not None and probe.returncode == 0:
+            report.add("PASS", "python packages", f"in the kit's own environment ({venv_python.parent.parent}): {probe.stdout.strip()}")
+            return
     report.add(
         "FAIL",
         "python packages",
         f"missing: {', '.join(missing)}",
-        f"{python_command()} -m pip install --user --require-hashes -r .tools/3d_pipeline/requirements.lock "
+        f"Run {setup_command()}, which installs them into the kit's own environment. By hand instead: {python_command()} -m pip install --user --require-hashes -r .tools/3d_pipeline/requirements.lock "
         "(on macOS or Linux, if pip refuses with 'externally-managed-environment', make a virtual environment first: "
         "python3 -m venv .venv && . .venv/bin/activate, then run the same pip command without --user).",
     )
