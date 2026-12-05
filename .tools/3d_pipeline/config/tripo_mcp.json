@@ -337,7 +337,7 @@
           },
           "price": "export",
           "fetch": "rigged",
-          "note": "The export has no stay-in-place option (live test, December 2026): a walk keeps its travel. Read the file with tripo_get_model_export, save it with tripo/mcp_fetch.py, then run tripo/mcp_in_place.py on it, which does what the website's Animation in Place switch does and keeps the travelling original for tripo/lunge_clip.py."
+          "note": "The export has no stay-in-place option (live test, December 2026): a walk keeps its travel. Read the file with tripo_get_model_export, save it with tripo/mcp_fetch.py, then run tripo/mcp_in_place.py on it, which turns it to face +Z as the website's export does (the MCP's faced +X) and puts the clips in place as the website's Animation in Place switch does and keeps the travelling original for tripo/lunge_clip.py."
         }
       ],
       "after": "py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <the saved rigged GLB>"

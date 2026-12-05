@@ -1,4 +1,4 @@
-"""Put the clips of a Tripo Studio MCP export in place, as the website's "Animation in Place" switch does. No Blender.
+"""Make a rigged Tripo Studio MCP export match the website's: facing +Z, with its clips in place. No Blender.
 
     py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <job folder>/inbox/<unit>__rigged.glb [--keep "<first words>" ...]
 
@@ -15,7 +15,11 @@ every other joint and every other byte are kept. The website's switch strips the
 keeps more of the motion than the website does. The file first goes through `tripo/mcp_fetch.py`, which decodes Meshopt and
 quantization, because this tool edits plain float keys.
 
-The travelling original is kept beside the target as `<name>.travelling.glb`: `tripo/lunge_clip.py` takes it as its travelling file
+Facing: the website's export faces +Z, and the kit expects that. The MCP's export of the same kind of unit faced +X in the live test
+(the orc's toes pointed along +X). The tool reads the facing from the rest pose's feet to toes and turns the scene's root nodes about
+the up axis in whole quarter turns until it faces +Z. Clips and skins are not touched.
+
+The travelling original (turned to face +Z) is kept beside the target as `<name>.travelling.glb`: `tripo/lunge_clip.py` takes it as its travelling file
 when an attack needs its lunge step back. `--keep` leaves a clip as it is (matched by its first words, as the intake matches clips).
 Exit codes: 0 done (or nothing to do), 2 bad input.
 """
@@ -24,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 import struct
 import sys
@@ -134,6 +139,62 @@ def in_place(path: Path, out: Path, keep: Optional[List[str]] = None) -> Dict[st
     return {clip: (before.get(clip, 0.0), after.get(clip, 0.0)) for clip in before}
 
 
+def _world(nodes: list, parent: Dict[int, int], index: int) -> np.ndarray:
+    m = glb_root._trs(nodes[index])
+    while index in parent:
+        index = parent[index]
+        m = glb_root._trs(nodes[index]) @ m
+    return m
+
+
+def facing(doc: dict) -> np.ndarray:
+    """The unit's rest facing on the ground (x, z), from each foot joint to its toe joint (lib/tripo_rig names)."""
+
+    from lib import tripo_rig
+
+    nodes = doc.get("nodes", [])
+    names = [node.get("name", "") for node in nodes]
+    rig = tripo_rig.RigNames(names)
+    parent = {child: i for i, node in enumerate(nodes) for child in node.get("children", [])}
+    total = np.zeros(2)
+    for side in ("Left", "Right"):
+        foot, toe = rig.actual(f"{side}Foot"), rig.actual(f"{side}ToeBase")
+        if foot is None or toe is None:
+            raise ValueError(f"the rig has no {side.lower()} foot and toe joints to read its facing from")
+        step = _world(nodes, parent, names.index(toe))[:3, 3] - _world(nodes, parent, names.index(foot))[:3, 3]
+        total += step[[0, 2]] / max(float(np.linalg.norm(step[[0, 2]])), 1e-12)
+    if float(np.linalg.norm(total)) < 1e-6:
+        raise ValueError("the feet point in opposite directions, so the rig's facing cannot be read")
+    return total / float(np.linalg.norm(total))
+
+
+def face_front(path: Path, out: Path) -> float:
+    """Write `out` turned about the up axis, in whole quarter turns, so the unit faces +Z as the website's export does. Returns the
+    degrees turned (0 when it already faced +Z). Only the scene's root nodes change, so every clip and skin is kept as it is."""
+
+    doc, blob = glb_root._read(path)
+    x, z = facing(doc)
+    turn = -round(math.degrees(math.atan2(x, z)) / 90.0) * 90.0
+    if turn % 360 == 0:
+        out.write_bytes(path.read_bytes())
+        return 0.0
+    half = math.radians(turn) / 2
+    q = np.array([0.0, math.sin(half), 0.0, math.cos(half)])
+    rotation = glb_root._trs({"rotation": list(q)})[:3, :3]
+    for index in doc["scenes"][doc.get("scene", 0)]["nodes"]:
+        node = doc["nodes"][index]
+        if "matrix" in node:
+            raise ValueError("a root node carries a matrix, not a translation and rotation")
+        x1, y1, z1, w1 = node.get("rotation", [0.0, 0.0, 0.0, 1.0])
+        x0, y0, z0, w0 = q
+        node["rotation"] = [w0 * x1 + x0 * w1 + y0 * z1 - z0 * y1, w0 * y1 - x0 * z1 + y0 * w1 + z0 * x1,
+                            w0 * z1 + x0 * y1 - y0 * x1 + z0 * w1, w0 * w1 - x0 * x1 - y0 * y1 - z0 * z1]
+        if "translation" in node:
+            node["translation"] = list(rotation @ np.asarray(node["translation"], float))
+    out.write_bytes(_glb(doc, blob))
+    return turn
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("glb", type=Path, help="the rigged GLB from the MCP export, after tripo/mcp_fetch.py")
@@ -145,7 +206,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     travelling = args.glb.with_name(args.glb.stem + ".travelling.glb")
     try:
         if not travelling.exists():
-            shutil.copy2(args.glb, travelling)
+            turned = face_front(args.glb, travelling)
+            print(f"turned {turned:+.0f} degrees about the up axis to face +Z" if turned else "already faces +Z")
         result = in_place(travelling, args.glb, args.keep)
     except ValueError as problem:
         print(f"{args.glb.name}: {problem}", file=sys.stderr)

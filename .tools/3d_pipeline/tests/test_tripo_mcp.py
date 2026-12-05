@@ -285,8 +285,13 @@ def walking_glb() -> bytes:
     clip = lambda name, out: {"name": name, "samplers": [{"input": 0, "output": out}],  # noqa: E731
                               "channels": [{"sampler": 0, "target": {"node": 1, "path": "translation"}}]}
     doc = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accessors,
-           "nodes": [{"name": "Armature", "children": [1]}, {"name": "mixamorig:Hips", "translation": [0.0, 1.0, 0.0]}],
-           "skins": [{"joints": [1]}], "animations": [clip("walk", 1), clip("defeat_02", 2)]}
+           "scene": 0, "scenes": [{"nodes": [0]}],
+           "nodes": [{"name": "Armature", "children": [1]}, {"name": "mixamorig:Hips", "translation": [0.0, 1.0, 0.0], "children": [2, 4]},
+                     {"name": "mixamorig:LeftFoot", "translation": [0.1, -0.9, 0.0], "children": [3]},
+                     {"name": "mixamorig:LeftToeBase", "translation": [0.0, 0.0, 0.1]},
+                     {"name": "mixamorig:RightFoot", "translation": [-0.1, -0.9, 0.0], "children": [5]},
+                     {"name": "mixamorig:RightToeBase", "translation": [0.0, 0.0, 0.1]}],
+           "skins": [{"joints": [1, 2, 3, 4, 5]}], "animations": [clip("walk", 1), clip("defeat_02", 2)]}
     payload = json.dumps(doc).encode("utf-8")
     payload += b" " * (-len(payload) % 4)
     body = struct.pack("<II", len(payload), 0x4E4F534A) + payload + struct.pack("<II", len(blob), 0x004E4942) + blob
@@ -317,3 +322,24 @@ class InPlace(unittest.TestCase):
             doc, blob = glb_root._read(target)
             heights = glb_root._accessor(doc, blob, 1)[:, 1]
             self.assertAlmostEqual(float(heights[1]), 1.1, places=5)
+
+    def test_a_unit_facing_plus_x_is_turned_to_face_plus_z(self) -> None:
+        from lib import glb_root
+
+        toe = {"translation": [0.1, 0.0, 0.0]}
+        nodes = [{"name": "Armature", "children": [1], "translation": [1.0, 0.0, 0.0]},
+                 {"name": "mixamorig:Hips", "children": [2, 4], "translation": [0.0, 1.0, 0.0]},
+                 {"name": "mixamorig:LeftFoot", "children": [3], "translation": [0.1, -0.9, 0.0]},
+                 {"name": "mixamorig:LeftToeBase", **toe},
+                 {"name": "mixamorig:RightFoot", "children": [5], "translation": [-0.1, -0.9, 0.0]},
+                 {"name": "mixamorig:RightToeBase", **toe}]
+        doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "skins": [{"joints": [1, 2, 3, 4, 5]}]}
+        with tempfile.TemporaryDirectory() as folder:
+            source, turned = Path(folder) / "a.glb", Path(folder) / "b.glb"
+            source.write_bytes(mcp_in_place._glb(doc, b""))
+            self.assertAlmostEqual(float(mcp_in_place.facing(glb_root._read(source)[0])[0]), 1.0)
+            self.assertEqual(mcp_in_place.face_front(source, turned), -90.0)
+            x, z = mcp_in_place.facing(glb_root._read(turned)[0])
+            self.assertAlmostEqual(float(z), 1.0, places=5)
+            self.assertAlmostEqual(float(glb_root._read(turned)[0]["nodes"][0]["translation"][2]), 1.0, places=5)
+            self.assertEqual(mcp_in_place.face_front(turned, Path(folder) / "c.glb"), 0.0)

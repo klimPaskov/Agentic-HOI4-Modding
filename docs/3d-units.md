@@ -1050,13 +1050,13 @@ py -3.13 -B .tools/3d_pipeline/tripo/mcp_plan.py plan --jobs-config <your 3d_job
 
    The signed link goes on the tool's standard input, never on the command line: it is a secret for about a day. The tool downloads with curl, checks the GLB, and decodes it with glTF Transform (`npm install --global @gltf-transform/cli@4.5.1`): every GLB from the MCP comes Meshopt-compressed and quantized, which Blender and the kit's readers cannot read. An armed unit's body goes to `<job folder>/armed/<unit>__body.glb` as on the card.
 
-   The MCP's export has no **Animation in Place** switch, so a walk keeps its travel. Put the clips in place next:
+   The MCP's export faces +X where the website's faces +Z, and it has no **Animation in Place** switch, so a walk keeps its travel. Turn it and put the clips in place next:
 
    ```
    py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <job folder>/inbox/<unit>__rigged.glb
    ```
 
-   It takes out each clip's drift (a walk then ends where it starts) and keeps the hips' bob, sway and surge, scaled down only where they would pass the intake's travel limit. It keeps the travelling original as `<unit>__rigged.travelling.glb` for `tripo/lunge_clip.py`. `--keep "<first words>"` leaves one clip travelling.
+   It turns the unit to face +Z (read from the feet to the toes), takes out each clip's drift (a walk then ends where it starts) and keeps the hips' bob, sway and surge, scaled down only where they would pass the intake's travel limit. It keeps the travelling original as `<unit>__rigged.travelling.glb` for `tripo/lunge_clip.py`. `--keep "<first words>"` leaves one clip travelling.
 7. From the intake on, nothing changes: the same checks, the same Blender stage, the same review. The intake measures every clip's hip travel and names a clip that moves too far, so a clip that still travels is caught there.
 
 **One route per unit.** Models made through the MCP never appear in the website's asset list, and the website's models and earlier made clips are not visible to the MCP. A unit starts and ends on one route. A model taken to the other route must be exported, imported and rigged again, and a new rig does not match the old one (step 6).
