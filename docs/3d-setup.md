@@ -132,12 +132,14 @@ Tripo hosts the server at `https://msapi.tripo3d.ai/mcp`. You add it to your cod
 
 | Client | Add the server | Then |
 | --- | --- | --- |
-| Claude Code (terminal, desktop app, IDE) | `claude mcp add --transport http --scope user tripo https://msapi.tripo3d.ai/mcp` | `claude mcp login tripo`, or `/mcp` in a session, then sign in to Tripo and press **Allow access** |
+| Claude Code (terminal, desktop app, IDE) | `claude mcp add --transport http --scope user tripo https://msapi.tripo3d.ai/mcp` | `claude mcp login tripo` in the same terminal, before you start the session, then sign in to Tripo and press **Allow access** (see below for signing in during a session) |
 | Codex | `codex mcp add tripo --url https://msapi.tripo3d.ai/mcp` | `codex mcp login tripo`, sign in, then open a new session |
 | Cursor | a `"tripo": {"url": "https://msapi.tripo3d.ai/mcp"}` entry inside `mcpServers` in `~/.cursor/mcp.json`, keeping your other entries | **Customize**, **MCPs**, **Authenticate** for tripo |
 | Google Antigravity | a `"tripo": {"serverUrl": "https://msapi.tripo3d.ai/mcp"}` entry inside `mcpServers` in `~/.gemini/config/mcp_config.json` | **Customizations**, **Installed**, **MCP Servers**, **Authenticate** |
 | Gemini CLI | a `"tripo": {"httpUrl": "https://msapi.tripo3d.ai/mcp"}` entry inside `mcpServers` in `~/.gemini/settings.json` | `/mcp auth tripo` in a session |
 | Claude desktop or claude.ai chat | **Settings**, **Connectors**, **Add custom connector** with the URL, OAuth Client ID left empty | sign in when asked |
+
+**When to sign in (Claude Code).** Add the server and run `claude mcp login tripo` before you start the session that makes the model. A session started after the sign-in has Tripo's tools at once. When you sign in during a session that is already running, type `/mcp`, pick tripo, choose **Authenticate** and sign in, then choose **Reconnect** if its tools do not show. If the agent still does not list `tripo_get_model_task`, close the session and start it again with `claude --continue`, which keeps the conversation. A server added from another terminal while a session runs needs that restart too. Where no browser opens (WSL, SSH, a Linux machine without a desktop), `claude mcp login tripo --no-browser` prints the sign-in address: open it in your browser, sign in, and paste the address the browser ends on back into the terminal.
 
 The same lines are in `.tools/3d_pipeline/config/tripo_mcp.json`. When your HOI4 Mod Setup offers a Tripo MCP sub-step, it adds the entry for you. Then check the connection without spending anything: ask your agent to list your Tripo model tasks with the Tripo tools. An empty list is fine for a new account. A sign-in lasts 30 days and renews while you use it. If the sign-in page fails behind a company proxy or an antivirus that inspects HTTPS, try another network. Tripo's own guide and its optional skill are at [Tripo Studio MCP](https://github.com/Tripo-Developer/Tripo-Studio-MCP). The kit does not need that skill.
 

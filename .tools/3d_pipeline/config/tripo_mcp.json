@@ -24,7 +24,7 @@
         "claude mcp add --transport http --scope user tripo https://msapi.tripo3d.ai/mcp",
         "claude mcp login tripo"
       ],
-      "after": "Sign in to Tripo in the browser page that opens and press Allow access. In a running session, /mcp shows tripo as connected.",
+      "after": "Run claude mcp login tripo before you start the session, sign in to Tripo in the browser page that opens and press Allow access. During a running session use /mcp, tripo, Authenticate, then Reconnect; if the tools still do not show, restart with claude --continue. Without a browser (WSL, SSH) add --no-browser and paste the final address back.",
       "config_files": [
         "~/.claude.json",
         "<project>/.mcp.json"
