@@ -4,12 +4,16 @@
 
 Why: the website's export dialog has an "Animation in Place" switch and the route needs it on (lib/glb_root.py says what a travelling
 clip breaks). The MCP's `tripo_export_model` has no such option: in the live test (December 2026) the orc's walk travelled 1.46 m and
-measured 2.85 hip heights sideways and forward, and even its slash 0.22, where the website's in-place clips measure 0.001 to 0.048.
+measured 2.85 hip heights sideways and forward, where the website's in-place clips measure 0.001 to 0.048.
 
 What it does: in every clip, each joint of the hips chain (lib/glb_root._hips_chain: the hips and any joint above them that carries
-root motion) keeps only the up-and-down part of its translation, measured along the hips' rest direction as `glb_root.root_travel`
-measures. The sideways and forward part goes back to the rest pose. Rotations, every other joint and every other byte are kept. The
-file first goes through `tripo/mcp_fetch.py`, which decodes Meshopt and quantization, because this tool edits plain float keys.
+root motion) keeps its up-and-down translation, measured along the hips' rest direction as `glb_root.root_travel` measures. Of the
+sideways and forward part only the drift goes: the straight line from the first key to the last is subtracted, so the clip ends where it
+starts and its hip sway and surge stay. On the live orc the walk went from 2.85 to 0.076 hip heights. When what stays still spans more
+than 90 % of the intake's travel limit (the slash, 0.22 with no drift at all), it is scaled down to that, keeping its shape. Rotations,
+every other joint and every other byte are kept. The website's switch strips the sway as well (its in-place walk measures 0.001), so this
+keeps more of the motion than the website does. The file first goes through `tripo/mcp_fetch.py`, which decodes Meshopt and
+quantization, because this tool edits plain float keys.
 
 The travelling original is kept beside the target as `<name>.travelling.glb`: `tripo/lunge_clip.py` takes it as its travelling file
 when an attack needs its lunge step back. `--keep` leaves a clip as it is (matched by its first words, as the intake matches clips).
@@ -34,6 +38,8 @@ sys.path.insert(0, str(PIPELINE_ROOT))
 from lib import glb_root  # noqa: E402
 
 FLOAT = 5126
+# What stays of a clip after its drift is taken out is capped at this share of the intake's travel limit (lib/glb_root.py).
+CAP_SHARE = 0.9
 
 
 def _glb(doc: dict, blob: bytes) -> bytes:
@@ -44,8 +50,23 @@ def _glb(doc: dict, blob: bytes) -> bytes:
     return struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body
 
 
-def _rest_axis(doc: dict, chain: Sequence[int]) -> Dict[int, np.ndarray]:
-    """{chain node: the hips' rest direction (unit) in that node's parent space}."""
+def steady(times: np.ndarray, across: np.ndarray, cap: float) -> np.ndarray:
+    """The sideways and forward offsets with the clip's drift taken out: the straight line from the first key to the last is
+    subtracted, so the clip ends where it starts (a walk loops) and its sway and surge stay. When what stays still spans more than
+    `cap`, it is scaled down about the first key to span `cap`, keeping its shape."""
+
+    if len(times) < 2 or times[-1] <= times[0]:
+        return across
+    share = ((times - times[0]) / (times[-1] - times[0]))[:, None]
+    left = across - share * (across[-1] - across[0])
+    span = float(np.ptp(left, axis=0).max())
+    if span > cap > 0:
+        left = left[0] + (left - left[0]) * (cap / span)
+    return left
+
+
+def _rest_axis(doc: dict, chain: Sequence[int]) -> tuple:
+    """({chain node: the hips' rest direction (unit) in that node's parent space}, the hips' rest distance from the chain's parent)."""
 
     composite = np.eye(4)
     for node in chain:
@@ -61,7 +82,7 @@ def _rest_axis(doc: dict, chain: Sequence[int]) -> Dict[int, np.ndarray]:
         local = np.linalg.solve(above, axis)
         out[node] = local / max(float(np.linalg.norm(local)), 1e-12)
         above = above @ glb_root._trs(doc["nodes"][node])[:3, :3]
-    return out
+    return out, length
 
 
 def _keys(doc: dict, accessor_index: int) -> tuple:
@@ -80,7 +101,7 @@ def in_place(path: Path, out: Path, keep: Optional[List[str]] = None) -> Dict[st
     doc, blob = glb_root._read(path)
     data = bytearray(blob)
     chain = glb_root._hips_chain(doc, path)
-    axes = _rest_axis(doc, chain)
+    axes, scale = _rest_axis(doc, chain)
     keep = [k for k in (keep or []) if k]
     done = set()
     for animation in doc.get("animations", []):
@@ -97,12 +118,16 @@ def in_place(path: Path, out: Path, keep: Optional[List[str]] = None) -> Dict[st
                 continue
             done.add(output)
             start, stride, count = _keys(doc, output)
+            times = np.asarray(glb_root._accessor(doc, blob, animation["samplers"][channel["sampler"]]["input"]), float)
             rest = np.asarray(doc["nodes"][node].get("translation", [0.0, 0.0, 0.0]), float)
             axis = axes[node]
-            for k in range(count):
-                at = start + k * stride
-                value = np.asarray(struct.unpack_from("<3f", data, at), float) - rest
-                struct.pack_into("<3f", data, at, *(rest + (value @ axis) * axis))
+            at = [start + k * stride for k in range(count)]
+            values = np.array([struct.unpack_from("<3f", data, a) for a in at], float) - rest
+            up = values @ axis
+            across = values - np.outer(up, axis)
+            new_across = steady(times, across, scale * glb_root.MAX_ROOT_TRAVEL_SHARE * CAP_SHARE)
+            for a, u, c in zip(at, up, new_across):
+                struct.pack_into("<3f", data, a, *(rest + u * axis + c))
     before = glb_root.root_travel(path)
     out.write_bytes(_glb(doc, bytes(data)))
     after = glb_root.root_travel(out)

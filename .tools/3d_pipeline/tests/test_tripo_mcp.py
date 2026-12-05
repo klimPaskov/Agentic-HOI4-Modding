@@ -270,10 +270,11 @@ if __name__ == "__main__":
 
 
 def walking_glb() -> bytes:
-    """A one-joint Mixamo rig whose walk moves the hips 2 m forward and 0.1 m up and down, and whose kept clip moves them sideways."""
+    """A one-joint Mixamo rig whose walk moves the hips 2 m forward, 0.05 m sideways and 0.1 m up and down, and whose kept clip moves
+    them sideways."""
 
     times = np.array([0.0, 0.5, 1.0], np.float32)
-    walk = np.array([[0.0, 1.0, 0.0], [0.0, 1.1, 1.0], [0.0, 1.0, 2.0]], np.float32)
+    walk = np.array([[0.0, 1.0, 0.0], [0.05, 1.1, 1.0], [0.0, 1.0, 2.0]], np.float32)
     side = np.array([[0.0, 1.0, 0.0], [0.5, 1.0, 0.0], [1.0, 1.0, 0.0]], np.float32)
     blob = times.tobytes() + walk.tobytes() + side.tobytes()
     views = [{"buffer": 0, "byteOffset": 0, "byteLength": 12}, {"buffer": 0, "byteOffset": 12, "byteLength": 36},
@@ -293,6 +294,13 @@ def walking_glb() -> bytes:
 
 
 class InPlace(unittest.TestCase):
+    def test_a_sway_that_is_too_wide_is_scaled_down_keeping_its_shape(self) -> None:
+        times = np.array([0.0, 0.5, 1.0])
+        across = np.array([[0.0, 0.0, 0.0], [0.4, 0.0, 0.0], [0.0, 0.0, 0.0]])
+        left = mcp_in_place.steady(times, across, 0.09)
+        self.assertAlmostEqual(float(np.ptp(left, axis=0).max()), 0.09)
+        self.assertAlmostEqual(float(left[1, 0]), 0.09)
+
     def test_travel_goes_and_the_bob_stays_and_a_kept_clip_is_untouched(self) -> None:
         from lib import glb_root
 
@@ -303,7 +311,7 @@ class InPlace(unittest.TestCase):
             with redirect_stdout(io.StringIO()):
                 self.assertEqual(mcp_in_place.main([str(target), "--keep", "defeat"]), 0)
             travel = glb_root.root_travel(target)
-            self.assertEqual(travel["walk"], 0.0)
+            self.assertAlmostEqual(travel["walk"], 0.05, places=3)  # the drift goes, the sway stays
             self.assertGreater(travel["defeat_02"], 0.5)
             self.assertTrue((Path(folder) / "orc__rigged.travelling.glb").exists())
             doc, blob = glb_root._read(target)
