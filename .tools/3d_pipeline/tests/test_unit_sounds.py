@@ -55,6 +55,23 @@ class Table(unittest.TestCase):
         self.assertEqual(unit_sounds.sounds_for("mount", config)["move"], "horse_walking")
         self.assertEqual(unit_sounds.sounds_for("archer", config)["defend"], "missile_whoosh")
 
+    def test_a_static_kind_gets_sounds_only_for_the_states_its_vanilla_entity_leaves_silent(self) -> None:
+        config = unit_sounds.load_config()
+        used = {name for row in config["static_kinds"].values() for name in row.values()}
+        self.assertLessEqual(used, BASE_GAME_SOUNDEFFECTS)
+        gun = """entity = { name = "x_entity"
+\tstate = { name = "move" animation = "move" }
+\tstate = { name = "attack" animation = "attack"
+\t\tevent = { time = 0 sound = { soundeffect = artillery_unit_fire_01 } }
+\t}
+\tstate = { name = "death" animation = "idle" }
+}
+"""
+        added = unit_sounds.static_kind_sounds("artillery", gun, config)
+        self.assertEqual({row["role"]: row["soundeffect"] for row in added}, {"move": "motorized_unit_move_animation", "death": "explosion_small"})
+        self.assertTrue(all(row["frame"] == 0 for row in added))
+        self.assertEqual(unit_sounds.static_kind_sounds("building", gun, config), [])
+
     def test_the_names_a_sound_asset_defines_are_read_bare_or_quoted(self) -> None:
         text = 'soundeffect = { name = metal_impact sounds = { sound = a } }\n# soundeffect = { name = commented }\nsoundeffect = {\n\tname = "mod_snarl"\n}\n'
         self.assertEqual(unit_sounds.soundeffect_names(text), ["metal_impact", "mod_snarl"])

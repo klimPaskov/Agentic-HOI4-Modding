@@ -1011,5 +1011,167 @@ class FlightClearanceTests(unittest.TestCase):
         self.assertGreater(lifts[3], 0.0)  # eased out after the hull, not dropped at once
 
 
+def towed_gun(elevation=10.0):
+    """A towed gun in pieces (Blender space, front -y): a box carriage, an elevated barrel toward -y, two road wheels as
+    separate discs with a gap, an axle between them and two trail legs running back to the spade."""
+
+    tilt = math.radians(elevation)
+    axis = np.array([0.0, -math.cos(tilt), math.sin(tilt)])
+    pivot = np.array([0.0, -0.4, 1.0])
+    rng = np.random.default_rng(7)
+    along = rng.random(1500) * 2.4
+    angle = rng.random(1500) * math.tau
+    side = np.cross(axis, [1.0, 0.0, 0.0])
+    barrel = pivot + np.outer(along, axis) + 0.07 * (np.outer(np.cos(angle), [1.0, 0.0, 0.0]) + np.outer(np.sin(angle), side))
+    carriage = box([-0.35, -0.6, 0.6], [0.35, 0.6, 1.2], 4000, seed=11)
+    wheels = np.vstack([disc_mesh([x, 0.0, 0.55], 0.55, 0.12, sides=24)[0] for x in (-0.75, 0.75)])
+    trails = np.vstack([box([x - 0.06, 0.6, 0.0], [x + 0.06, 3.2, 0.5], 1500, seed=int(20 + x * 10)) for x in (-0.3, 0.3)])
+    return np.vstack([barrel, carriage, wheels, trails]), {"pivot": pivot, "axis": axis, "length": 2.4}
+
+
+class TowedGunTests(unittest.TestCase):
+    RULE = sk.load_kinds()["artillery"]["rules"]
+
+    def test_the_artillery_contract_is_measured_on_vanillas_towed_guns(self):
+        contract = sk.kind_contract("artillery")
+        self.assertEqual(set(contract["clips"]), {"idle", "move", "attack"})  # vanilla's gun plays no death clip
+        self.assertEqual(contract["role_aliases"], {})  # the attack fires: it is not aliased to the idle
+        self.assertEqual(contract["parts"], {"body": "orient_base", "wheels": "wheel_base", "barrel": "barrel_base"})
+        self.assertEqual(contract["entity"]["reference"], "artillery_gun_entity")
+        self.assertEqual({loc["name"] for loc in contract["locators"]}, {"muzzle", "smoke", "left_wheel", "right_wheel"})
+        for rel, row in self.RULE["wheels"]["validation"].items():
+            self.assertEqual(row["wheels"], 2, rel)
+            self.assertEqual(row["precision"], 1.0, rel)  # the wheel rule takes nothing but wheel
+        for rel, row in self.RULE["barrel"]["validation"].items():
+            self.assertEqual(row["precision"], 1.0, rel)  # the barrel rule takes nothing but barrel
+            self.assertGreaterEqual(row["length_share"], 2 * self.RULE["barrel"]["min_length_share"] - 1e-4, rel)
+        self.assertLess(self.RULE["recoil"]["min_share"], min(self.RULE["recoil"]["per_model"].values()))
+        self.assertLess(self.RULE["wheel_turn"]["min_rim_share"], min(self.RULE["wheel_turn"]["per_model"].values()))
+        # vanilla's own gun stands still in its idle, and its attack differs from the idle only by the recoil
+        self.assertEqual(self.RULE["vanilla_clips"]["still"], ["idle"])
+        self.assertIn("idle+attack", self.RULE["vanilla_clips"]["same_pairs"])
+
+    def test_the_barrel_is_walked_back_along_its_elevated_axis(self):
+        points, truth = towed_gun(12.0)
+        barrel = sk.gun_barrel(points, self.RULE["barrel"])
+        self.assertAlmostEqual(barrel["elevation_degrees"], 12.0, delta=1.0)
+        self.assertGreater(float(np.dot(barrel["axis"], truth["axis"])), 0.998)
+        self.assertAlmostEqual(barrel["radius"], 0.07, delta=0.015)
+        # the cut is at the carriage's face, not inside the carriage and not halfway down the barrel
+        cut_along = float((np.asarray(barrel["pivot"]) - truth["pivot"]) @ truth["axis"])
+        self.assertGreater(cut_along, 0.15)
+        self.assertLess(cut_along, 0.45)
+        muzzle_along = float((np.asarray(barrel["muzzle"]) - truth["pivot"]) @ truth["axis"])
+        self.assertAlmostEqual(muzzle_along, truth["length"], delta=0.05)
+
+    def test_only_faces_near_the_bore_are_barrel(self):
+        points, truth = towed_gun(12.0)
+        barrel = sk.gun_barrel(points, self.RULE["barrel"])
+        probes = np.array([truth["pivot"] + 1.5 * truth["axis"],  # on the bore
+                           truth["pivot"] + 1.5 * truth["axis"] + [0.0, 0.0, 0.5],  # above the bore
+                           [0.75, 0.0, 0.55],  # a wheel's hub
+                           truth["pivot"] - 0.3 * truth["axis"]])  # inside the carriage, behind the cut
+        self.assertEqual(sk.in_barrel(probes, barrel).tolist(), [True, False, False, False])
+
+    def test_a_gun_whose_front_is_a_shield_has_no_barrel(self):
+        shield = box([-0.8, -0.7, 0.3], [0.8, -0.6, 1.6], 3000, seed=4)
+        points = np.vstack([shield, box([-0.35, -0.6, 0.6], [0.35, 0.6, 1.2], 3000, seed=5)])
+        with self.assertRaises(ValueError):
+            sk.gun_barrel(points, self.RULE["barrel"])
+
+    def test_the_two_road_wheels_are_the_round_pieces_each_side(self):
+        parts = [box_mesh([-0.35, -0.6, 0.6], [0.35, 0.6, 1.2]),  # the carriage
+                 box_mesh([-0.62, -0.04, 0.51], [0.62, 0.04, 0.59]),  # the axle between the wheels
+                 box_mesh([-0.36, 0.6, 0.0], [-0.24, 3.2, 0.4]), box_mesh([0.24, 0.6, 0.0], [0.36, 3.2, 0.4]),  # trail legs
+                 disc_mesh([-0.75, 0.0, 0.55], 0.55, 0.12, sides=24), disc_mesh([0.75, 0.0, 0.55], 0.55, 0.12, sides=24)]
+        points, triangles = assemble(parts)
+        wheels = sk.gun_wheels(points, triangles, self.RULE["wheels"])
+        self.assertEqual(len(wheels), 2)
+        self.assertGreater(wheels[0]["centre"][0], 0)  # left (+x) first
+        self.assertLess(wheels[1]["centre"][0], 0)
+        for wheel in wheels:
+            self.assertAlmostEqual(wheel["radius"], 0.55, delta=0.03)
+            self.assertAlmostEqual(wheel["centre"][2], 0.55, delta=0.03)
+        fused = assemble(parts[:4])  # wheels fused into the carriage: none to find
+        self.assertEqual(sk.gun_wheels(*fused, self.RULE["wheels"]), [])
+
+    def test_a_towed_gun_faces_its_muzzle(self):
+        points, _truth = towed_gun(12.0)
+        self.assertEqual(sk.facing_quarter_turns(points, "artillery"), 0)
+        turned = points * [-1.0, -1.0, 1.0]  # the muzzle toward +y: half a turn
+        self.assertEqual(sk.facing_quarter_turns(turned, "artillery") % 4, 2)
+
+    def test_the_wheel_ground_finding_names_the_wheels(self):
+        finding = sk.track_ground_findings([0.0, 0.2, 0.0], 0.0, 1.0, 0.0606, "x_move.anim", wheels=True)
+        self.assertEqual(finding[0][0], "STATIC-WHEEL-GROUND")
+        self.assertEqual(sk.track_ground_findings([0.0, 0.05, 0.0], 0.0, 1.0, 0.0606, "x_move.anim", wheels=True), [])
+
+    def test_recoil_and_hub_seams_are_only_where_parts_slide_and_turn(self):
+        # PDX space (y up, front -z): a barrel running forward from the breech at z 0 to the muzzle at z -2, in a body behind it
+        barrel_points, barrel_faces = box_mesh([-0.05, 0.95, -2.0], [0.05, 1.05, 0.0])
+        body_points, body_faces = box_mesh([-0.3, 0.6, 0.0], [0.3, 1.4, 1.0])
+        rest = np.vstack([barrel_points, body_points])
+        moving, base = sk.recoil_seam_masks(rest, barrel_faces, body_faces + 8, slide=0.5)
+        edges = sk._edges_of(barrel_faces)
+        mid = (rest[edges[:, 0]] + rest[edges[:, 1]]) / 2
+        self.assertTrue(moving[mid[:, 2] >= -0.1].all())  # the barrel's breech end slides into the cradle
+        self.assertFalse(moving[mid[:, 2] <= -1.9].any())  # its muzzle end never does
+        self.assertTrue(base.any())
+        wheel_points, wheel_faces = disc_mesh([0.75, 0.0, 0.55], 0.55, 0.12, sides=24)
+        hub_rest = np.vstack([wheel_points, body_points])
+        wheel_mask, _base_mask = sk.hub_seam_masks(hub_rest, wheel_faces, body_faces + len(wheel_points))
+        wheel_edges = sk._edges_of(wheel_faces)
+        reach = np.linalg.norm((hub_rest[wheel_edges[:, 0]] + hub_rest[wheel_edges[:, 1]])[:, 1:] / 2 - [0.0, 0.55], axis=1)
+        self.assertTrue(wheel_mask[reach < 0.1].all())  # the spokes at the hub
+        self.assertFalse(wheel_mask[reach > 0.4].any())  # the rim never
+
+    def test_check_unit_files_takes_vanillas_still_idle_and_close_pairs_from_the_contract(self):
+        import check_unit_files
+
+        stand_in = check_unit_files.model_kind_type("artillery")
+        self.assertEqual(stand_in["vanilla_clips"]["still"], ["idle"])
+        self.assertEqual(check_unit_files.model_kind_type("vehicle")["vanilla_clips"], {})  # a tank is held to every rule
+
+    def test_a_long_trail_plays_less_of_vanillas_carriage_rock_so_the_wheels_stay_down(self):
+        wheels = disc_mesh([0.75, 0.0, 0.55], 0.55, 0.12, sides=24)[0]
+        body = np.vstack([wheels, box([-0.3, -3.0, 0.0], [0.3, 3.0, 1.2], 2000, seed=9)])
+        pivot = [0.0, 2.8, 0.0]
+        qs = [sk.axis_quaternion([-1.0, 0.0, 0.0], degrees) for degrees in np.linspace(0.0, 3.0, 12)]
+        ds = [[0.0, 0.0, 0.0]] * len(qs)
+        full = sk._carriage_wheel_lift(qs, ds, np.array(pivot), wheels, body, 1.0)
+        self.assertGreater(full, 0.12)  # 2.8 from the axle to the pivot, turned 3 degrees
+        share = sk.carriage_pitch_share(qs, ds, pivot, wheels, body, 0.06)
+        self.assertLess(share, 1.0)
+        lift = sk._carriage_wheel_lift(qs, ds, np.array(pivot), wheels, body, share)
+        self.assertLessEqual(lift, 0.06)
+        self.assertGreater(lift, 0.055)  # the most of vanilla's rock that fits, not less
+        self.assertEqual(sk.carriage_pitch_share(qs, ds, pivot, wheels, body, 1.0), 1.0)
+
+    @unittest.skipUnless((GAME / "gfx/models/buildings/artillery.mesh").is_file(), "the game is not installed here")
+    def test_artillery_clips_recoil_turn_the_wheels_and_sound_every_state(self):
+        sys.path.insert(0, str(PIPELINE / "tripo"))
+        import static_model
+        from lib import unit_sounds
+
+        contract = sk.kind_contract("artillery")
+        gun, _barrel = static_model.clip_motion(GAME, contract)
+        self.assertEqual(set(gun), {"idle", "move", "attack"})
+        recoil = gun["attack"]["recoil"]
+        self.assertEqual(len(recoil), gun["attack"]["frames"])
+        self.assertGreater(max(recoil), 0.0)
+        self.assertLessEqual(abs(recoil[-1]), contract["rules"]["recoil"]["return_share"] * max(recoil))  # it runs out again
+        self.assertIsNotNone(gun["move"]["wheel_spin"])
+        self.assertIsNone(gun["idle"]["wheel_spin"])
+        written = static_model.registration("x_gun", "artillery", contract, list(contract["clips"]),
+                                            [loc["name"] for loc in contract["locators"]] + [b["name"] for b in contract["skeleton"]["bones"]], GAME)
+        entity = written["gfx/entities/x_gun.asset"]
+        self.assertEqual(unit_sounds.sound_findings(entity), [])
+        sounds = unit_sounds.state_sounds(entity)
+        self.assertIn("motorized_unit_move_animation", sounds["move"])
+        self.assertIn("explosion_small", sounds["death"])
+        self.assertIn("artillery_unit_fire_01", sounds["attack"])  # vanilla's own firing sound is kept
+        self.assertEqual(entity.count("{"), entity.count("}"))
+
+
 if __name__ == "__main__":
     unittest.main()

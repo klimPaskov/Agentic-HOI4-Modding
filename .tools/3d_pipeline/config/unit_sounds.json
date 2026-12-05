@@ -20,5 +20,9 @@
     "quadruped_beast": {"move": "horse_walking", "attack": "impact_low", "death": "rock_impact"},
     "winged_quadruped": {"move": "horse_walking", "attack": "impact_low", "death": "rock_impact"},
     "vehicle": {"move": "motorized_unit_move_animation", "attack": "light_armour_fire", "death": "explosion_small"}
+  },
+  "static_kinds_note": "Sounds the static route (tripo/static_model.py) writes into a static kind's entity for the states vanilla's entity of the kind leaves silent. Vanilla's towed gun (artillery_gun_entity) fires artillery_unit_fire_01 in attack, defend and support_attack, and its move and death are silent, so the gun gets the motorized move sound and a small explosion on death.",
+  "static_kinds": {
+    "artillery": {"move": "motorized_unit_move_animation", "death": "explosion_small"}
   }
 }

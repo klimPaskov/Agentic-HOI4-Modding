@@ -25,7 +25,8 @@ File rules (always):
 - UNIT-NODE-MISSING, UNIT-NODE-ORIENTATION: a bone the unit type attaches to (a mount's `Saddle_Node`) is
   missing, or is rotated (vanilla's has an identity rotation) [vanilla-confirmed 1.19.4.1].
 - UNIT-ANIM-UNREADABLE, UNIT-ANIM-JOINTS, UNIT-ANIM-STATIC: an `.anim` that does not parse,
-  animates bones the mesh does not have, or moves nothing.
+  animates bones the mesh does not have, or moves nothing. A model kind whose vanilla clip of a role moves
+  nothing (a towed gun's idle, its contract's `rules.vanilla_clips.still`) is not failed for that role.
 - UNIT-ANIM-FPS: a soldier's, rider's or creature's clip that does not play at 30 frames a second, as
   vanilla's do (30.0 to 30.9). A Blender scene from factory settings runs at 24, and io_pdx_mesh writes
   the scene's rate. For a vehicle, plane or ship type (`calibration_group`), a warning outside 10 to 60
@@ -71,7 +72,9 @@ Surface and deformation rules (always; limits are the largest values measured on
   ground or the head, in a frame or two.
 - UNIT-ANIM-SAME: two roles of the unit play nearly the same motion (their distance is under 12 %
   of the larger clip's motion). Each role must read as itself. A seated rider is exempt for idle,
-  move, retreat and training: the mount's gait carries it, so those roles reuse idle by design.
+  move, retreat and training: the mount's gait carries it, so those roles reuse idle by design. So is
+  a pair of roles a model kind's vanilla models play nearly the same (`rules.vanilla_clips.same_pairs`, a
+  towed gun's idle and attack): the kind's own rules (STATIC-RECOIL, STATIC-WHEELS) set them apart.
 - UNIT-LOOSE-PART: a part not joined to the body's surface (a strap, a plate, a quiver, a separate
   weapon) has vertices with no skin weight, or sits or drifts farther from the rest of the unit, at
   rest or in any frame, than any loose part of vanilla GER_infantry or cavalry_horse. Selection boxes
@@ -85,7 +88,7 @@ Surface and deformation rules (always; limits are the largest values measured on
   counts, in-betweens included. The warning names the worst clip and frame to look at. A point behind
   an open, one-sided sheet (a cape) also reads as inside, so look before changing the clip.
 
-Model-kind rules (with `--model-kind building|landmark|ship|vehicle|plane`, for a static or rigid-part model from
+Model-kind rules (with `--model-kind building|landmark|ship|vehicle|plane|artillery`, for a static or rigid-part model from
 `tripo/static_model.py`; `lib/static_kinds.kind_findings` holds them, the limits are in `config/static_kinds.json`):
 
 - STATIC-SIZE, STATIC-GROUND: the main measure and the ground (a ship's waterline) are vanilla's for the kind.
@@ -95,8 +98,10 @@ Model-kind rules (with `--model-kind building|landmark|ship|vehicle|plane`, for 
 - STATIC-PART-GAP: no rigid part lifts off the part it is mounted on in any frame (deaths excepted).
 - STATIC-PART-CLIP: no part mounted on the body (a turret with its gun) passes into it in any frame of any clip.
 - STATIC-SHADING: no more than 1 % of the surface has a corner whose shading normal leans past the crease angle.
+- STATIC-WHEELS, STATIC-RECOIL, STATIC-WHEEL-GROUND (artillery): a towed gun's wheel bone carries a wheel on each side and its
+  move turns them, its attack recoils the barrel along its bore and runs it out again, and its wheels stay on the ground.
 
-The roles are the kind's clips, and the surface and motion limits are the kind's group (`vehicle` for tanks,
+The roles are the kind's clips, and the surface and motion limits are the kind's group (`vehicle` for tanks, towed guns,
 buildings and landmarks, `air_naval` for planes and ships; vanilla buildings are not calibrated, and a static hard
 surface is closest to a vehicle's).
 
@@ -225,7 +230,7 @@ def _check_meshes(meshes, unit_type, profile, needs_animation, add, facts, skele
 
 
 # The deformation group a static or rigid-part model kind is checked against (see the module docstring).
-MODEL_KIND_GROUP = {"vehicle": "vehicle", "building": "vehicle", "landmark": "vehicle", "plane": "air_naval", "ship": "air_naval"}
+MODEL_KIND_GROUP = {"vehicle": "vehicle", "building": "vehicle", "landmark": "vehicle", "plane": "air_naval", "ship": "air_naval", "artillery": "vehicle"}
 
 # Vanilla soldiers, riders, horses, camels and deer play at 30.0 to 30.9 (their exporter rounds the length).
 ORGANIC_FPS = 30.0
@@ -259,7 +264,7 @@ def _check_animations(folder, stem, unit_type, skeleton, add, facts, stems=None)
             unknown = [joint for joint in anim.joints if joint not in skeleton_set]
             if unknown:
                 add("UNIT-ANIM-JOINTS", "error", anim_path, f"animates {len(unknown)} bones the mesh does not have: {', '.join(unknown[:6])}")
-        if not anim.animated_joints or anim.samples < 2:
+        if (not anim.animated_joints or anim.samples < 2) and role not in (unit_type or {}).get("vanilla_clips", {}).get("still", ()):
             add("UNIT-ANIM-STATIC", "error", anim_path, f"moves nothing ({len(anim.animated_joints)} animated joints, {anim.samples} samples)")
         declared = (unit_type or {}).get("fps")
         if declared or (unit_type or {}).get("calibration_group", "organic") == "organic":
@@ -289,7 +294,7 @@ def load_calibration(group: str = "organic", path: Optional[Path] = None) -> Opt
     return {measure: float(entry["value"]) for measure, entry in measures.items()} if measures else None
 
 
-def _check_deformation(mesh_path, folder, stem, stems, add, facts, limits, seated=False, group="organic", weapon_bones=()):
+def _check_deformation(mesh_path, folder, stem, stems, add, facts, limits, seated=False, group="organic", weapon_bones=(), vanilla_same=()):
     """The surface, bridge and per-frame deformation rules, against the vanilla limits. A seated rider skips the ground rule."""
 
     from lib import pdx_deform
@@ -341,7 +346,7 @@ def _check_deformation(mesh_path, folder, stem, stems, add, facts, limits, seate
         hover = 0.0 if death else report.highest_lowest
         if not seated and (sink > sink_limit or hover > limits["hover"]):
             add("UNIT-ANIM-GROUND", "error", anim_path, f"the lowest point goes {sink:.1%} of the unit's height below the ground and up to {report.highest_lowest:.1%} above it; vanilla {'deaths sink' if death else 'units sink'} at most {sink_limit:.1%} and lift at most {limits['hover']:.1%}")
-    _check_motion(mesh, mesh_path, loaded, add, facts, limits, seated, weapon_bones)
+    _check_motion(mesh, mesh_path, loaded, add, facts, limits, seated, weapon_bones, vanilla_same)
 
 
 def _burn_judged(folder: Path, stem: str, anim_path: Path, anim):
@@ -358,8 +363,9 @@ def _burn_judged(folder: Path, stem: str, anim_path: Path, anim):
 SEATED_REUSE = {"idle", "move", "retreat", "training"}
 
 
-def _check_motion(mesh, mesh_path, loaded, add, facts, limits, seated=False, weapon_bones=()):
-    """The seam, knee, still and same-role rules (lib/pdx_motion.py)."""
+def _check_motion(mesh, mesh_path, loaded, add, facts, limits, seated=False, weapon_bones=(), vanilla_same=()):
+    """The seam, knee, still and same-role rules (lib/pdx_motion.py). `vanilla_same` lists the role pairs ("idle+attack")
+    a model kind's vanilla models play nearly the same (its contract's `rules.vanilla_clips`), which UNIT-ANIM-SAME skips."""
 
     from lib import pdx_motion
 
@@ -402,6 +408,8 @@ def _check_motion(mesh, mesh_path, loaded, add, facts, limits, seated=False, wea
             roles = {path.stem[len(mesh_path.stem) + 1 :] for path in (first, second)}
             if seated and roles <= SEATED_REUSE:
                 continue
+            if any(set(pair.split("+")) == roles for pair in vanilla_same):
+                continue  # vanilla's own models of the kind play these two nearly the same; the kind's own rules set them apart
             larger = max(motions[first], motions[second])
             if larger <= 0 or ("still_motion" in limits and larger < limits["still_motion"]):
                 continue  # UNIT-ANIM-STATIC or UNIT-ANIM-STILL already names both
@@ -487,7 +495,9 @@ def check_files(
     if deformation and meshes:
         group = (unit_type or {}).get("calibration_group", "organic")
         seated = (unit_type or {}).get("entity_template") == "rider"
-        _check_deformation(meshes[0], folder, stem, stems if only_stem else None, add, facts, load_calibration(group) if limits is None else limits, seated, group, weapon_bones)
+        vanilla_same = tuple((unit_type or {}).get("vanilla_clips", {}).get("same_pairs", {}))
+        _check_deformation(meshes[0], folder, stem, stems if only_stem else None, add, facts, load_calibration(group) if limits is None else limits, seated, group, weapon_bones,
+                           vanilla_same)
     _check_textures(folder, add, facts)
     return findings, facts
 
@@ -760,7 +770,8 @@ def model_kind_type(kind: str) -> dict:
     from lib import static_kinds
 
     contract = static_kinds.kind_contract(kind)
-    return {"roles": {role: {} for role in contract["clips"]}, "calibration_group": MODEL_KIND_GROUP[kind], "entity_states": {}}
+    return {"roles": {role: {} for role in contract["clips"]}, "calibration_group": MODEL_KIND_GROUP[kind], "entity_states": {},
+            "vanilla_clips": (contract.get("rules") or {}).get("vanilla_clips") or {}}
 
 
 def model_kind_findings(folder: Path, kind: str, stem: Optional[str] = None, running_gear: int = 0, size_reference: Optional[str] = None) -> List[Finding]:
@@ -855,7 +866,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--fps", type=float, help="the unit's own frame rate (default 30), for a unit whose entity events are timed in another rate's frames")
     parser.add_argument("--stem", help="check only <stem>.mesh and its animations, in a folder shared with another unit")
     parser.add_argument("--profile", help="an asset profile for the triangle budget (default: the unit type's)")
-    parser.add_argument("--model-kind", choices=("building", "landmark", "ship", "vehicle", "plane"),
+    parser.add_argument("--model-kind", choices=("building", "landmark", "ship", "vehicle", "plane", "artillery"),
                         help="check a static or rigid-part model against its kind's vanilla contract (config/static_kinds.json) instead of a unit type")
     parser.add_argument("--size-reference", metavar="MODEL",
                         help="with --model-kind: the vanilla model the job is sized to (its size.per_model path or file stem), instead of the median")

@@ -46,6 +46,7 @@ KINDS = {
     "mount": ("mount", None, True, False),
     "ship": (None, "ship", False, False),
     "vehicle": (None, "vehicle", False, False),
+    "artillery": (None, "artillery", False, False),
     "building": (None, "building", False, False),
 }
 # A blow that reads: the striking end moves toward the front, in one sharp stroke that stops.
