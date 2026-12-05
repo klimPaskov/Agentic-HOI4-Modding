@@ -1,4 +1,4 @@
-"""Rules for static and rigid-part models (building, landmark, ship, vehicle, plane) on the Tripo route.
+"""Rules for static and rigid-part models (building, landmark, ship, vehicle, plane, artillery) on the Tripo route.
 
 Every number a rule uses is measured from vanilla files by `calibrate_static_kinds.py` and stored in
 `config/static_kinds.json` with the files it came from. This module holds the parts that run without
@@ -6,7 +6,8 @@ Blender, so the tests can reach them and the Blender stage (`tripo/static_model_
 
 - reading vanilla `pdxmesh`, `entity` and `animation` definitions from `.asset` and `.gfx` text;
 - the geometry rules on plain arrays: which way the model faces, how big it is, where it is cut into rigid
-  parts (a tank's hull, turret and barrel, a plane's propeller) and where a ship's waterline lies;
+  parts (a tank's hull, turret and barrel, a plane's propeller, a towed gun's barrel and wheels) and where a ship's
+  waterline lies;
 - retargeting a vanilla clip onto the model's own pivots (the role clips), and the motions vanilla lacks
   (a propeller's spin, a turret's turn before the shot);
 - the `pdxmesh`, entity and animation text a mod needs.
@@ -29,7 +30,7 @@ import numpy as np
 
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 CONFIG = PIPELINE_ROOT / "config" / "static_kinds.json"
-KINDS = ("building", "landmark", "ship", "vehicle", "plane")
+KINDS = ("building", "landmark", "ship", "vehicle", "plane", "artillery")
 HOI4_FPS = 30
 # io_pdx_mesh's SPACE_MATRIX: PDX (x, y up, z) <-> Blender (x, y, z up). It is its own inverse.
 SWAP = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]])
@@ -317,6 +318,8 @@ def facing_quarter_turns(points: np.ndarray, kind: str, rule: Optional[dict] = N
     - ship: the long horizontal axis is the hull; the bow is the end whose last 15 % is narrower (stern wider).
     - plane: the long horizontal axis is the wingspan, so the fuselage runs across it; the nose is the end
       nearer the wing (the slab of greatest span), as on every single-engine fighter.
+    - artillery: the long horizontal axis runs from the muzzle to the trail; the front is the end whose last 15 %
+      reaches higher (the barrel stands up there, the trail's spade lies on the ground at the other end).
     - building, landmark: no front; 0.
     """
 
@@ -324,10 +327,15 @@ def facing_quarter_turns(points: np.ndarray, kind: str, rule: Optional[dict] = N
         return 0
     span = np.ptp(points[:, :2], axis=0)
     long_axis = int(np.argmax(span))
-    along = long_axis if kind in ("vehicle", "ship") else 1 - long_axis
+    along = long_axis if kind in ("vehicle", "ship", "artillery") else 1 - long_axis
     across = 1 - along
     centre = (points[:, along].min() + points[:, along].max()) / 2
-    if kind == "vehicle":
+    if kind == "artillery":
+        length = np.ptp(points[:, along])
+        low_end = points[points[:, along] < points[:, along].min() + 0.15 * length]
+        high_end = points[points[:, along] > points[:, along].max() - 0.15 * length]
+        front_is_low = float(low_end[:, 2].max()) > float(high_end[:, 2].max())
+    elif kind == "vehicle":
         # the barrel: the turret (found from the height slices alone) reaches further past its own middle toward the front
         cut = turret_cut(points, rule)["cut_z"] if rule else points[:, 2].min() + 0.6 * np.ptp(points[:, 2])
         top = points[points[:, 2] >= cut]
@@ -417,7 +425,8 @@ def main_measure(points: np.ndarray, kind: str, base_share: Optional[float] = No
     """
 
     span = np.ptp(points, axis=0)
-    if kind == "vehicle":
+    if kind in ("vehicle", "artillery"):
+        # a towed gun is measured as a tank is: what the map camera sees of it (it has no span bound of its own)
         elevation = math.radians(MAP_CAMERA_ELEVATION)
         seen = float(math.sqrt(span[1] * (span[0] * math.sin(elevation) + span[2] * math.cos(elevation))))
         if bound:
@@ -703,6 +712,148 @@ def try_propeller_cut(points: np.ndarray, rule: dict) -> Optional[dict]:
         return propeller_cut(points, rule)
     except ValueError:
         return None
+
+
+BARREL_SLICES = 120  # slices along a towed gun's length that gun_barrel walks
+BARREL_REACH = 1.5  # kit rule: a face belongs to the barrel when its centre lies within this many barrel radii of the bore's axis
+BARREL_GAP_SLICES = 2  # kit rule: the walk crosses at most this many empty slices (sparse samples on a thin barrel)
+
+
+def _walk_barrel(points: np.ndarray, bins: np.ndarray, edges: np.ndarray, first: int, start: list, muzzle_size: float, growth: float):
+    """`gun_barrel`'s walk from the muzzle's slice back: each slice's points near the line fitted through the slices so far,
+    until a slice grows past `growth` times the barrel's size or more than `BARREL_GAP_SLICES` slices in a row are empty.
+    Returns the walked slices' middles, their centres (x, z) and the slice the barrel stops at (None when it never stops)."""
+
+    window = 2.0 * max(muzzle_size, 1e-9)
+    ys: List[float] = []
+    centres: List[List[float]] = []
+    sizes: List[float] = []
+    stop, misses = None, 0
+    for k in range(first, BARREL_SLICES):
+        if len(ys) >= 2:
+            recent = slice(-8, None)
+            fit_x = np.polyfit(ys[recent], [c[0] for c in centres[recent]], 1)
+            fit_z = np.polyfit(ys[recent], [c[1] for c in centres[recent]], 1)
+            middle = (edges[k] + edges[k + 1]) / 2
+            predicted = [float(np.polyval(fit_x, middle)), float(np.polyval(fit_z, middle))]
+        else:
+            predicted = centres[-1] if centres else start
+        inside = points[(bins == k) & (np.abs(points[:, 0] - predicted[0]) <= window) & (np.abs(points[:, 2] - predicted[1]) <= window)]
+        if len(inside) < 3:
+            misses += 1
+            if misses > BARREL_GAP_SLICES:
+                stop = k - misses + 1
+                break
+            continue
+        misses = 0
+        size = float(max(np.percentile(inside[:, 0], 99) - np.percentile(inside[:, 0], 1), np.percentile(inside[:, 2], 99) - np.percentile(inside[:, 2], 1)))
+        typical = min(muzzle_size, float(np.median(sizes))) if len(sizes) >= 3 else muzzle_size
+        if size > growth * typical:
+            stop = k
+            break
+        ys.append(float((edges[k] + edges[k + 1]) / 2))
+        centres.append([float((inside[:, 0].min() + inside[:, 0].max()) / 2), float((inside[:, 2].min() + inside[:, 2].max()) / 2)])
+        sizes.append(size)
+    return ys, centres, stop
+
+
+def gun_barrel(points: np.ndarray, rule: dict) -> dict:
+    """A towed gun's barrel, walked back from the muzzle (the front, -y) along its own axis, which may be elevated.
+
+    The muzzle's size is the largest extent (across or up) of the three front-most slices. Each later slice looks only
+    near the axis so far (a box of twice the muzzle's size round the line fitted through the slices walked), so a wheel
+    or a trail beside the barrel does not count. The barrel goes on while a slice keeps within `rule.growth` times its
+    size (the smaller of the muzzle's and the median so far, so a muzzle brake does not widen it) and ends where the
+    cradle, the shield or the breech starts. It must be at least `rule.min_length_share` of the gun's length (half
+    vanilla's shortest), and its muzzle at most `rule.max_width_share` of the gun's width (a gun whose front is a wheel or
+    a shield has no barrel to find).
+
+    Returns the cut (`pivot`, where the bore's axis meets the cradle, and `axis`, the unit bore direction toward the
+    muzzle), the `muzzle` point, the `length` along the axis, the `radius` (the barrel's surface from the axis, 99th
+    percentile) and `cut_y`."""
+
+    y0, length = float(points[:, 1].min()), float(np.ptp(points[:, 1]))
+    width = float(np.ptp(points[:, 0]))
+    edges = np.linspace(y0, y0 + length, BARREL_SLICES + 1)
+    bins = np.clip(np.digitize(points[:, 1], edges) - 1, 0, BARREL_SLICES - 1)
+    filled = np.unique(bins)
+    if len(filled) < 3:
+        raise ValueError("no barrel found: the gun has fewer than three slices")
+    front = points[np.isin(bins, filled[:3])]
+    muzzle_size = float(max(np.ptp(front[:, 0]), np.ptp(front[:, 2])))
+    if muzzle_size > rule["max_width_share"] * width:
+        raise ValueError(f"no barrel found: the front is {muzzle_size / max(width, 1e-9):.0%} of the gun's width, wider than a barrel")
+    window = 2.0 * max(muzzle_size, 1e-9)
+    start = [float(np.median(front[:, 0])), float(np.median(front[:, 2]))]
+    ys, centres, stop = _walk_barrel(points, bins, edges, int(filled[0]), start, muzzle_size, rule["growth"])
+    if stop is None or len(ys) < 3:
+        raise ValueError("no barrel found: nothing thin runs back from the front")
+    cut_y = float(edges[stop])
+    if cut_y - y0 < rule["min_length_share"] * length:
+        raise ValueError(f"no barrel found: the thin run at the front is {(cut_y - y0) / length:.0%} of the gun's length, shorter than any vanilla barrel")
+    fit_x = np.polyfit(ys, [c[0] for c in centres], 1)
+    fit_z = np.polyfit(ys, [c[1] for c in centres], 1)
+    axis = -np.array([fit_x[0], 1.0, fit_z[0]])
+    axis /= np.linalg.norm(axis)
+    line = lambda y: np.array([np.polyval(fit_x, y), y, np.polyval(fit_z, y)])
+    muzzle = line(y0)
+    near = points[(points[:, 1] >= y0) & (points[:, 1] <= cut_y)]
+    offset = near - muzzle
+    radial = np.linalg.norm(offset - np.outer(offset @ axis, axis), axis=1)
+    radius = float(np.percentile(radial[radial <= window], 99)) if (radial <= window).any() else muzzle_size / 2
+    # an elevated barrel's cut, square to its axis, leans back at the top: it is moved forward until it stays in front of
+    # the cradle's slice across the whole barrel
+    lean = radius * math.hypot(axis[0], axis[2]) / max(abs(axis[1]), 1e-6)
+    pivot = line(cut_y - lean)
+    return {"pivot": [float(v) for v in pivot], "axis": [float(v) for v in axis], "muzzle": [float(v) for v in muzzle],
+            "length": float(np.linalg.norm(pivot - muzzle)), "radius": radius, "cut_y": float(cut_y - lean), "muzzle_size": muzzle_size,
+            "elevation_degrees": round(math.degrees(math.atan2(axis[2], math.hypot(axis[0], axis[1]))), 2)}
+
+
+def tube_recoil(mesh, anim, axis: Sequence[float], tube: str, carriage: str) -> np.ndarray:
+    """Per frame of a vanilla towed gun's clip, how far its barrel tube (`tube`, the bone the muzzle locator rides on)
+    has moved back along the barrel's axis (`axis`, Blender space, toward the muzzle) relative to the carriage
+    (`carriage`): vanilla's recoil as the player sees it at the muzzle, the sleeve's slide and the tube's own together."""
+
+    from lib import pdx_deform
+
+    inverse = np.array([ib if abs(np.linalg.det(ib)) > 1e-9 else np.eye(4) for ib in mesh.inverse_bind])
+    skinnable = type(mesh)(**{**mesh.__dict__, "inverse_bind": inverse})
+    matrices = pdx_deform.skinning_matrices(skinnable, anim)
+    head = bone_rest_heads(skinnable)[tube]
+    t, c = mesh.bones.index(tube), mesh.bones.index(carriage)
+    back = -np.asarray(axis, dtype=float)
+    out = []
+    for f in range(matrices.shape[0]):
+        relative = np.linalg.inv(matrices[f, c]) @ matrices[f, t]
+        out.append(float(to_blender(relative[:3, :3] @ head + relative[:3, 3] - head) @ back))
+    return np.asarray(out)
+
+
+def in_barrel(centres: np.ndarray, barrel: dict, reach: float = BARREL_REACH) -> np.ndarray:
+    """Which points (face centres) lie on a towed gun's barrel (`gun_barrel`): in front of its cut, no further than
+    its muzzle, and within `reach` barrel radii of the bore's axis."""
+
+    centres = np.atleast_2d(np.asarray(centres, dtype=float))
+    pivot, axis = np.asarray(barrel["pivot"], dtype=float), np.asarray(barrel["axis"], dtype=float)
+    offset = centres - pivot
+    along = offset @ axis
+    radial = np.linalg.norm(offset - np.outer(along, axis), axis=1)
+    return (along > 0) & (along <= barrel["length"] + reach * barrel["radius"]) & (radial <= reach * barrel["radius"])
+
+
+def gun_wheels(points: np.ndarray, triangles: np.ndarray, rule: dict) -> List[dict]:
+    """A towed gun's two road wheels (separate pieces, `running_gear` with the gun's wheel rule): the largest round piece
+    on each side of the middle, left (+x) first. Fewer than two when the model has no separate wheel on a side."""
+
+    found = running_gear(points, triangles, rule)["wheels"]
+    middle = (points[:, 0].min() + points[:, 0].max()) / 2
+    wheels = []
+    for side in (1.0, -1.0):
+        on_side = [w for w in found if np.sign(w["centre"][0] - middle) == side]
+        if on_side:
+            wheels.append(max(on_side, key=lambda w: w["radius"]))
+    return wheels
 
 
 def rim_coverage(points: np.ndarray, centre: np.ndarray, sectors: int = 12) -> float:
@@ -1037,6 +1188,45 @@ def ground_lift(lowest, sink: float = 0.0) -> np.ndarray:
     """Per frame, how far to lift a model whose lowest point goes below the ground (by more than `sink`)."""
 
     return np.maximum(0.0, -(np.asarray(lowest, dtype=float) + sink))
+
+
+CARRIAGE_LIFT_MARGIN = 0.9  # kit rule: a towed gun's carriage pitch is scaled to this share of STATIC-WHEEL-GROUND's limit
+
+
+def _carriage_wheel_lift(qs, ds, pivot: np.ndarray, wheels: np.ndarray, body: np.ndarray, share: float) -> float:
+    """The most the wheels' lowest point leaves the ground in a clip whose carriage turns by `share` of its channel's
+    turns (quaternions `qs`, w first, about `pivot`) and moves by its `ds`, after the whole gun is lifted out of the ground
+    as the route lifts it (`ground_lift` on the lowest point of `body`)."""
+
+    rest_low = float(wheels[:, 2].min())
+    identity = np.array([1.0, 0.0, 0.0, 0.0])
+    worst = 0.0
+    for q, d in zip(qs, ds):
+        turn = quaternion_matrix(_slerp(identity, np.asarray(q, dtype=float), share))
+        place = lambda points, turn=turn, d=d: (points - pivot) @ turn.T + pivot + np.asarray(d, dtype=float)
+        lift = max(0.0, -float(place(body)[:, 2].min()))
+        worst = max(worst, abs(float(place(wheels)[:, 2].min()) + lift - rest_low))
+    return worst
+
+
+def carriage_pitch_share(qs, ds, pivot: Sequence[float], wheels: np.ndarray, body: np.ndarray, limit: float) -> float:
+    """The share of vanilla's carriage turn (its orient_base channel, `qs` and `ds`, about `pivot`) a towed gun plays, so
+    its wheels leave the ground by at most `limit` (`CARRIAGE_LIFT_MARGIN` of STATIC-WHEEL-GROUND's limit). Vanilla's
+    gun rocks about a point near its trail's end: a model whose trail is longer for its height (the lever from that point
+    to the axle) lifts its wheels further by the same turn. 1.0 when vanilla's full turn stays within the limit."""
+
+    pivot = np.asarray(pivot, dtype=float)
+    wheels, body = np.asarray(wheels, dtype=float), np.asarray(body, dtype=float)
+    if _carriage_wheel_lift(qs, ds, pivot, wheels, body, 1.0) <= limit:
+        return 1.0
+    low, high = 0.0, 1.0
+    for _ in range(20):
+        middle = (low + high) / 2
+        if _carriage_wheel_lift(qs, ds, pivot, wheels, body, middle) <= limit:
+            low = middle
+        else:
+            high = middle
+    return low
 
 
 FLIGHT_EASE_FRAMES = 4  # a flight lift grows and fades over this many frames each side
@@ -1755,10 +1945,11 @@ def card_thickness(card: dict, points: np.ndarray, triangles: np.ndarray, size: 
     return float(max(0.0, min(wanted, 2 * CARD_GAP_USE * gap)))
 
 
-def track_ground_findings(lowest_per_frame, rest_lowest: float, height: float, share: float, clip: str) -> List[Tuple[str, str, str]]:
+def track_ground_findings(lowest_per_frame, rest_lowest: float, height: float, share: float, clip: str, wheels: bool = False) -> List[Tuple[str, str, str]]:
     """STATIC-TRACK-GROUND for one clip: the running gear's lowest point leaves the ground (or sinks into it) by more
     than `share` of the height in some frame (the contract's `rules.move_ground.max_share`, vanilla's light tanks' hull
-    bob on their suspension)."""
+    bob on their suspension). With `wheels` (a towed gun) it is STATIC-WHEEL-GROUND, and the share is the most vanilla's
+    towed guns' wheels leave or sink into the ground in their clips."""
 
     offsets = np.asarray(lowest_per_frame, dtype=float) - rest_lowest
     if not len(offsets):
@@ -1767,6 +1958,8 @@ def track_ground_findings(lowest_per_frame, rest_lowest: float, height: float, s
     worst = int(np.argmax(np.abs(offsets)))
     if abs(offsets[worst]) > limit:
         way = "lifts off" if offsets[worst] > 0 else "sinks into"
+        if wheels:
+            return [("STATIC-WHEEL-GROUND", "error", f"{clip} frame {worst}: the wheels' lowest point {way} the ground by {abs(offsets[worst]):.3f} ({abs(offsets[worst]) / height:.1%} of the height); a towed gun's wheels stay on the ground (at most {share:.1%} of the height, vanilla's)")]
         return [("STATIC-TRACK-GROUND", "error", f"{clip} frame {worst}: the tracks' lowest point {way} the ground by {abs(offsets[worst]):.3f} ({abs(offsets[worst]) / height:.1%} of the height); the running gear stays on the ground, only the hull bobs on its suspension (at most {share:.1%} of the height, vanilla's)")]
     return []
 
@@ -1963,7 +2156,10 @@ def kind_findings(mesh_path: Path, contract: dict, anims: Sequence[Path] = ()) -
     - STATIC-PART-CLIP: in no frame of any clip does a part mounted on the body (a turret with its gun) pass into it.
     - STATIC-DEATH-RIGID: in every frame of a death, a part blown off its mount flies with everything mounted on it as one rigid body (no two points change their distance).
     - STATIC-TRACK-GROUND: in every clip but a death a tank's tracks and wheels stay on the ground (within vanilla's
-      hull bob on its suspension); only the hull may bob.
+      hull bob on its suspension); only the hull may bob. A towed gun's wheels the same (STATIC-WHEEL-GROUND, within
+      vanilla's towed guns' own wheel lift).
+    - STATIC-WHEELS: a towed gun's wheel bone carries a wheel on each side, and its move turns them (`_gun_findings`).
+    - STATIC-RECOIL: a towed gun's barrel recoils along its own axis in the attack and runs out again (`_gun_findings`).
     - STATIC-SHADOW: the colour texture has no cast shadow painted into it (`lib/static_delight.py`).
     - STATIC-SLAB: a building's or landmark's base slab is flat, square and shades flat (`lib/static_slab.py`).
     - STATIC-YARD: a map building's ground yard reaches no further past the building than a thin skirt
@@ -2017,6 +2213,8 @@ def kind_findings(mesh_path: Path, contract: dict, anims: Sequence[Path] = ()) -
         findings += _track_ground(mesh, visible, anims, contract)
         findings += _part_clips(mesh, visible, anims, contract)
         findings += _death_rigid(mesh, visible, anims, contract, measure)
+    if contract.get("rigid") and mesh.skinned:
+        findings += _gun_findings(mesh, visible, anims, contract, measure)
     return findings
 
 
@@ -2027,7 +2225,9 @@ def _track_ground(mesh, visible, anims, contract) -> List[Tuple[str, str, str]]:
     from lib import pdx_deform
 
     rule = (contract.get("rules") or {}).get("move_ground")
-    gear_bone = (contract.get("parts") or {}).get("tracks")
+    parts = contract.get("parts") or {}
+    wheels = "tracks" not in parts and "wheels" in parts  # a towed gun: its wheel bone carries both wheels
+    gear_bone = parts.get("tracks") or parts.get("wheels")
     if not rule or gear_bone not in mesh.bones:
         return []
     root = mesh.bones.index(gear_bone)
@@ -2046,7 +2246,13 @@ def _track_ground(mesh, visible, anims, contract) -> List[Tuple[str, str, str]]:
             continue
         matrices = pdx_deform.skinning_matrices(skinnable, pdx_deform.load_anim(anim_path))
         lowest = [float(pdx_deform.skin(skinnable, matrices[f])[chosen][:, 1].min()) for f in range(matrices.shape[0])]
-        findings += track_ground_findings(lowest, float(rest[:, 2].min()), height, float(rule["max_share"]), anim_path.name)
+        findings += track_ground_findings(lowest, float(rest[:, 2].min()), height, float(rule["max_share"]), anim_path.name, wheels)
+    if wheels:
+        # at rest a towed gun stands on its wheels (and its trail): wheels in the air or sunk show at once
+        ground = float(np.array([to_blender(p) for p in mesh.positions[visible]])[:, 2].min())
+        gap = float(rest[:, 2].min()) - ground
+        if abs(gap) > float(rule["max_share"]) * height:
+            findings.append(("STATIC-WHEEL-GROUND", "error", f"at rest the wheels' lowest point is {gap:.3f} from the ground ({abs(gap) / height:.1%} of the height); a towed gun stands on its wheels (within {float(rule['max_share']):.1%}, vanilla's)"))
     return findings
 
 
@@ -2364,6 +2570,8 @@ def _part_clips(mesh, visible, anims: Sequence[Path], contract: dict) -> List[Tu
     findings = []
     groups = [(part, sorted(index[b] for b in _mounted_on(part, mounts) if b in index)) for part, base in mounts.items() if base == body and part in index]
     base_triangles = rendered[owner == index[body]]
+    parts = contract.get("parts") or {}
+    gun = bool((contract.get("rules") or {}).get("recoil"))
     for anim_path in anims:
         matrices = pdx_deform.skinning_matrices(skinnable, pdx_deform.load_anim(anim_path))
         for part, bones in groups:
@@ -2373,7 +2581,15 @@ def _part_clips(mesh, visible, anims: Sequence[Path], contract: dict) -> List[Tu
             worst = (0, 0)
             rest = np.asarray(mesh.positions, float)
             modelled = part_crossing_masks(rest, moving_triangles, rest, base_triangles)
-            seam = mount_seam_masks(rest, moving_triangles, base_triangles)
+            if gun and part == parts.get("barrel"):
+                # a towed gun's barrel recoils along its own axis into its cradle, as vanilla's does
+                centre, axis, _length = barrel_axis(rest[np.unique(moving_triangles)])
+                slide = max(barrel_slide(matrices, index[part], index[body], centre, axis), 0.0)
+                seam = recoil_seam_masks(rest, moving_triangles, base_triangles, slide)
+            elif gun and part == parts.get("wheels"):
+                seam = hub_seam_masks(rest, moving_triangles, base_triangles)  # a wheel turns on its axle
+            else:
+                seam = mount_seam_masks(rest, moving_triangles, base_triangles)
             modelled = (modelled[0] | seam[0], modelled[1] | seam[1])
             for f in range(0, matrices.shape[0], max(1, -(-matrices.shape[0] // 24))):
                 posed = pdx_deform.skin(skinnable, matrices[f])
@@ -2382,6 +2598,182 @@ def _part_clips(mesh, visible, anims: Sequence[Path], contract: dict) -> List[Tu
                     worst = (crossings, f)
             if worst[0]:
                 findings.append(("STATIC-PART-CLIP", "error", f"{anim_path.name} frame {worst[1]}: {worst[0]} edges of the {part} and the {body} pass through each other; nothing mounted on the {body} may clip into it"))
+    return findings
+
+
+RECOIL_SEAM_MARGIN = 0.05  # of the barrel's length: the band round the breech a recoil may slide through (kit rule)
+HUB_SHARE = 0.35  # of a towed gun's wheel radius: the hub and the axle stub it turns on (kit rule)
+
+
+def barrel_axis(points: np.ndarray) -> Tuple[np.ndarray, np.ndarray, float]:
+    """A barrel's middle, its axis (PDX space, the principal direction of its vertices, pointing to the muzzle: the
+    model's front, PDX -z) and its length along that axis."""
+
+    points = np.asarray(points, dtype=float)
+    centre = points.mean(axis=0)
+    axis = np.linalg.svd(points - centre, full_matrices=False)[2][0]
+    if axis[2] > 0:
+        axis = -axis
+    along = (points - centre) @ axis
+    return centre, axis, float(np.ptp(along)) if len(along) else 0.0
+
+
+def barrel_slide(matrices: np.ndarray, part: int, body: int, centre: np.ndarray, axis: np.ndarray) -> float:
+    """The furthest a barrel moves back (against `axis`) relative to the body in a clip (skinning matrices, PDX)."""
+
+    return float(max(barrel_recoil(matrices, part, body, centre, axis), default=0.0))
+
+
+def barrel_recoil(matrices: np.ndarray, part: int, body: int, centre: np.ndarray, axis: np.ndarray) -> List[float]:
+    """Per frame, how far the barrel's middle has moved back along its axis, relative to the body."""
+
+    out = []
+    for f in range(matrices.shape[0]):
+        relative = np.linalg.inv(matrices[f, body]) @ matrices[f, part]
+        moved = _apply(relative, np.asarray(centre, float)[None])[0] - centre
+        out.append(float(-moved @ axis))
+    return out
+
+
+def recoil_seam_masks(rest: np.ndarray, moving_triangles: np.ndarray, base_triangles: np.ndarray, slide: float) -> Tuple[np.ndarray, np.ndarray]:
+    """Per edge of each part (in `_edges_of` order), whether it lies where a recoiling barrel slides into its cradle: the
+    barrel's edges within `slide` of its breech, and the body's edges round the bore's axis (within `BARREL_REACH` of the
+    barrel's radius) from the breech back by `slide` (each with `RECOIL_SEAM_MARGIN` of the barrel's length). A Tripo gun is
+    one surface, so the cradle closes over the cut: a barrel that recoils as vanilla's passes through that lid."""
+
+    moving_edges, base_edges = _edges_of(moving_triangles), _edges_of(base_triangles)
+    used = np.unique(np.asarray(moving_triangles).reshape(-1))
+    if not len(used):
+        return np.zeros(len(moving_edges), dtype=bool), np.zeros(len(base_edges), dtype=bool)
+    centre, axis, length = barrel_axis(rest[used])
+    along = (rest[used] - centre) @ axis
+    radial = np.linalg.norm(rest[used] - centre - np.outer(along, axis), axis=1)
+    breech, radius = float(along.min()), float(np.percentile(radial, 99))
+    margin = RECOIL_SEAM_MARGIN * length
+    middle = lambda edges: (rest[edges[:, 0]] + rest[edges[:, 1]]) / 2 if len(edges) else np.zeros((0, 3))
+    m, b = middle(moving_edges), middle(base_edges)
+    m_along = (m - centre) @ axis
+    b_along = (b - centre) @ axis
+    b_radial = np.linalg.norm(b - centre - np.outer(b_along, axis), axis=1)
+    return (m_along <= breech + slide + margin,
+            (b_along >= breech - slide - margin) & (b_along <= breech + margin) & (b_radial <= BARREL_REACH * radius + margin))
+
+
+def _near_hub(points: np.ndarray, hub: np.ndarray, across: Tuple[float, float], reach: float) -> np.ndarray:
+    """Which points lie within the wheel's width (`across`, PDX x) and within `reach` of its axle (seen from the side)."""
+
+    return (points[:, 0] >= across[0]) & (points[:, 0] <= across[1]) & (np.linalg.norm(points[:, 1:] - hub[1:], axis=1) <= reach)
+
+
+def hub_seam_masks(rest: np.ndarray, wheel_triangles: np.ndarray, base_triangles: np.ndarray, share: float = HUB_SHARE) -> Tuple[np.ndarray, np.ndarray]:
+    """Per edge of each part (in `_edges_of` order), whether it lies at a towed gun's wheel hub: within `share` of the
+    wheel's radius of its axle (the line across, PDX x, through the middle of each wheel), and for the body within the
+    wheel's own width. A wheel turning on its axle stub sweeps its hub's facets through the stub's."""
+
+    wheel_edges, base_edges = _edges_of(wheel_triangles), _edges_of(base_triangles)
+    used = np.unique(np.asarray(wheel_triangles).reshape(-1))
+    if not len(used):
+        return np.zeros(len(wheel_edges), dtype=bool), np.zeros(len(base_edges), dtype=bool)
+    q = rest[used]
+    middle_x = (q[:, 0].min() + q[:, 0].max()) / 2
+    middle = lambda edges: (rest[edges[:, 0]] + rest[edges[:, 1]]) / 2 if len(edges) else np.zeros((0, 3))
+    w, b = middle(wheel_edges), middle(base_edges)
+    wheel_mask, base_mask = np.zeros(len(w), dtype=bool), np.zeros(len(b), dtype=bool)
+    for side in (q[:, 0] >= middle_x, q[:, 0] < middle_x):
+        if side.sum() < 3:
+            continue
+        s = q[side]
+        hub = (s.min(axis=0) + s.max(axis=0)) / 2
+        radius = float(np.linalg.norm(s[:, 1:] - hub[1:], axis=1).max())
+        reach = share * radius
+        across = (float(s[:, 0].min()) - reach, float(s[:, 0].max()) + reach)
+        wheel_mask |= _near_hub(w, hub, across, reach)
+        base_mask |= _near_hub(b, hub, across, reach)
+    return wheel_mask, base_mask
+
+
+def _wheel_turn_findings(skinnable, roles: Dict[str, Path], body: int, wheel: int, sides: List[np.ndarray], least: float) -> List[Tuple[str, str, str]]:
+    """STATIC-WHEELS for the move: the wheel bone's turn about its axle against the body, times the wheels' mean radius
+    (`sides`, each wheel's rest points), is at least `least`."""
+
+    from lib import pdx_deform
+
+    if "move" not in roles:
+        return [("STATIC-WHEELS", "error", "no move clip; a towed gun's wheels turn in its move")]
+    matrices = pdx_deform.skinning_matrices(skinnable, pdx_deform.load_anim(roles["move"]))
+    angles = []
+    for f in range(matrices.shape[0]):
+        relative = np.linalg.inv(matrices[f, body]) @ matrices[f, wheel]
+        angles.append(math.atan2(relative[2, 1], relative[1, 1]))
+    turned = float(np.abs(np.diff(np.unwrap(angles))).sum()) if len(angles) > 1 else 0.0
+    radii = []
+    for q in sides:
+        hub = (q.min(axis=0) + q.max(axis=0)) / 2
+        radii.append(float(np.linalg.norm(q[:, 1:] - hub[1:], axis=1).max()))
+    travel = turned * float(np.mean(radii))
+    if travel < least:
+        return [("STATIC-WHEELS", "error", f"{roles['move'].name}: the wheels' rims travel {travel:.3f} ({math.degrees(turned):.0f} degrees); a towed gun's move turns its wheels at least {least:.3f} at the rim (half of vanilla's)")]
+    return []
+
+
+def _recoil_findings(skinnable, roles: Dict[str, Path], body: int, barrel: int, barrel_points: np.ndarray, rule: dict, measure: float) -> List[Tuple[str, str, str]]:
+    """STATIC-RECOIL for the attack: the barrel moves back along its own axis against the body by at least
+    `rule.min_share` of the main measure and is back within `rule.return_share` of its furthest at the last frame."""
+
+    from lib import pdx_deform
+
+    if "attack" not in roles:
+        return [("STATIC-RECOIL", "error", "no attack clip; a towed gun's barrel recoils in its attack")]
+    centre, axis, _length = barrel_axis(barrel_points)
+    matrices = pdx_deform.skinning_matrices(skinnable, pdx_deform.load_anim(roles["attack"]))
+    recoil = barrel_recoil(matrices, barrel, body, centre, axis)
+    peak = max(recoil, default=0.0)
+    least = float(rule["min_share"]) * measure
+    if peak < least:
+        return [("STATIC-RECOIL", "error", f"{roles['attack'].name}: the barrel recoils {peak:.3f} along its axis; at least {least:.3f} ({float(rule['min_share']):.1%} of the main measure {measure:.3f}, half of vanilla's least)")]
+    if abs(recoil[-1]) > float(rule["return_share"]) * peak:
+        return [("STATIC-RECOIL", "error", f"{roles['attack'].name}: the barrel ends {recoil[-1]:.3f} off its rest after a recoil of {peak:.3f}; it runs out again (within {float(rule['return_share']):.0%})")]
+    return []
+
+
+def _gun_findings(mesh, visible, anims: Sequence[Path], contract: dict, measure: float) -> List[Tuple[str, str, str]]:
+    """STATIC-WHEELS and STATIC-RECOIL, a towed gun's moving parts (vanilla's artillery_gun_entity):
+
+    - STATIC-WHEELS: the wheel bone carries a wheel on each side, and the move turns them on their axle so the rim
+      travels at least `rules.wheel_turn.min_rim_share` of the main measure (half of vanilla's).
+    - STATIC-RECOIL: the attack moves the barrel back along its own axis relative to the carriage by at least
+      `rules.recoil.min_share` of the main measure (half of vanilla's least) and brings it back: at the last frame it is
+      within `rules.recoil.return_share` of its furthest."""
+
+    rules = contract.get("rules") or {}
+    parts = contract.get("parts") or {}
+    if not rules.get("recoil"):
+        return []
+    findings: List[Tuple[str, str, str]] = []
+    index = {name: i for i, name in enumerate(mesh.bones)}
+    dominant = mesh.joints[np.arange(len(mesh.joints)), np.argmax(mesh.weights, axis=1)]
+    body, wheel_bone, barrel_bone = parts.get("body"), parts.get("wheels"), parts.get("barrel")
+    rest = np.asarray(mesh.positions, float)
+    middle_x = (rest[visible][:, 0].min() + rest[visible][:, 0].max()) / 2
+    wheels = visible & (dominant == index[wheel_bone]) if wheel_bone in index else np.zeros(len(rest), dtype=bool)
+    sides = [wheels & (rest[:, 0] >= middle_x), wheels & (rest[:, 0] < middle_x)]
+    wheels_ok = all(s.sum() >= 3 for s in sides)
+    if not wheels_ok:
+        findings.append(("STATIC-WHEELS", "error", f"the {wheel_bone} bone carries {int(sides[0].sum())} vertices left and {int(sides[1].sum())} right; a towed gun's wheel bone carries both road wheels, "
+                         "which the route finds as separate round pieces (a model with its wheels fused into the carriage has none)"))
+    barrel = visible & (dominant == index[barrel_bone]) if barrel_bone in index else np.zeros(len(rest), dtype=bool)
+    if barrel.sum() < 3:
+        findings.append(("STATIC-RECOIL", "error", f"the {barrel_bone} bone carries no barrel; a towed gun's barrel recoils on its own bone"))
+    if not anims or body not in index:
+        return findings
+    inverse = np.array([ib if abs(np.linalg.det(ib)) > 1e-9 else np.eye(4) for ib in mesh.inverse_bind])
+    skinnable = type(mesh)(**{**mesh.__dict__, "inverse_bind": inverse})
+    roles = {Path(a).stem.rsplit("_", 1)[-1]: Path(a) for a in anims}
+    turn_rule, recoil_rule = rules.get("wheel_turn"), rules["recoil"]
+    if wheels_ok and turn_rule:
+        findings += _wheel_turn_findings(skinnable, roles, index[body], index[wheel_bone], [rest[s] for s in sides], float(turn_rule["min_rim_share"]) * measure)
+    if barrel.sum() >= 3 and barrel_bone in index:
+        findings += _recoil_findings(skinnable, roles, index[body], index[barrel_bone], rest[barrel], recoil_rule, measure)
     return findings
 
 
@@ -2575,6 +2967,11 @@ def plan(points: np.ndarray, triangles: np.ndarray, contract: dict, front: Optio
         out["barrel_cut"] = barrel_cut(placed, out["turret_cut"]["cut_z"], contract["rules"]["barrel"])
     elif kind == "plane":
         out["propeller_cut"] = try_propeller_cut(placed, contract["rules"]["propeller"])
+    elif kind == "artillery":
+        out["barrel"] = gun_barrel(placed, contract["rules"]["barrel"])
+        vertices = rotate_quarter_turns(np.asarray(points, dtype=float), turns) * scale + offset
+        out["wheels"] = [{"centre": [round(float(v), 4) for v in w["centre"]], "radius": round(w["radius"], 4)}
+                         for w in gun_wheels(vertices, np.asarray(triangles, dtype=np.int64), contract["rules"]["wheels"])]
     elif kind == "ship":
         out["draft"] = contract["waterline"]["draft_share"] * contract["size"]["source"]
     return out

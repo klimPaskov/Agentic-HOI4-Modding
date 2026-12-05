@@ -1,4 +1,4 @@
-"""Review sheets for a static or rigid-part model (building, landmark, ship, vehicle, plane) from `tripo/static_model.py`.
+"""Review sheets for a static or rigid-part model (building, landmark, ship, vehicle, plane, artillery) from `tripo/static_model.py`.
 
     py -3.13 -B .tools/3d_pipeline/tripo/static_sheets.py <model folder> --model-kind vehicle --out <job folder>/review
 
@@ -65,6 +65,13 @@ KIND_NOTES = {
         "The ship rocks on the water in idle. Like vanilla's support ship and freighter it has no attack clip: in game the shot shows as muzzle and water effects.",
         "The green disc is drawn see-through, so the hull under the water shows darker through it.",
         "In idle the ship only bobs gently on the water, as vanilla's destroyer does. In the death clip it tips up steeply and sinks, as vanilla's destroyer does. The whole hull is one rigid part.",
+    ],
+    "artillery": [
+        "This is a WW2 towed field gun (a howitzer on a two-wheeled carriage with trail legs), made of rigid parts: carriage, barrel and wheels. It has no feet: for item 5, its wheels and the trail's end rest on the green disc.",
+        "The crew is not part of this model: vanilla's artillery entity attaches its soldiers beside the gun.",
+        "In the move the gun is towed: both wheels turn on their axle and the carriage rocks a little, as vanilla's towed gun does.",
+        "In the attack the barrel recoils back along its own bore and runs out again, and the whole gun kicks back on its trail, as vanilla's does. A barrel sliding into its cradle there is the intended look.",
+        "Vanilla's towed gun has no death clip: its death plays the idle.",
     ],
     "building": ["This is a static map building with no animation: the rest pose is its only clip. It stands on the green disc. It has no feet, so item 5 means its base meets the ground."],
     "landmark": ["This is a static landmark (a monument) with no animation: the rest pose is its only clip. It stands on the green disc. It has no feet, so item 5 means its base meets the ground."],

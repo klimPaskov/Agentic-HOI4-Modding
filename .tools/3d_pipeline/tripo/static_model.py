@@ -1,9 +1,9 @@
-"""Turn a Tripo GLB of a building, landmark, ship, tank or plane into HOI4 files, for free in Blender.
+"""Turn a Tripo GLB of a building, landmark, ship, tank, plane or towed gun into HOI4 files, for free in Blender.
 
     py -3.13 -B .tools/3d_pipeline/tripo/static_model.py <inbox>/<name>.json --out <job folder>
     py -3.13 -B .tools/3d_pipeline/tripo/static_model.py <inbox>/<name>.json --out <job folder> --plan
 
-The job file names the model and its `model_kind` (building, landmark, ship, vehicle, plane); the GLB is
+The job file names the model and its `model_kind` (building, landmark, ship, vehicle, plane, artillery); the GLB is
 `<name>.glb` next to it (or the job's `glb`). An optional `front` (`-y`, `+y`, `-x`, `+x`) overrides which way
 the model is found to face. A GLB made in parts (Tripo's Generate in Parts: one mesh node a part) is reduced part by
 part (`lib/static_parts.py`): each part gets a share of the triangle budget by its need and keeps its shape (the
@@ -16,9 +16,9 @@ from vanilla files by `calibrate_static_kinds.py`:
 - the triangle budget and texture size of the most detailed vanilla model of the kind, its shader, specular level
   and glossiness;
 - the rigid parts and their bones (a tank's hull, turret and barrel, a plane's body and propeller, a ship's hull on
-  `ship`), the `Collision` box and the locators of vanilla's entity;
+  `ship`, a towed gun's carriage, barrel and wheels), the `Collision` box and the locators of vanilla's entity;
 - the role clips: vanilla's own clip of the kind (read from the installed game) retargeted onto the model's pivots,
-  plus a turret turn before a tank's shot and a plane's propeller spin.
+  plus a turret turn before a tank's shot, a plane's propeller spin and a towed gun's recoil along its own bore.
 
 It writes a small mod tree under `<out>/mod`: `gfx/models/<folder>/<name>/` (the `.mesh`, the `.anim` per role, the
 three DXT5 textures) and `gfx/entities/<name>.asset` (the `pdxmesh`, the `animation` blocks and the entity, made from
@@ -50,7 +50,7 @@ from pack_pdx_material import remap_gloss_table
 
 BLENDER_SCRIPT = Path(__file__).resolve().parent / "static_model_blender.py"
 FOLDERS = {"vehicle": "gfx/models/units/tanks", "plane": "gfx/models/units/planes", "ship": "gfx/models/units/ships",
-           "building": "gfx/models/buildings", "landmark": "gfx/models/buildings/landmarks"}
+           "building": "gfx/models/buildings", "landmark": "gfx/models/buildings/landmarks", "artillery": "gfx/models/units/artillery"}
 # A Tripo export without a metallic-roughness map gets a constant one: not metal, roughness 0.8 (as the unit route).
 NEUTRAL_ROUGHNESS = 204
 
@@ -256,7 +256,14 @@ def clip_motion(game: Path, contract: dict) -> tuple[dict, Optional[float]]:
             seconds = (anim.frames - 1) / anim.fps
             count = sk.spin_frames(seconds, contract["spin"]["degrees_per_frame"])
             extras["propeller"] = [{"type": "spin", "axis": contract["spin"]["axis"], "degrees_per_frame": contract["spin"]["degrees_per_frame"]}]
+        recoil_rule = (contract.get("rules") or {}).get("recoil")
+        if contract["kind"] == "artillery" and recoil_rule:
+            # a towed gun's barrel is one rigid tube: it recoils as vanilla's tube does at the muzzle (the sleeve's slide and
+            # the tube's own together, sk.tube_recoil), carried as a channel of its own through the resampling
+            back = sk.tube_recoil(mesh, anim, contract["rules"]["barrel"]["reference_axis"], recoil_rule["tube"], recoil_rule["carriage"])
+            raw["_recoil"] = {"q": np.tile([1.0, 0.0, 0.0, 0.0], (len(back), 1)), "d": np.stack([back, np.zeros(len(back)), np.zeros(len(back))], axis=1)}
         motion, frames = sk.resample(raw, anim.fps, count=count)
+        gun_recoil = motion.pop("_recoil", None)
         if contract["kind"] == "vehicle":
             if barrel_length is None and clip["mesh"] == contract["clips"]["attack"]["mesh"]:
                 barrel_length = vanilla_barrel_length(mesh)
@@ -265,12 +272,14 @@ def clip_motion(game: Path, contract: dict) -> tuple[dict, Optional[float]]:
                 turn = contract["attack_turn"]
                 extras["turret"] = [{"type": "turn", "axis": [0.0, 0.0, 1.0],
                                      "degrees": [round(float(v), 4) for v in sk.turn_before_shot(frames, recoil, turn["degrees"], turn["ease_frames"])]}]
-        spin = vanilla_wheel_spin(mesh, motion) if contract["kind"] == "vehicle" else None
+        gear = (contract.get("parts") or {}).get("wheels") if contract["kind"] == "artillery" else None
+        spin = vanilla_wheel_spin(mesh, motion, [gear] if gear else None) if contract["kind"] in ("vehicle", "artillery") else None
         motions[role] = {
             "frames": frames,
             "scale": scale,
             "source": clip["anim"],
             "wheel_spin": None if spin is None else {"degrees": spin[0], "radius": spin[1] * scale},
+            "recoil": None if gun_recoil is None else [round(float(v) * scale, 6) for v in np.asarray(gun_recoil["d"])[:, 0]],
             "bones": {bone: {"q": [[round(float(v), 7) for v in q] for q in channel["q"]],
                              "d": [[round(float(v) * scale, 6) for v in d] for d in channel["d"]]}
                       for bone, channel in motion.items()},
@@ -279,11 +288,13 @@ def clip_motion(game: Path, contract: dict) -> tuple[dict, Optional[float]]:
     return motions, barrel_length
 
 
-def vanilla_wheel_spin(mesh, motion: dict):
+def vanilla_wheel_spin(mesh, motion: dict, bones: Optional[Sequence[str]] = None):
     """A vanilla road wheel's turn about its axle per frame (degrees, unwrapped) and its radius, or None when the
-    clip turns no wheel. The road wheel is the wheel bone whose carried surface is nearest vanilla's median wheel size."""
+    clip turns no wheel. The road wheel is the wheel bone whose carried surface is nearest vanilla's median wheel size;
+    `bones` names the wheel bones (default: a tank's `wheel_0*` to `wheel_2*`; a towed gun's `wheel_base` carries both
+    its wheels, so its radius is one side's)."""
 
-    wheels = [name for name in motion if name.startswith(("wheel_0", "wheel_1", "wheel_2"))]
+    wheels = [name for name in motion if (name in bones if bones else name.startswith(("wheel_0", "wheel_1", "wheel_2")))]
     if not wheels:
         return None
     dominant = mesh.joints[np.arange(len(mesh.joints)), np.argmax(mesh.weights, axis=1)]
@@ -378,6 +389,15 @@ def registration(name: str, kind: str, contract: dict, roles: list, nodes: list,
         from lib import unit_wiring
 
         entity_block = unit_wiring.apply_effect_events(entity_block, [], add_states=["death"])
+    from lib import unit_sounds
+
+    added = unit_sounds.static_kind_sounds(kind, entity_block)
+    if added:
+        # every animated unit plays its sounds (D-233): the states vanilla's entity of the kind leaves silent (a towed gun's
+        # move and death) get the kind's row of config/unit_sounds.json
+        from lib import unit_wiring
+
+        entity_block = unit_wiring.apply_effect_events(entity_block, [], sounds=added)
     return {f"gfx/entities/{name}.gfx": "objectTypes = {\n" + pdxmesh + "\n}\n",
             f"{folder}/{name}/{name}.asset": animation_blocks + "\n",
             f"gfx/entities/{name}.asset": entity_block + "\n"}
@@ -500,6 +520,20 @@ def summary(name: str, kind: str, files: Path, report: dict, code: int, geometry
             "geometry_only": geometry_only, "check": f"geometry {verdict}" if geometry_only else verdict}
 
 
+def silent_states(kind: str, entity: str) -> int:
+    """Prints UNIT-SOUND-MISSING for each move, attack or death state of the entity that plays no sound, for a kind the
+    route gives sounds (a towed gun, `static_kinds` in config/unit_sounds.json), and returns how many it printed."""
+
+    from lib import unit_sounds
+
+    if kind not in unit_sounds.load_config().get("static_kinds", {}):
+        return 0
+    found = unit_sounds.sound_findings(entity)
+    for item in found:
+        print(f"{item['rule']}: {item['message']}")
+    return len(found)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("job", type=Path, help="the inbox's <name>.json (name, model_kind, optional glb and front)")
@@ -556,7 +590,8 @@ def main(argv=None) -> int:
     import check_unit_files
 
     verdict = out / "verdict_check.json"
-    code = check_unit_files.main([str(files), "--mod-root", str(out / "mod"), "--verdict", str(verdict), *checks])
+    code = max(check_unit_files.main([str(files), "--mod-root", str(out / "mod"), "--verdict", str(verdict), *checks]),
+               int(silent_states(kind, (out / "mod" / f"gfx/entities/{name}.asset").read_text(encoding="utf-8")) > 0))
     problems = report.get("reduction", {}).get("problems") or []
     if problems:
         # STATIC-SHAPE: the reduction to vanilla's budget lost part of the silhouette (lib/tripo_shape.py)

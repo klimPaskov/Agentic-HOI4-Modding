@@ -1814,6 +1814,394 @@
     "max_gap_share": 0.01,
     "source": "kit rule: half a pixel at game size"
    }
+  },
+  "artillery": {
+   "kind": "artillery",
+   "references": [
+    "gfx/models/buildings/artillery.mesh",
+    "gfx/models/buildings/ENG_artillery.mesh"
+   ],
+   "size": {
+    "measure": "area the map camera sees (square root)",
+    "runtime": 4.404,
+    "source": 4.404,
+    "centre_share": [
+     -0.0001,
+     0.0637,
+     0.2436
+    ],
+    "ground_share": -0.0034,
+    "per_model": [
+     {
+      "rel": "gfx/models/buildings/artillery.mesh",
+      "measure": 3.7545,
+      "scale": 1.0,
+      "runtime": 3.7545
+     },
+     {
+      "rel": "gfx/models/buildings/ENG_artillery.mesh",
+      "measure": 5.0534,
+      "scale": 1.0,
+      "runtime": 5.0534
+     }
+    ],
+    "nearest": {
+     "rel": "gfx/models/buildings/artillery.mesh",
+     "measure": 3.7545,
+     "scale": 1.0,
+     "runtime": 3.7545
+    },
+    "nearest_tall": null,
+    "tall_base": null,
+    "span_bound": null,
+    "about": "runtime = main measure x entity scale; the model is exported at runtime / the reference entity's scale"
+   },
+   "entity": {
+    "reference": "artillery_gun_entity",
+    "mesh": "gfx/models/buildings/artillery.mesh",
+    "scale": 1.0,
+    "file": "gfx/entities/units_artillery.asset",
+    "entity_scale": 1.0,
+    "pdxmesh_scale": 1.0,
+    "pdxmesh": "unit_artillery_mesh"
+   },
+   "triangle_budget": {
+    "value": 2669,
+    "mesh": "gfx/models/buildings/ENG_artillery.mesh",
+    "models": 4
+   },
+   "shader": "PdxMeshAdvanced",
+   "texture_size": 512,
+   "specular_level": 66,
+   "gloss_quantiles": [
+    34.0,
+    51.0,
+    52.5,
+    54.5,
+    56.0,
+    58.0,
+    61.0,
+    66.0,
+    67.0,
+    72.5,
+    74.0,
+    74.0,
+    75.0,
+    75.0,
+    75.0,
+    75.0,
+    75.5,
+    75.5,
+    75.5,
+    76.0,
+    76.0,
+    76.0,
+    76.0,
+    76.5,
+    76.5,
+    76.5,
+    76.5,
+    77.0,
+    77.0,
+    77.0,
+    77.0,
+    77.0,
+    77.5,
+    77.5,
+    77.5,
+    77.5,
+    78.0,
+    78.0,
+    78.0,
+    78.5,
+    78.5,
+    78.5,
+    78.5,
+    79.0,
+    79.0,
+    79.0,
+    79.5,
+    79.5,
+    79.5,
+    79.5,
+    80.0,
+    80.0,
+    80.0,
+    80.5,
+    80.5,
+    80.5,
+    81.0,
+    81.0,
+    81.0,
+    81.5,
+    81.5,
+    81.5,
+    82.0,
+    82.0,
+    82.5,
+    82.5,
+    82.5,
+    83.0,
+    83.0,
+    83.5,
+    83.5,
+    83.5,
+    84.0,
+    84.0,
+    84.5,
+    84.5,
+    85.0,
+    85.0,
+    85.5,
+    85.5,
+    86.0,
+    86.0,
+    86.5,
+    86.5,
+    87.0,
+    87.0,
+    87.5,
+    88.0,
+    88.0,
+    88.5,
+    89.0,
+    89.0,
+    89.5,
+    90.0,
+    90.5,
+    91.0,
+    91.6,
+    94.0,
+    96.0,
+    97.5,
+    117.0
+   ],
+   "texture_sources": [
+    "gfx/models/buildings/artillery_specular.dds",
+    "gfx/models/buildings/ENG_artillery_specular.dds"
+   ],
+   "collision": null,
+   "skeleton": {
+    "bones": [
+     {
+      "name": "root",
+      "parent": null,
+      "head_share": [
+       0.5001,
+       0.4542,
+       0.007
+      ]
+     },
+     {
+      "name": "orient_base",
+      "parent": "root",
+      "head_share": [
+       0.5001,
+       0.8542,
+       0.007
+      ]
+     },
+     {
+      "name": "wheel_base",
+      "parent": "orient_base",
+      "head_share": [
+       0.5001,
+       0.4669,
+       0.2633
+      ]
+     },
+     {
+      "name": "barrel_base",
+      "parent": "orient_base",
+      "head_share": [
+       0.5001,
+       0.4557,
+       0.6955
+      ]
+     },
+     {
+      "name": "barrel_end",
+      "parent": "barrel_base",
+      "head_share": [
+       0.5001,
+       0.1301,
+       0.8001
+      ]
+     }
+    ],
+    "source": "rest places as shares of the visible box, medians over the models that have the bone"
+   },
+   "locators": [
+    {
+     "name": "muzzle",
+     "parent": "barrel_end",
+     "share": [
+      0.5,
+      -0.0257,
+      0.8532
+     ]
+    },
+    {
+     "name": "smoke",
+     "parent": "barrel_base",
+     "share": [
+      0.5,
+      0.5578,
+      0.6269
+     ]
+    },
+    {
+     "name": "left_wheel",
+     "parent": "orient_base",
+     "share": [
+      0.8918,
+      0.4573,
+      0.0134
+     ]
+    },
+    {
+     "name": "right_wheel",
+     "parent": "orient_base",
+     "share": [
+      0.1011,
+      0.4573,
+      0.0134
+     ]
+    }
+   ],
+   "clips": {
+    "idle": {
+     "mesh": "gfx/models/buildings/artillery.mesh",
+     "anim": "gfx/models/buildings/artillery_idle.anim",
+     "fps": 15.2542,
+     "frames": 30,
+     "seconds": 1.901
+    },
+    "move": {
+     "mesh": "gfx/models/buildings/artillery.mesh",
+     "anim": "gfx/models/buildings/artillery_moving.anim",
+     "fps": 15.5,
+     "frames": 31,
+     "seconds": 1.935
+    },
+    "attack": {
+     "mesh": "gfx/models/buildings/artillery.mesh",
+     "anim": "gfx/models/buildings/artillery_attack.anim",
+     "fps": 15.1648,
+     "frames": 46,
+     "seconds": 2.967
+    }
+   },
+   "role_aliases": {},
+   "parts": {
+    "body": "orient_base",
+    "wheels": "wheel_base",
+    "barrel": "barrel_base"
+   },
+   "mounts": {
+    "wheel_base": "orient_base",
+    "barrel_base": "orient_base"
+   },
+   "rigid": {
+    "max_gap_share": 0.01,
+    "source": "kit rule: half a pixel at game size"
+   },
+   "rules": {
+    "barrel": {
+     "growth": 2.0,
+     "min_length_share": 0.0708,
+     "max_width_share": 0.2595,
+     "reference_axis": [
+      -0.0047,
+      -0.9696,
+      0.2446
+     ],
+     "validation": {
+      "gfx/models/buildings/artillery.mesh": {
+       "length": 0.6499,
+       "length_share": 0.1416,
+       "elevation_degrees": 14.16,
+       "precision": 1.0
+      },
+      "gfx/models/buildings/ENG_artillery.mesh": {
+       "length": 2.4486,
+       "length_share": 0.3482,
+       "elevation_degrees": 3.49,
+       "precision": 1.0
+      }
+     },
+     "source": "sk.gun_barrel on 2 vanilla towed guns: the barrel at least half the shortest one's share of the gun's length, the muzzle at most twice the widest one's share of its width; reference_axis is gfx/models/buildings/artillery.mesh's bore (its recoil is measured along it); kit rule: within 2 times the muzzle's size to the cradle"
+    },
+    "wheels": {
+     "radius_spread": 0.5086,
+     "rim_coverage": 0.675,
+     "symmetry": 0.0125,
+     "x_share": 0.1839,
+     "diameter_share": [
+      0.0838,
+      0.3618
+     ],
+     "round_ratio": 1.67,
+     "track_length_share": 2.0,
+     "top_margin_share": 0.02,
+     "source": "4 vanilla towed-gun wheels (the wheel_base bone's vertices on each side): the innermost at 0.9 of its share of the half-width, diameters from half the smallest to 1.5 times the largest, a vertex spread up to 1.05 times vanilla's widest, a rim reaching 0.9 of vanilla's least-covered sectors, half-turn symmetry within twice vanilla's worst unless the rim closes a circle; kit rules as the tank's wheel rule, and no track run (a trail leg is long like a track)",
+     "validation": {
+      "gfx/models/buildings/artillery.mesh": {
+       "wheels": 2,
+       "recall": 0.756,
+       "precision": 1.0
+      },
+      "gfx/models/buildings/ENG_artillery.mesh": {
+       "wheels": 2,
+       "recall": 0.865,
+       "precision": 1.0
+      }
+     }
+    },
+    "move_ground": {
+     "max_share": 0.0606,
+     "per_model": {
+      "gfx/models/buildings/artillery.mesh": 0.0456,
+      "gfx/models/buildings/ENG_artillery.mesh": 0.0606
+     },
+     "source": "the most the wheel_base bone's lowest point leaves or sinks into the ground in vanilla towed guns' idle, moving and attack clips, as a share of the height"
+    },
+    "wheel_turn": {
+     "min_rim_share": 0.721,
+     "per_model": {
+      "gfx/models/buildings/artillery.mesh": 1.8526,
+      "gfx/models/buildings/ENG_artillery.mesh": 1.442
+     },
+     "source": "how far the wheel rim travels in vanilla towed guns' moving clips (wheel_base's turn about its axle times the wheel's radius) as a share of the main measure; at least half the least"
+    },
+    "recoil": {
+     "min_share": 0.0861,
+     "return_share": 0.1,
+     "max_barrel_share": 0.5,
+     "tube": "barrel_end",
+     "carriage": "orient_base",
+     "per_model": {
+      "gfx/models/buildings/artillery.mesh": 0.3443,
+      "gfx/models/buildings/ENG_artillery.mesh": 0.1722
+     },
+     "source": "the tube's (barrel_end) furthest move back along the bore (sk.gun_barrel) against the carriage (orient_base) in vanilla towed guns' attack clips (sk.tube_recoil), as a share of the main measure; at least half the least; kit rules: back within 10% at the last frame, and at most 50% of the model's own barrel length (a one-piece barrel sliding further pokes out behind the breech)"
+    },
+    "vanilla_clips": {
+     "still": [
+      "idle"
+     ],
+     "same_pairs": {
+      "idle+attack": {
+       "gfx/models/buildings/artillery.mesh": 0.0832,
+       "gfx/models/buildings/ENG_artillery.mesh": 0.0826
+      },
+      "move+attack": {
+       "gfx/models/buildings/artillery.mesh": 0.1135
+      }
+     },
+     "source": "vanilla's own clips of the kind on its reference models: roles whose clip animates no joint, and role pairs nearer than 12% of the larger clip's motion (pdx_motion.clip_distance). check_unit_files does not fail a model of the kind for what vanilla's own models do; the kind's own rules (STATIC-RECOIL, STATIC-WHEELS) check what sets the clips apart"
+    }
+   }
   }
  }
 }

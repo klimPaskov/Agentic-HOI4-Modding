@@ -1,8 +1,11 @@
-"""Measure vanilla buildings, landmarks, ships, tanks and planes, to set the static-model route's contracts.
+"""Measure vanilla buildings, landmarks, ships, tanks, planes and towed guns, to set the static-model route's contracts.
 
 Usage (from the repository root):
 
     py -3.13 -B .tools/3d_pipeline/calibrate_static_kinds.py ["<HOI4 install>"] --out .tools/3d_pipeline/config/static_kinds.json
+    py -3.13 -B .tools/3d_pipeline/calibrate_static_kinds.py --kind artillery
+
+`--kind` measures only the kinds named and keeps every other kind's block in the `--out` file as it is.
 
 For each kind it reads a fixed set of vanilla models (`REFERENCES`) with `lib/pdx_binary.py` and
 `lib/pdx_deform.py`, resolves their entity scale from `gfx/entities` and `gfx/models`, and writes what
@@ -27,7 +30,7 @@ import math
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -38,8 +41,12 @@ from lib import model_dds, pdx_binary, pdx_deform
 from lib import static_kinds as sk
 
 UNITS = "gfx/models/units"
+# Vanilla's towed guns are building models: the gun entity (`artillery_gun_entity`, gfx/entities/units_artillery.asset) shows
+# `unit_artillery_mesh` (gfx/entities/buildings.gfx), and vanilla's artillery entities attach it with a crew to an empty frame.
+GUNS = "gfx/models/buildings"
 # The vanilla models each kind is measured on. Destroyed variants, jets, trains and the one-section wall are left out:
-# they are not what the kind's Tripo model replaces.
+# they are not what the kind's Tripo model replaces. The artillery set is vanilla's two towed field guns (the generic gun and
+# the British 25-pounder); its anti-tank guns are smaller guns and its super-heavy gun is a tracked self-propelled model.
 REFERENCES = {
     "vehicle": [f"{UNITS}/tanks/{tag}_tank_light.mesh" for tag in ("ENG", "FRA", "generic", "GER", "ITA", "JAP", "SOV", "USA")]
     + [f"{UNITS}/tanks/FIN_light_armor.mesh"],
@@ -52,6 +59,7 @@ REFERENCES = {
         "big_ben", "bojnice_castle", "colosseum", "cristo_redentor", "eiffel_tower", "forbidden_city", "hagia_sophia",
         "hakko_ichiu", "hofburg_palace", "kremlin", "nanjing_presidential_palace", "national_diet", "prague_castle",
         "reichstag", "sadabad_complex", "statue_of_liberty", "taj_mahal", "tokyo_imperial_palace", "volkshalle")],
+    "artillery": [f"{GUNS}/artillery.mesh", f"{GUNS}/ENG_artillery.mesh"],
 }
 # Vanilla models a job may name as `size_reference` (they get a `size.per_model` row) without moving the kind's median size: a
 # battleship sized to the destroyer, the only ship the median is measured on, reads as a fat destroyer beside it.
@@ -67,6 +75,8 @@ BUDGET_GLOBS = {
     "ship": [f"{UNITS}/ships/*.mesh"],
     "building": ["gfx/models/buildings/*.mesh"],
     "landmark": ["gfx/models/buildings/landmarks/*.mesh"],
+    # every towed gun vanilla draws with the gun skeleton (the field guns and the anti-tank guns; the frame is one triangle)
+    "artillery": [f"{GUNS}/*artillery*.mesh", f"{GUNS}/*anti_tank*.mesh"],
 }
 BUDGET_SKIP = ("destroyed", "TEST_", "test_")
 # A ship's waterline is measured over every vanilla ship with the two-bone contract, not only the size reference.
@@ -80,6 +90,7 @@ ENTITY_REFERENCE = {
     "ship": f"{UNITS}/ships/generic_destroyer.mesh",
     "building": "gfx/models/buildings/facility_land.mesh",
     "landmark": None,  # the landmark nearest the median size
+    "artillery": f"{GUNS}/artillery.mesh",  # artillery_gun_entity, the gun every vanilla artillery entity attaches
 }
 CLIPS = {
     "vehicle": {"idle": (f"{UNITS}/tanks/GER_tank_light.mesh", f"{UNITS}/tanks/GER_tank_light_idle.anim"),
@@ -90,6 +101,8 @@ CLIPS = {
     "ship": {role: (f"{UNITS}/ships/generic_destroyer.mesh", f"{UNITS}/ships/generic_destroyer_{role}.anim") for role in ("idle", "attack", "defend", "death")},
     "building": {},
     "landmark": {},
+    # the generic gun's own clips; vanilla's gun has no death clip (artillery_gun_entity's death state plays idle)
+    "artillery": {role: (f"{GUNS}/artillery.mesh", f"{GUNS}/artillery_{anim}.anim") for role, anim in (("idle", "idle"), ("move", "moving"), ("attack", "attack"))},
 }
 # The skeleton each kind rebuilds (vanilla's names). A tank keeps vanilla's hull and gun bones; its wheels are not rebuilt
 # (a Tripo tank has no separate wheels). A ship keeps vanilla's two-bone contract; a plane vanilla's root plus a propeller.
@@ -99,6 +112,9 @@ SKELETON = {
     "ship": ["root", "ship"],
     "building": [],
     "landmark": None,  # the majority of the set
+    # the generic gun's five bones: the carriage on orient_base (its pivot is the trail's spade on the ground), both wheels on
+    # wheel_base (the axle), the gun on barrel_base and its muzzle end on barrel_end (the muzzle locator's bone)
+    "artillery": ["root", "orient_base", "wheel_base", "barrel_base", "barrel_end"],
 }
 # Bones a rigid part of the model follows wholly, and the part each is mounted on (STATIC-PART-GAP).
 PARTS = {
@@ -109,8 +125,12 @@ PARTS = {
     "ship": {"body": "ship"},
     "landmark": {"body": "root"},
     "building": {},
+    # A Tripo gun's barrel is one tube: it follows barrel_base, which recoils it along its axis. Vanilla's barrel_end slides a
+    # second, inner tube further back; a one-piece tube on it would sink into the gun, so barrel_end carries only the muzzle locator.
+    "artillery": {"body": "orient_base", "wheels": "wheel_base", "barrel": "barrel_base"},
 }
-MOUNTS = {"vehicle": {"turret": "chassie", "barrel_base": "turret"}, "plane": {"propeller": "root"}}
+MOUNTS = {"vehicle": {"turret": "chassie", "barrel_base": "turret"}, "plane": {"propeller": "root"},
+          "artillery": {"wheel_base": "orient_base", "barrel_base": "orient_base"}}
 # Kit rules that vanilla cannot measure, each with its reason:
 # - a rigid part may lift off its mount by 1 % of the main measure in a clip (half a pixel at game size);
 # - a plane's propeller is looked for in the front fifth of the fuselage and ends where the disc narrows to 60 % of
@@ -640,11 +660,227 @@ def move_ground_entry(game: Path, measured: List[dict]) -> dict:
             "source": "the hull's bob on its suspension in vanilla light tank moves (chassie against tank_base), the largest, as a share of the height"}
 
 
-def calibrate(game: Path) -> dict:
+GUN_WHEEL = "wheel_base"  # vanilla's towed guns carry both road wheels on this bone
+GUN_BARREL = ("barrel_pivot", "barrel_base", "barrel_end")  # the bones that carry vanilla's barrel, its sleeve and cradle
+GUN_TUBE, GUN_CARRIAGE = "barrel_end", "orient_base"  # the tube the muzzle locator rides on, and the carriage it recoils against
+# Kit rules for a towed gun, each with its reason:
+# - a barrel keeps within twice its muzzle's size back to the cradle (as a tank's barrel, sk.barrel_cut);
+# - at the attack's last frame the barrel is back within a tenth of its recoil (vanilla's is back at rest);
+# - the model's barrel is one rigid tube cut where it meets the cradle, so it slides back at most half its own length:
+#   vanilla's tube telescopes into a sleeve that recoils too, and a one-piece barrel sliding further pokes out behind
+#   the breech;
+# - a towed gun has no track run: the wheel rule's track length is out of reach (a long trail leg is not a track).
+BARREL_GROWTH = 2.0
+RECOIL_RETURN = 0.1
+RECOIL_BARREL_SHARE = 0.5
+NO_TRACKS = 2.0
+
+
+def _gun_parts(entry: dict) -> Tuple[np.ndarray, np.ndarray]:
+    """All the mesh's positions (Blender space) and each vertex's dominant bone index."""
+
+    mesh = entry["mesh"]
+    points = np.array([sk.to_blender(p) for p in mesh.positions])
+    return points, mesh.joints[np.arange(len(mesh.joints)), np.argmax(mesh.weights, axis=1)]
+
+
+def _gun_wheel_sides(entry: dict) -> List[np.ndarray]:
+    """The visible vertices of each of a vanilla gun's two wheels (left, +x, first): the wheel bone's, split at the middle."""
+
+    mesh = entry["mesh"]
+    points, dominant = _gun_parts(entry)
+    wheel = (dominant == mesh.bones.index(GUN_WHEEL)) & ~mesh.collision
+    middle = (entry["low"][0] + entry["high"][0]) / 2
+    return [points[wheel & (points[:, 0] > middle)], points[wheel & (points[:, 0] < middle)]]
+
+
+def gun_wheel_rule(measured: List[dict]) -> dict:
+    """The towed gun's road-wheel rule (sk.running_gear, then sk.gun_wheels), from the two wheels vanilla's guns carry
+    on `wheel_base`, with the same margins as the tank's wheel rule, and its check on vanilla's own guns."""
+
+    rows = []
+    for entry in measured:
+        span, centre_x = entry["high"] - entry["low"], (entry["low"][0] + entry["high"][0]) / 2
+        for q in _gun_wheel_sides(entry):
+            if len(q) < 4:
+                continue
+            e = np.ptp(q, axis=0)
+            middle = (q.min(axis=0) + q.max(axis=0)) / 2
+            radii = np.linalg.norm(q[:, 1:] - middle[1:], axis=1)
+            rows.append((float(np.abs(q[:, 0] - centre_x).min() / (span[0] / 2)), float(max(e[1], e[2]) / span[1]),
+                         float(radii.std() / radii.mean()), sk.rim_coverage(q, middle), sk.half_turn_mismatch(q, middle, max(e[1], e[2]) / 2)))
+    diameters = [r[1] for r in rows]
+    rule = {
+        "radius_spread": round(1.05 * max(r[2] for r in rows), 4),
+        "rim_coverage": round(0.9 * min(r[3] for r in rows), 4),
+        "symmetry": round(2.0 * max(r[4] for r in rows), 4),
+        "x_share": round(0.9 * min(r[0] for r in rows), 4),
+        "diameter_share": [round(0.5 * min(diameters), 4), round(1.5 * max(diameters), 4)],
+        "round_ratio": 1.67,
+        "track_length_share": NO_TRACKS,
+        "top_margin_share": 0.02,
+        "source": f"{len(rows)} vanilla towed-gun wheels (the {GUN_WHEEL} bone's vertices on each side): the innermost at 0.9 of its share of the half-width, diameters from half the smallest to "
+                  "1.5 times the largest, a vertex spread up to 1.05 times vanilla's widest, a rim reaching 0.9 of vanilla's least-covered sectors, half-turn symmetry within twice vanilla's worst unless the rim closes a circle; "
+                  "kit rules as the tank's wheel rule, and no track run (a trail leg is long like a track)",
+    }
+    validation = {}
+    for entry in measured:
+        mesh = entry["mesh"]
+        points, dominant = _gun_parts(entry)
+        triangles = mesh.triangles[(~mesh.collision)[mesh.triangles].all(axis=1)]
+        found = sk.gun_wheels(points, triangles, rule)
+        truth = dominant == mesh.bones.index(GUN_WHEEL)
+        chosen = np.concatenate([w["vertices"] for w in found]) if found else np.zeros(0, dtype=np.int64)
+        validation[entry["rel"]] = {"wheels": len(found), "recall": round(float(np.isin(np.nonzero(truth)[0], chosen).mean()), 3),
+                                    "precision": round(float(truth[chosen].mean()), 3) if len(chosen) else 0.0}
+    rule["validation"] = validation
+    return rule
+
+
+def gun_barrel_rule(measured: List[dict], reference: str) -> dict:
+    """The towed gun's barrel rule (sk.gun_barrel): the walk run on vanilla's guns with no length bound gives each one's
+    barrel length (a share of the gun's length) and muzzle size (a share of its width); a barrel is at least half as
+    long as vanilla's shortest, and a muzzle at most twice vanilla's widest. Checked on vanilla's own guns: the share of the
+    surface the rule puts on the barrel that vanilla's barrel bones carry, and the barrel's length."""
+
+    provisional = {"growth": BARREL_GROWTH, "min_length_share": 0.0, "max_width_share": 1.0}
+    found = {}
+    for entry in measured:
+        samples, labels = labelled_samples(entry["mesh"])
+        found[entry["rel"]] = (samples, labels, sk.gun_barrel(samples, provisional))
+    lengths = {rel: b["length"] / float(np.ptp(s[:, 1])) for rel, (s, _l, b) in found.items()}
+    widths = {rel: b["muzzle_size"] / float(np.ptp(s[:, 0])) for rel, (s, _l, b) in found.items()}
+    rule = {"growth": BARREL_GROWTH, "min_length_share": round(0.5 * min(lengths.values()), 4), "max_width_share": round(min(1.0, 2.0 * max(widths.values())), 4)}
+    validation = {}
+    for rel, (samples, labels, _barrel) in found.items():
+        barrel = sk.gun_barrel(samples, rule)
+        marked = sk.in_barrel(samples, barrel)
+        truth = np.isin(labels, GUN_BARREL)
+        validation[rel] = {"length": round(barrel["length"], 4), "length_share": round(lengths[rel], 4), "elevation_degrees": barrel["elevation_degrees"],
+                           "precision": round(float(truth[marked].mean()), 3) if marked.any() else 0.0}
+    rule.update({
+        "reference_axis": [round(float(v), 4) for v in found[reference][2]["axis"]],
+        "validation": validation,
+        "source": f"sk.gun_barrel on {len(found)} vanilla towed guns: the barrel at least half the shortest one's share of the gun's length, the muzzle at most twice the widest one's share of its width; "
+                  f"reference_axis is {reference}'s bore (its recoil is measured along it); kit rule: within {BARREL_GROWTH:g} times the muzzle's size to the cradle",
+    })
+    return rule
+
+
+def _gun_turns(mesh, anim, bone: str) -> np.ndarray:
+    motion = sk.local_motion(mesh, anim)
+    q = np.asarray(motion[bone]["q"])
+    return np.unwrap(2 * np.arctan2(q[:, 1] * np.sign(q[:, 0] + 1e-12), np.abs(q[:, 0])))
+
+
+def vanilla_clip_rule(game: Path, kind: str, measured: List[dict]) -> dict:
+    """Which of the unit rules about whole clips vanilla's own models of the kind fail: the roles whose clip moves no joint
+    (UNIT-ANIM-STATIC) and the pairs of roles whose clips are nearer than `pdx_motion.SAME_RATIO` of the larger one's
+    motion (UNIT-ANIM-SAME), each with its measured share. A towed gun's idle stands still, and its attack and move differ
+    from the idle only by a small part (the barrel's recoil, the wheels' turn), which the kind's own rules check instead."""
+
+    from lib import pdx_motion
+
+    anims = {role: pdx_deform.load_anim(game / anim) for role, (_mesh, anim) in CLIPS[kind].items()}
+    joints = {role: len(pdx_binary.summarize_anim(pdx_binary.read(game / anim)).animated_joints) for role, (_mesh, anim) in CLIPS[kind].items()}
+    pairs: Dict[str, Dict[str, float]] = {}
+    roles = list(anims)
+    for entry in measured:
+        mesh = entry["mesh"]
+        motion = {role: pdx_motion.motion_amount(mesh, anim) for role, anim in anims.items()}
+        for i, first in enumerate(roles):
+            for second in roles[i + 1:]:
+                larger = max(motion[first], motion[second])
+                if larger <= 0:
+                    continue
+                share = pdx_motion.clip_distance(mesh, anims[first], anims[second]) / larger
+                if share < pdx_motion.SAME_RATIO:
+                    pairs.setdefault(f"{first}+{second}", {})[entry["rel"]] = round(share, 4)
+    return {"still": sorted(role for role, count in joints.items() if count == 0), "same_pairs": pairs,
+            "source": "vanilla's own clips of the kind on its reference models: roles whose clip animates no joint, and role pairs nearer than "
+                      f"{pdx_motion.SAME_RATIO:.0%} of the larger clip's motion (pdx_motion.clip_distance). check_unit_files does not fail a model of the kind "
+                      "for what vanilla's own models do; the kind's own rules (STATIC-RECOIL, STATIC-WHEELS) check what sets the clips apart"}
+
+
+def gun_motion_rules(game: Path, measured: List[dict], barrel_rule: dict) -> dict:
+    """What vanilla's towed guns do in their clips: how far the wheels leave or sink into the ground in any clip (a share of
+    the height), how far the rim travels in the move (a share of the main measure), and how far the barrel recoils along
+    its own axis in the attack (a share of its length)."""
+
+    ground, rims, recoils = {}, {}, {}
+    for entry in measured:
+        rel, mesh = entry["rel"], entry["mesh"]
+        inverse = np.array([ib if abs(np.linalg.det(ib)) > 1e-9 else np.eye(4) for ib in mesh.inverse_bind])
+        skinnable = type(mesh)(**{**mesh.__dict__, "inverse_bind": inverse})
+        _points, dominant = _gun_parts(entry)
+        wheel = (dominant == mesh.bones.index(GUN_WHEEL)) & ~mesh.collision
+        rest_low = float(np.array([sk.to_blender(p) for p in mesh.positions[wheel]])[:, 2].min())
+        height = float(np.ptp(entry["points"][:, 2]))
+        worst = 0.0
+        for clip in ("idle", "moving", "attack"):
+            anim_path = game / rel.replace(".mesh", f"_{clip}.anim")
+            if not anim_path.is_file():
+                continue
+            anim = pdx_deform.load_anim(anim_path)
+            matrices = pdx_deform.skinning_matrices(skinnable, anim)
+            lowest = [float(pdx_deform.skin(skinnable, matrices[f])[wheel][:, 1].min()) for f in range(matrices.shape[0])]
+            worst = max(worst, float(np.abs(np.asarray(lowest) - rest_low).max()) / height)
+            if clip == "moving":
+                radius = float(np.mean([np.linalg.norm(q[:, 1:] - ((q.min(axis=0) + q.max(axis=0)) / 2)[1:], axis=1).max() for q in _gun_wheel_sides(entry)]))
+                turned = float(np.abs(np.diff(_gun_turns(mesh, anim, GUN_WHEEL))).sum())
+                rims[rel] = round(turned * radius / sk.main_measure(entry["points"], "artillery"), 4)
+            if clip == "attack":
+                samples, _labels = labelled_samples(mesh)
+                axis = sk.gun_barrel(samples, barrel_rule)["axis"]
+                recoils[rel] = round(float(sk.tube_recoil(mesh, anim, axis, GUN_TUBE, GUN_CARRIAGE).max()) / sk.main_measure(entry["points"], "artillery"), 4)
+        ground[rel] = round(worst, 4)
+    return {
+        "move_ground": {"max_share": max(ground.values()), "per_model": ground,
+                        "source": f"the most the {GUN_WHEEL} bone's lowest point leaves or sinks into the ground in vanilla towed guns' idle, moving and attack clips, as a share of the height"},
+        "wheel_turn": {"min_rim_share": round(0.5 * min(rims.values()), 4), "per_model": rims,
+                       "source": f"how far the wheel rim travels in vanilla towed guns' moving clips ({GUN_WHEEL}'s turn about its axle times the wheel's radius) as a share of the main measure; at least half the least"},
+        "recoil": {"min_share": round(0.5 * min(recoils.values()), 4), "return_share": RECOIL_RETURN, "max_barrel_share": RECOIL_BARREL_SHARE,
+                   "tube": GUN_TUBE, "carriage": GUN_CARRIAGE, "per_model": recoils,
+                   "source": f"the tube's ({GUN_TUBE}) furthest move back along the bore (sk.gun_barrel) against the carriage ({GUN_CARRIAGE}) in vanilla towed guns' attack clips (sk.tube_recoil), "
+                             f"as a share of the main measure; at least half the least; kit rules: back within {RECOIL_RETURN:.0%} at the last frame, "
+                             f"and at most {RECOIL_BARREL_SHARE:.0%} of the model's own barrel length (a one-piece barrel sliding further pokes out behind the breech)"},
+    }
+
+
+def add_kind_rules(contract: dict, game: Path, measured: list, definitions: dict, entity_name: str, reference: str, turn_limit: float) -> None:
+    """The kind's own rules added to its contract: a tank's turret, wheels, tracks and ground, a plane's propeller, a ship's
+    waterline, a towed gun's barrel, wheels and motion."""
+
+    kind = contract["kind"]
+    if kind == "vehicle":
+        contract["rules"] = vehicle_rules(game, measured)
+        contract["rules"]["wheels"] = wheel_rules(measured)
+        contract["rules"]["tracks"] = track_rules(game, ENTITY_REFERENCE["vehicle"], [e["rel"] for e in measured])
+        speed = re.search(r"texture_anim_speed\s*=\s*([0-9.]+)", definitions["entity"][entity_name]["text"])
+        contract["rules"]["tracks"]["texture_anim_speed"] = float(speed.group(1)) if speed else None
+        contract["attack_turn"] = attack_turn(game, contract["clips"]["idle"])
+        contract["rules"]["move_ground"] = move_ground_entry(game, measured)
+    if kind == "plane":
+        contract["rules"] = {"propeller": PROPELLER_RULE}
+        contract["extra_bones"] = ["propeller"]
+        spin = min(0.9 * turn_limit, 0.4 * 360 / 4)
+        contract["spin"] = {"degrees_per_frame": round(spin, 2), "axis": [0.0, 1.0, 0.0],
+                            "source": f"kit rule: 0.4 of a four-blade period and at most 90 % of vanilla's fastest air and naval joint ({turn_limit:.1f} degrees a frame)"}
+    if kind == "ship":
+        contract["waterline"] = ship_rules(game, [measure_mesh(game, rel) for rel in WATERLINE_REFERENCES])
+    if kind == "artillery":
+        contract["rules"] = {"barrel": gun_barrel_rule(measured, reference), "wheels": gun_wheel_rule(measured)}
+        contract["rules"].update(gun_motion_rules(game, measured, contract["rules"]["barrel"]))
+        contract["rules"]["vanilla_clips"] = vanilla_clip_rule(game, kind, measured)
+
+
+def calibrate(game: Path, only: Optional[List[str]] = None) -> dict:
     definitions = sk.scan_definitions(game)
     turn_limit = json.loads((PIPELINE / "config" / "deformation_calibration.json").read_text(encoding="utf-8"))["groups"]["air_naval"]["turn_per_frame"]["value"]
     kinds = {}
     for kind, refs in REFERENCES.items():
+        if only and kind not in only:
+            continue
         measured = [measure_mesh(game, rel) for rel in refs if (game / rel).is_file()]
         rows = [size_row(entry, kind, definitions) for entry in measured]
         with_scale = [r for r in rows if r["runtime"]]
@@ -666,7 +902,10 @@ def calibrate(game: Path) -> dict:
         collision = collision_entry(measured)
         skeleton, locators = skeleton_entry(kind, measured, ref_entry)
         clips = {role: clip_entry(game, *pair) for role, pair in CLIPS[kind].items()}
-        aliases = role_aliases(game, clips, [bone["name"] for bone in skeleton])
+        # A towed gun's attack is a short recoil in a clip of 46 frames: on artillery.mesh its distance from the idle
+        # (pdx_motion.clip_distance, 0.018) is under the SAME ratio of its motion (0.12 x 0.212), yet vanilla's gun entity
+        # plays its own attack in attack, defend and support_attack. The kind keeps it.
+        aliases = role_aliases(game, clips, [bone["name"] for bone in skeleton]) if kind != "artillery" else {}
         if kind == "ship":
             aliases.update(contract_role_aliases(game, definitions, clips))
         clips = {role: clip for role, clip in clips.items() if role not in aliases}
@@ -679,7 +918,7 @@ def calibrate(game: Path) -> dict:
             "kind": kind,
             "references": [e["rel"] for e in measured],
             "size": {
-                "measure": {"vehicle": "area the map camera sees (square root)", "ship": "length", "plane": "wingspan", "building": "area the map camera sees (square root)", "landmark": "largest side, or height when tall and thin (its base at most vanilla's widest share of it)"}[kind],
+                "measure": {"vehicle": "area the map camera sees (square root)", "artillery": "area the map camera sees (square root)", "ship": "length", "plane": "wingspan", "building": "area the map camera sees (square root)", "landmark": "largest side, or height when tall and thin (its base at most vanilla's widest share of it)"}[kind],
                 "runtime": round(runtime, 4),
                 "source": round(source, 4),
                 "centre_share": [round(float(v), 4) for v in centre],
@@ -709,22 +948,7 @@ def calibrate(game: Path) -> dict:
             "mounts": MOUNTS.get(kind, {}),
             "rigid": {"max_gap_share": GAP_SHARE, "source": "kit rule: half a pixel at game size"} if skeleton else None,
         }
-        if kind == "vehicle":
-            contract["rules"] = vehicle_rules(game, measured)
-            contract["rules"]["wheels"] = wheel_rules(measured)
-            contract["rules"]["tracks"] = track_rules(game, ENTITY_REFERENCE["vehicle"], [e["rel"] for e in measured])
-            speed = re.search(r"texture_anim_speed\s*=\s*([0-9.]+)", definitions["entity"][entity_name]["text"])
-            contract["rules"]["tracks"]["texture_anim_speed"] = float(speed.group(1)) if speed else None
-            contract["attack_turn"] = attack_turn(game, contract["clips"]["idle"])
-            contract["rules"]["move_ground"] = move_ground_entry(game, measured)
-        if kind == "plane":
-            contract["rules"] = {"propeller": PROPELLER_RULE}
-            contract["extra_bones"] = ["propeller"]
-            spin = min(0.9 * turn_limit, 0.4 * 360 / 4)
-            contract["spin"] = {"degrees_per_frame": round(spin, 2), "axis": [0.0, 1.0, 0.0],
-                                "source": f"kit rule: 0.4 of a four-blade period and at most 90 % of vanilla's fastest air and naval joint ({turn_limit:.1f} degrees a frame)"}
-        if kind == "ship":
-            contract["waterline"] = ship_rules(game, [measure_mesh(game, rel) for rel in WATERLINE_REFERENCES])
+        add_kind_rules(contract, game, measured, definitions, entity_name, reference, turn_limit)
         extras = [measure_mesh(game, rel) for rel in SIZE_EXTRAS.get(kind, []) if (game / rel).is_file()]
         extra_rows = [size_row(entry, kind, definitions) for entry in extras]
         contract["size"]["per_model"] += [{k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()} for r in extra_rows if r["runtime"]]
@@ -736,13 +960,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("game", nargs="?", type=Path, help="the game folder (default: the one .tools/lib/game.py finds)")
     parser.add_argument("--out", type=Path, default=sk.CONFIG)
+    parser.add_argument("--kind", action="append", choices=sorted(REFERENCES), help="measure only this kind (repeatable); the other kinds in --out stay as they are")
     args = parser.parse_args(argv)
     game = args.game or _game_dir()
-    kinds = calibrate(game)
+    kinds = calibrate(game, args.kind)
+    if args.kind:
+        # the other kinds' blocks as they are in the file, in the file's order (a new kind goes last)
+        kept = json.loads(args.out.read_text(encoding="utf-8"))["kinds"] if args.out.is_file() else {}
+        merged = {kind: kinds.get(kind, block) for kind, block in kept.items()}
+        merged.update({kind: block for kind, block in kinds.items() if kind not in merged})
+        kinds = merged
     payload = {"_about": "Vanilla measurements for the static-model route (tripo/static_model.py) and its STATIC-* checks, from calibrate_static_kinds.py. Rerun after a game update; never edit a number by hand.",
                "kinds": kinds}
     args.out.write_text(json.dumps(payload, indent=1) + "\n", encoding="utf-8", newline="\n")
     for kind, contract in kinds.items():
+        if args.kind and kind not in args.kind:
+            continue
         print(f"{kind}: {contract['size']['measure']} {contract['size']['source']} (runtime {contract['size']['runtime']}, scale {contract['entity']['scale']}), "
               f"budget {contract['triangle_budget']['value']}, shader {contract['shader']}, bones {[b['name'] for b in contract['skeleton']['bones']]}, "
               f"locators {len(contract['locators'])}, clips {list(contract['clips'])}")
