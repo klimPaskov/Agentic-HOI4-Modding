@@ -38,7 +38,7 @@ from typing import Any, Dict, List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lib import tripo_mcp  # noqa: E402
+from lib import tripo_mcp
 
 TRIPO_KEY_ENV = "TRIPO_API_KEY"
 TRIPO_BALANCE_URL = "https://api.tripo3d.ai/v2/openapi/user/balance"

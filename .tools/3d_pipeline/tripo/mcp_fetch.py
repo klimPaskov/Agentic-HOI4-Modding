@@ -166,7 +166,7 @@ def fetch(url: str, target: Path, *, force: bool = False, downloader: Downloader
                     image.load()
                     image.save(target, "PNG")
                 note = f", converted from {kind} to PNG"
-            except Exception as problem:  # Pillow missing or the picture unreadable
+            except (ImportError, OSError, ValueError) as problem:  # Pillow missing or the picture unreadable
                 return 2, f"{target.name} arrived as {kind} and could not be converted to PNG ({type(problem).__name__})"
     digest = hashlib.sha256(target.read_bytes()).hexdigest()[:12]
     return 0, f"saved {target} ({target.stat().st_size} bytes, sha256 {digest}{note})"

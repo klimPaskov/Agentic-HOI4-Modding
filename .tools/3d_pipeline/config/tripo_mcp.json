@@ -483,6 +483,12 @@
       "octopod": [
         "preset:octopod:walk"
       ]
-    }
+    },
+    "tile_titles": {
+      "defeat": "defeat_02",
+      "defeat_02": "defeat_03",
+      "stretch": "scratch"
+    },
+    "tile_titles_about": "From the live list's titles: each tile (title) that is not its own preset id, and the id it is. victory_celebration, hurt, golf and cross_body_crunch have an empty title and keep their ids."
   }
 }

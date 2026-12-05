@@ -30,8 +30,10 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
 
 REGISTRY = Path(".hoi4_3d") / "anim_claims.json"
-# Tripo exports two preset tiles under the next tile's name.
-EXPORT_NAMES = {"defeat": "defeat_02", "defeat_02": "defeat_03"}
+# A tile whose title differs from its preset id exports under the id. Tripo's live preset list (tripo_list_motion_presets, December
+# 2026) holds three: the tile `defeat` is `defeat_02`, the tile `defeat_02` is `defeat_03` and the tile `stretch` is `scratch`.
+# config/tripo_mcp.json keeps the same table, and a test holds the two together.
+EXPORT_NAMES = {"defeat": "defeat_02", "defeat_02": "defeat_03", "stretch": "scratch"}
 LOCK_WAIT = 30.0
 
 

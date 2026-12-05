@@ -21,13 +21,13 @@ PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 sys.path.insert(0, str(PIPELINE_ROOT / "tripo"))
 
-from lib import tripo_mcp  # noqa: E402
-from lib import tripo_presets  # noqa: E402
-import access_route  # noqa: E402
-import mcp_fetch  # noqa: E402
-import mcp_plan  # noqa: E402
-import mcp_in_place  # noqa: E402
-import numpy as np  # noqa: E402
+from lib import tripo_mcp
+from lib import tripo_presets
+import access_route
+import mcp_fetch
+import mcp_plan
+import mcp_in_place
+import numpy as np
 
 SECRET_LINK = "https://signed.example.invalid/models/unit.glb?X-Signature=secret-token-value"
 
@@ -132,7 +132,7 @@ class Plan(unittest.TestCase):
         preset = {"name": "quadruped", **tripo_presets.get("quadruped")}
         first = tripo_mcp.build_plan("horse", spec_for("quadruped"), preset)
         second = tripo_mcp.build_plan("horse", spec_for("quadruped"), preset, attempt=2)
-        key = lambda plan: plan["steps"][2]["calls"][0]["arguments"]["idempotency_key"]  # noqa: E731
+        key = lambda plan: plan["steps"][2]["calls"][0]["arguments"]["idempotency_key"]
         self.assertNotEqual(key(first), key(second))
         self.assertEqual(first["steps"][-1]["fetch_to"], "inbox/horse__model.glb")
 
@@ -144,6 +144,32 @@ class Plan(unittest.TestCase):
                     if "idempotency_key" in call.get("arguments", {})]
             self.assertTrue(keys, name)
             self.assertEqual(len(set(keys)), len(keys), name)
+
+    def test_every_candidate_of_every_preset_is_the_live_preset_of_its_tile(self) -> None:
+        # Every role and fallback the plan can retarget: each tile must be a live MCP preset, under the id the live list gives that
+        # title. The tile defeat_02 once went out as the preset defeat_02 (the tile defeat), which never lies down (December 2026).
+        from lib import anim_claims
+
+        table = tripo_mcp.load()["preset_motion_ids"]
+        self.assertEqual(anim_claims.EXPORT_NAMES, table["tile_titles"])
+        checked = set()
+        for name, preset in tripo_presets.load()["presets"].items():
+            if preset.get("route") != "tripo_rig":
+                continue
+            for role, entries in (preset.get("clips") or {}).items():
+                for tile in tripo_mcp._clip_names(entries):
+                    checked.add(tile)
+                    motion = tripo_mcp.preset_motion_id(tile)
+                    self.assertIsNotNone(motion, f"{name} {role}: {tile} is no live MCP preset")
+                    self.assertEqual(motion, "preset:biped:" + table["tile_titles"].get(tile, tile), f"{name} {role}: {tile}")
+        self.assertGreaterEqual(len(checked), 11)
+        self.assertEqual(tripo_mcp.preset_motion_id("stretch"), "preset:biped:scratch")
+
+    def test_a_clip_held_by_another_unit_is_matched_by_its_export_name(self) -> None:
+        # the registry holds export names: defeat_03 held means the tile defeat_02 is taken, and defeat_02 held frees it
+        clips = {"death": ["defeat_02", "fall"]}
+        self.assertEqual([c["clip"] for c in tripo_mcp.shortlist(clips, held={"defeat_03": "ogre"})], ["fall"])
+        self.assertEqual([c["clip"] for c in tripo_mcp.shortlist(clips, held={"defeat_02": "ogre"})], ["defeat_02"])
 
     def test_the_budget_stops_the_plan_before_the_call_it_cannot_cover(self) -> None:
         preset = {"name": "humanoid", **tripo_presets.get("humanoid")}
@@ -192,7 +218,7 @@ class Plan(unittest.TestCase):
         # the tile defeat_02 exports as defeat_03, and the MCP's id is the export name: the preset defeat_02 never lies down
         self.assertEqual(tripo_mcp.preset_motion_id("defeat_02"), "preset:biped:defeat_03")
         self.assertEqual(tripo_mcp.preset_motion_id("defeat"), "preset:biped:defeat_02")
-        self.assertIsNone(tripo_mcp.preset_motion_id("stretch"))
+        self.assertEqual(tripo_mcp.preset_motion_id("stretch"), "preset:biped:scratch")
         self.assertIsNone(tripo_mcp.preset_motion_id("moonwalk"))
         preset = {"name": "humanoid", **tripo_presets.get("humanoid")}
         plan = tripo_mcp.build_plan("orc", spec_for("humanoid"), preset)
@@ -295,7 +321,7 @@ def walking_glb() -> bytes:
     accessors = [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "SCALAR", "min": [0.0], "max": [1.0]},
                  {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3"},
                  {"bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC3"}]
-    clip = lambda name, out: {"name": name, "samplers": [{"input": 0, "output": out}],  # noqa: E731
+    clip = lambda name, out: {"name": name, "samplers": [{"input": 0, "output": out}],
                               "channels": [{"sampler": 0, "target": {"node": 1, "path": "translation"}}]}
     doc = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accessors,
            "scene": 0, "scenes": [{"nodes": [0]}],

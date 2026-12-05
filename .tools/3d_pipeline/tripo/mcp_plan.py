@@ -26,9 +26,9 @@ from typing import List, Optional
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from lib import tripo_mcp  # noqa: E402
-from lib import tripo_card  # noqa: E402
-from lib import tripo_presets  # noqa: E402
+from lib import tripo_mcp
+from lib import tripo_card
+from lib import tripo_presets
 
 
 def job_folder(slug: str) -> Path:
@@ -45,7 +45,7 @@ def make_plan(jobs_config: Path, slug: str, attempt: int, candidates: Optional[i
         polycount = int(tripo_presets.polycount(preset)["<polycount>"].replace(",", ""))
     try:
         held = tripo_card.held_by_others(spec)
-    except Exception:  # a jobs file outside any mod has no claims
+    except (OSError, ValueError):  # a jobs file outside any mod has no claims, or an unreadable one
         held = {}
     return tripo_mcp.build_plan(slug, spec, preset, attempt=attempt, per_role=candidates, held=held,
                                 never=tripo_presets.never_fitting(preset), polycount=polycount)

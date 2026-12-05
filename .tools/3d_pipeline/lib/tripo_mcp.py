@@ -94,6 +94,8 @@ def shortlist(clips: Dict[str, List[str]], per_role: int = 1, held: Optional[Dic
               never: Optional[List[str]] = None) -> List[Dict[str, str]]:
     """The candidates to retarget: the first `per_role` free clips of each role, without held or never-fitting ones, each clip once."""
 
+    from lib import anim_claims
+
     held = held or {}
     never = [pattern.lower() for pattern in (never or [])]
     chosen: List[Dict[str, str]] = []
@@ -103,7 +105,8 @@ def shortlist(clips: Dict[str, List[str]], per_role: int = 1, held: Optional[Dic
         for name in _clip_names(clips.get(role) or []):
             if picked >= per_role:
                 break
-            if name in held or any(pattern in name.lower() for pattern in never):
+            # held names are export names (lib/anim_claims), the candidates are tile names
+            if anim_claims.export_name(name) in held or any(pattern in name.lower() for pattern in never):
                 continue
             if name not in seen:
                 chosen.append({"role": role, "clip": name})

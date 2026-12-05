@@ -30,7 +30,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import shutil
 import struct
 import sys
 from pathlib import Path
@@ -41,7 +40,7 @@ import numpy as np
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from lib import glb_root  # noqa: E402
+from lib import glb_root
 
 FLOAT = 5126
 # What stays of a clip after its drift is taken out is capped at this share of the intake's travel limit (lib/glb_root.py).
@@ -106,8 +105,8 @@ def in_place(path: Path, out: Path, keep: Optional[List[str]] = None, deaths: Op
 
     before = glb_root.root_travel(path)
     deaths = [d for d in (deaths or []) if d]
-    death = lambda name: bool(deaths) and glb_root._named(name, deaths)  # noqa: E731
-    limit = lambda name: glb_root.DEATH_TRAVEL_LIMIT if death(name) else glb_root.MAX_ROOT_TRAVEL_SHARE  # noqa: E731
+    death = lambda name: bool(deaths) and glb_root._named(name, deaths)
+    limit = lambda name: glb_root.DEATH_TRAVEL_LIMIT if death(name) else glb_root.MAX_ROOT_TRAVEL_SHARE
     doc, blob = glb_root._read(path)
     data = bytearray(blob)
     chain = glb_root._hips_chain(doc, path)
