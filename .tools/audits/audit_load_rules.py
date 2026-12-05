@@ -22,6 +22,11 @@ Rules, under the `.tools/lib/report.py` contract:
   that holds the call, and so every file that uses the effect. Set the input in a variable before the call and read the
   variable in the body (`hoi4-scripted-triggers-effects`, checklist 4 and 5).
 
+- `LOAD-LEADER-ID` (error): a character's `navy_leader`, `field_marshal`, `corps_commander`, `advisor` or `scientist` role
+  holds an `id =` line. Only `country_leader` roles may keep the old `id = -1`. In the other roles the game logs
+  `Unexpected token: id` and drops the character (found by loading the Atlantis proof mod, 5 Dec: an admiral and a field
+  marshal copied the `id = -1` of the country leader). Delete the line (`hoi4-characters-leaders`).
+
 Files named `hoi4ms_*` are Setup components and are skipped.
 
 Usage:
@@ -46,7 +51,7 @@ from lib.report import Finding, PathFilter, add_arguments, exit_code, merge_json
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECK = "load-rules"
-LEVELS = {"LOAD-SCRIPT-BOM": "error", "LOAD-SCRIPT-ARGUMENTS": "error"}
+LEVELS = {"LOAD-SCRIPT-BOM": "error", "LOAD-SCRIPT-ARGUMENTS": "error", "LOAD-LEADER-ID": "error"}
 BOM = b"\xef\xbb\xbf"
 SCRIPT_SUFFIXES = (".txt", ".gui", ".gfx", ".asset", ".mod")
 SCRIPT_FOLDERS = ("common", "events", "history", "interface")
@@ -126,6 +131,29 @@ def scan_calls(root: Path, path: Path, text: str, names: Dict[str, str]) -> List
 	return findings
 
 
+ROLE_OPEN = re.compile(r"^\s*(navy_leader|field_marshal|corps_commander|advisor|scientist)\s*=\s*\{")
+ID_LINE = re.compile(r"^\s*id\s*=")
+
+
+def scan_leader_ids(root: Path, path: Path, text: str) -> List[Finding]:
+	"""An `id =` line directly inside a role block other than `country_leader` in `common/characters/`."""
+	findings: List[Finding] = []
+	depth = 0
+	role_depth = None
+	for number, line in enumerate(text.splitlines(), start=1):
+		code = strip_comment(line)
+		if role_depth is None and ROLE_OPEN.match(code):
+			role_depth = depth
+		elif role_depth is not None and depth == role_depth + 1 and ID_LINE.match(code):
+			findings.append(Finding(CHECK, "LOAD-LEADER-ID", "error", shown(root, path), number,
+				"`id =` inside this role block makes the game log `Unexpected token: id` and drop the character. "
+				"Only `country_leader` may carry the old `id = -1`; delete the line."))
+		depth += code.count("{") - code.count("}")
+		if role_depth is not None and depth <= role_depth:
+			role_depth = None
+	return findings
+
+
 def scan(root: Path, paths: Iterable[str] = ()) -> List[Finding]:
 	selector = PathFilter(list(paths))
 	names, findings = definitions(root)
@@ -141,6 +169,8 @@ def scan(root: Path, paths: Iterable[str] = ()) -> List[Finding]:
 				"Save it as UTF-8 without a mark (only localisation .yml files carry one)."))
 		if path.suffix.lower() == ".txt":
 			findings += scan_calls(root, path, raw.decode("utf-8-sig", errors="replace"), names)
+			if name.startswith("common/characters/"):
+				findings += scan_leader_ids(root, path, raw.decode("utf-8-sig", errors="replace"))
 	return sorted(findings, key=lambda f: (f.path, f.line, f.rule, f.message))
 
 

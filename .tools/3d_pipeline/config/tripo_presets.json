@@ -305,6 +305,32 @@
       "effects": ["tank_cannon", "heavy_cannon", "tank_wreck"],
       "proven": "Proven on the M2A4 light tank (November 2026): every check, and two fresh reviews at the review bar in each of two runs, sized to vanilla's US light tank. Known limits of a Smart Mesh source in close-up, not cuts to the design: small hatch and flap blocks on the glacis, thin machine-gun barrels, fender flanges, open-edge marks, blotchy painted spokes, and track links that do not read at game size (as vanilla's)."
     },
+    "artillery": {
+      "label": "Towed gun",
+      "for": "Towed field guns and howitzers on a two-wheeled carriage with trail legs. The crew is not part of the model: vanilla's artillery entities attach their soldiers beside the gun.",
+      "route": "static",
+      "model_kind": "artillery",
+      "job": {},
+      "asks": ["size_reference"],
+      "asks_reason": "size_reference: the vanilla towed gun to size the model to (ENG_artillery for a heavy howitzer, artillery for a light field gun). Left out, the model is sized to the median of the two.",
+      "picture": {
+        "pose": "Side three-quarter view from slightly above, the gun in firing position with its trail legs on the ground and the barrel level or a little raised, the whole gun in frame, plain light grey background, even soft lighting with no cast shadows.",
+        "rules": [
+          "Made from real reference photos of the gun (public-domain or openly licensed) when it is a real gun, never from a prompt alone, each one listed in reference_sources.",
+          "No crew, no ammunition boxes or limber, no markings, the gun's own paint, aspect 4:3.",
+          "Both road wheels whole and clear of the carriage, with a visible gap between each wheel and the gun, so the route can turn them on their axle.",
+          "Before any paid step, check the picture against the photos: barrel length and muzzle brake, recoil cylinders, shield or none, wheel type, trail legs."
+        ]
+      },
+      "tripo_steps": ["picture", "smart_mesh", "smart_mesh_texture", "export_model"],
+      "checks": ["static_model", "check_unit_files", "static_sheets", "review"],
+      "expected_credits": [20, 120],
+      "cap": 150,
+      "canvas": "static_model",
+      "effects": [],
+      "effects_reason": "Vanilla's gun entity already fires its muzzle flash, breech smoke, tyre tracks and firing sound at the muzzle, smoke and wheel locators, and the route keeps them. The kit's cannon profiles place their effects at a tank's barrel locator, which a towed gun has not got.",
+      "proven": "Not proven: only a procedural stand-in (box carriage, cylinder barrel, disc wheels) has passed the route's checks (December 2026). No Tripo gun has been made or reviewed yet. Ask before you spend."
+    },
     "plane": {
       "label": "Plane",
       "for": "Propeller planes and other aircraft.",

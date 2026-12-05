@@ -50,6 +50,16 @@ def sounds_for(unit_type: str, config: Optional[dict] = None) -> Dict[str, str]:
     return chosen
 
 
+def static_kind_sounds(kind: str, entity_text: str, config: Optional[dict] = None) -> List[dict]:
+    """The sound events ({role, soundeffect, frame}) the static route adds to a static kind's entity: the config's
+    `static_kinds` row, for each role whose state the entity copied from vanilla plays no sound yet (at the clip's start).
+    Empty for a kind with no row (a building, a landmark)."""
+
+    row = (config or load_config()).get("static_kinds", {}).get(kind, {})
+    sounds = state_sounds(entity_text)
+    return [{"role": role, "soundeffect": effect, "frame": 0} for role, effect in row.items() if role in sounds and not sounds[role]]
+
+
 def strike_frames(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> List[int]:
     """The frames the attack's strokes land, one per blow: on the fastest end, each speed peak of at least `STROKE_SHARE` of its fastest
     and `STROKE_GAP` frames from a stronger one, then the first frame after it that has slowed to `LANDED_SHARE`. Raises ValueError for a

@@ -28,6 +28,7 @@ ANSWERS = {
     "mount_with_rider": {"kind": "unit", "legs": 4, "rider": True},
     "quadruped": {"kind": "unit", "legs": 4},
     "tank": {"kind": "vehicle"},
+    "artillery": {"kind": "artillery"},
     "plane": {"kind": "plane"},
     "ship": {"kind": "ship"},
     "building": {"kind": "building"},
