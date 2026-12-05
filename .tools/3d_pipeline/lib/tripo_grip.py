@@ -55,6 +55,36 @@ def segment_points(chain: np.ndarray, samples: int = SEGMENT_SAMPLES) -> np.ndar
     return np.concatenate([chain[i] + steps * (chain[i + 1] - chain[i]) for i in range(len(chain) - 1)])
 
 
+class SkinlessFinger(ValueError):
+    """A finger bone set that owns no skin near its own bones, so the grip stage cannot curl it."""
+
+
+SKINLESS_ADVICE = (
+    "The hand is a closed fist modelled in one piece (a Tripo body made with the weapon in its hand, then segmented), so the grip "
+    "stage has no finger to curl. Keep the weapon in the body instead: tripo.weapon.source \"fused\" (docs/3d-units.md, Armed units), "
+    "or make the body again with open, empty hands.")
+
+
+def finger_skin(stack: np.ndarray, rest_coords: np.ndarray, chain: np.ndarray, height: float, finger: str,
+                stray_share: float = 0.06) -> Tuple[np.ndarray, np.ndarray, int]:
+    """One finger's skin: the vertices weighted more than half to its bones (`stack`, one row per bone, base first) that lie near
+    the bones' own line (`chain`, the joints' rest heads and the tip). Returns the vertex indices, each vertex's bone level
+    (0 base to 3 tip) and how many weighted vertices were dropped as strays. Raises SkinlessFinger when nothing is left, instead of
+    failing later on an empty array (a segmented Tripo fist, 2026-12-05)."""
+
+    index = np.where(np.asarray(stack).sum(axis=0) > 0.5)[0]
+    if len(index):
+        distance = np.linalg.norm(rest_coords[index][:, None, :] - segment_points(chain, 8)[None, :, :], axis=2).min(axis=1)
+        near = distance < stray_share * height
+    else:
+        near = np.zeros(0, bool)
+    kept = index[near]
+    if not len(kept):
+        raise SkinlessFinger(f"the {finger} finger has no skin of its own near its bones ({len(index)} weighted vertices, all strays). "
+                             + SKINLESS_ADVICE)
+    return kept, np.asarray(stack)[:, kept].argmax(axis=0), int((~near).sum())
+
+
 def haft_radius(vertices: np.ndarray, origin: np.ndarray, direction: np.ndarray, centre_along: float, window: float) -> float:
     """The haft's radius near the grip: the median distance from the axis of vertices within `window` along it.
 
