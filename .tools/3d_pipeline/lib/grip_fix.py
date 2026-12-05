@@ -38,6 +38,7 @@ CURL_DEGREES = 330.0  # the most the fingers wrap round the haft
 SQUASH = 0.4  # the share of the mitten's thickness kept where it wraps the haft
 GAP_SHARE = 0.004  # the gap between the haft's surface and the palm, as a share of the height
 SEAM_SHARE = 0.25  # the share of the hand's length, from the wrist, over which the new shape blends in
+TURN_SHARE = 1.0  # how much of the quarter turn that lays the haft across the palm the weapon takes; the hand swings at its wrist by the rest
 WEAPON_BONE = "Weapon"
 
 
@@ -147,8 +148,15 @@ class Closed:
     numbers: Dict[str, float]
 
 
+def _rodrigues(k: np.ndarray, angles: np.ndarray, points: np.ndarray) -> np.ndarray:
+    """`points` (n, 3) turned about the unit axis `k` through the origin by `angles` (n,), in radians."""
+
+    c, s = np.cos(angles)[:, None], np.sin(angles)[:, None]
+    return points * c + np.cross(k, points) * s + np.outer(points @ k, k) * (1.0 - c)
+
+
 def close_hand(mesh: pdx_deform.SkinnedMesh, grip: Grip, share: float = GRIP_SHARE, fist_at: float = FIST_AT, curl_degrees: float = CURL_DEGREES,
-               squash: float = SQUASH, up: Tuple[float, float, float] = (0.0, 1.0, 0.0)) -> Closed:
+               squash: float = SQUASH, up: Tuple[float, float, float] = (0.0, 1.0, 0.0), turn_share: float = TURN_SHARE) -> Closed:
     """Re-seat the weapon across the palm and close the hand round it (the module text, steps 1 to 4). Returns the new positions."""
 
     height = mesh.height
@@ -192,15 +200,25 @@ def close_hand(mesh: pdx_deform.SkinnedMesh, grip: Grip, share: float = GRIP_SHA
     closed = np.where((u > 0)[:, None], wrapped, flat)
     seam = np.clip((z - z_wrist) / (SEAM_SHARE * reach), 0.0, 1.0)
     closed = hand + seam[:, None] * (closed - hand)
-    # The weapon: the smallest turn to the new axis, its grip point onto the haft point.
-    rotation = _rotation(grip.axis, new_axis)
+    # The weapon: the smallest turn to the new axis, its grip point onto the haft point. With `turn_share` under 1 the weapon turns only that
+    # share of the way (it keeps more of the direction its clips were made for) and the hand swings the rest about its wrist, in the palm's plane.
+    full = _rotation(grip.axis, new_axis)
+    k = _unit(np.cross(grip.axis, new_axis))
+    full_angle = float(np.arccos(np.clip(grip.axis @ new_axis, -1.0, 1.0)))
+    weapon_angle = turn_share * full_angle
+    swing = weapon_angle - full_angle
+    if abs(swing) > 1e-9:
+        closed = grip.wrist + _rodrigues(k, swing * seam, closed - grip.wrist)
+        haft_point = grip.wrist + _rodrigues(k, np.array([swing]), (haft_point - grip.wrist)[None, :])[0]
+    rotation = _rodrigues(k, np.full(3, weapon_angle), np.eye(3)).T if weapon_angle > 1e-9 else np.eye(3)
+    new_axis = rotation @ grip.axis if weapon_angle > 1e-9 else grip.axis
     out = mesh.positions.copy()
     out[grip.weapon] = (points - grip_point) @ rotation.T + haft_point
     out[grip.hand_vertices] = closed
     q = closed - haft_point
     inside = np.linalg.norm(q - np.outer(q @ new_axis, new_axis), axis=1) < radius
     inside &= np.abs(q @ new_axis) < 0.5 * grip.length
-    numbers = {"haft_radius": round(radius, 4), "turn_degrees": round(float(np.degrees(np.arccos(np.clip(grip.axis @ new_axis, -1.0, 1.0)))), 1),
+    numbers = {"haft_radius": round(radius, 4), "turn_degrees": round(float(np.degrees(weapon_angle)), 1), "swing_degrees": round(float(np.degrees(swing)), 1),
                "old_curl_degrees": round(float(np.degrees(np.ptp(theta))), 1), "hand_vertices_inside_haft": int(inside.sum())}
     return Closed(out, rotation, haft_point, new_axis, radius, numbers)
 

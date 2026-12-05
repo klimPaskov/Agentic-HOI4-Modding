@@ -44,6 +44,8 @@ def main(argv=None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--hand", choices=("close", "keep"), default="close")
     parser.add_argument("--bone", default=grip_fix.WEAPON_BONE)
+    parser.add_argument("--turn-share", type=float, default=grip_fix.TURN_SHARE,
+                        help="how much of the quarter turn that lays the haft across the palm the weapon takes (default 1); the hand swings at the wrist by the rest, so a lower value keeps the direction the clips carry the weapon in")
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
     folder, out = args.folder.resolve(), args.out.resolve()
@@ -67,7 +69,7 @@ def main(argv=None) -> int:
         positions = grip_fix.slide(mesh, grip)
         rotation = grip_fix.np.eye(3)
     else:
-        closed = grip_fix.close_hand(mesh, grip)
+        closed = grip_fix.close_hand(mesh, grip, turn_share=args.turn_share)
         positions, rotation = closed.positions, closed.weapon_rotation
         report["close"] = closed.numbers
     normals = grip_fix.normals_after(mesh, positions, grip, rotation)
