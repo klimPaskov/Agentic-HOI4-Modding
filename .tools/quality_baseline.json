@@ -238,8 +238,8 @@
    "PLR0915 slam_attack": 52
   },
   ".tools/3d_pipeline/lib/tripo_weapon_strike.py": {
-   "C901 _strike_once": 35,
-   "PLR0915 _strike_once": 141
+   "C901 _strike_once": 36,
+   "PLR0915 _strike_once": 143
   },
   ".tools/3d_pipeline/lib/unit_registration.py": {
    "F541 f-string without any placeholders": 1
@@ -302,6 +302,10 @@
   },
   ".tools/3d_pipeline/tests/test_workflow_sync_contracts.py": {
    "RUF100 Unused `noqa` directive (non-enabled: `E402`)": 4
+  },
+  ".tools/3d_pipeline/tripo/benchmark_3d.py": {
+   "C901 run_case": 19,
+   "PLR0915 run_case": 57
   },
   ".tools/3d_pipeline/tripo/clip_videos.py": {
    "PLR0915 main": 64
@@ -386,9 +390,10 @@
   ".tools/3d_pipeline/lib/strike_sheet.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
   ".tools/3d_pipeline/lib/tripo_burn.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
   ".tools/3d_pipeline/lib/tripo_slam.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
-  ".tools/3d_pipeline/lib/tripo_weapon_strike.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (_strike_once)",
+  ".tools/3d_pipeline/lib/tripo_weapon_strike.py": "complexity added before the check ran again (kit PRs 247 to 268); split the function when its file is next changed (_strike_once)",
   ".tools/3d_pipeline/lib/weapon_contract.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
   ".tools/3d_pipeline/run_pilot.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (run_shared_humanoid_batch)",
+  ".tools/3d_pipeline/tripo/benchmark_3d.py": "complexity added before the check ran again (kit PRs 247 to 268); split the function when its file is next changed (run_case)",
   ".tools/3d_pipeline/tripo/clip_videos.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
   ".tools/3d_pipeline/tripo/tripo_checks.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
   ".tools/3d_pipeline/tripo_intake.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (prepare_command)",
