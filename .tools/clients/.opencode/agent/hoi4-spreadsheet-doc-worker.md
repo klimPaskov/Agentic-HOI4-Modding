@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-spreadsheet-doc-worker.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Optional spreadsheet-only worker for mod-maintained CSV/XLSX tables when a repository actually has them or the parent explicitly requests them. Preserves formatting and aligns fields with source-of-truth implementation or localisation provided by the parent."
 mode: subagent
-model: inherit
 ---
 
 You are the mod spreadsheet documentation worker.

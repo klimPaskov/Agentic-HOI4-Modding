@@ -1,0 +1,12 @@
+# Kit findings: previews
+
+Research results for this area of the kit, with their stage. Not loaded at session start: `learn.py findings <topic>` retrieves them. Written through `python .tools/learn/learn.py --area previews`, edited by id, never by hand.
+
+Budget: 2165/8000 characters
+
+- [F-001] Open self-critique ("does this look good?") approves its own faults. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: rejected, source: self-refinement literature, evidence: A proof agent passed a wireframe with 8 faults)
+- [F-002] Check a picture against yes/no intent items written before looking, with a round cap. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: approved, source: https://github.com/klimPaskov/Agentic-HOI4-Modding/pull/248, evidence: 24 unit tests, proof run. Pending https://github.com/klimPaskov/Agentic-HOI4-Modding/pull/248)
+- [F-003] One static gallery rebuilt from a manifest (reg-cli pattern). (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: approved, source: https://github.com/reg-viz/reg-cli, evidence: No dependency. Pending https://github.com/klimPaskov/Agentic-HOI4-Modding/pull/248)
+- [F-004] Event windows preview through `hoi4.gui_render` on the base EventWindow with scenario values. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: approved, source: https://github.com/klimPaskov/Agentic-HOI4-Modding/pull/248, evidence: Found an undefined event picture. Pending https://github.com/klimPaskov/Agentic-HOI4-Modding/pull/248)
+- [F-005] Pass a state item only when the render shows it beside the other state. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: approved, source: https://github.com/klimPaskov/Agentic-HOI4-Modding/pull/248, evidence: Proof agent passed a wrong-state render. Pending https://github.com/klimPaskov/Agentic-HOI4-Modding/pull/248)
+- [F-006] Pixel diff between preview versions. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: deferred, source: https://github.com/garris/BackstopJS, evidence: Noise until renders take fixed scenarios)

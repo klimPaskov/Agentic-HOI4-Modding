@@ -11,7 +11,7 @@ from pathlib import Path
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT / "tripo"))
 
-import tripo_api  # noqa: E402
+import tripo_api
 
 KEY = "tsk_secret_value"
 
@@ -104,14 +104,14 @@ class TripoApiClient(unittest.TestCase):
             with self.assertRaises(tripo_api.TripoApiError) as raised:
                 tripo_api.make_unit(api_for(fake), picture, Path(tmp), "a", ["preset:idle"], 100, lambda _m: None)
         self.assertIn("failed", str(raised.exception))
-        refused = lambda *_a: (403, json.dumps({"code": 2002, "message": "bad key"}).encode())  # noqa: E731
+        refused = lambda *_a: (403, json.dumps({"code": 2002, "message": "bad key"}).encode())
         with self.assertRaises(tripo_api.TripoApiError) as raised:
             tripo_api.TripoApi(KEY, transport=refused).balance()
         self.assertIn("HTTP 403", str(raised.exception))
         self.assertNotIn(KEY, str(raised.exception))
 
     def test_a_task_that_never_ends_stops(self) -> None:
-        stuck = lambda *_a: (200, json.dumps({"code": 0, "data": {"status": "running"}}).encode())  # noqa: E731
+        stuck = lambda *_a: (200, json.dumps({"code": 0, "data": {"status": "running"}}).encode())
         api = tripo_api.TripoApi(KEY, transport=stuck, sleep=lambda _s: None, max_polls=3)
         with self.assertRaises(tripo_api.TripoApiError):
             api.wait("t1")

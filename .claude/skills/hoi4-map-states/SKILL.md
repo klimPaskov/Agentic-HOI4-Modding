@@ -14,12 +14,16 @@ This file is a router. It keeps the decision procedure, the validation procedure
 Rules that always apply (full text in the references named):
 
 - Every state needs an `owner`, and ids must stay contiguous (states from 1, provinces from 0, strategic regions sequential). A gap crashes, and so does script that touches an ownerless state. See [State files, categories and buildings](references/state-files-and-buildings.md).
-- Geometry changes (new provinces, state splits, strategic regions) go through `hoi4_map_inspect` and `hoi4_map_rewrite`, never hand-edited BMPs and CSVs. See [Map folder and MCP map tools](references/map-folder-and-mcp-tools.md).
+- Geometry changes (new provinces, state splits, strategic regions) go through `hoi4_map_inspect` and `hoi4_map_rewrite`, never hand-edited BMPs and CSVs. Before the first write, call `hoi4_map_inspect` without `lookupOnly` and pass its `baselineFingerprint` on every `hoi4_map_rewrite` write (`add_landmass` included). A hook refuses a write without it. When the tool refuses a write, read the remedy the refusal names and follow it, and never fall back to editing `map/` files by hand. See [Map folder and MCP map tools](references/map-folder-and-mcp-tools.md).
 - Building effects need the containing state in scope, and `rail_way` is built only with `build_railway`. See [Runtime state effects](references/runtime-state-effects.md).
 - `for_loop_effect` over state ids stops at 1,000 iterations, so sweep with a scope iterator. See [State triggers and iteration](references/state-triggers-and-iteration.md).
 - Source reading does not prove runtime behaviour. The user performs in-game checks; do not launch the game.
 
 The file-by-file formats for `map/` (provinces, `definition.csv`, strategic regions, adjacencies, supply nodes, railways, bitmaps) are in the existing [map-geometry.md](references/map-geometry.md). Read it before touching any file under `map/`.
+
+## Previews
+
+After a map or state change, render the area with `hoi4.map_inspect` and record it as a `rendered` preview with the note that it shows map data, not the game's look: `hoi4-project-rules/references/previews.md`.
 
 ## Reference map
 

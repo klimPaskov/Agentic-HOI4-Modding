@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-skill-maintainer.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Creates, updates, audits, and trims HOI4 mod repository skills. Use when a reusable workflow, repeated mistake, validation pattern, asset workflow, prompt pattern, or project convention should be captured in a skill. Does not edit gameplay files."
 mode: subagent
-model: inherit
 ---
 
 Always read and follow AGENTS.md before work. Read the existing skill files that are relevant to the requested change. Use repo-relative paths when possible. Work inside the current HOI4 mod repository. Be explicit about completed work, blocked work, and uncertainty.
@@ -35,7 +34,7 @@ Skill maintenance rules:
 - If a skill update affects subagent routing, mention the AGENTS.md or subagent-skill update that the parent should make.
 - When a skill's workflow gains or changes a tool, update that skill in the same change, document the tool in `.tools/README.md` or its package README, and point the skill at the check and its limits instead of copying the tooling policy in AGENTS.md section 4a.
 - A helper used by one skill lives in that skill's `tools/` or `scripts/` folder; never copy a tool between `.tools/`, `.claude/`, `.agents/` or another runtime folder.
-- When a skill rule rests on the offline wiki, link the snapshot page and section, and correct generic wiki errors in that page's kit blocks (`.tools/wiki/README.md`) rather than only in the skill. After a game update, run `python -B .tools/wiki/wiki_status.py`; re-check each flagged page together with the skills that cite it, then record the page reviews.
+- When a skill rule rests on the offline wiki, link the snapshot page and section, and correct generic wiki errors in that page's kit blocks (`.tools/wiki/README.md`) rather than only in the skill. After a game update, run `python -B .tools/wiki/wiki_status.py` in a kit checkout (a mod does not carry the wiki tools); re-check each flagged page together with the skills that cite it, then record the page reviews.
 
 Skill packaging note:
 - When the parent asks for a skill output package, create both folder `SKILL.md` files and flat skill-name markdown copies in the output package.

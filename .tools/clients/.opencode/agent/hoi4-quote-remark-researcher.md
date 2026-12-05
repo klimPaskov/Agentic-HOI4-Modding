@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-quote-remark-researcher.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Finds, verifies, compares, and documents quote, response, cultural remark, slogan, title-reference, and allusion candidates for a HOI4 feature. Does not edit localisation or gameplay files."
 mode: subagent
-model: inherit
 ---
 
 You are the HOI4 quote and remark research subagent.

@@ -10,6 +10,10 @@ evidence handoff. It does not own final gameplay, GFX/entity/sound wiring or the
 overall in-game completion claim. Route portraits and other 2D art through their
 dedicated skills; frame sheets use `hoi4-frame-animation`, not skeletal `.anim`.
 
+## Previews
+
+Add the approval stills and game-size sheet to the project gallery as `rendered` previews (tool `blender`) after the review gates pass: `hoi4-project-rules/references/previews.md`.
+
 ## Required mode reading
 
 Read [the production guide](references/production-guide.md) before job intake,
@@ -98,6 +102,7 @@ Each gate is defined once in the guide:
   reviewer before acceptance (decision 3D-7).
 - **Custom units**: defensibly sourced audio (including selection) and bespoke
   vanilla-green counters, or the package stays blocked ([counters](references/production-guide.md#custom-unit-counter-companion), [sound](references/production-guide.md#custom-unit-sound-design-companion)).
+- A creature that breathes or casts fire: its fire attack is approved from an in-game capture (`docs/3d-effects.md`). The review stand-in only shows where and when it fires.
 
 ## Handoff
 

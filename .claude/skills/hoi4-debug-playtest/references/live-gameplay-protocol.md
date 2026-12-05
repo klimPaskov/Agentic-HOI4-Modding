@@ -30,6 +30,14 @@ Use console or debug commands only to create a deterministic prerequisite state,
 
 Never use a console command to bypass the exact trigger, cost, AI choice, or state transition that the test is supposed to validate.
 
+To check whether a trigger is true now, without reading the console, run one effect in the scope that matters (`hoi4_eval_effect effect=... scope=TAG`, or `effect` in the console) and read the answer back from `game.log`:
+
+```text
+if = { limit = { <the trigger> } log = "PROBE_<NAME>_TRUE" } else = { log = "PROBE_<NAME>_FALSE" }
+```
+
+Then search the fresh part of `game.log` for `PROBE_<NAME>_`. Use a new name per probe so old lines never answer. The log read-back was proven live on macOS on 2026-12-04.
+
 Command names to get right: `acclimatization` (not `acclimization`), `reload_textures`, `update_loc <tag>`, and `addfunds`, which defaults to 700. [docs]
 
 ### 10.4 Checkpoint policy

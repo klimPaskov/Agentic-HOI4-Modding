@@ -86,7 +86,7 @@ def check_packages(report: Report) -> None:
 
 def load_bootstrap() -> Any:
     sys.path.insert(0, str(PIPELINE_ROOT))
-    import bootstrap_3d_workflow as bootstrap  # noqa: E402
+    import bootstrap_3d_workflow as bootstrap
 
     return bootstrap
 
@@ -188,9 +188,12 @@ def check_disk(report: Report) -> None:
 def check_presets(report: Report) -> None:
     sys.path.insert(0, str(PIPELINE_ROOT))
     try:
-        from lib import tripo_presets  # noqa: E402
+        from lib import tripo_presets
 
         problems = tripo_presets.check()
+    except ImportError as exc:
+        report.add("WARN", "tripo presets", f"not checked until the packages are installed ({exc})", "Fix the python packages line first.")
+        return
     except Exception as exc:  # noqa: BLE001
         report.add("FAIL", "tripo presets", f"cannot load: {exc}", "Reinstall the kit.")
         return
@@ -215,6 +218,7 @@ def check_motion_library(report: Report) -> None:
 
 
 def run_checks() -> Report:
+    sys.hoi4_kit_doctor = True  # lib/__init__.py: report missing packages here instead of stopping at the first import
     report = Report()
     check_python(report)
     check_packages(report)
@@ -238,7 +242,7 @@ def run_checks() -> Report:
 def check_tripo_routes(report: Report, probe_api: bool = False) -> None:
     """One line per way of reaching Tripo (tripo/access_route.py). By hand is always available, so this never fails."""
     sys.path.insert(0, str(PIPELINE_ROOT / "tripo"))
-    import access_route  # noqa: E402
+    import access_route
 
     result = access_route.detect(probe_api=probe_api)
     for name, route in result["routes"].items():

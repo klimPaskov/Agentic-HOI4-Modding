@@ -1,5 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "MCP_TIMEOUT": "90000"
+  },
   "permissions": {
     "deny": [
       "Read(./.env)",
@@ -43,6 +46,16 @@
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" model-ceiling --hook pre-tool",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*__hoi4_map_rewrite",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" map-guard --hook pre-tool",
             "timeout": 30
           }
         ]
@@ -94,6 +107,11 @@
             "type": "command",
             "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" gate --hook stop",
             "timeout": 1800
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/preview/preview.py\" --root \"${CLAUDE_PROJECT_DIR}\" gate --hook stop",
+            "timeout": 120
           }
         ]
       }

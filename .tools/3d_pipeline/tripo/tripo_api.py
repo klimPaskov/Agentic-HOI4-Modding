@@ -49,7 +49,7 @@ Transport = Callable[[str, str, Dict[str, str], Optional[bytes]], Tuple[int, byt
 def urllib_transport(method: str, url: str, headers: Dict[str, str], body: Optional[bytes]) -> Tuple[int, bytes]:
     request = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 - the URL is BASE_URL or a link Tripo returned
+        with urllib.request.urlopen(request, timeout=60) as response:
             return response.status, response.read(256 * 1024 * 1024)
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read(64 * 1024)

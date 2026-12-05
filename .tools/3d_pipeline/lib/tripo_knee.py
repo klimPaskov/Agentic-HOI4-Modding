@@ -79,7 +79,6 @@ def knees_forward(mesh_path: Path, anim_path: Path, target: float = TARGET) -> D
     before = pdx_motion.knee_report(mesh, anim, legs, pdx_motion.KNEE_TOLERANCE)
     bends = _bends(mesh, anim, legs)
     swings = np.zeros((anim.frames, len(legs.legs)))
-    axes = np.zeros((anim.frames, len(legs.legs), 3))
     for frame, row in enumerate(bends):
         for index, (leg, item) in enumerate(zip(legs.legs, row)):
             if item is None or item[0] >= -target:

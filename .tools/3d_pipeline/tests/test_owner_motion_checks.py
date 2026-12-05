@@ -16,7 +16,6 @@ sys.path.insert(0, str(PIPELINE / "tripo"))
 
 import owner_motion_checks as MC
 from lib import body_pass, strike_path
-from lib import pdx_deform as P
 from test_designer_checks import moving
 from test_map_outline import humanoid
 
@@ -124,11 +123,11 @@ class LimbWarp(unittest.TestCase):
 
 class Limits(unittest.TestCase):
     def test_every_limit_is_set(self):
-        for name in ("MIN_STOP", "MAX_WINDUP", "MAX_WEAPON_INSIDE", "MAX_PASS_SHARE", "MAX_LIMB_CHANGE", "MAX_BACKWARD_SHARE"):
+        for name in ("MIN_STOP", "MAX_WINDUP", "MAX_WEAPON_INSIDE", "MAX_PASS_SHARE", "MAX_LIMB_CHANGE", "MAX_BACKWARD_SHARE", "MAX_OFFHAND_OFF", "MAX_WEAPON_BELOW_GROUND", "MIN_THRUST_FORWARD", "MIN_AIM_RUN"):
             self.assertGreater(getattr(MC, name), 0.0, name)
 
     def test_the_rules_are_named(self):
-        self.assertEqual(len(MC.RULES), 5)
+        self.assertEqual(len(MC.RULES), 9)
 
 
 if __name__ == "__main__":

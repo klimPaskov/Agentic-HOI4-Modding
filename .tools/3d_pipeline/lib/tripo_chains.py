@@ -26,7 +26,7 @@ The rules, in order:
    fan's spacing. Joints sit on the sheet: the median of the region's vertices near each joint's (u, s).
 5. Weights. Each vertex takes two neighbouring chains (linear in `u`) and two neighbouring bones of each (linear in `s` between bone
    middles): at most 4 influences. The region takes the chains' weights whole. They blend into the body's over one chain bone of surface
-   distance outward from the region's border (`blend_alpha`), and each vertex keeps its 4 largest weights, normalised.
+   distance (a membrane wing over `MEMBRANE_BLEND_FACTOR` of it) outward from the region's border (`blend_alpha`), and each vertex keeps its 4 largest weights, normalised.
 6. Motion. Cloak (`simulate_sheet`): each chain bone's tail follows the upper spine and the hips by its height, a side chain below the
    hips a little of its side's thigh too (`torso_follow_weights`, `SIDE_THIGH_SHARE`),
    through a critically damped spring at the pendulum rate of the bone, omega = sqrt(g / bone length). The chains are
@@ -73,6 +73,15 @@ BLEND_MIN_RINGS = 4
 # left 19.9% of the angel's root edges stretched in the idle's fold (0.073 thick, blend 0.15), 2.2% at 0.45 (tripo/chain_replay.py on run
 # angel_a, 2026-11-23: blends of 1, 2, 3 and 5 times that bone gave 19.9%, 6.2%, 2.2% and 4.1%).
 BLEND_THICKNESS_FACTOR = 6.0
+# A membrane wing blends into the back over this many times that length. Tripo binds the back round the wing roots to the shoulders, and the
+# same swing spread over one bone stretched it: the ZIN devil's roots read 7.3% of their edges stretched in the attack, 5.5% in the move
+# and 5.7% in the retreat (limit 5%, TRIPO-WING-ROOT-STRETCH), and 3.5%, 2.3% and 3.9% at 1.5 times, with the mesh's deformed edges down in
+# the attack, move, retreat and idle. The demon's fell in four of five clips (root 2.4% to 0.2% in the idle, 2.0% to 0.3% in the retreat,
+# 11 to 13 deformed edges in the move). Both measured 2026-12-04 by writing the planned weights onto the exported mesh and running the
+# smoothing and the fit again. Twice the length passed too but left the demon more deformed edges in four clips than one length. Moving the
+# shoulders' wing weight to the chest, or widening only the fade at the mid-plane, changed little. A slab keeps its own rule: twice its
+# blend took the angel's wing stretch from 1.8% to 5.8%.
+MEMBRANE_BLEND_FACTOR = 1.5
 # A wing thicker than this share of the unit's height is a slab of feathers, not a membrane (0.014 to 0.016 measured on a bat wing, 0.073 on
 # feathers). A slab moves whole: its bones are not pushed off the ground one by one (the angel's death stretched 10.2% of the wing's edges
 # with the push, 0.7% without it, 2026-11-23), the ground pass turns a wing that reaches under the ground up about its root.
@@ -376,12 +385,17 @@ def is_slab(thickness: float, height: float) -> bool:
     return float(thickness) > THICK_WING_SHARE * float(height)
 
 
-def blend_length_for(joints: np.ndarray, positions: np.ndarray, edges: np.ndarray, region: np.ndarray, thickness: float = 0.0, height: float = 1.0) -> float:
-    """The border blend runs over one chain bone's length, over at least `BLEND_MIN_RINGS` of the region's median edge length, and over at
-    least `BLEND_THICKNESS_FACTOR` times the region's `thickness` when that is a slab (`is_slab`)."""
+def blend_length_for(joints: np.ndarray, positions: np.ndarray, edges: np.ndarray, region: np.ndarray, thickness: float = 0.0, height: float = 1.0,
+                     wing: bool = False) -> float:
+    """The border blend runs over one chain bone's length and over at least `BLEND_MIN_RINGS` of the region's median edge length. A slab
+    (`is_slab`) also runs over at least `BLEND_THICKNESS_FACTOR` times its `thickness`. A `wing` that is a membrane, not a slab, runs over
+    `MEMBRANE_BLEND_FACTOR` times that length."""
 
     bone = float(np.mean(np.linalg.norm(np.diff(joints, axis=-2), axis=-1)))
-    return max(bone, BLEND_MIN_RINGS * ring_length(positions, edges, region), BLEND_THICKNESS_FACTOR * thickness if is_slab(thickness, height) else 0.0)
+    length = max(bone, BLEND_MIN_RINGS * ring_length(positions, edges, region))
+    if is_slab(thickness, height):
+        return max(length, BLEND_THICKNESS_FACTOR * thickness)
+    return MEMBRANE_BLEND_FACTOR * length if wing else length
 
 
 def ring_length(positions: np.ndarray, edges: np.ndarray, region: np.ndarray) -> float:

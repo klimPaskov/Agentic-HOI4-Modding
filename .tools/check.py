@@ -11,6 +11,7 @@
 	python -B .tools/check.py plan                       # the planning round of a big request and the autonomy level (audits/mod_plan.py)
 	python -B .tools/check.py gate                       # may a whole-mod build stop? (docs/mod/ledger.json; see audits/mod_gate.py)
 	python -B .tools/check.py model-ceiling              # no agent pins a model above sonnet and the ceiling hooks are registered
+	python -B .tools/check.py map-guard                  # a map write passes the baseline of a full map inspect (audits/map_guard.py)
 
 `quick` runs only the checks whose inputs the changed paths can affect and reports only
 findings located in those paths. `full` runs every check over the whole repository. Both print
@@ -18,7 +19,14 @@ errors one per line (`path:line: level RULE message`), then one summary line per
 `quick` and `--verbose` also print warnings. Review candidates are counted on the console and
 listed only in the `--json` report.
 
+A check that did not run has no counts: its line reads `not run` with the reason, and a last
+`checks:` line says how many did not run and why. That is never a pass. The `--json` report lists
+them under `not_run`.
+
 Exit codes: 0 no errors, 1 errors found, 2 a check could not run or the arguments were invalid.
+An `optional` check whose service or tool is unavailable does not change the exit code, unless
+`--require-all` (or `HOI4_KIT_REQUIRE_ALL_CHECKS=1`) is given: then it exits 2 like any check that could
+not run. The Validate workflow gives it, so a check that cannot run in CI fails the job instead of going quiet.
 The command never edits tracked files; the checks it starts write only to temporary folders and
 to the `--json` destination.
 
@@ -29,9 +37,13 @@ Checks (rule ids and levels are defined by each tool; see `.tools/lib/report.py`
 - script-rules     `audits/audit_script_rules.py`          `<=`/`>=`, unary minus, scripted-localisation format codes
 - load-rules       `audits/audit_load_rules.py`            what the game rejects at load and the other checks pass: a byte order
                    mark in a `common/` script file, scripted-effect or trigger arguments (`$NAME$`, `name = { A = 1 }`)
+- compat-rules     `audits/audit_compat_rules.py`          avoidable fragility beside other mods (warnings and review only): a copied
+                   base-game file, a tag or state ID named without need, a vanilla ideology outside an adapter, a fixed grant
 - gui-rules        `audits/audit_gui_rules.py`             interface engine rules a render does not show: a text box
                    with an extended scrollbar, quoted lower-case words, the event window's Description and
                    picture places, negative sizes read as the parent's size (hoi4-scripted-gui)
+- previews         `preview/preview.py`                    a window file that is not committed has a render that passed
+                   its quality review after the change (the Claude Code Stop hook also covers this session's commits)
 - gfx              `gfx/gfx.py audit`                      frame strips, flag ladder, achievement size, runtime binaries,
                    profiled icon families and report-image provenance
 - shelf            `audits/audit_shelf.py`                 vanilla reference shelf, its catalog and documents, and the 40
@@ -75,7 +87,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import ModuleType
-from typing import Callable, List, NamedTuple, Optional, Sequence, Set, Tuple
+from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 from lib import doctor, setup
 from lib.report import LEVELS, Finding, format_finding, relative, to_json
@@ -105,11 +117,15 @@ class Check(NamedTuple):
 Runner = Callable[[Optional[List[str]]], Tuple[List[Finding], Optional[str]]]
 
 
+class Skipped(str):
+	"""Why an optional check did not run. It is reported like any other, but it does not change the exit status."""
+
+
 def run_report_tool(name: str, script: str, extra: Sequence[str] = (), optional: bool = False) -> Runner:
 	"""Run a tool that writes the shared `findings` JSON and return its findings.
 
 	`extra` arguments come first, so a subcommand such as `gfx.py audit` works. An `optional`
-	tool that exits 2 (its service is unavailable) is reported as skipped instead of failing.
+	tool that exits 2 (its service is unavailable) is reported as not run instead of failing.
 	"""
 
 	def runner(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[str]]:
@@ -128,10 +144,11 @@ def run_report_tool(name: str, script: str, extra: Sequence[str] = (), optional:
 				return [], f"{script} timed out after {AUDIT_TIMEOUT_SECONDS} s"
 			if completed.returncode != 0 or not destination.exists():
 				tail = (completed.stderr or completed.stdout).strip().splitlines()[-3:]
+				# The tools open their own messages with the check's name, which the report line already has.
+				reason = " | ".join(re.sub(rf"^{re.escape(name)}: (could not run: )?", "", line) for line in tail)
 				if optional and completed.returncode == 2:
-					print(f"{name}: skipped: {' | '.join(tail)}")
-					return [], None
-				return [], f"{script} exited {completed.returncode}: {' | '.join(tail)}"
+					return [], Skipped(reason)
+				return [], f"{script} exited {completed.returncode}: {reason}"
 			payload = json.loads(destination.read_text(encoding="utf-8"))
 		return [Finding(**row) for row in payload.get("findings", [])], None
 
@@ -170,6 +187,23 @@ def load_runner() -> ModuleType:
 	sys.modules[spec.name] = module
 	spec.loader.exec_module(module)
 	return module
+
+
+def run_previews(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[str]]:
+	"""A changed window file needs a reviewed render (`preview/preview.py`). The same rule as its Claude Code Stop hook,
+	here for every client, because Codex and other clients run no hooks."""
+	script = TOOLS / "preview" / "preview.py"
+	spec = importlib.util.spec_from_file_location("hoi4_preview", script)
+	if spec is None or spec.loader is None or not script.is_file():
+		return [], ".tools/preview/preview.py is missing"
+	module = importlib.util.module_from_spec(spec)
+	sys.modules[spec.name] = module
+	try:
+		spec.loader.exec_module(module)
+		found = module.check_findings(REPO_ROOT, paths)
+	except Exception as error:  # noqa: BLE001 - report any failure as a check that could not run
+		return [], f"previews: {error}"
+	return [Finding("previews", "PREVIEW-WINDOW-UNREVIEWED", "error", path, 0, message) for path, message in found], None
 
 
 def generator_prefixes() -> Tuple[str, ...]:
@@ -301,8 +335,11 @@ CHECKS = (
 		run_report_tool("script-rules", "audits/audit_script_rules.py")),
 	Check("load-rules", ("common/", "events/", "history/"), True,
 		run_report_tool("load-rules", "audits/audit_load_rules.py")),
+	Check("compat-rules", ("common/", "events/", "history/", "interface/", "map/"), True,
+		run_report_tool("compat-rules", "audits/audit_compat_rules.py")),
 	Check("gui-rules", ("interface/",), True,
 		run_report_tool("gui-rules", "audits/audit_gui_rules.py")),
+	Check("previews", ("interface/",), True, run_previews),
 	Check("gfx", ("gfx/", "interface/", "sound/", "music/"), True,
 		run_report_tool("gfx", "gfx/gfx.py", ("audit",))),
 	Check("shelf", (".claude/skills/hoi4-feature-assets/assets/", ".tools/gfx/", ".tools/audits/audit_shelf.py"), True,
@@ -369,43 +406,73 @@ def requested(arguments: argparse.Namespace) -> List[str]:
 	return [relative(path) for path in arguments.paths] if arguments.paths else changed_paths()
 
 
+def short_reason(reason: str) -> str:
+	"""One clause of a reason, so that checks with the same cause read as one on the total line."""
+	parts = reason.split(" | ")
+	crashed = re.match(r"(\S+ exited (?!2:)-?\d+): ", parts[0])
+	if crashed and len(parts) > 1:
+		return f"{crashed.group(1)}: {parts[-1]}"  # a traceback's last line names the error
+	return re.sub(r"^\S+ exited 2: ", "", parts[0]).split(". ")[0]
+
+
+def summary_line(name: str, findings: Sequence[Finding], reason: Optional[str]) -> str:
+	"""Counts for a check that ran. A check that did not run gets no counts, so it cannot read as clean."""
+	counts = ", ".join(f"{sum(1 for f in findings if f.level == level)} {level}" for level in LEVELS)
+	if reason is None:
+		return f"{name}: {counts}"
+	if findings:
+		return f"{name}: {counts} (incomplete: {reason})"
+	return f"{name}: not run{' (optional)' if isinstance(reason, Skipped) else ''}: {reason}"
+
+
+def total_line(total: int, not_run: Dict[str, str]) -> str:
+	causes: Dict[str, List[str]] = {}
+	for name, reason in not_run.items():
+		causes.setdefault(short_reason(reason), []).append(name)
+	listed = " | ".join(f"{', '.join(names)}: {cause}" for cause, names in causes.items())
+	return f"checks: {total - len(not_run)} of {total} ran, {len(not_run)} did not run (not a pass): {listed}"
+
+
 def print_report(checks: Sequence[Check], outcomes: Sequence[Tuple[List[Finding], Optional[str]]],
-		all_findings: List[Finding], failures: List[str], shown: Tuple[str, ...]) -> None:
-	"""Print the shown findings, one summary line per check, and every check that could not run."""
+		all_findings: List[Finding], shown: Tuple[str, ...]) -> Dict[str, str]:
+	"""Print the shown findings, one summary line per check, and how many did not run and why; return those."""
 	for finding in sorted(all_findings, key=lambda f: (f.path, f.line, f.rule, f.message)):
 		if finding.level in shown:
 			print(format_finding(finding))
-	for check, (findings, _) in zip(checks, outcomes):
-		counts = {level: sum(1 for f in findings if f.level == level) for level in LEVELS}
-		print(f"{check.name}: " + ", ".join(f"{counts[level]} {level}" for level in LEVELS))
-	for failure in failures:
-		print(failure)
-	if failures:
+	not_run: Dict[str, str] = {}
+	for check, (findings, reason) in zip(checks, outcomes):
+		print(summary_line(check.name, findings, reason))
+		if reason is not None:
+			not_run[check.name] = reason
+	if not_run:
+		print(total_line(len(checks), not_run))
+	if any(not isinstance(reason, Skipped) for reason in not_run.values()):
 		print("Run `python -B .tools/check.py setup` to install and configure what this machine is missing (`doctor` only reports it).")
+	return not_run
+
+
+# Modes that need no packages and run as hooks (the Stop hook at every turn's end, the tool hooks at every call), so they
+# skip the virtual-environment relaunch: the completion gate, the planning round and autonomy level, the model ceiling,
+# and the map write guard (a map write hands back the baseline of a full map inspect).
+HOOK_MODES = {"gate": "mod_gate", "plan": "mod_plan", "model-ceiling": "model_ceiling", "map-guard": "map_guard"}
 
 
 def main() -> int:
-	if sys.argv[1:2] == ["gate"]:
-		# The gate needs no packages, and its Stop hook runs at every turn's end, so it skips the virtual-environment relaunch.
-		from audits import mod_gate
-		return mod_gate.main(sys.argv[2:])
-	if sys.argv[1:2] == ["plan"]:
-		# The planning round of a big request (research, directions, the choice, the vision) and the autonomy level.
-		from audits import mod_plan
-		return mod_plan.main(sys.argv[2:])
-	if sys.argv[1:2] == ["model-ceiling"]:
-		# Like the gate, its hooks run at every shell command and need no packages, so no virtual-environment relaunch.
-		from audits import model_ceiling
-		return model_ceiling.main(sys.argv[2:])
+	module_name = HOOK_MODES.get(sys.argv[1] if len(sys.argv) > 1 else "")
+	if module_name:
+		import importlib
+		module = importlib.import_module(f"audits.{module_name}")
+		return int(module.main(sys.argv[2:]))
 	relaunched = setup.relaunch_in_project_venv(REPO_ROOT, sys.argv)
 	if relaunched is not None:
 		return relaunched
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling"))
+	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard"))
 	parser.add_argument("--paths", nargs="+", metavar="PATH", help="quick: check these paths instead of the git changes")
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")
 	parser.add_argument("--verbose", action="store_true", help="also print warnings in full mode")
+	parser.add_argument("--require-all", action="store_true", help="a check that cannot run fails, optional ones included (CI)")
 	parser.add_argument("--save-game-dir", type=Path, metavar="FOLDER", help="doctor, setup: record this machine's game folder")
 	parser.add_argument("--no-install", action="store_true", help="setup: report missing Python packages instead of installing them")
 	parser.add_argument("--git-hook", action="store_true", help="setup: also write an optional pre-commit check of generated files")
@@ -443,14 +510,15 @@ def main() -> int:
 
 	all_findings: List[Finding] = []
 	failures: List[str] = []
+	require_all = arguments.require_all or os.environ.get("HOI4_KIT_REQUIRE_ALL_CHECKS") == "1"
 	# Tests, guidance limits and projections are repository-wide contracts, so their findings are never path-filtered.
 	for check, (findings, failure) in zip(checks, outcomes):
 		all_findings.extend(findings)
-		if failure:
+		if failure is not None and (require_all or not isinstance(failure, Skipped)):
 			failures.append(f"{check.name}: could not run: {failure}")
 
 	shown = ("error", "warning") if arguments.mode == "quick" or arguments.verbose else ("error",)
-	print_report(checks, outcomes, all_findings, failures, shown)
+	not_run = print_report(checks, outcomes, all_findings, shown)
 
 	if arguments.json:
 		arguments.json.parent.mkdir(parents=True, exist_ok=True)
@@ -459,6 +527,7 @@ def main() -> int:
 			"paths": paths,
 			"checks": [check.name for check in checks],
 			"failures": failures,
+			"not_run": not_run,
 			"findings": to_json(sorted(all_findings, key=lambda f: (f.check, f.path, f.line, f.rule, f.message))),
 		}, indent=2, sort_keys=True), encoding="utf-8")
 	if failures:

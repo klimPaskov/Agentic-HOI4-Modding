@@ -306,7 +306,9 @@ def render_markdown(runtime: Runtime, agent: Agent, profiles: dict) -> str:
     elif runtime.key == "cursor":
         lines = ["---", f"# {header(agent)}", f"name: {agent.name}", f"description: {yaml_quote(agent.description)}", f"model: {profiles['cursor']['model']}", "---"]
     else:
-        lines = ["---", f"# {header(agent)}", f"description: {yaml_quote(agent.description)}", "mode: subagent", f"model: {profiles['opencode']['model']}", "---"]
+        # OpenCode names models as provider/model and runs a subagent without one on the caller's model.
+        # It has no "inherit" value: that reads as a provider called "inherit" and the subagent cannot start.
+        lines = ["---", f"# {header(agent)}", f"description: {yaml_quote(agent.description)}", "mode: subagent", "---"]
     return "\n".join(lines + ["", body.rstrip(), ""])
 
 

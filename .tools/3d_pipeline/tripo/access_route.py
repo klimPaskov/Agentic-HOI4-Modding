@@ -61,7 +61,7 @@ def probe_api_key(key: str, timeout: int = 20) -> Dict[str, Any]:
         TRIPO_BALANCE_URL, headers={"Authorization": f"Bearer {key}", "User-Agent": "hoi4-3d-model-pipeline"}
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - fixed https URL
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             payload = json.loads(response.read(64 * 1024).decode("utf-8"))
     except urllib.error.HTTPError as exc:
         return {"ok": False, "detail": f"Tripo refused the key (HTTP {exc.code})"}

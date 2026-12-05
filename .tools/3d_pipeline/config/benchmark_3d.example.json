@@ -1,0 +1,12 @@
+{
+  "about": "The 3D benchmark's manifest (tripo/benchmark_3d.py). One case per finished unit: its exported folder, its kind, the mesh stem when the folder holds more than one, the weapon bones of an armed unit, its weapon kind (one_hand_blade, two_hand, pole or gun) for the weapon scores, and the human verdict (expect: pass or fail) when one is known. Keep a manifest with your own units and verdicts private, beside the units.",
+  "cases": [
+    {"name": "armed_infantry", "kind": "armed_humanoid", "folder": "gfx/models/units/my_axe_infantry", "stem": "my_axe_infantry", "weapon_bones": ["Weapon"], "weapon": "one_hand_blade", "expect": "pass"},
+    {"name": "pikeman", "kind": "armed_humanoid", "folder": "gfx/models/units/my_pikeman", "stem": "my_pikeman", "weapon_bones": ["Weapon"], "weapon": "pole"},
+    {"name": "beast", "kind": "creature", "folder": "gfx/models/units/my_beast", "stem": "my_beast"},
+    {"name": "horse", "kind": "mount", "folder": "gfx/models/units/my_horse", "stem": "my_horse"},
+    {"name": "warship", "kind": "ship", "folder": "gfx/models/ships/my_ship", "stem": "my_ship"},
+    {"name": "tank", "kind": "vehicle", "folder": "gfx/models/units/my_tank", "stem": "my_tank"},
+    {"name": "forge", "kind": "building", "folder": "gfx/models/buildings/my_forge", "stem": "my_forge"}
+  ]
+}

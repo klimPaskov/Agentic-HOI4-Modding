@@ -52,3 +52,10 @@ A rule that restyles many textures at once (a whole-interface reskin, a kit appl
 - **A texture shared by several sprites carries one meaning per sprite.** Two progress bars that use each other's textures as fill and ground ended in one colour, so the bar never showed where one side ends. Give each side its own look.
 - **A texture that already has reviewed bespoke art** (a pictogram, a painted picture) is not overwritten by the generic ground.
 - Check: before a rule restyles a texture, list every sprite that draws it and every state it is drawn in (fill, ground, overlay, disabled), and test that reviewed art survives the restyle. A per-project test is the right tool here; a generic lint cannot know which art was reviewed.
+
+## 7. After a game patch, overridden vanilla windows
+
+A mod `.gui` file with the same path as a vanilla file replaces it whole, so it silently hides whatever the patch added there. Reported by the Live Tools register, 2026-12-04. [unverified]
+
+- Check: after every game patch, list the mod's `.gui` files that share a path with a vanilla file, diff each against the new vanilla copy, and carry the patch's changes into the override.
+- In the game, `illegal_position` lines in `system_debug.log` name the file, line and element, and the `guibounds` console command draws element bounds.

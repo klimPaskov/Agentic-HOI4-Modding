@@ -6,7 +6,7 @@ HOI4 Mod Setup supports native Linux alongside Windows and macOS. This package r
 
 Install Git, Python 3.10 or newer, and native x64 [Node.js](https://nodejs.org/en/download) 22.19+ within major 22, or Node.js 24 LTS, with npm. The Linux bootstrap does not install system dependencies or invoke sudo. Imported Windows Node/npm paths in WSL do not satisfy this prerequisite. The distribution packages of Ubuntu 22.04 (Node 12), Ubuntu 24.04 (Node 18) and Debian 12 (Node 18) are too old, so install Node 22 or 24 from a package repository such as NodeSource's `node_22.x`. Setup accepts only a Node that a package owns at `/usr/bin/node`, so nvm or a tarball install does not count and the Node check blocks readiness. `node --version`, `npm --version` and `python3 --version` should resolve native executables. Setup uses trusted system executables; its Linux launch environment uses `/usr/bin:/bin`.
 
-Use the setup app for a new or existing mod, or copy the canonical files following the README's manual steps. Set the game and Workshop placeholders to the installed native Steam library. Common game locations include `~/.local/share/Steam/steamapps/common/Hearts of Iron IV` and `~/.steam/steam/steamapps/common/Hearts of Iron IV`; select the actual library instead of assuming either path. The usual mod folder is `~/.local/share/Paradox Interactive/Hearts of Iron IV/mod`.
+Use the setup app for a new or existing mod, or copy the canonical files following the [manual setup steps](manual-setup.md). Set the game and Workshop placeholders to the installed native Steam library. Common game locations include `~/.local/share/Steam/steamapps/common/Hearts of Iron IV` and `~/.steam/steam/steamapps/common/Hearts of Iron IV`; select the actual library instead of assuming either path. The usual mod folder is `~/.local/share/Paradox Interactive/Hearts of Iron IV/mod`.
 
 From the mod root, install the recorded public package:
 
@@ -70,4 +70,4 @@ Windows still connects through WSL and macOS through SSH to Linux. HOI4 Live Too
 
 ## Manifest compatibility
 
-The single canonical manifest uses schema 6 (schema 5 added the Linux platform declarations) because Linux platform declarations and exact native integrity evidence are incompatible with the closed schema 4 contract. Older setup apps must upgrade before consuming this manifest. Each health pin records the platform's complete tree, file count, entry identity and explicit link map; the shared npm package version and SHA-512 remain unchanged.
+The single canonical manifest declares the Linux platforms and exact native integrity evidence in its current schema, so older setup apps must upgrade before consuming it. Each health pin records the platform's complete tree, file count, entry identity and explicit link map; the shared npm package version and SHA-512 remain unchanged.

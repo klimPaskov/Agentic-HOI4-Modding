@@ -113,7 +113,7 @@ class LookBack(WingedBiped):
         for degrees in (20.0, -20.0):
             with self.subTest(clip_twist=degrees):
                 retreat = self.folder / f"unit_retreat_twist{int(degrees)}.anim"
-                TD.write_anim(retreat, 21, lambda frame: {"Spine02": (local("Spine02"), turn("y", degrees))})
+                TD.write_anim(retreat, 21, lambda frame, degrees=degrees: {"Spine02": (local("Spine02"), turn("y", degrees))})
                 result = L.look_back(self.mesh_path, retreat)
                 after = L.tripo_pose.stance_twist(self.mesh, pdx_deform.load_anim(retreat))
                 held.append(result["waist"]["frames_changed"] > 0)
@@ -186,7 +186,7 @@ class KneesForward(WingedBiped):
 
         clip = self.folder / "unit_death.anim"
         for degrees in (30.0, -30.0):  # bend the left knee whichever way reads as backward on this fixture
-            TD.write_anim(clip, 21, lambda frame: {"LeftUpLeg": (local("LeftUpLeg"), turn("x", -degrees / 2)),
+            TD.write_anim(clip, 21, lambda frame, degrees=degrees: {"LeftUpLeg": (local("LeftUpLeg"), turn("x", -degrees / 2)),
                                                    "LeftLeg": (local("LeftLeg"), turn("x", degrees))} if 8 <= frame <= 12 else {})
             if pdx_motion.knee_report(self.mesh, pdx_deform.load_anim(clip), limit=pdx_motion.KNEE_TOLERANCE).backward_frames:
                 break

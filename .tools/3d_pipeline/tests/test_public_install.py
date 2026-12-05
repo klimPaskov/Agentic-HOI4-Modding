@@ -19,8 +19,8 @@ from unittest.mock import patch
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-import bootstrap_3d_workflow as bootstrap  # noqa: E402
-import doctor  # noqa: E402
+import bootstrap_3d_workflow as bootstrap
+import doctor
 
 
 class PinnedRuntimes(unittest.TestCase):
@@ -273,6 +273,22 @@ class MotionLibraryStep(unittest.TestCase):
 
 
 class Doctor(unittest.TestCase):
+    def test_it_reports_with_none_of_the_packages_installed(self) -> None:
+        code = (
+            "import sys, runpy\n"
+            "for name in ('numpy', 'PIL', 'scipy'):\n    sys.modules[name] = None\n"
+            "sys.argv = ['doctor.py', '--json']\n"
+            f"sys.path.insert(0, {str(PIPELINE_ROOT)!r})\n"
+            f"runpy.run_path({str(PIPELINE_ROOT / 'doctor.py')!r}, run_name='__main__')\n"
+        )
+        done = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=300)
+        self.assertIn(done.returncode, (0, 1), done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+        rows = {row["check"]: row for row in json.loads(done.stdout)["checks"]}
+        self.assertEqual(rows["python packages"]["status"], "FAIL")
+        self.assertTrue(rows["python packages"]["fix"])
+        self.assertIn("free disk", rows)
+
     def test_a_failure_prints_its_fix_and_exits_one(self) -> None:
         report = doctor.Report()
         report.add("PASS", "python", "Python 3.13")

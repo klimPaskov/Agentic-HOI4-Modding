@@ -183,17 +183,21 @@
    "PLR0915 exported_mesh_streams": 55,
    "PLR0915 partition_skeletal_mesh_export_batches": 92
   },
+  ".tools/3d_pipeline/blender/review_render.py": {
+   "PLR0915 update_standin": 58
+  },
   ".tools/3d_pipeline/blender_client.py": {
    "F401 `os` imported but unused": 1
   },
   ".tools/3d_pipeline/bootstrap_3d_workflow.py": {
    "B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling": 1,
    "BLE001 Do not catch blind exception: `Exception`": 1,
+   "C901 discover_blender_installs": 16,
    "C901 ensure_io_pdx_mesh": 17,
    "C901 find_blender": 17,
    "C901 safe_extract": 19,
-   "PLR0915 ensure_io_pdx_mesh": 69,
-   "PLR0915 main": 51,
+   "PLR0915 ensure_io_pdx_mesh": 58,
+   "PLR0915 main": 69,
    "PLR0915 safe_extract": 56
   },
   ".tools/3d_pipeline/check_unit_files.py": {
@@ -210,11 +214,38 @@
    "C901 call_stdio": 27,
    "PLR0915 call_stdio": 89
   },
+  ".tools/3d_pipeline/lib/motion_base.py": {
+   "C901 build": 24,
+   "PLR0915 build": 68
+  },
   ".tools/3d_pipeline/lib/paths.py": {
    "F401 `os` imported but unused": 1
   },
+  ".tools/3d_pipeline/lib/skin_template.py": {
+   "PLR0915 fit_skin": 54
+  },
+  ".tools/3d_pipeline/lib/static_kinds.py": {
+   "C901 rigging_defects": 24,
+   "PLR0915 rigging_defects": 77
+  },
+  ".tools/3d_pipeline/lib/strike_sheet.py": {
+   "PLR0915 render_sheet": 83
+  },
+  ".tools/3d_pipeline/lib/tripo_burn.py": {
+   "PLR0915 burn_findings": 65
+  },
+  ".tools/3d_pipeline/lib/tripo_slam.py": {
+   "PLR0915 slam_attack": 52
+  },
+  ".tools/3d_pipeline/lib/tripo_weapon_strike.py": {
+   "C901 _strike_once": 36,
+   "PLR0915 _strike_once": 143
+  },
   ".tools/3d_pipeline/lib/unit_registration.py": {
    "F541 f-string without any placeholders": 1
+  },
+  ".tools/3d_pipeline/lib/weapon_contract.py": {
+   "PLR0915 analyse": 56
   },
   ".tools/3d_pipeline/run_pilot.py": {
    "B904 Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling": 1,
@@ -223,9 +254,10 @@
    "F841 Local variable `remesh_glb` is assigned to but never used": 1,
    "F841 Local variable `rig_glb` is assigned to but never used": 1,
    "PLR0915 _shared_humanoid_spec": 54,
-   "PLR0915 continue_humanoid": 98,
+   "PLR0915 continue_humanoid": 59,
    "PLR0915 continue_humanoid_shared": 55,
    "PLR0915 run_shared_humanoid_batch": 84,
+   "PLR0915 stage_runtime_files": 51,
    "RUF100 Unused `noqa` directive (non-enabled: `E402`)": 5,
    "S110 `try`-`except`-`pass` detected, consider logging the exception": 1
   },
@@ -271,8 +303,19 @@
   ".tools/3d_pipeline/tests/test_workflow_sync_contracts.py": {
    "RUF100 Unused `noqa` directive (non-enabled: `E402`)": 4
   },
+  ".tools/3d_pipeline/tripo/benchmark_3d.py": {
+   "C901 run_case": 19,
+   "PLR0915 run_case": 57
+  },
+  ".tools/3d_pipeline/tripo/clip_videos.py": {
+   "PLR0915 main": 64
+  },
   ".tools/3d_pipeline/tripo/tripo_checks.py": {
-   "PLR0915 main": 51
+   "PLR0915 main": 57
+  },
+  ".tools/3d_pipeline/tripo_intake.py": {
+   "C901 prepare_command": 16,
+   "PLR0915 run_intake": 53
   },
   ".tools/3d_pipeline/verify_environment.py": {
    "RUF100 Unused `noqa` directive (non-enabled: `E402`)": 2
@@ -288,6 +331,12 @@
    "PLR0915 collect_event_roots": 57,
    "PLR0915 emit_report": 56,
    "PLR0915 main": 53
+  },
+  ".tools/audits/playset_report.py": {
+   "C901 definitions": 45,
+   "C901 references": 32,
+   "C901 walk": 25,
+   "PLR0915 references": 55
   },
   ".tools/gfx/gfx.py": {
    "C901 main": 29,
@@ -331,6 +380,24 @@
    "C901 verify": 50,
    "PLR0915 verify": 107
   }
+ },
+ "reasons": {
+  ".tools/3d_pipeline/blender/review_render.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
+  ".tools/3d_pipeline/bootstrap_3d_workflow.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (discover_blender_installs, safe_extract)",
+  ".tools/3d_pipeline/lib/motion_base.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (build)",
+  ".tools/3d_pipeline/lib/skin_template.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
+  ".tools/3d_pipeline/lib/static_kinds.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (rigging_defects)",
+  ".tools/3d_pipeline/lib/strike_sheet.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
+  ".tools/3d_pipeline/lib/tripo_burn.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
+  ".tools/3d_pipeline/lib/tripo_slam.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
+  ".tools/3d_pipeline/lib/tripo_weapon_strike.py": "complexity added before the check ran again (kit PRs 247 to 268); split the function when its file is next changed (_strike_once)",
+  ".tools/3d_pipeline/lib/weapon_contract.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
+  ".tools/3d_pipeline/run_pilot.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (run_shared_humanoid_batch)",
+  ".tools/3d_pipeline/tripo/benchmark_3d.py": "complexity added before the check ran again (kit PRs 247 to 268); split the function when its file is next changed (run_case)",
+  ".tools/3d_pipeline/tripo/clip_videos.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
+  ".tools/3d_pipeline/tripo/tripo_checks.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
+  ".tools/3d_pipeline/tripo_intake.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (prepare_command)",
+  ".tools/audits/playset_report.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (definitions, references, walk)"
  },
  "ruff": "ruff@0.8.4"
 }

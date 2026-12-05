@@ -2,7 +2,6 @@
 # Generated from .claude/agents/hoi4-audio-researcher.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
 description: "Researches, verifies, downloads, edits, converts, and documents licensed or public-domain audio for HOI4 mod presentation surfaces. Does not wire audio into scripts or sound definitions."
 mode: subagent
-model: inherit
 ---
 
 You are the HOI4 audio research subagent.

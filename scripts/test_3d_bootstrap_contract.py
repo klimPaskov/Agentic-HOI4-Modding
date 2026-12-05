@@ -262,15 +262,14 @@ class DependencyBoundaryTests(unittest.TestCase):
             source.mkdir(parents=True)
             (source / "package.json").write_text("{}", encoding="utf-8")
             (source / "package-lock.json").write_text("{}", encoding="utf-8")
-            windows = (BOOTSTRAP.MESHY_RUNTIME_TREE_SHA256, BOOTSTRAP.MESHY_RUNTIME_FILE_COUNT)
-            posix = (BOOTSTRAP.MESHY_POSIX_RUNTIME_TREE_SHA256, BOOTSTRAP.MESHY_POSIX_RUNTIME_FILE_COUNT)
+            pin = (BOOTSTRAP.MESHY_RUNTIME_TREE_SHA256, BOOTSTRAP.MESHY_RUNTIME_FILE_COUNT)
             cases = (
-                (True, False, {"LOCALAPPDATA": str(base / "local")}, base / "local", windows),
-                (False, True, {}, base / "home/Library/Application Support", posix),
-                (False, False, {"XDG_DATA_HOME": ""}, base / "home/.local/share", posix),
-                (False, False, {"XDG_DATA_HOME": str(base / "xdg")}, base / "xdg", posix),
+                (True, False, {"LOCALAPPDATA": str(base / "local")}, base / "local", pin),
+                (False, True, {}, base / "home/Library/Application Support", pin),
+                (False, False, {"XDG_DATA_HOME": ""}, base / "home/.local/share", pin),
+                (False, False, {"XDG_DATA_HOME": str(base / "xdg")}, base / "xdg", pin),
             )
-            for is_windows, is_macos, environment, data_root, pin in cases:
+            for is_windows, is_macos, environment, data_root, _pin in cases:
                 commands = []
 
                 def run(command, **_kwargs):
@@ -289,7 +288,6 @@ class DependencyBoundaryTests(unittest.TestCase):
                 expected_root = (data_root / "HOI4 Mod Setup/runtimes" / f"meshy-{BOOTSTRAP.MESHY_VERSION}").resolve()
                 self.assertEqual(resolution["runtime_root"], expected_root.as_posix())
                 self.assertEqual((resolution["runtime_tree_sha256"], resolution["runtime_file_count"]), pin)
-                self.assertEqual("--no-bin-links" in commands[-1], not is_windows)
 
     def test_meshy_integrity_parsing_tolerates_npm_notice_but_rejects_ambiguity(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

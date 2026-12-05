@@ -1,0 +1,10 @@
+{
+  "npm": [
+    {
+      "advisory": "GHSA-mrhx-c7xc-m3w5",
+      "package": "zod",
+      "reason": "No fix inside the zod 3 range that @meshy-ai/meshy-mcp-server 0.6.9 requires. It is a memory exhaustion on oversized input to a local stdio server that only the user's own agent calls.",
+      "revisit": "When the Meshy server pin moves."
+    }
+  ]
+}

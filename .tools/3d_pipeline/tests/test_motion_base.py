@@ -51,8 +51,29 @@ class Layers(unittest.TestCase):
         ahead = (joint(self.mesh, leaning, "Head") - joint(self.mesh, plain, "Head")) @ forward
         self.assertGreater(float(ahead.mean()), 0.01 * self.mesh.height)
         wide = M.apply_layers(self.mesh, self.anim, M.Layers(stance=8.0))
-        span = lambda a: np.abs((joint(self.mesh, a, "LeftFoot") - joint(self.mesh, a, "RightFoot")) @ left).mean()  # noqa: E731
+        span = lambda a: np.abs((joint(self.mesh, a, "LeftFoot") - joint(self.mesh, a, "RightFoot")) @ left).mean()
         self.assertGreater(span(wide), span(plain) + 0.01 * self.mesh.height)
+
+    def turned(self, degrees):
+        anim = M._copy(self.anim)
+        root = next(b for b, p in zip(self.mesh.bones, self.mesh.parents) if p < 0)
+        up = S.body_axes(self.mesh)[0]
+        turn = M.Rotation.from_rotvec(up * np.radians(degrees))
+        anim.channels[root]["q"] = (turn * M._rot(anim.channels[root]["q"])).as_quat()
+        anim.channels[root]["t"] = turn.apply(anim.channels[root]["t"])
+        return anim
+
+    def test_a_clip_turned_sideways_is_turned_back_to_face_the_front(self):
+        before = M.hip_turn(self.mesh, self.turned(60.0))
+        self.assertGreater(abs(float(before.mean())), 50.0)
+        for degrees in (60.0, -60.0):
+            after = M.hip_turn(self.mesh, M.apply_layers(self.mesh, self.turned(degrees), M.Layers()))
+            self.assertLess(abs(float(after.mean())), 1.0, degrees)
+
+    def test_a_clip_that_turns_past_the_limit_is_refused_by_the_facing_gate(self):
+        faults, numbers = M._gate(self.mesh, "defend", self.turned(M.MAX_TURN["defend"] + 15.0), armed=False)
+        self.assertTrue(faults and faults[0].startswith("TRIPO-BASE-FACING"), faults)
+        self.assertGreater(numbers["turn"], M.MAX_TURN["defend"])
 
     def test_every_frame_is_put_back_on_the_ground(self):
         before = M._lowest_feet(self.mesh, self.anim)

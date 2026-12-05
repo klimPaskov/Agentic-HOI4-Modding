@@ -613,6 +613,39 @@ class ContextBudget(unittest.TestCase):
 		forced = subprocess.run([sys.executable, "-B", str(mod.path(".tools/sync/check_guidance_size.py")), "--root", str(mod.root), "--strict"], capture_output=True, text=True)
 		self.assertEqual(forced.returncode, 1)
 
+	def set_budget(self, **values):
+		path = self.mod.path(".tools/sync/read_limits.json")
+		limits = json.loads(path.read_text(encoding="utf-8"))
+		limits["context_budget"].update(values)
+		path.write_text(json.dumps(limits), encoding="utf-8")
+
+	def test_the_always_loaded_total_is_reported_and_held_to_its_budget(self):
+		self.set_budget(session_tokens=200, agent_description_max_chars=1000)
+		result = self.check()
+		self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+		self.assertIn("Always-loaded guidance: about", result.stdout)
+		for index in range(30):  # many small skills: each one fits, together they outgrow the session budget
+			self.skill(f"skill-{index:02d}", description="Use when a fixture needs one more listed skill for this test.")
+		result = self.check()
+		self.assertEqual(result.returncode, 1)
+		self.assertIn("SESSION: the always-loaded guidance is about", result.stdout)
+
+	def test_guidance_points_at_research_registers_never_reports(self):
+		self.mod.write(".claude/skills/skill-a/SKILL.md", "---\nname: skill-a\ndescription: Use when a fixture needs one sentence.\n---\n\nRead docs/research/register.md first. The hoi4-text-audio-research skill is a topic, not a report.\n")
+		result = self.check()
+		self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+		self.mod.write(".claude/agents/hoi4-beta.md", agent_text("hoi4-beta") + "\nRead docs/research/tool-search-survey.md and .work/bench/run.log.\n")
+		result = self.check()
+		self.assertEqual(result.returncode, 1)
+		self.assertIn("RESEARCH: .claude/agents/hoi4-beta.md points at .work/bench/run.log", result.stdout)
+		self.assertIn("points at docs/research/tool-search-survey.md", result.stdout)
+
+	def test_a_long_agent_description_fails(self):
+		self.set_budget(agent_description_max_chars=10)
+		result = self.check()
+		self.assertEqual(result.returncode, 1)
+		self.assertIn("DESCRIPTION: .claude/agents/hoi4-alpha.md description is", result.stdout)
+
 	@unittest.skipUnless((SYNC.parents[1] / "hoi4-mod-setup.manifest.json").is_file(), "only the kit's source package has its package manifest; an installed mod reports a different line")
 	def test_the_real_package_stays_inside_the_budget(self):
 		result = subprocess.run([sys.executable, "-B", str(SYNC / "check_guidance_size.py"), "--root", str(SYNC.parents[1])], capture_output=True, text=True)

@@ -26,6 +26,7 @@ A summary in `CLAUDE.md` never replaces the full rule here.
 | [checks-and-tools.md](references/checks-and-tools.md) | Before running a check, adding a tool or script, or reading a check result. | 4a |
 | [completion-proof.md](references/completion-proof.md) | Before claiming a goal complete and before writing the final report. | 5 |
 | [content-integration.md](references/content-integration.md) | Before wiring an event, a focus tree or a visual asset into the mod. | 6, 7 and 8 |
+| [previews.md](references/previews.md) | Before planning or building anything the player sees, and before showing the user any picture. | 4 and 8 |
 | [skill-maintenance.md](references/skill-maintenance.md) | Before creating, changing or sizing a skill, agent prompt or instruction file. | 9 |
 | [git.md](references/git.md) | Before committing. | 10 |
 
@@ -33,6 +34,7 @@ A summary in `CLAUDE.md` never replaces the full rule here.
 
 - Read the wiki and the installed game documentation through `hoi4.reference_*` before editing engine-facing source.
 - Never use `<=` or `>=`, never hard-code tunable numbers, and indent script with tabs.
+- Write for the running game, not for vanilla: choose countries and states by role, never copy a base-game file to add to it, and keep references to content you do not own in one adapter file (coding style rule 16).
 - Write localisation as UTF-8 with BOM, in the same change as the content it names.
 - Launch Hearts of Iron IV only as the in-game testing answer recorded in the consultation allows, or when the user asks, through `hoi4-live-playtest`. `hoi4-debug-playtest` still needs the user to name it.
 - A goal is complete only with evidence. Report every simplification, omission and blocker.

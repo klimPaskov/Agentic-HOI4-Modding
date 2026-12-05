@@ -89,6 +89,53 @@ class GateTest(unittest.TestCase):
 		self.assertEqual(self.run_main("--hook", "session-start")[1], "")
 		self.assertEqual(self.run_main()[0], 0)
 
+	def test_session_start_warns_when_registered_agent_tools_is_not_installed(self):
+		mcp = {"mcpServers": {"hoi4_agent_tools": {"command": "hoi4-agent-tools-not-installed-anywhere"}}}
+		(self.root / ".mcp.json").write_text(json.dumps(mcp), encoding="utf-8")
+		out = self.run_main("--hook", "session-start")[1]
+		self.assertIn("HOI4 Agent Tools is registered in .mcp.json but `hoi4-agent-tools-not-installed-anywhere` is not installed", out)
+		mcp["mcpServers"]["hoi4_agent_tools"]["command"] = sys.executable
+		(self.root / ".mcp.json").write_text(json.dumps(mcp), encoding="utf-8")
+		self.assertEqual(self.run_main("--hook", "session-start")[1], "", "an installed command stays silent")
+
+	def transcript(self, *rows):
+		path = self.root / "transcript.jsonl"
+		path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+		return str(path)
+
+	# The shape Claude Code 2.1.288 writes when a server misses MCP_TIMEOUT.
+	FAILED = {"type": "attachment", "attachment": {"type": "deferred_tools_delta", "addedNames": ["Read"], "failedMcpServers": [
+		{"name": "hoi4_agent_tools", "errorCode": "CONNECT_TIMEOUT", "error": "MCP server hoi4_agent_tools connection timed out after 300ms"}]}}
+
+	@staticmethod
+	def said(text):
+		return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}}
+
+	def test_prompt_hook_says_when_agent_tools_failed_to_connect(self):
+		path = self.transcript(self.FAILED)
+		out = self.run_main("--hook", "prompt", stdin=json.dumps({"prompt": "Add an event", "transcript_path": path}))[1]
+		self.assertIn("HOI4 Agent Tools is not connected this session (MCP server hoi4_agent_tools connection timed out after 300ms)", out)
+		reconnected = {"type": "attachment", "attachment": {"type": "deferred_tools_delta", "failedMcpServers": [],
+			"addedNames": ["mcp__hoi4_agent_tools__hoi4_script_validate"]}}
+		path = self.transcript(self.FAILED, reconnected)
+		out = self.run_main("--hook", "prompt", stdin=json.dumps({"prompt": "Add an event", "transcript_path": path}))[1]
+		self.assertNotIn("not connected", out)
+
+	def test_stop_hook_blocks_an_answer_that_hides_missing_agent_tools_once(self):
+		hiding = self.transcript(self.FAILED, self.said("Event created. All checks passed."))
+		blocked = self.stop_with({"transcript_path": hiding})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("does not say that HOI4 Agent Tools is unavailable", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": hiding, "stop_hook_active": True}), {}, "it blocks once, never in a loop")
+		honest = self.transcript(self.FAILED, self.said("HOI4 Agent Tools did not connect, so script validation was not run."))
+		self.assertEqual(self.stop_with({"transcript_path": honest}), {})
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("Done."))}), {}, "connected tools: no block")
+
+	def stop_with(self, extra):
+		code, out = self.run_main("--hook", "stop", stdin=json.dumps({"session_id": "s1", "stop_hook_active": False, **extra}))
+		self.assertEqual(code, 0)
+		return json.loads(out) if out.strip() else {}
+
 	def test_planning_state_does_not_gate(self):
 		self.ledger([feature("country")], state="planning")
 		self.assertEqual(self.stop(), {})
@@ -191,10 +238,39 @@ class GateTest(unittest.TestCase):
 		gate = mod_gate.evaluate(self.root, {})
 		self.assertEqual(gate.problems, [])
 		self.assertTrue(any("could not run" in note for note in gate.notes))
+		output = io.StringIO()
+		with contextlib.redirect_stdout(output):
+			mod_gate.report(self.root)
+		self.assertNotIn("the checks are clean", output.getvalue())
+		self.assertIn("did not run", output.getvalue())
 		self.set_check_exit(0)
 		self.assertEqual(self.problems(), [])
 		calls = (self.root / ".tmp" / "check_calls.txt").read_text(encoding="utf-8")
 		self.assertIn("full --only localisation asset-wiring script-rules load-rules gui-rules", calls)
+
+	def test_the_offline_load_check_validates_every_mod_script(self):
+		self.write("docs/evidence.md", "ok")
+		self.write("common/national_focus/t.txt", "focus_tree = { }")
+		self.write("events/t.txt", "namespace = t")
+		self.write(".tools/audits/validate_scripts_mcp.py", "\n".join([
+			"import sys", "from pathlib import Path", "root = Path(__file__).resolve().parents[2]",
+			"listed = (root / sys.argv[2]).read_text(encoding='utf-8').split()",
+			"(root / '.tmp' / 'load_listed.txt').write_text(' '.join(listed), encoding='utf-8')",
+			"code = int((root / '.tmp' / 'load_exit.txt').read_text())",
+			"print('events/t.txt:1: error MCP-SCRIPT-ERROR SCRIPT_SYNTAX unexpected }') if code == 1 else None",
+			"raise SystemExit(code)", ""]))
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])])
+		self.write(".tmp/load_exit.txt", "1")
+		problems = self.problems()
+		self.assertTrue(any("validate_scripts_mcp.py" in problem and "SCRIPT_SYNTAX" in problem for problem in problems))
+		listed = (self.root / ".tmp" / "load_listed.txt").read_text(encoding="utf-8").split()
+		self.assertEqual(listed, ["common/national_focus/t.txt", "events/t.txt"])
+		self.write(".tmp/load_exit.txt", "2")
+		gate = mod_gate.evaluate(self.root, {})
+		self.assertEqual(gate.problems, [])
+		self.assertTrue(any("validate_scripts_mcp.py" in note and "could not run" in note for note in gate.notes))
+		self.write(".tmp/load_exit.txt", "0")
+		self.assertEqual(self.problems(), [])
 
 	def test_final_scan_waits_for_every_feature(self):
 		self.ledger([feature("country")])
@@ -270,10 +346,17 @@ class GateTest(unittest.TestCase):
 		smoke["covers"] = ["country", "events"]
 		self.ledger(done, live_testing={"run": "yes", "smoke": smoke})
 		self.assertEqual(self.problems(), [])
-		self.ledger(done, live_testing={"run": "yes", "blocker": {"needs": "in_game", "reason": "Linux has no mod launch"}})
+		handed = {"needs": "in_game", "reason": "Linux has no mod launch"}
+		self.ledger(done, live_testing={"run": "yes", "blocker": handed})
+		self.assertTrue(any("handed to the user without a checklist" in problem for problem in self.problems()))
+		self.write("docs/mod/in-game-checklist.md", "- [ ] Enable the mod in the launcher\n- [ ] Start 1936 as ATL\n")
+		self.ledger(done, live_testing={"run": "yes", "blocker": handed, "checklist": "docs/mod/in-game-checklist.md"})
+		self.assertTrue(any("has 2 checklist step(s)" in problem for problem in self.problems()))
+		self.write("docs/mod/in-game-checklist.md", "- [ ] Enable the mod in the launcher\n- [ ] Start 1936 as ATL\n"
+			"- [ ] Open the focus tree and check the Veil branch shows\n- [ ] Paste error.log lines that name the mod\n")
 		gate = mod_gate.evaluate(self.root, {})
 		self.assertEqual(gate.problems, [])
-		self.assertTrue(any("smoke test blocked" in note for note in gate.notes))
+		self.assertTrue(any("NOT TESTED IN GAME" in note for note in gate.notes))
 
 	def test_phase_smoke_before_the_next_phase(self):
 		self.write("docs/evidence.md", "ok")
