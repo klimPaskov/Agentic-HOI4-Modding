@@ -134,6 +134,15 @@ class Plan(unittest.TestCase):
         self.assertNotEqual(key(first), key(second))
         self.assertEqual(first["steps"][-1]["fetch_to"], "inbox/horse__model.glb")
 
+    def test_every_paid_call_of_a_plan_has_its_own_key(self) -> None:
+        for name in ("humanoid", "quadruped", "building"):
+            preset = {"name": name, **tripo_presets.get(name)}
+            plan = tripo_mcp.build_plan("unit", spec_for(name), preset)
+            keys = [call["arguments"]["idempotency_key"] for step in plan["steps"] for call in step.get("calls", [])
+                    if "idempotency_key" in call.get("arguments", {})]
+            self.assertTrue(keys, name)
+            self.assertEqual(len(set(keys)), len(keys), name)
+
     def test_the_budget_stops_the_plan_before_the_call_it_cannot_cover(self) -> None:
         preset = {"name": "humanoid", **tripo_presets.get("humanoid")}
         plan = tripo_mcp.build_plan("orc", {**spec_for("humanoid"), "credit_budget": 60}, preset)

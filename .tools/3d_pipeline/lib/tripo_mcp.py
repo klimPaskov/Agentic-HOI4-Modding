@@ -176,6 +176,9 @@ def build_plan(slug: str, spec: Dict[str, Any], preset: Dict[str, Any], *, attem
             plan_steps.append(item)
             continue
         calls: List[Dict[str, Any]] = []
+        # Two paid calls of one step (texture then PBR, a made motion then its retarget) must not share a key: a lookup by the
+        # second call's key would find the first call's task.
+        writes = [call["tool"] for call in entry["calls"] if call["tool"] in WRITE_TOOLS]
         for call in entry["calls"]:
             repeat = candidates if call.get("per_candidate") else [None]
             for index, candidate in enumerate(repeat, start=1):
@@ -184,7 +187,8 @@ def build_plan(slug: str, spec: Dict[str, Any], preset: Dict[str, Any], *, attem
                 if call.get("arguments") is not None:
                     made["arguments"] = _fill(call["arguments"], config, polycount)
                 if call["tool"] in WRITE_TOOLS:
-                    made["arguments"]["idempotency_key"] = idempotency_key(slug, step, attempt, index if candidate else None)
+                    keyed = step if len(writes) < 2 else f"{step}-{call['tool'].removeprefix('tripo_')}"
+                    made["arguments"]["idempotency_key"] = idempotency_key(slug, keyed, attempt, index if candidate else None)
                 if candidate:
                     made["candidate"] = candidate
                     motion_id = preset_motion_id(candidate["clip"], config)
