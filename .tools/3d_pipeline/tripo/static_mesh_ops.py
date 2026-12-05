@@ -49,16 +49,33 @@ def _caps(bm):
     return np.array([bool(layer is not None and f[layer]) for f in bm.faces], dtype=bool)
 
 
-def drop_doubled_caps(bm) -> int:
-    """Delete the hole caps that lie on a sheet's own surface (`lib.static_deck.doubled_caps`), and say how many."""
+def sink_doubled_caps(bm) -> int:
+    """Move the hole caps that lie on a sheet's own surface (`lib.static_deck.doubled_caps`) just behind it, on their own
+    vertices, and say how many."""
 
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     points, triangles = bm_arrays(bm)
     bm.faces.ensure_lookup_table()
-    doubled = [bm.faces[int(f)] for f in static_deck.doubled_caps(points, triangles, _caps(bm))]
-    if doubled:
-        bmesh.ops.delete(bm, geom=doubled, context="FACES")
-    return len(doubled)
+    depths = {bm.faces[f]: depth for f, depth in static_deck.doubled_caps(points, triangles, _caps(bm)).items()}
+    left = set(depths)
+    while left:  # one cap's triangles move together
+        group, queue = [], [left.pop()]
+        while queue:
+            face = queue.pop()
+            group.append(face)
+            for edge in face.edges:
+                for other in edge.link_faces:
+                    if other in left:
+                        left.remove(other)
+                        queue.append(other)
+        depth = max(depths[face] for face in group)
+        for face in group:
+            face.normal_update()
+        away = sum((face.normal * face.calc_area() for face in group), Vector((0, 0, 0))).normalized()
+        split = bmesh.ops.split(bm, geom=group)["geom"]
+        for vert in [g for g in split if isinstance(g, bmesh.types.BMVert)]:
+            vert.co -= away * depth
+    return len(depths)
 
 
 def patch_deck(bm) -> dict:

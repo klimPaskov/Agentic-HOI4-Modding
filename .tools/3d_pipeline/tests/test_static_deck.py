@@ -115,6 +115,14 @@ class DeckSheets(unittest.TestCase):
             x = 1.2 + 0.3 * (y + 3.0) / 5.0 * 0.5  # halfway across the wedge
             self.assertTrue(within((x, y), vertices, faces), (x, y))
 
+    def test_a_sheet_follows_a_tip_narrower_than_a_cell(self):
+        # the gap is 0.3 wide at one end and narrows over 6 units to 0.0135: its last stretch is under one 0.02 cell wide
+        gap = level(-1.5, 1.2, -5.0, 5.0) + level(1.2, 1.5, -5.0, -3.0) + level(1.2, 1.5, 3.0, 5.0)
+        gap += [((1.5, -3.0, DECK), (1.5, 3.0, DECK), (1.2135, 3.0, DECK))]
+        vertices, faces, _uvs, report = self.patches(sides() + gap)
+        self.assertEqual(report["holes"], 1)
+        self.assertTrue(within((1.206, 3.0), vertices, faces))
+
     def test_a_sheet_follows_the_deck_beside_the_hole_not_a_far_low_corner(self):
         points, triangles = ship(sides() + broken_deck())
         points[:, 2] = np.where(np.abs(points[:, 2] - DECK) < 1e-9, DECK + 0.02 * points[:, 1], points[:, 2])  # sheer
@@ -123,12 +131,14 @@ class DeckSheets(unittest.TestCase):
         under = DECK + 0.02 * vertices[:, 1] - vertices[:, 2]
         self.assertTrue((under > 0).all() and (under < 0.05).all(), under)
 
-    def test_a_cap_on_a_sheet_closes_nothing_and_is_found(self):
+    def test_a_cap_on_a_sheet_is_found_with_the_depth_that_hides_it(self):
         deck = level(-1.5, 1.5, -5.0, 5.0)
         cap = level(-1.0, 1.0, -2.0, 2.0, DECK + 0.03)
         points, triangles = ship(sides() + deck + cap)
         capped = np.arange(len(triangles)) >= len(triangles) - len(cap)
-        self.assertEqual(list(static_deck.doubled_caps(points, triangles, capped)), list(np.flatnonzero(capped)))
+        depths = static_deck.doubled_caps(points, triangles, capped)
+        self.assertEqual(sorted(depths), list(np.flatnonzero(capped)))
+        self.assertTrue(all(0.03 < d < 0.06 for d in depths.values()), depths)  # it stands 0.03 proud of the deck
         back = [face[::-1] for face in cap]  # a back side is turned the other way: it stays
         points, triangles = ship(sides() + deck + back)
         self.assertEqual(len(static_deck.doubled_caps(points, triangles, capped)), 0)
