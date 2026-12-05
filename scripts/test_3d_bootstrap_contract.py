@@ -248,11 +248,46 @@ class DependencyBoundaryTests(unittest.TestCase):
                     BOOTSTRAP, "run", return_value=f'"{BOOTSTRAP.MESHY_INTEGRITY}"'
                 ), mock.patch.dict(
                     os.environ, {"LOCALAPPDATA": str(Path(temporary) / "local")}, clear=False
-                ):
+                ), mock.patch.object(BOOTSTRAP, "WINDOWS", True):
                 resolution = BOOTSTRAP.ensure_meshy_runtime(pipeline, Path("C:/node/npx.cmd"))
         self.assertEqual(resolution["version"], BOOTSTRAP.MESHY_VERSION)
         self.assertEqual(resolution["integrity"], BOOTSTRAP.MESHY_INTEGRITY)
         self.assertEqual(resolution["runtime_tree_sha256"], BOOTSTRAP.MESHY_RUNTIME_TREE_SHA256)
+
+    def test_meshy_runtime_follows_each_platforms_folder_and_pin(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            pipeline = base / "pipeline"
+            source = pipeline / "meshy_runtime"
+            source.mkdir(parents=True)
+            (source / "package.json").write_text("{}", encoding="utf-8")
+            (source / "package-lock.json").write_text("{}", encoding="utf-8")
+            pin = (BOOTSTRAP.MESHY_RUNTIME_TREE_SHA256, BOOTSTRAP.MESHY_RUNTIME_FILE_COUNT)
+            cases = (
+                (True, False, {"LOCALAPPDATA": str(base / "local")}, base / "local", pin),
+                (False, True, {}, base / "home/Library/Application Support", pin),
+                (False, False, {"XDG_DATA_HOME": ""}, base / "home/.local/share", pin),
+                (False, False, {"XDG_DATA_HOME": str(base / "xdg")}, base / "xdg", pin),
+            )
+            for is_windows, is_macos, environment, data_root, _pin in cases:
+                commands = []
+
+                def run(command, **_kwargs):
+                    commands.append(command)
+                    return f'"{BOOTSTRAP.MESHY_INTEGRITY}"'
+
+                with mock.patch.object(BOOTSTRAP, "WINDOWS", is_windows), mock.patch.object(BOOTSTRAP, "MACOS", is_macos), \
+                        mock.patch.object(BOOTSTRAP.Path, "home", return_value=base / "home"), \
+                        mock.patch.dict(os.environ, environment, clear=False), \
+                        mock.patch.object(BOOTSTRAP, "npm_for_npx", return_value=Path("npm")), \
+                        mock.patch.object(BOOTSTRAP, "run", side_effect=run), \
+                        mock.patch.object(BOOTSTRAP, "mesh_y_tree_identity", return_value=pin), \
+                        mock.patch.object(BOOTSTRAP, "sha256_path", side_effect=[
+                            BOOTSTRAP.MESHY_RUNTIME_PACKAGE_SHA256, BOOTSTRAP.MESHY_RUNTIME_LOCK_SHA256]):
+                    resolution = BOOTSTRAP.ensure_meshy_runtime(pipeline, Path("npx"))
+                expected_root = (data_root / "HOI4 Mod Setup/runtimes" / f"meshy-{BOOTSTRAP.MESHY_VERSION}").resolve()
+                self.assertEqual(resolution["runtime_root"], expected_root.as_posix())
+                self.assertEqual((resolution["runtime_tree_sha256"], resolution["runtime_file_count"]), pin)
 
     def test_meshy_integrity_parsing_tolerates_npm_notice_but_rejects_ambiguity(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -272,8 +307,9 @@ class DependencyBoundaryTests(unittest.TestCase):
                     BOOTSTRAP.MESHY_RUNTIME_FILE_COUNT,
                 )),
                 mock.patch.dict(os.environ, {"LOCALAPPDATA": str(Path(temporary) / "local")}, clear=False),
+                mock.patch.object(BOOTSTRAP, "WINDOWS", True),
             ]
-            with common[0], common[1], common[2], common[3], mock.patch.object(
+            with common[0], common[1], common[2], common[3], common[4], mock.patch.object(
                 BOOTSTRAP,
                 "run",
                 return_value=f'npm notice update available\n"{BOOTSTRAP.MESHY_INTEGRITY}"\n',
