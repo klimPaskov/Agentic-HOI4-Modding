@@ -38,6 +38,8 @@ Windows or macOS warns about an unknown publisher the first time? That is expect
 
 Prefer to do it by hand? Follow the [manual setup](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md).
 
+Something missing or untested? See the [known limits](docs/known-limits.md).
+
 ## What you get
 
 - **Project instructions** (`CLAUDE.md`, or `AGENTS.md` for other clients) with your mod name, prefix and game folder.
