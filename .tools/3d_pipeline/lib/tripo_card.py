@@ -31,6 +31,12 @@ FADE_ROLE = "attack"
 DROP_ROLE = "death"
 WEAPON_PART = "tripo_part_1"
 WEAPON_BONE = "Weapon"
+# `tripo.weapon.source` "fused": the weapon stays in the body mesh as Tripo modelled and rigged it, with no part, no bone and no grip
+# stage (the armed method trial of 2026-12-05: a Smart Mesh body rigged whole ranked first in a blind review, docs/3d-units.md).
+FUSED = "fused"
+FUSED_CARD_MESSAGE = (
+    "tripo.weapon.source is \"fused\": the card has no steps for it yet. Follow docs/3d-units.md, Armed units, \"The weapon kept in the "
+    "body\", step by step, and run tripo/arm_unit.py at its step 6.")
 # Optional grip numbers a job may set in `tripo.weapon.grip_options` (or `tripo.shield.grip_options`), with the stage option each one sets.
 WEAPON_OPTIONS = {"grip": "--grip", "length_ratio": "--length-ratio", "roll": "--roll", "head_toward": "--head-toward",
                   "hold_hand": "--hold-hand", "hold_axis": "--hold-axis"}
@@ -99,6 +105,12 @@ def route_of(spec: Dict[str, Any]) -> str:
 
 def is_armed(spec: Dict[str, Any]) -> bool:
     return bool((spec.get("tripo") or {}).get("weapon"))
+
+
+def is_fused(spec: Dict[str, Any]) -> bool:
+    """An armed job whose weapon stays in the body mesh (`tripo.weapon.source` "fused"): no part, no bone, no grip stage."""
+
+    return is_armed(spec) and ((spec.get("tripo") or {}).get("weapon") or {}).get("source") == FUSED
 
 
 def is_winged(spec: Dict[str, Any]) -> bool:
@@ -183,7 +195,10 @@ def problems(spec: Dict[str, Any]) -> List[str]:
     if is_armed(spec):
         found += _weapon_problems(block["weapon"])
     if has_shield(spec):
-        if not is_armed(spec):
+        if is_fused(spec):
+            found.append("a fused weapon takes no shield yet: the shield stage reads the gripped body. Make the weapon its own model "
+                         "(docs/3d-units.md, Armed units)")
+        elif not is_armed(spec):
             found.append("a shield goes in the free hand of an armed unit: the job needs tripo.weapon too")
         elif block["shield"].get("hand", OTHER_HAND.get(block["weapon"].get("hand"))) != OTHER_HAND.get(block["weapon"].get("hand")):
             found.append("tripo.shield.hand must be the other hand than tripo.weapon.hand")
@@ -233,6 +248,14 @@ def _weapon_problems(weapon: Dict[str, Any]) -> List[str]:
     found: List[str] = []
     if weapon.get("hand") not in HANDS:
         found.append(HAND_MESSAGE)
+    if weapon.get("source") == FUSED:
+        stray = [key for key in ("part", "bone", "grip_options") if key in weapon]
+        if stray:
+            found.append(f"a fused weapon has no {', '.join(stray)}: it stays in the body mesh with Tripo's own weights. Remove them, or "
+                         "make the weapon its own model and drop \"source\"")
+        if not str(weapon.get("name") or "").strip():
+            found.append("tripo.weapon.name names the weapon as the picture shows it, for example \"great axe\"")
+        return found
     if weapon.get("part", WEAPON_PART) != WEAPON_PART or weapon.get("bone", WEAPON_BONE) != WEAPON_BONE:
         found.append(f"tripo.weapon for a separately modelled weapon is part {WEAPON_PART} on bone {WEAPON_BONE}, the names the grip stage gives it")
     options = weapon.get("grip_options") or {}

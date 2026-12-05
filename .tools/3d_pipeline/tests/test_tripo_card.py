@@ -220,6 +220,69 @@ class ArmTests(unittest.TestCase):
             arm_unit.plan(unarmed_spec(), "hob", "blender", self.root)
 
 
+def fused_spec() -> dict:
+    """The armed method trial's winner (2026-12-05): the weapon stays in the body mesh with Tripo's own weights."""
+
+    spec = armed_spec()
+    spec["tripo"]["weapon"] = {"source": "fused", "hand": "RightHand", "name": "great axe"}
+    return spec
+
+
+class FusedWeaponTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.files = C.armed_files(self.root, "hob")
+
+    def test_a_fused_weapon_needs_its_hand_and_name_only(self) -> None:
+        self.assertTrue(C.is_fused(fused_spec()))
+        self.assertFalse(C.is_fused(armed_spec()))
+        self.assertEqual([item for item in C.problems(fused_spec()) if "weapon" in item], [])
+        spec = fused_spec()
+        spec["tripo"]["weapon"]["part"] = "tripo_part_1"
+        self.assertTrue(any("no part" in item for item in C.problems(spec)))
+        spec = fused_spec()
+        del spec["tripo"]["weapon"]["name"]
+        self.assertTrue(any("weapon.name" in item for item in C.problems(spec)))
+
+    def test_a_fused_weapon_takes_no_shield_yet(self) -> None:
+        spec = fused_spec()
+        spec["tripo"]["shield"] = {}
+        self.assertTrue(any("fused weapon takes no shield" in item for item in C.problems(spec)))
+
+    def test_no_stage_runs_and_no_weapon_file_is_needed(self) -> None:
+        write_glb(self.files["body"], CLIPS)
+        self.assertEqual(arm_unit.plan(fused_spec(), "hob", "blender", self.root), [])
+        self.assertFalse(self.files["weapon"].exists())
+
+    def test_arm_unit_copies_the_body_to_the_inbox(self) -> None:
+        write_glb(self.files["body"], CLIPS)
+        config = self.root / "3d_jobs.json"
+        config.write_text(json.dumps({"jobs": {"hob": fused_spec()}}), encoding="utf-8")
+        original = arm_unit.resolve_job_root
+        arm_unit.resolve_job_root = lambda slug: self.root
+        self.addCleanup(setattr, arm_unit, "resolve_job_root", original)
+        self.assertEqual(arm_unit.main(["--jobs-config", str(config), "hob", "--dry-run"]), 0)
+        self.assertFalse(self.files["rigged"].exists())
+        self.assertEqual(arm_unit.main(["--jobs-config", str(config), "hob", "--blender", "blender"]), 0)
+        self.assertEqual(self.files["rigged"].read_bytes(), self.files["body"].read_bytes())
+
+    def test_the_card_sends_a_fused_job_to_the_docs(self) -> None:
+        config = self.root / "3d_jobs.json"
+        config.write_text(json.dumps({"jobs": {"hob": fused_spec()}}), encoding="utf-8")
+        self.assertEqual(make_card.main(["--jobs-config", str(config), "hob", "--out", str(self.root / "CARD.md")]), 2)
+        self.assertFalse((self.root / "CARD.md").exists())
+
+    def test_the_fused_weapon_is_no_held_part_and_no_rigid_part(self) -> None:
+        from lib.tripo import held_parts
+        import tripo_intake
+
+        self.assertEqual(held_parts(fused_spec()), [])
+        self.assertEqual(tripo_intake.rigid_part_args(fused_spec()["tripo"], {}), [])
+        self.assertEqual(len(held_parts(armed_spec())), 1)
+
+
 class AttackLineTests(unittest.TestCase):
     RESULT = {"clips": {"chop": {"verdict": "fail", "reasons": ["stretch 8.90% > 5%"]}, "box_01": {"verdict": "pass", "reasons": []},
                         ATTACK + " high": {"verdict": "pass", "reasons": []}}}

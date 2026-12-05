@@ -36,7 +36,9 @@ def held_parts(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
     if not uses_tripo(spec):
         return []
     block = spec.get("tripo") or {}
-    parts = [dict(block["weapon"])] if block.get("weapon") else []
+    # a fused weapon (`source` "fused") is part of the body mesh: no rigid part, no bone of its own
+    weapon = block.get("weapon")
+    parts = [dict(weapon)] if weapon and weapon.get("source") != "fused" else []
     if isinstance(block.get("shield"), dict):  # an empty block is a shield with the default part and bone
         from lib.tripo_shield import SHIELD_BONE, SHIELD_PART
 
