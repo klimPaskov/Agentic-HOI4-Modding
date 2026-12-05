@@ -884,6 +884,36 @@
       "measure": 7.6871,
       "scale": 1.7,
       "runtime": 13.0681
+     },
+     {
+      "rel": "gfx/models/units/ships/generic_light_cruiser.mesh",
+      "measure": 8.6899,
+      "scale": 2.0,
+      "runtime": 17.3798
+     },
+     {
+      "rel": "gfx/models/units/ships/generic_heavy_cruiser.mesh",
+      "measure": 8.3788,
+      "scale": 2.1,
+      "runtime": 17.5955
+     },
+     {
+      "rel": "gfx/models/units/ships/generic_battleship.mesh",
+      "measure": 10.8645,
+      "scale": 1.5,
+      "runtime": 16.2967
+     },
+     {
+      "rel": "gfx/models/units/ships/generic_super_heavy_battleship.mesh",
+      "measure": 10.2179,
+      "scale": 2.5,
+      "runtime": 25.5447
+     },
+     {
+      "rel": "gfx/models/units/ships/generic_carrier.mesh",
+      "measure": 8.6584,
+      "scale": 2.1,
+      "runtime": 18.1826
      }
     ],
     "nearest": {

@@ -53,6 +53,11 @@ REFERENCES = {
         "hakko_ichiu", "hofburg_palace", "kremlin", "nanjing_presidential_palace", "national_diet", "prague_castle",
         "reichstag", "sadabad_complex", "statue_of_liberty", "taj_mahal", "tokyo_imperial_palace", "volkshalle")],
 }
+# Vanilla models a job may name as `size_reference` (they get a `size.per_model` row) without moving the kind's median size: a
+# battleship sized to the destroyer, the only ship the median is measured on, reads as a fat destroyer beside it.
+SIZE_EXTRAS = {
+    "ship": [f"{UNITS}/ships/{name}.mesh" for name in ("generic_light_cruiser", "generic_heavy_cruiser", "generic_battleship", "generic_super_heavy_battleship", "generic_carrier")],
+}
 # The triangle budget and texture size: the most detailed vanilla model of the whole kind, not only of the size set
 # (a destroyer is the size a ship is drawn at, but vanilla draws ships with up to the budget of its most detailed one).
 # Destroyed variants, test meshes and one-triangle formation frames are left out.
@@ -720,6 +725,9 @@ def calibrate(game: Path) -> dict:
                                 "source": f"kit rule: 0.4 of a four-blade period and at most 90 % of vanilla's fastest air and naval joint ({turn_limit:.1f} degrees a frame)"}
         if kind == "ship":
             contract["waterline"] = ship_rules(game, [measure_mesh(game, rel) for rel in WATERLINE_REFERENCES])
+        extras = [measure_mesh(game, rel) for rel in SIZE_EXTRAS.get(kind, []) if (game / rel).is_file()]
+        extra_rows = [size_row(entry, kind, definitions) for entry in extras]
+        contract["size"]["per_model"] += [{k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()} for r in extra_rows if r["runtime"]]
         kinds[kind] = contract
     return kinds
 

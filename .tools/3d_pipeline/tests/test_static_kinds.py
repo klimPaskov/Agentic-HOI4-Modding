@@ -160,6 +160,15 @@ class GeometryTests(unittest.TestCase):
         self.assertAlmostEqual(cut["hub"][0], 0.0, delta=0.05)
         self.assertAlmostEqual(cut["hub"][2], 2.0, delta=0.1)
 
+    def test_a_plane_with_no_blade_disc_at_the_nose_has_no_propeller_part(self):
+        # a twin-engined plane carries its propellers on the wings and a glazed nose has none: the cut answers None, not an error
+        fuselage = cylinder([0.0, 0.0, 2.0], 0.8, -5.0, 5.0, axis="y", count=6000)
+        wing = box([-7.0, -2.5, 1.8], [7.0, -0.5, 2.0], 6000)
+        plane = np.concatenate([fuselage, wing])
+        rule = {"search_share": 0.2, "width_threshold": 0.6}
+        self.assertIsNone(sk.try_propeller_cut(plane, rule))
+        self.assertIsNotNone(sk.try_propeller_cut(self.plane(), rule))
+
     def test_waterline_is_where_the_hull_reaches_its_beam(self):
         rng = np.random.default_rng(3)
         z = rng.random(20000) * 2.0
@@ -881,6 +890,21 @@ class MountSurfaceTests(unittest.TestCase):
         self.assertGreater(sk._nearest_gap(lifted, seat), 0.49)  # a real lift still shows
         np.testing.assert_array_equal(seat, sk.mount_surface(positions, triangles, mount))  # repeats
 
+    def test_a_big_hull_seat_is_dense_enough_that_resting_reads_as_resting(self):
+        # a hull with a surface of 2 x 12 x 12 = 288 square units (a tank hull with its tracks and sides): its seat of 2,000
+        # points was over 0.2 from some ring points resting on its top, so a turret turned on it read as lifted past
+        # the 1 % limit (0.068) by sampling alone (the twin-turret tank: 0.070 measured, 0.019 truly)
+        positions = np.array([[0, 0, 0], [12, 0, 0], [12, 12, 0], [0, 12, 0], [0, 0, -1], [12, 0, -1], [12, 12, -1], [0, 12, -1]], dtype=float)
+        triangles = np.array([[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6]])
+        mount = np.ones(8, dtype=bool)
+        rng = np.random.default_rng(3)
+        rings = np.column_stack([rng.uniform(1, 11, 60), rng.uniform(1, 11, 60), np.zeros(60)])
+        dense = sk.mount_surface(positions, triangles, mount)
+        sparse = sk.mount_surface(positions, triangles, mount, 2000)
+        self.assertLess(max(sk._nearest_gap(ring[None], dense) for ring in rings), 0.2)
+        self.assertGreater(max(sk._nearest_gap(ring[None], sparse) for ring in rings), 0.2)
+        self.assertGreater(sk._nearest_gap(rings[:1] + [0, 0, 0.3], dense), 0.29)  # a real lift still shows
+
 
 def _box(points, triangles, low, high):
     """Append a closed box (12 triangles) to the lists and return its triangle indices."""
@@ -950,6 +974,14 @@ class SizeReferenceTests(unittest.TestCase):
         low = np.array([[0.0, 0.0, 0.0], [1.0, 4.0, 0.8]])  # the same ground, lower: the same size
         self.assertAlmostEqual(sk.contract_measure(low, sized), sk.contract_measure(tall, sized))
         self.assertNotEqual(sk.contract_measure(low, contract), sk.contract_measure(tall, contract))  # the median's measure sees the height
+
+    def test_a_battleship_can_be_sized_to_vanillas_battleship_not_only_the_destroyer(self) -> None:
+        contract = sk.kind_contract("ship")
+        sized = sk.with_size_reference(contract, "generic_battleship")
+        destroyer = sk.with_size_reference(contract, "generic_destroyer")
+        self.assertGreater(sized["size"]["runtime"], destroyer["size"]["runtime"])
+        self.assertEqual(contract["size"]["runtime"], destroyer["size"]["runtime"])  # the median stays the destroyer's
+        self.assertTrue(sized["size"]["nearest"]["rel"].endswith("generic_battleship.mesh"))
 
     def test_no_name_keeps_the_median_and_an_unknown_name_is_refused(self) -> None:
         contract = sk.kind_contract("vehicle")

@@ -646,11 +646,18 @@ if kind == "vehicle":
     pivots["barrel_tip"] = barrel["pivot"]
     parts_report = {"turret_cut": turret, "barrel_cut": barrel, "hull_level_roof": parts_report_hull, "collar": collar_report}
 elif kind == "plane":
-    propeller = sk.propeller_cut(samples, contract["rules"]["propeller"])
-    bisect(bm.faces[:], (0, propeller["cut_y"], 0), (0, 1, 0))
-    part_of = {face: ("propeller" if centre(face).y < propeller["cut_y"] else "body") for face in bm.faces}
-    pivots["propeller"] = propeller["hub"]
-    parts_report = {"propeller_cut": propeller}
+    propeller = sk.try_propeller_cut(samples, contract["rules"]["propeller"])
+    if propeller is None:
+        # no blade disc at the nose (propellers on the wings, or none): one rigid body as vanilla's planes are, the bone at the nose
+        nose = samples[samples[:, 1] <= samples[:, 1].min() + 0.01 * float(np.ptp(samples[:, 1]))]
+        part_of = {face: "body" for face in bm.faces}
+        pivots["propeller"] = [float(np.median(nose[:, 0])), float(samples[:, 1].min()), float(np.median(nose[:, 2]))]
+        parts_report = {"propeller_cut": None, "propeller": "none: no blade disc ahead of the cowling, so the plane stays one rigid body like vanilla's planes"}
+    else:
+        bisect(bm.faces[:], (0, propeller["cut_y"], 0), (0, 1, 0))
+        part_of = {face: ("propeller" if centre(face).y < propeller["cut_y"] else "body") for face in bm.faces}
+        pivots["propeller"] = propeller["hub"]
+        parts_report = {"propeller_cut": propeller}
 else:
     part_of = {face: "body" for face in bm.faces}
 
@@ -743,7 +750,7 @@ def region(c, upper=False):
             return "body"
         return "barrel" if c.y < parts_report["barrel_cut"]["cut_y"] else "turret"
     if kind == "plane":
-        return "propeller" if c.y < parts_report["propeller_cut"]["cut_y"] else "body"
+        return "propeller" if parts_report["propeller_cut"] and c.y < parts_report["propeller_cut"]["cut_y"] else "body"
     return "body"
 
 
@@ -856,7 +863,7 @@ report["parts"] = parts_report
 
 # A spinning propeller sweeps a disc: when the disc reaches below the plane's ground, the plane is lifted by the
 # difference, so no blade passes under it (a reviewer saw a blade tip dip below the ground in idle).
-if kind == "plane" and "propeller_cut" in parts_report:
+if kind == "plane" and parts_report.get("propeller_cut"):
     hub = Vector(pivots["propeller"])
     blades = [Vector(v) for v in arrays(model)[0] if v[1] < parts_report["propeller_cut"]["cut_y"]]
     radius = max(((v - hub) - (v - hub).project(Vector((0, 1, 0)))).length for v in blades) if blades else 0.0
