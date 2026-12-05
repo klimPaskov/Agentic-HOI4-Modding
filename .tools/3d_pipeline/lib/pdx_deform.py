@@ -243,9 +243,8 @@ def surface_report(mesh: SkinnedMesh, tolerance_share: float = 1e-5) -> SurfaceR
         if int(part) in broken_parts:
             continue
         members = part_of == part
-        if members.sum() < 4:
-            continue  # fewer than four triangles enclose nothing: a doubled sheet reads as closed but has no inside to turn out
-        if volume[members].sum() < 0:
+        # fewer than four triangles enclose nothing: a doubled sheet reads as closed but has no inside to turn out
+        if members.sum() >= 4 and volume[members].sum() < 0:
             inside_out.append(int(members.sum()))
     return SurfaceReport(
         triangles=len(mesh.triangles),
