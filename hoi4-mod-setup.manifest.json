@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "f0947914e57871bebac6f7ffceb662916107ad97",
+  "generated_for_revision": "7a9fbfcf19f159ab8ab43c5df2992f95df8c758e",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -15403,8 +15403,8 @@
         },
         {
           "path": ".tools/3d_pipeline/calibrate_static_kinds.py",
-          "sha256": "56159fad71a4fecc3da3878b8a750b3fec1f9a22e39a9d79afce6ab72a8288d3",
-          "size": 61656
+          "sha256": "b1910c853eee04ffd6a09c5f5b094ba1d66bdd6844194d1cbac395d837e0c77e",
+          "size": 61971
         },
         {
           "path": ".tools/3d_pipeline/check_holes.py",
@@ -15473,8 +15473,8 @@
         },
         {
           "path": ".tools/3d_pipeline/config/static_kinds.json",
-          "sha256": "c35a7e8f7765e7c7b5eecdd6ecb76bfa00a7237081fc7f6b185f154d526572e9",
-          "size": 50053
+          "sha256": "023ac25738246f0a9acfa6f7586ab7ca8df23d1fbe60b6a0164b871d56d590a0",
+          "size": 51471
         },
         {
           "path": ".tools/3d_pipeline/config/tripo_canvas_workflows.json",
@@ -17143,8 +17143,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_static_kinds.py",
-          "sha256": "9ef9004c75a8d78fc9ef1c5aed7bd8401507aa70219083bb8d0edea98b564665",
-          "size": 72226
+          "sha256": "4ffee036bf62b0239b4ee629e442743575f56fa20a18723a58c05c1bbc8a08fd",
+          "size": 72770
         },
         {
           "path": ".tools/3d_pipeline/tests/test_static_parts.py",
