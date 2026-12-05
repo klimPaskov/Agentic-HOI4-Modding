@@ -1,14 +1,16 @@
 """Fix the grip of a Tripo unit's weapon on its exported files (`lib/grip_fix.py`): the palm toward the butt, and the hand closed round the haft.
 
-    python grip_fix.py <unit folder> --out <new folder> [--hand close|keep] [--bone Weapon] [--json report.json]
+    python grip_fix.py <unit folder> --out <new folder> [--hand keep|close] [--bone Weapon] [--json report.json]
 
 The unit folder holds the exported `.mesh` (its weapon on `--bone`, a child of a hand bone) and its clips. The fixed unit is written to
 `--out`, a folder that must not exist yet or be empty: every file of the unit is copied there and the `.mesh` is rewritten. The unit folder
 itself is never changed and nothing is deleted.
 
-- `--hand keep` only slides the weapon along its own axis so the palm sits `GRIP_SHARE` of its length from the butt. Use it for a hand that
-  already closes round the haft (TRIPO-GRIP-ENCLOSURE passes) on a weapon held by its head.
-- `--hand close` (default) also re-seats the weapon across the palm and closes the mitten round it.
+- `--hand keep` (default) only slides the weapon along its own axis so the palm sits `GRIP_SHARE` of its length from the butt. It fixes a
+  weapon held by its head (TRIPO-GRIP-REVERSED) and leaves the hand as it is, so TRIPO-GRIP-ENCLOSURE still flags an open hand.
+- `--hand close` is an experiment that failed its fresh reviews on the ZIN goblin and hobgoblin (2026-12-05): it re-seats the weapon across
+  the palm and bends the finger-less mitten round the haft, which carries the weapon sideways (`--turn-share 1`) or leaves a crumpled hand
+  (`--turn-share 0`). Do not use it for a unit that goes on.
 
 It prints the numbers before and after: `right_way` (as the benchmark) and the hand's enclosure of the haft (TRIPO-GRIP-ENCLOSURE). Exit 0 when
 both pass on the result, 3 when one still fails (the copy is still written, for the close-up sheet), 2 for a unit it cannot read.
@@ -42,7 +44,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("folder", type=Path)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--hand", choices=("close", "keep"), default="close")
+    parser.add_argument("--hand", choices=("keep", "close"), default="keep")
     parser.add_argument("--bone", default=grip_fix.WEAPON_BONE)
     parser.add_argument("--turn-share", type=float, default=grip_fix.TURN_SHARE,
                         help="how much of the quarter turn that lays the haft across the palm the weapon takes (default 1); the hand swings at the wrist by the rest, so a lower value keeps the direction the clips carry the weapon in")

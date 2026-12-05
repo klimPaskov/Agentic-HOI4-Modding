@@ -194,19 +194,23 @@ class Command(Unit):
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             return cli.main([str(a) for a in args])
 
-    def test_the_fixed_copy_passes_and_the_unit_is_untouched(self) -> None:
+    def test_the_closed_copy_passes_and_the_unit_is_untouched(self) -> None:
         original = self.mesh_path.read_bytes()
         out = self.root / "fixed"
-        self.assertEqual(self.run_cli(self.folder, "--out", out, "--json", self.root / "report.json"), 0)
+        self.assertEqual(self.run_cli(self.folder, "--out", out, "--hand", "close", "--json", self.root / "report.json"), 0)
         self.assertEqual(self.mesh_path.read_bytes(), original)
         self.assertTrue((out / "unit_idle.anim").is_file())
         fixed = pdx_deform.load_mesh(out / "unit.mesh")
         self.assertGreaterEqual(self.enclosure(fixed), tripo_checks.MIN_ENCLOSURE_SHARE)
         self.assertTrue(grip_fix.right_way(fixed, grip_fix.find_grip(fixed))["pass"])
 
-    def test_keep_only_slides(self) -> None:
+    def test_keep_is_the_default_and_only_slides(self) -> None:
         out = self.root / "slid"
-        self.assertEqual(self.run_cli(self.folder, "--out", out, "--hand", "keep"), 3, "the open hand still fails the enclosure")
+        self.assertEqual(self.run_cli(self.folder, "--out", out), 3, "the open hand still fails the enclosure")
+        original = pdx_deform.load_mesh(self.mesh_path)
+        fixed_hand = pdx_deform.load_mesh(out / "unit.mesh")
+        grip = grip_fix.find_grip(original)
+        np.testing.assert_array_equal(fixed_hand.positions[grip.hand_vertices], original.positions[grip.hand_vertices])
         fixed = pdx_deform.load_mesh(out / "unit.mesh")
         self.assertTrue(grip_fix.right_way(fixed, grip_fix.find_grip(fixed))["pass"])
 
