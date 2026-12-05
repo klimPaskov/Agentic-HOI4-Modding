@@ -754,6 +754,20 @@ def mesh_y_tree_identity(root: Path) -> tuple[str, int]:
     return digest.hexdigest(), len(files)
 
 
+def meshy_runtime_base() -> Path:
+    """The per-user folder that holds the Meshy runtime. HOI4 Mod Setup's launcher reads the same one on each platform."""
+
+    if WINDOWS:
+        value = os.environ.get("LOCALAPPDATA", "").strip()
+        if not value:
+            raise SetupError("LOCALAPPDATA is unavailable for the reviewed Meshy runtime.")
+        return Path(value)
+    if MACOS:
+        return Path.home() / "Library/Application Support"
+    value = os.environ.get("XDG_DATA_HOME", "").strip()
+    return Path(value) if value else Path.home() / ".local/share"
+
+
 def ensure_meshy_runtime(pipeline_root: Path, npx: Path) -> dict:
     npm = npm_for_npx(npx)
     package_spec = f"{MESHY_PACKAGE}@{MESHY_VERSION}"
@@ -781,18 +795,14 @@ def ensure_meshy_runtime(pipeline_root: Path, npx: Path) -> dict:
         or sha256_path(package_lock).lower() != MESHY_RUNTIME_LOCK_SHA256
     ):
         raise SetupError("The reviewed Meshy runtime lock files do not match their evidence.")
-    local_app_data = os.environ.get("LOCALAPPDATA", "").strip()
-    if not local_app_data:
-        raise SetupError("LOCALAPPDATA is unavailable for the reviewed Meshy runtime.")
-    runtime_root = (
-        Path(local_app_data) / "HOI4 Mod Setup" / "runtimes" / f"meshy-{MESHY_VERSION}"
-    ).resolve()
+    runtime_root = (meshy_runtime_base() / "HOI4 Mod Setup" / "runtimes" / f"meshy-{MESHY_VERSION}").resolve()
+    expected = (MESHY_RUNTIME_TREE_SHA256, MESHY_RUNTIME_FILE_COUNT)
     runtime_root.mkdir(parents=True, exist_ok=True)
     shutil.copy2(package_json, runtime_root / "package.json")
     shutil.copy2(package_lock, runtime_root / "package-lock.json")
     node_modules = runtime_root / "node_modules"
     identity = mesh_y_tree_identity(node_modules) if node_modules.is_dir() else ("", 0)
-    if identity != (MESHY_RUNTIME_TREE_SHA256, MESHY_RUNTIME_FILE_COUNT):
+    if identity != expected:
         if node_modules.exists():
             if node_modules.is_symlink() or runtime_root not in node_modules.resolve().parents:
                 raise SetupError("Refusing an unsafe Meshy runtime replacement target.")
@@ -809,15 +819,15 @@ def ensure_meshy_runtime(pipeline_root: Path, npx: Path) -> dict:
             ]
         )
         identity = mesh_y_tree_identity(node_modules)
-    if identity != (MESHY_RUNTIME_TREE_SHA256, MESHY_RUNTIME_FILE_COUNT):
+    if identity != expected:
         raise SetupError("The installed Meshy runtime does not match the reviewed lock.")
     return {
         "package": MESHY_PACKAGE,
         "version": MESHY_VERSION,
         "integrity": MESHY_INTEGRITY,
         "runtime_root": runtime_root.as_posix(),
-        "runtime_tree_sha256": MESHY_RUNTIME_TREE_SHA256,
-        "runtime_file_count": MESHY_RUNTIME_FILE_COUNT,
+        "runtime_tree_sha256": expected[0],
+        "runtime_file_count": expected[1],
         "resolution": "pinned npm lock and verified complete runtime tree",
     }
 
