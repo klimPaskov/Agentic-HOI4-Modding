@@ -39,6 +39,29 @@ class LoadRulesTest(unittest.TestCase):
 		self.write("localisation/english/a_l_english.yml", "l_english:\n a: \"b\"\n", bom=True)
 		self.assertEqual(self.found(), [])
 
+	def test_an_id_line_is_an_error_in_a_commander_role_but_not_in_a_country_leader(self):
+		self.write("common/characters/c.txt", "\n".join([
+			"characters = {",
+			"\tA_x = {",
+			"\t\tcountry_leader = {",
+			"\t\t\tideology = x",
+			"\t\t\tid = -1",
+			"\t\t}",
+			"\t\tnavy_leader = {",
+			"\t\t\tskill = 3",
+			"\t\t\tid = -1",
+			"\t\t}",
+			"\t}",
+			"\tA_y = {",
+			"\t\tfield_marshal = {",
+			"\t\t\tskill = 2",
+			"\t\t\ttraits = { id_like = yes }",
+			"\t\t}",
+			"\t}",
+			"}",
+			""]))
+		self.assertEqual(self.found(), [("LOAD-LEADER-ID", "common/characters/c.txt", 9)])
+
 	def test_a_byte_order_mark_is_an_error_only_where_the_base_game_has_none(self):
 		self.write("common/country_tags/t.txt", 'OTT = "countries/ott.txt"\n', bom=True)
 		self.write("common/scripted_triggers/t.txt", "kb_t = { has_war = yes }\n", bom=True)
