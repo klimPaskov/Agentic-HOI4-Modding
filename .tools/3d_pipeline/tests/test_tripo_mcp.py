@@ -118,6 +118,8 @@ class Plan(unittest.TestCase):
         self.assertEqual(plan["total"], 30 + 20 + 10 * len(clips))
         self.assertEqual(plan["website_total"], 50)
         self.assertEqual(plan["steps"][-1]["fetch_to"], "inbox/orc__rigged.glb")
+        self.assertEqual(plan["steps"][-1]["then"],
+                         'py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <job folder>/inbox/orc__rigged.glb --death "defeat_02"')
 
     def test_held_and_never_fitting_clips_are_left_out(self) -> None:
         preset = {"name": "humanoid", **tripo_presets.get("humanoid")}
@@ -331,6 +333,18 @@ class InPlace(unittest.TestCase):
             doc, blob = glb_root._read(target)
             heights = glb_root._accessor(doc, blob, 1)[:, 1]
             self.assertAlmostEqual(float(heights[1]), 1.1, places=5)
+
+    def test_a_death_within_the_death_limit_keeps_its_fall(self) -> None:
+        from lib import glb_root
+
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "orc__rigged.glb"
+            target.write_bytes(walking_glb())
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(mcp_in_place.main([str(target), "--death", "defeat_02"]), 0)
+            travel = glb_root.root_travel(target)
+            self.assertAlmostEqual(travel["defeat_02"], 1.0, places=3)
+            self.assertAlmostEqual(travel["walk"], 0.05, places=3)
 
     def test_a_unit_facing_plus_x_is_turned_to_face_plus_z(self) -> None:
         from lib import glb_root

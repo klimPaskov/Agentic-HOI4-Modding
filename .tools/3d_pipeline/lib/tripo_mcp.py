@@ -204,6 +204,11 @@ def build_plan(slug: str, spec: Dict[str, Any], preset: Dict[str, Any], *, attem
         target = fetch_target(step, route, slug, armed)
         if target and any(call.get("fetch") for call in entry["calls"]):
             item["fetch_to"] = target
+        if entry.get("after") and target:
+            # The death falls, so tripo/mcp_in_place.py judges it against the wider death limit.
+            deaths = [c["clip"] for c in candidates if c.get("role") == "death"]
+            item["then"] = entry["after"].replace("<the saved rigged GLB>", f"<job folder>/{target}") + "".join(
+                f' --death "{clip}"' for clip in deaths)
         plan_steps.append(item)
     website = preset.get("expected_credits", [0])[0]
     return {
@@ -249,6 +254,8 @@ def render(plan: Dict[str, Any]) -> str:
                 lines.append(f"     {call['note']}")
         if item.get("fetch_to"):
             lines.append(f"   - save the result: py -3.13 -B .tools/3d_pipeline/tripo/mcp_fetch.py <job folder>/{item['fetch_to']} (the link on standard input)")
+        if item.get("then"):
+            lines.append(f"   - then: {item['then']}")
     lines.append(f"Reference total {plan['total']} credits on the MCP. The same steps on the website: {plan['website_total']} "
                  "(its preset clips are free). Show both to the user before the first paid call.")
     if plan.get("made_clip"):

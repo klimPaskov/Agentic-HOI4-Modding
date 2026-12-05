@@ -1,16 +1,17 @@
 """Make a rigged Tripo Studio MCP export match the website's: facing +Z, with its clips in place. No Blender.
 
-    py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <job folder>/inbox/<unit>__rigged.glb [--keep "<first words>" ...]
+    py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <job folder>/inbox/<unit>__rigged.glb [--death "<first words>" ...] [--keep "<first words>" ...]
 
 Why: the website's export dialog has an "Animation in Place" switch and the route needs it on (lib/glb_root.py says what a travelling
 clip breaks). The MCP's `tripo_export_model` has no such option: in the live test (December 2026) the orc's walk travelled 1.46 m and
 measured 2.85 hip heights sideways and forward, where the website's in-place clips measure 0.001 to 0.048.
 
-What it does: in every clip, each joint of the hips chain (lib/glb_root._hips_chain: the hips and any joint above them that carries
+What it does: a clip the intake would accept is left as it is (its travel within `glb_root.MAX_ROOT_TRAVEL_SHARE`, or for a clip
+named with `--death` within `glb_root.DEATH_TRAVEL_LIMIT`, because a body that falls moves its hips). In every other clip, each joint of the hips chain (lib/glb_root._hips_chain: the hips and any joint above them that carries
 root motion) keeps its up-and-down translation, measured along the hips' rest direction as `glb_root.root_travel` measures. Of the
 sideways and forward part only the drift goes: the straight line from the first key to the last is subtracted, so the clip ends where it
 starts and its hip sway and surge stay. On the live orc the walk went from 2.85 to 0.076 hip heights. When what stays still spans more
-than 90 % of the intake's travel limit (the slash, 0.22 with no drift at all), it is scaled down to that, keeping its shape. Rotations,
+than 90 % of the clip's travel limit (the slash, 0.22 with no drift at all), it is scaled down to that, keeping its shape. Rotations,
 every other joint and every other byte are kept. The website's switch strips the sway as well (its in-place walk measures 0.001), so this
 keeps more of the motion than the website does. The file first goes through `tripo/mcp_fetch.py`, which decodes Meshopt and
 quantization, because this tool edits plain float keys.
@@ -100,9 +101,13 @@ def _keys(doc: dict, accessor_index: int) -> tuple:
     return start, stride, accessor["count"]
 
 
-def in_place(path: Path, out: Path, keep: Optional[List[str]] = None) -> Dict[str, tuple]:
-    """Write `out` with every clip but the kept ones in place. Returns {clip: (travel before, travel after)}."""
+def in_place(path: Path, out: Path, keep: Optional[List[str]] = None, deaths: Optional[List[str]] = None) -> Dict[str, tuple]:
+    """Write `out` with every clip the intake would refuse put in place, except the kept ones. Returns {clip: (travel before, after)}."""
 
+    before = glb_root.root_travel(path)
+    deaths = [d for d in (deaths or []) if d]
+    death = lambda name: bool(deaths) and glb_root._named(name, deaths)  # noqa: E731
+    limit = lambda name: glb_root.DEATH_TRAVEL_LIMIT if death(name) else glb_root.MAX_ROOT_TRAVEL_SHARE  # noqa: E731
     doc, blob = glb_root._read(path)
     data = bytearray(blob)
     chain = glb_root._hips_chain(doc, path)
@@ -111,7 +116,9 @@ def in_place(path: Path, out: Path, keep: Optional[List[str]] = None) -> Dict[st
     done = set()
     for animation in doc.get("animations", []):
         name = animation.get("name", "")
-        if keep and any(name.startswith(k) or k.startswith(name.strip()) for k in keep):
+        if keep and glb_root._named(name, keep):
+            continue
+        if before.get(name, 0.0) <= limit(name):
             continue
         for channel in animation.get("channels", []):
             target = channel.get("target", {})
@@ -130,10 +137,9 @@ def in_place(path: Path, out: Path, keep: Optional[List[str]] = None) -> Dict[st
             values = np.array([struct.unpack_from("<3f", data, a) for a in at], float) - rest
             up = values @ axis
             across = values - np.outer(up, axis)
-            new_across = steady(times, across, scale * glb_root.MAX_ROOT_TRAVEL_SHARE * CAP_SHARE)
+            new_across = steady(times, across, scale * limit(name) * CAP_SHARE)
             for a, u, c in zip(at, up, new_across):
                 struct.pack_into("<3f", data, a, *(rest + u * axis + c))
-    before = glb_root.root_travel(path)
     out.write_bytes(_glb(doc, bytes(data)))
     after = glb_root.root_travel(out)
     return {clip: (before.get(clip, 0.0), after.get(clip, 0.0)) for clip in before}
@@ -198,6 +204,8 @@ def face_front(path: Path, out: Path) -> float:
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("glb", type=Path, help="the rigged GLB from the MCP export, after tripo/mcp_fetch.py")
+    parser.add_argument("--death", action="append", default=[],
+                        help="first words of the death clip, judged against the wider death limit (repeatable)")
     parser.add_argument("--keep", action="append", default=[], help="first words of a clip to leave travelling (repeatable)")
     args = parser.parse_args(argv)
     if not args.glb.is_file():
@@ -208,7 +216,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         if not travelling.exists():
             turned = face_front(args.glb, travelling)
             print(f"turned {turned:+.0f} degrees about the up axis to face +Z" if turned else "already faces +Z")
-        result = in_place(travelling, args.glb, args.keep)
+        result = in_place(travelling, args.glb, args.keep, args.death)
     except ValueError as problem:
         print(f"{args.glb.name}: {problem}", file=sys.stderr)
         return 2
