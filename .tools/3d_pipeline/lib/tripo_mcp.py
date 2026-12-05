@@ -267,6 +267,11 @@ def render(plan: Dict[str, Any]) -> str:
             lines.append(f"   - then: {item['then']}")
     lines.append(f"Reference total {plan['total']} credits on the MCP. The same steps on the website: {plan['website_total']} "
                  "(its preset clips are free). Show both to the user before the first paid call.")
+    measured = load().get("measured_charge") or {}
+    if measured.get("share_of_reference"):
+        share = float(measured["share_of_reference"])
+        lines.append(f"Measured on {measured.get('date')}: the MCP charged about {round(share * 100)} % of the reference prices, so about "
+                     f"{round(plan['total'] * share)} credits for this plan. Compare the ledger with Usage History once after the unit.")
     if plan.get("made_clip"):
         lines.append(f"A made clip adds {plan['made_clip']['credits']} credits, {plan['made_clip']['when']}.")
     if plan["stop_before"]:

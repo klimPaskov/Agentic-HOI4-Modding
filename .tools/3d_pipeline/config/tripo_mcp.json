@@ -490,5 +490,10 @@
       "stretch": "scratch"
     },
     "tile_titles_about": "From the live list's titles: each tile (title) that is not its own preset id, and the id it is. victory_celebration, hurt, golf and cross_body_crunch have an empty title and keep their ids."
+  },
+  "measured_charge": {
+    "share_of_reference": 0.68,
+    "date": "2026-12-05",
+    "about": "The account balance after the live test: 650 credits by reference were charged about 445. The plan keeps reference prices as the upper bound and states this measured share beside them."
   }
 }
