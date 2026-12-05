@@ -32,7 +32,7 @@ On Fedora the same libraries are `libX11 libXi libXxf86vm libXfixes libXrender l
 
 ## Windows
 
-**With HOI4 Mod Setup.** Tick **3D models workflow**. Its sub-steps are the humanoid motion library (ticked by default), the Tripo route, and an optional Meshy key (leave it empty to use Tripo, which needs none). Setup copies the 3D tools into your mod and runs the setup below for you. Then run the check in step 3.
+**With HOI4 Mod Setup.** Tick **3D models workflow**. Its sub-steps are the humanoid motion library (ticked by default), the Tripo route (including Tripo Studio MCP for your coding client), and an optional Meshy key (leave it empty to use Tripo, which needs none). Setup copies the 3D tools into your mod and runs the setup below for you. Then run the check in step 3.
 
 **By hand,** in PowerShell, from your mod folder (the folder with `.tools` in it):
 
@@ -101,10 +101,11 @@ uv goes to `%LOCALAPPDATA%\hoi4-kit` on Windows, `~/Library/Application Support/
 
 ## Reaching Tripo
 
-Tripo is the recommended provider. There are three ways to use it, and you can set up any of them. Your agent checks which one is ready before the first Tripo step and tells you what to set up when none is:
+Tripo is the recommended provider. There are four ways to use it, and you can set up any of them. Your agent checks which one is ready before the first Tripo step, in this order, and tells you what to set up when none is:
 
 | Route | What it needs | How it works |
 | --- | --- | --- |
+| Tripo Studio MCP (first choice) | A coding client with remote MCP and OAuth sign-in (Claude Code, Codex, Cursor, Antigravity, Gemini CLI, Claude desktop), and a personal Tripo Studio account | Tripo's own hosted MCP server. The agent calls Tripo's tools directly under your own sign-in, with no browser to drive and no key. It uses your Studio credits at the website's prices, except that each preset clip costs a retarget (about 10 credits) where the website applies presets for free. Models made this way do not appear in the website's asset list. See [Connect Tripo Studio MCP](#connect-tripo-studio-mcp). |
 | Your Chrome, driven by the agent | Google Chrome, the Claude in Chrome extension, and you signed in to studio.tripo3d.ai in that Chrome | The agent clicks through Tripo for you, uploads your picture and saves the exports. In Chrome's settings, turn off "Ask where to save each file before downloading". |
 | The Tripo website by hand | Any browser and a Tripo account | You click through Tripo with the card the kit writes, and the agent tells you each step. About ten minutes a model. |
 | The Tripo API | Your own key from Tripo's API platform in `TRIPO_API_KEY` (billed separately from the website) | **Not recommended:** the API costs more credits than the website, and the client (`tripo/tripo_api.py`) has only been tested against recorded responses, never the live API. The agent uses it only when you choose it with `HOI4_TRIPO_ROUTE=api`, and only under a credit cap you approve. The model, rig and clips arrive as files, then the usual route goes on. |
@@ -123,7 +124,30 @@ On macOS and Linux, inside the kit's Python environment:
 python .tools/3d_pipeline/tripo/access_route.py
 ```
 
-Add `--probe-api` to check an API key against Tripo's free balance endpoint. To choose a route yourself, set `HOI4_TRIPO_ROUTE` to `chrome`, `by_hand` or `api`.
+The script cannot see your client's live connections, so your agent checks the MCP itself first: it looks for Tripo's tools in its own tool list, makes one free read-only call, and passes the answer with `--mcp connected` or `--mcp missing`. Add `--probe-api` to check an API key against Tripo's free balance endpoint. To choose a route yourself, set `HOI4_TRIPO_ROUTE` to `mcp`, `chrome`, `by_hand` or `api`.
+
+### Connect Tripo Studio MCP
+
+Tripo hosts the server at `https://msapi.tripo3d.ai/mcp`. You add it to your coding client once, then sign in to Tripo in your browser. No key and no client ID are needed. Your agent may give you these lines, but it never signs in for you.
+
+| Client | Add the server | Then |
+| --- | --- | --- |
+| Claude Code (terminal, desktop app, IDE) | `claude mcp add --transport http --scope user tripo https://msapi.tripo3d.ai/mcp` | `claude mcp login tripo`, or `/mcp` in a session, then sign in to Tripo and press **Allow access** |
+| Codex | `codex mcp add tripo --url https://msapi.tripo3d.ai/mcp` | `codex mcp login tripo`, sign in, then open a new session |
+| Cursor | a `"tripo": {"url": "https://msapi.tripo3d.ai/mcp"}` entry inside `mcpServers` in `~/.cursor/mcp.json`, keeping your other entries | **Customize**, **MCPs**, **Authenticate** for tripo |
+| Google Antigravity | a `"tripo": {"serverUrl": "https://msapi.tripo3d.ai/mcp"}` entry inside `mcpServers` in `~/.gemini/config/mcp_config.json` | **Customizations**, **Installed**, **MCP Servers**, **Authenticate** |
+| Gemini CLI | a `"tripo": {"httpUrl": "https://msapi.tripo3d.ai/mcp"}` entry inside `mcpServers` in `~/.gemini/settings.json` | `/mcp auth tripo` in a session |
+| Claude desktop or claude.ai chat | **Settings**, **Connectors**, **Add custom connector** with the URL, OAuth Client ID left empty | sign in when asked |
+
+The same lines are in `.tools/3d_pipeline/config/tripo_mcp.json`. When your HOI4 Mod Setup offers a Tripo MCP sub-step, it adds the entry for you. Then check the connection without spending anything: ask your agent to list your Tripo model tasks with the Tripo tools. An empty list is fine for a new account. A sign-in lasts 30 days and renews while you use it. If the sign-in page fails behind a company proxy or an antivirus that inspects HTTPS, try another network. Tripo's own guide and its optional skill are at [Tripo Studio MCP](https://github.com/Tripo-Developer/Tripo-Studio-MCP). The kit does not need that skill.
+
+What the MCP route does not do, and where those steps stay:
+
+- **The 3D-ready picture.** The MCP has no image tool. Make the picture in Tripo's image tool on the website or with your own image tool, then the agent uploads it.
+- **Free preset clips.** Each preset clip is a paid retarget on the MCP. The agent tries one candidate per role unless you agree to more, and it shows the MCP total beside the website total before the first paid call. To use the free presets, run that unit on the website instead.
+- **The Agentic Canvas and the credit balance** stay on the website. The MCP has no balance tool, so the job's ledger records Tripo's reference price for each call. Compare it once with **Usage History** on Studio's **Membership** page.
+- **One route per unit.** Models made through the MCP never appear on the website, and website models are not visible to the MCP. A unit stays on the route it started on.
+- **Plans.** Free accounts can use the MCP with their own credits, but Smart Mesh, segmentation and multiview models need a paid plan there, and free trials and free retries do not apply. Team accounts are not supported yet.
 
 **Meshy** is a fully supported provider for every kind of model, and only Meshy jobs need a Meshy key. Tripo is recommended because it gives better, more reliable results and is tested more.
 
