@@ -64,7 +64,10 @@ def write_png(path, size=(120, 80)):
 		path.write_bytes(bytes.fromhex(
 			"89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082"))
 	else:
-		Image.new("RGB", size, (30, 60, 90)).save(path)
+		image = Image.new("RGB", size, (30, 60, 90))
+		# A light block, so the picture is not blank (a blank reference is refused).
+		image.paste((200, 180, 120), (size[0] // 4, size[1] // 4, size[0] // 2, size[1] // 2))
+		image.save(path)
 	return path
 
 
@@ -154,6 +157,46 @@ class AgentToolsLinkTests(PreviewTestCase):
 			stored.write_bytes(b"changed")
 			with self.assertRaises(preview.Refused):
 				preview.resolve_link(link, self.root)
+
+	def store_artifact(self, data_home, name, content):
+		sha = hashlib.sha256(content).hexdigest()
+		stored = data_home / "hoi4-agent-tools" / "workspaces" / "auto_mod" / "artifacts" / sha[:2] / sha / name
+		stored.parent.mkdir(parents=True, exist_ok=True)
+		stored.write_bytes(content)
+		return f"hoi4-agent://workspace/auto_mod/artifact/{sha}/{'0' * 64}/{name}"
+
+	def test_links_resolve_in_the_data_folder_the_mods_mcp_json_gives_agent_tools(self):
+		# A harness or Setup can start Agent Tools with its own data folder, which this process does not share.
+		data_home = self.root / "server-data"
+		(self.root / ".mcp.json").write_text(json.dumps({"mcpServers": {"hoi4_agent_tools": {
+			"command": "hoi4-agent-tools", "env": {"XDG_DATA_HOME": str(data_home)}}}}), encoding="utf-8")
+		window = self.store_artifact(data_home, "win-cropped.png", self.image.read_bytes())
+		reference = self.store_artifact(data_home, "ref-cropped.png", write_png(self.root / "ref.png", (90, 60)).read_bytes())
+		layout = self.store_artifact(data_home, "win-layout.json", json.dumps(faulty_layout()).encode("utf-8"))
+		with unittest.mock.patch.dict(os.environ, {"HOI4_AGENT_CONFIG": str(self.root / "none.json"), "XDG_DATA_HOME": "",
+				"LOCALAPPDATA": ""}):
+			code, output = self.run_tool("add", "--subject", "council", "--surface", "gui", "--kind", "rendered", "--change",
+				"--tool", "hoi4.gui_render", "--file", window, "--layout", layout, "--reference", reference,
+				"--title", "Council", "--expect", "three cards")
+		self.assertEqual(code, 0, output)
+		self.assertGreater(self.manifest()["previews"][0]["measured"], 0)
+
+	def test_a_blank_reference_is_refused(self):
+		blank = self.root / "blank.png"
+		if Image is None:
+			self.skipTest("Pillow is not installed")
+		Image.new("RGB", (200, 100), (26, 30, 42)).save(blank)
+		code, output = self.add("--expect", "x", "--reference", str(blank), "--change", surface="gui")
+		self.assertEqual(code, 1)
+		self.assertIn("is blank", output)
+
+	def test_refusals_say_to_keep_every_other_argument(self):
+		code, output = self.add("--expect", "x", "--change", surface="gui")
+		self.assertIn("--reference", output)
+		self.assertIn("keep every other argument", output)
+		code, output = self.add("--expect", "x", "--reference", str(self.image), surface="gui")
+		self.assertIn("--change added", output)
+		self.assertIn("keep every other argument", output)
 
 	def test_malformed_link_is_refused(self):
 		with self.assertRaises(preview.Refused):

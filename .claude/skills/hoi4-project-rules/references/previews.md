@@ -34,7 +34,7 @@ Also make a preview whenever the user asks how something will look, when a revie
 
 ## Making a preview of each surface
 
-Use the matching tool, then add the picture with `preview.py add`. A `hoi4-agent://` link from a tool result can be passed to `--file` directly. Give one `--subject` slug per thing being built, and use it for every preview of that thing. A render of a new window, mechanic screen, 3D unit or art direction is refused until the subject has a concept. When you change something that already exists, add `--change`.
+Use the matching tool, then add the picture with `preview.py add`. Pass the `hoi4-agent://` links from a tool result to `--file`, `--layout` and `--reference` exactly as the tool returned them. They are found even when the mod's `.mcp.json` gives Agent Tools its own data folder. A reference that rendered blank is refused, so pick another base-game window. Give one `--subject` slug per thing being built, and use it for every preview of that thing. A render of a new window, mechanic screen, 3D unit or art direction is refused until the subject has a concept. When you change something that already exists, add `--change`.
 
 - **Scripted GUI, custom window, super event:** `hoi4.gui_render` with the window name and a scenario that sets the values the player would see (`hoi4-scripted-gui`). Add the `cropped` image with `--layout <the render's -layout.json>` and a `--reference` (see Quality review). Add one preview per meaningful state, such as empty and full, locked and unlocked.
 - **Focus tree:** `hoi4.focus_render` with `view: "game"`. Add the PNG and read the layout verdict (`hoi4-focus-trees`).

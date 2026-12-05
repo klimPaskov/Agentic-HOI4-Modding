@@ -41,6 +41,26 @@ def bm_arrays(bm):
     return points, triangles
 
 
+CAP_LAYER = "hole_cap"  # the face layer that marks what the hole closing made
+
+
+def _caps(bm):
+    layer = bm.faces.layers.int.get(CAP_LAYER)
+    return np.array([bool(layer is not None and f[layer]) for f in bm.faces], dtype=bool)
+
+
+def drop_doubled_caps(bm) -> int:
+    """Delete the hole caps that lie on a sheet's own surface (`lib.static_deck.doubled_caps`), and say how many."""
+
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    points, triangles = bm_arrays(bm)
+    bm.faces.ensure_lookup_table()
+    doubled = [bm.faces[int(f)] for f in static_deck.doubled_caps(points, triangles, _caps(bm))]
+    if doubled:
+        bmesh.ops.delete(bm, geom=doubled, context="FACES")
+    return len(doubled)
+
+
 def patch_deck(bm) -> dict:
     """Close the holes a player sees through in a ship's deck with `lib.static_deck`'s sheets, and say what was closed.
     The bmesh is placed as the game takes it (z-up, the waterline at z 0)."""
@@ -51,7 +71,18 @@ def patch_deck(bm) -> dict:
     uvs = None
     if uv_layer is not None:
         uvs = np.array([[loop[uv_layer].uv[:] for loop in face.loops] for face in bm.faces]).reshape(-1, 3, 2)
-    vertices, faces, vertex_uvs, report = static_deck.deck_patches(points, triangles, uvs)
+    capped = _caps(bm)
+    planked = 0
+    if uv_layer is not None:
+        mapped = static_deck.planked_caps(points, triangles, uvs, capped)
+        bm.faces.ensure_lookup_table()
+        for index, corners in mapped.items():
+            for loop, uv in zip(bm.faces[index].loops, corners):
+                loop[uv_layer].uv = (float(uv[0]), float(uv[1]))
+            uvs[index] = corners
+        planked = len(mapped)
+    vertices, faces, vertex_uvs, report = static_deck.deck_patches(points, triangles, uvs, capped)
+    report["planked_caps"] = planked
     new = [bm.verts.new(tuple(float(v) for v in vertex)) for vertex in vertices]
     for corners in faces:
         face = bm.faces.new([new[i] for i in corners])

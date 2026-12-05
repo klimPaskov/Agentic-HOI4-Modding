@@ -2,14 +2,19 @@
 
 A generated sailing ship can come with a deck sheet that does not reach its own bulwarks, or with a piece of planking
 missing: the player looks down into the ship and sees the water under it. The route closes such a hole with a flat sheet
-just under the deck beside it, textured with that deck's planking. Nothing of the model is moved, cut or repainted.
+just under the deck beside it, textured with that deck's planking.
+
+The route's hole closing also meets two things on a deck. The outline of a deck sheet that is a piece of its own reads as
+a loop to close, and its flat one-colour cap lies on the deck and shows through it as a dark patch: such a cap closes
+nothing and is dropped. A cap that closes a real gap in a deck takes the deck's planking instead of its one colour.
+No texture is repainted and nothing of the generated model is moved or cut.
 
 Plain numpy, so the tests run it without Blender.
 """
 
 from __future__ import annotations
 
-from typing import Iterator, List, Optional, Sequence, Tuple
+from typing import Dict, Iterator, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -23,6 +28,11 @@ DECK_SPECK = 0.01     # a hole smaller than a square of this side, of the length
 DECK_OVERLAP = 3      # cells a sheet reaches under the deck and into the hull's side
 DECK_BESIDE = 0.25    # a hole in a deck has level floor along at least this share of its surround
 PLANK_MATCH = 0.004   # texture units within which a face lies in the donor's own planar mapping
+CAP_REACH = 0.01      # a cap closes nothing with the model's own surface this close along its normal, of the length,
+CAP_PARALLEL = 0.8    # turned the same way (this cosine or more)
+CAP_SHARE = 0.9       # under at least this share of it
+CAP_BOARD = 0.03      # level caps smaller than a square of this side, of the length, keep their one colour
+SLOPE = 0.2           # a sheet follows a deck that rises no faster than this, else it lies level
 
 
 def _spread(mask: np.ndarray) -> np.ndarray:
@@ -151,12 +161,11 @@ def _holes(plan: _Plan, flat: np.ndarray, main: float) -> Tuple[np.ndarray, np.n
     border[:, 0] = border[:, -1] = True
     outside = _flood(border & ~solid, ~solid)
     holes = ~covered & ~outside
-    # a seam under two cells wide lets nothing through; a wider hole keeps its narrow tips
+    # a seam under two cells wide all along lets nothing through; a wider hole is kept whole, with its narrow tips
     block = holes[1:, 1:] & holes[:-1, 1:] & holes[1:, :-1] & holes[:-1, :-1]
     broad = np.zeros_like(holes)
-    for r, c in ((0, 0), (0, 1), (1, 0), (1, 1)):
-        broad[r:r + block.shape[0], c:c + block.shape[1]] |= block
-    return holes & _grow(broad, 2), outside
+    broad[:-1, :-1] = block
+    return _flood(broad & holes, holes), outside
 
 
 def _beside(plan: _Plan, flat: np.ndarray, region: np.ndarray, main: float) -> Optional[Tuple[float, List[int]]]:
@@ -181,6 +190,42 @@ def _beside(plan: _Plan, flat: np.ndarray, region: np.ndarray, main: float) -> O
         return None
     level = float(plan.height[max(found, key=lambda b: b[0] * plan.area[b[1]])[1]])
     return level, [f for _, f in found]
+
+
+def _under(plan: _Plan, near: Sequence[int], level: float, ring: np.ndarray) -> np.ndarray:
+    """The plane (slope x, slope y, height at the origin) just under the deck round a hole: the deck's own rise, taken
+    from the cells beside the hole, so that a face reaching far down elsewhere does not sink the sheet."""
+
+    beside = np.full(plan.shape, -np.inf)
+    for f in near:
+        if abs(plan.height[f] - level) >= DECK_REACH * plan.size:
+            continue
+        rows, columns = np.nonzero(_fill([plan.grid(plan.corners[f])], plan.shape) & ring)
+        if not len(rows):
+            continue
+        a, b, c = plan.corners[f]
+        normal = np.cross(b - a, c - a)
+        xy = _at(plan, rows, columns)
+        z = a[2] - ((xy - a[:2]) @ normal[:2]) / normal[2]
+        beside[rows, columns] = np.maximum(beside[rows, columns], z)
+    rows, columns = np.nonzero(np.isfinite(beside))
+    if not len(rows):
+        return np.array([0.0, 0.0, level - DECK_SINK * plan.size])
+    xy, z = _at(plan, rows, columns), beside[rows, columns]
+    plane = np.linalg.lstsq(np.c_[xy, np.ones(len(xy))], z, rcond=None)[0]
+    if np.abs(plane[:2]).max() > SLOPE:
+        plane = np.array([0.0, 0.0, float(z.min())])
+    plane[2] -= max(0.0, float((np.c_[xy, np.ones(len(xy))] @ plane - z).max())) + DECK_SINK * plan.size
+    return plane
+
+
+def _at(plan: _Plan, rows: np.ndarray, columns: np.ndarray) -> np.ndarray:
+    """The plan points (x, y) of raster cells."""
+
+    xy = np.zeros((len(rows), 2))
+    xy[:, plan.along] = plan.low[plan.along] + plan.cell * rows
+    xy[:, plan.across] = plan.low[plan.across] + plan.cell * columns
+    return xy
 
 
 def _strips(reach: np.ndarray) -> List[Tuple[int, int, int, int]]:
@@ -238,25 +283,110 @@ def _planking(plan: _Plan, uvs: np.ndarray, donor: int, others: Sequence[int], r
     return mapping, _move(plan, reach, plan.cover(np.array(planks, dtype=int), True))
 
 
-def _quad(plan: _Plan, strip: Tuple[int, int, int, int], height: float) -> np.ndarray:
+def _quad(plan: _Plan, strip: Tuple[int, int, int, int], plane: np.ndarray) -> np.ndarray:
     """A strip's four corners, in the order that faces up."""
 
     r0, r1, c0, c1 = strip
     quad = np.zeros((4, 3))
     quad[:, plan.along] = plan.low[plan.along] + plan.cell * (np.array([r0, r1, r1, r0]) - 0.5)  # cells are centred
     quad[:, plan.across] = plan.low[plan.across] + plan.cell * (np.array([c0, c0, c1, c1]) - 0.5)
-    quad[:, 2] = height
+    quad[:, 2] = quad[:, :2] @ plane[:2] + plane[2]
     if np.cross(quad[1] - quad[0], quad[2] - quad[0])[2] < 0:
         quad = quad[[0, 3, 2, 1]]
     return quad
 
 
-def deck_patches(points: np.ndarray, triangles: np.ndarray, uvs: Optional[np.ndarray] = None):
+def _deck(plan: _Plan, flat: np.ndarray, capped: np.ndarray) -> np.ndarray:
+    """The generated deck's own faces: the large level faces above the waterline, caps left out."""
+
+    own = flat & ~capped
+    return np.flatnonzero(own & (plan.area >= DECK_FACE * plan.area[own].sum()))
+
+
+def doubled_caps(points: np.ndarray, triangles: np.ndarray, capped: np.ndarray) -> np.ndarray:
+    """The faces among `capped` (the route's hole closing) that close nothing: the model's own surface lies right along
+    them and faces the same way, so the loop they filled was a sheet's outline."""
+
+    points, triangles = np.asarray(points, dtype=float), np.asarray(triangles, dtype=np.int64)
+    if not len(triangles):
+        return np.zeros(0, dtype=np.int64)
+    plan = _Plan(points, triangles)
+    reach, corners = CAP_REACH * plan.size, plan.corners
+    normal = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    normal /= np.maximum(np.linalg.norm(normal, axis=1), 1e-12)[:, None]
+    low, high = corners.min(axis=1), corners.max(axis=1)
+    own = ~np.asarray(capped, dtype=bool)
+    # a lattice of points inside a triangle, clear of its edges
+    lattice = np.array([(i, j, 8 - i - j) for i in range(1, 8) for j in range(1, 8 - i)], dtype=float) / 8
+    doubled = []
+    for f in np.flatnonzero(~own & (plan.area >= (DECK_SPECK * plan.size) ** 2)):
+        near = np.flatnonzero(own & (normal @ normal[f] > CAP_PARALLEL) & (low <= high[f] + reach).all(axis=1)
+                              & (high >= low[f] - reach).all(axis=1))
+        if not len(near):
+            continue
+        samples = lattice @ corners[f]
+        a = corners[near, 0]
+        first, second = corners[near, 1] - a, corners[near, 2] - a
+        across = np.cross(normal[f], second)
+        det = (first * across).sum(axis=1)
+        usable = np.abs(det) > 1e-12
+        offset = samples[:, None] - a[None]
+        u = (offset * across).sum(axis=2) / np.where(usable, det, 1.0)
+        turned = np.cross(offset, first[None])
+        v = (turned @ normal[f]) / np.where(usable, det, 1.0)
+        t = (turned * second[None]).sum(axis=2) / np.where(usable, det, 1.0)
+        hit = usable & (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (np.abs(t) <= reach)
+        if hit.any(axis=1).mean() >= CAP_SHARE:
+            doubled.append(int(f))
+    return np.array(doubled, dtype=np.int64)
+
+
+def planked_caps(points: np.ndarray, triangles: np.ndarray, uvs: np.ndarray, capped: np.ndarray) -> Dict[int, np.ndarray]:
+    """{face: its corners' texture coordinates} for the level caps at a deck's height: they take that deck's planking in
+    place of the one colour the hole closing gave them."""
+
+    points, triangles = np.asarray(points, dtype=float), np.asarray(triangles, dtype=np.int64)
+    uvs, capped = np.asarray(uvs, dtype=float), np.asarray(capped, dtype=bool)
+    out: Dict[int, np.ndarray] = {}
+    if not len(triangles):
+        return out
+    plan = _Plan(points, triangles)
+    flat = (plan.rise > 0.9) & (plan.corners[:, :, 2].min(axis=1) > 0)
+    if not (flat & ~capped).any():
+        return out
+    deck = _deck(plan, flat, capped)
+    reach = DECK_REACH * plan.size
+    level = np.flatnonzero(flat & capped & [bool((np.abs(plan.height[deck] - h) < reach).any()) for h in plan.height])
+    if not len(level):
+        return out
+    cells = {int(f): plan.cover(np.array([f]), True) for f in level}
+    for group in _regions(_grow(plan.cover(level, True), 1)):
+        faces = [f for f, mine in cells.items() if (mine & group).any()]
+        if not faces or plan.area[faces].sum() < (CAP_BOARD * plan.size) ** 2:
+            continue
+        height = float((plan.height[faces] * plan.area[faces]).sum() / plan.area[faces].sum())
+        same = [int(f) for f in deck if abs(plan.height[f] - height) < 2 * reach]
+        if not same:
+            continue
+        mine = np.logical_or.reduce([cells[f] for f in faces])
+        near = _grow(mine, 3)
+        beside = [f for f in same if (plan.cover(np.array([f]), True) & near).any()]
+        donor = max(beside or same, key=lambda f: float(plan.area[f]))
+        mapping, move = _planking(plan, uvs, donor, same, mine)
+        for f in faces:
+            out[f] = np.c_[plan.corners[f][:, :2] + move, np.ones(3)] @ mapping
+    return out
+
+
+def deck_patches(points: np.ndarray, triangles: np.ndarray, uvs: Optional[np.ndarray] = None,
+                 capped: Optional[np.ndarray] = None):
     """Sheets that close the holes a player sees through in a ship's deck.
 
-    `points` are z-up with the waterline at z 0, `uvs` the texture coordinates of every triangle's corners (n, 3, 2). A
+    `points` are z-up with the waterline at z 0, `uvs` the texture coordinates of every triangle's corners (n, 3, 2),
+    `capped` the faces the route's hole closing made (they cover the view but are not the deck's own planking). A
     hole is a part of the plan inside the hull's outline at deck height with no upward surface above the waterline. Each
-    gets a flat sheet just under the deck beside it, reaching under that deck and into the hull's side, and takes the
+    gets a flat sheet just under the deck beside it, following that deck's rise, reaching under it and into the hull's
+    side, and takes the
     planking of that deck: the deck face's own mapping, moved to where the same shape lies on deck.
 
     Returns (vertices, triangles, vertex uvs or None, report)."""
@@ -276,7 +406,10 @@ def deck_patches(points: np.ndarray, triangles: np.ndarray, uvs: Optional[np.nda
         return result()
     plan = _Plan(points, triangles)
     flat = (plan.rise > 0.9) & (plan.corners[:, :, 2].min(axis=1) > 0)
-    deck = np.flatnonzero(flat & (plan.area >= DECK_FACE * plan.area[flat].sum()))
+    capped = np.zeros(len(triangles), dtype=bool) if capped is None else np.asarray(capped, dtype=bool)
+    if not (flat & ~capped).any():
+        return result()
+    deck = _deck(plan, flat, capped)
     if not len(deck):
         return result()
     main = float(plan.corners[deck[np.argmax(plan.area[deck])], :, 2].max())
@@ -292,18 +425,18 @@ def deck_patches(points: np.ndarray, triangles: np.ndarray, uvs: Optional[np.nda
             continue
         level, near = beside
         reach_of_level = DECK_REACH * plan.size
-        height = min(float(plan.corners[f, :, 2].min()) for f in near
-                     if abs(plan.height[f] - level) < reach_of_level) - DECK_SINK * plan.size
+        plane = _under(plan, [f for f in near if not capped[f]] or near, level, _grow(region, 3) & ~region)
         reach = region
         for _ in range(DECK_OVERLAP):  # under the deck and into the side: never into the open air outside the hull
             reach = _spread(reach) & ~outside
-        quads = [_quad(plan, strip, height) for strip in _strips(reach)]
-        sheet = {"height": round(height, 4), "quads": len(quads),
+        quads = [_quad(plan, strip, plane) for strip in _strips(reach)]
+        sheet = {"height": round(float(np.mean([q[:, 2].mean() for q in quads])), 4), "quads": len(quads),
                  "centre": [round(float(v), 3) for v in np.mean([q.mean(axis=0) for q in quads], axis=0)[:2]]}
         if uvs is not None:
             same = [int(f) for f in deck if abs(plan.height[f] - level) < 2 * reach_of_level] or [int(f) for f in deck]
             donor = max([f for f in same if f in set(near)] or same, key=lambda f: float(plan.area[f]))
-            mapping, move = _planking(plan, np.asarray(uvs, dtype=float), donor, near + [int(f) for f in deck], reach)
+            others = [f for f in near if not capped[f]] + [int(f) for f in deck]
+            mapping, move = _planking(plan, np.asarray(uvs, dtype=float), donor, others, reach)
             sheet["texture_move"] = [round(float(v), 3) for v in move]
         for quad in quads:
             base = len(vertices)

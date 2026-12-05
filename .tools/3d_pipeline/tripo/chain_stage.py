@@ -301,8 +301,8 @@ def bone_names(sheet) -> List[List[str]]:
 
 
 def chain_rows(rows, positions, edges, sheets, limb_ends, arm_room):
-    """Give each sheet's region its chains' weights whole, blended into the body's over one chain bone outward from the region's border
-    (`lib.tripo_chains.blend_alpha`) but never into blocked skin (a forearm, hand, shin or foot, `limb_ends` from
+    """Give each sheet's region its chains' weights whole, blended into the body's outward from the region's border over the length
+    `lib.tripo_chains.blend_length_for` gives (`lib.tripo_chains.blend_alpha`) but never into blocked skin (a forearm, hand, shin or foot, `limb_ends` from
     `lib.tripo_chains.is_limb_end`; for wings also `arm_room`, the room an arm swings through, `lib.tripo_chains.arm_room`; and the sheet's
     own `blocked`: a cloak's collar, the far side of a wing's mid-plane),
     at most 4 influences. The region and its blend first give their limb weights to the torso by the chains' share
@@ -313,7 +313,8 @@ def chain_rows(rows, positions, edges, sheets, limb_ends, arm_room):
     for sheet in sheets:
         names = [name for chain in bone_names(sheet) for name in chain]
         joints = sheet["joints"]
-        blend = C.blend_length_for(joints, positions, edges, sheet["mask"], float(sheet.get("thickness", 0.0)), float(sheet.get("height", 1.0)))
+        blend = C.blend_length_for(joints, positions, edges, sheet["mask"], float(sheet.get("thickness", 0.0)), float(sheet.get("height", 1.0)),
+                                   wing=sheet["region"] == "wings")
         # the chains fade out over a few rings before a limb end or an arm's room, and over the whole blend before the sheet's own stop
         stop_length = C.BLEND_MIN_RINGS * C.ring_length(positions, edges, sheet["mask"])
         own = C.fade_from(positions, edges, sheet["blocked"], blend) if sheet.get("blocked") is not None and np.any(sheet["blocked"]) else 1.0
