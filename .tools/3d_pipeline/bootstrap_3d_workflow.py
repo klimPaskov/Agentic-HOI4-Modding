@@ -2079,7 +2079,6 @@ def main() -> int:
         npx_executable = None if without_meshy else ensure_npx()
         blender_executable, blender_shortcut, blender_version = find_blender(pipeline_root)
         uv_executable = ensure_uv(pipeline_root)
-        host_packages = ensure_host_packages(pipeline_root, uv_executable)
         meshy, meshy_tool_contract = prepare_meshy_runtime(without_meshy, pipeline_root, npx_executable)
         verify_generation_profiles(pipeline_root)
         with_lab = args.with_blender_lab
@@ -2141,7 +2140,7 @@ def main() -> int:
             "blender_version": blender_version,
             "npx_executable": npx_executable.as_posix() if npx_executable else None,
             "uv_executable": uv_executable.as_posix(),
-            "host_packages": host_packages,
+            "host_packages": ensure_host_packages(pipeline_root, uv_executable),
             "blender_mcp_project": blender_mcp_project.as_posix() if blender_mcp_project else None,
             "meshy": meshy,
             "meshy_tool_contract": meshy_tool_contract,

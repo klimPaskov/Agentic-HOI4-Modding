@@ -25,5 +25,5 @@ except ImportError:
     if os.path.isfile(_venv_python) and not os.environ.get("HOI4_KIT_IN_VENV"):
         import subprocess
 
-        raise SystemExit(subprocess.run([_venv_python, *sys.argv], env={**os.environ, "HOI4_KIT_IN_VENV": "1"}).returncode)
+        raise SystemExit(subprocess.run([_venv_python, *sys.argv], env={**os.environ, "HOI4_KIT_IN_VENV": "1"}).returncode) from None
     raise SystemExit("The 3D pipeline needs numpy: install the kit's packages (`pip install --require-hashes -r .tools/3d_pipeline/requirements.lock`, see docs/3d-setup.md), then run the tool again.") from None
