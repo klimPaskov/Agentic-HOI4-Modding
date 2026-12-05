@@ -15015,7 +15015,8 @@
           "vendor/**",
           "runtime/**",
           "**/__pycache__/**",
-          "adapter/.venv/**"
+          "adapter/.venv/**",
+          ".venv/**"
         ]
       },
       "destination": {
@@ -15105,9 +15106,10 @@
               "--verify-reviewed-config",
               "--quiet"
             ],
-            "network_access": "Downloads only pinned files and checks each against its SHA-256 in config/dependencies.lock.json: Blender from download.blender.org when no supported Blender is installed, uv from github.com when UV_EXE is not set, io_pdx_mesh 0.91 from github.com, the adapter's Python packages that adapter/uv.lock pins, and the humanoid motion library (about 6 MB) from the kit's GitHub release unless the run passes --without-motion-library. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
+            "network_access": "Downloads only pinned files and checks each against its SHA-256 in config/dependencies.lock.json: Blender from download.blender.org when no supported Blender is installed, uv from github.com when UV_EXE is not set, io_pdx_mesh 0.91 from github.com, the adapter's Python packages that adapter/uv.lock pins, the tools' own Python packages (numpy, Pillow, scipy) that requirements.lock pins with hashes, installed with uv into .tools/3d_pipeline/.venv only when the running Python has none of them, and the humanoid motion library (about 6 MB) from the kit's GitHub release unless the run passes --without-motion-library. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
             "expected_writes": [
               ".tools/3d_pipeline/adapter/.venv/**",
+              ".tools/3d_pipeline/.venv/**",
               ".tools/3d_pipeline/config/dependencies.resolved.json",
               ".tools/3d_pipeline/config/blender_hoi4_adapter.json",
               ".tools/3d_pipeline/config/runtime.json",

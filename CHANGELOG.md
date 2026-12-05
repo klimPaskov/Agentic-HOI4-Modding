@@ -5,6 +5,8 @@
 ## 2026-12-05.1
 
 - HOI4 Agent Tools is pinned to 4.22.1 (was 4.22.0): the package also carries the Intel Mac engine, so the tools are offered on Intel Macs. The pin is measured for Windows, Linux and macOS.
+- 3D setup no longer leaves a manual step for the tools' Python packages: when the running Python has no numpy, Pillow and scipy, the bootstrap installs them (hash-pinned, with uv) into `.tools/3d_pipeline/.venv`, the tools run with that Python on their own, and `doctor.py` counts it as installed.
+
 - 3D in HOI4 Mod Setup: the 3D models workflow component is offered on Windows, macOS and Linux. The bootstrap installs the optional Meshy runtime into each platform's user data folder (no `LOCALAPPDATA` needed off Windows), and checks the same single pin on every platform.
 - The `quality` check runs again. mypy stopped on `audits/mod_plan.py` (a module imported under two names), so ruff, mypy and the complexity ratchet had not run since PR 247, on CI or on Windows. `quality.py` now passes `--explicit-package-bases`, the annotations are fixed, and the 43 lint findings that had piled up are fixed. The 23 complexity errors of code written meanwhile are recorded as limits with a reason per file (`reasons` in `.tools/quality_baseline.json`, written by `quality.py --accept-complexity REASON`); the ratchet only stops growth from here.
 - `check.py full --require-all` (and `HOI4_KIT_REQUIRE_ALL_CHECKS=1`) turns a check that cannot run into a failure, optional ones included. The Validate workflow gives it, so a check cannot go quiet in CI again.
