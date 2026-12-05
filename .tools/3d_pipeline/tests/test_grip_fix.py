@@ -170,6 +170,25 @@ class CloseHand(Unit):
         np.testing.assert_allclose(self.closed.positions[at_wrist], self.mesh.positions[at_wrist], atol=1e-9)
 
 
+class TurnShare(Unit):
+    def test_a_share_under_one_keeps_part_of_the_weapons_direction_and_swings_the_hand(self) -> None:
+        full = grip_fix.close_hand(self.mesh, self.grip)
+        half = grip_fix.close_hand(self.mesh, self.grip, turn_share=0.5)
+        none = grip_fix.close_hand(self.mesh, self.grip, turn_share=0.0)
+        self.assertAlmostEqual(full.numbers["turn_degrees"], 90.0, places=3)
+        self.assertAlmostEqual(half.numbers["turn_degrees"], 45.0, places=3)
+        self.assertAlmostEqual(none.numbers["turn_degrees"], 0.0, places=3)
+        self.assertAlmostEqual(half.numbers["swing_degrees"], -45.0, places=3)
+        np.testing.assert_allclose(none.haft_axis, self.grip.axis, atol=1e-9)
+        self.assertAlmostEqual(float(half.haft_axis @ self.grip.axis), np.cos(np.radians(45.0)), places=6)
+
+    def test_the_swung_weapon_stays_rigid_and_the_wrist_ring_does_not_move(self) -> None:
+        half = grip_fix.close_hand(self.mesh, self.grip, turn_share=0.5)
+        self.rigid(self.mesh.positions[self.grip.weapon], half.positions[self.grip.weapon])
+        at_wrist = self.grip.hand_vertices[np.abs(self.mesh.positions[self.grip.hand_vertices, 1] - 1.0) < 1e-9]
+        np.testing.assert_allclose(half.positions[at_wrist], self.mesh.positions[at_wrist], atol=1e-9)
+
+
 class Command(Unit):
     def run_cli(self, *args: str) -> int:
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
