@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "786561422349b156284d4a8483f73287a1040900",
+  "generated_for_revision": "4e9d50849509f3696a2e5f0f9aacafe737aa1daa",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -13522,8 +13522,8 @@
       "expected_files": [
         {
           "path": "docs/3d-canvas.md",
-          "sha256": "960117157f4cf98575ba312627ca35108acdec99b0428c16c121743a04733c2b",
-          "size": 8190
+          "sha256": "0d61b1eb1afd296cd24351fcb082dcd466dede2b5cf524c016eeadd84aa272bf",
+          "size": 8203
         },
         {
           "path": "docs/3d-effects.md",
@@ -13532,8 +13532,8 @@
         },
         {
           "path": "docs/3d-quick-start.md",
-          "sha256": "89c45480741e02b9b67c92def1fda63b02ac73d9719e4d3803382aaa965f1152",
-          "size": 5586
+          "sha256": "de6435e9c1c061b219fe701fe4f5595b6ecef34e382c6b6b7902d05de0bd94e4",
+          "size": 5610
         },
         {
           "path": "docs/3d-resources.md",
@@ -13547,8 +13547,8 @@
         },
         {
           "path": "docs/3d-units.md",
-          "sha256": "fc7c02d199111cbd8384f5ce0ae2da5f7bf13a24a281884e7d0d10c55748393c",
-          "size": 380936
+          "sha256": "b6bf41c332a3a37997cd01ed407a95c186a1ae095d844387a354e7f997fdf78c",
+          "size": 385956
         }
       ]
     },
@@ -15403,8 +15403,8 @@
         },
         {
           "path": ".tools/3d_pipeline/calibrate_static_kinds.py",
-          "sha256": "a397b92622a61bc5ecd5acc5e2a0d8e9ec36b3d24e9cdeab80bc0af598228ec3",
-          "size": 45046
+          "sha256": "56159fad71a4fecc3da3878b8a750b3fec1f9a22e39a9d79afce6ab72a8288d3",
+          "size": 61656
         },
         {
           "path": ".tools/3d_pipeline/check_holes.py",
@@ -15413,8 +15413,8 @@
         },
         {
           "path": ".tools/3d_pipeline/check_unit_files.py",
-          "sha256": "c5108b6f68881cdf491c403f9d00bbcad14fa3fdd0af3ab0ed04d11afa9cfa71",
-          "size": 56863
+          "sha256": "4e592de8e3696640b41aca9a20d1bcd81fc263ed8d5ad39f29e0c43794a7a476",
+          "size": 58264
         },
         {
           "path": ".tools/3d_pipeline/config/asset_profiles.json",
@@ -15473,8 +15473,8 @@
         },
         {
           "path": ".tools/3d_pipeline/config/static_kinds.json",
-          "sha256": "e541e29580636767806019e6fa0fed443447b73316abcd9cfec624492a76b608",
-          "size": 40966
+          "sha256": "c35a7e8f7765e7c7b5eecdd6ecb76bfa00a7237081fc7f6b185f154d526572e9",
+          "size": 50053
         },
         {
           "path": ".tools/3d_pipeline/config/tripo_canvas_workflows.json",
@@ -15483,13 +15483,13 @@
         },
         {
           "path": ".tools/3d_pipeline/config/tripo_presets.json",
-          "sha256": "870d2a81f7732f1b92cb66036f22471f8c30d785e983550a4b66d25010da006f",
-          "size": 28086
+          "sha256": "ac1c2ffcceb916407a67d5cd446a410aca1585281f327519f739c015a4c9f2ca",
+          "size": 30348
         },
         {
           "path": ".tools/3d_pipeline/config/unit_sounds.json",
-          "sha256": "c12c788782b41917ff0df493a4bac3c57e3279735e0fdd9f9aa6ca8c8c5ab828",
-          "size": 1644
+          "sha256": "8f173365b6a2545d8a8627bc10c800b1d9b7cb3b9f587373a2285b69f1eb854e",
+          "size": 2142
         },
         {
           "path": ".tools/3d_pipeline/config/unit_types.json",
@@ -15713,8 +15713,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/static_kinds.py",
-          "sha256": "b8ad0eb03e7441e8dc8798e43f0575a72f8416a68fcc62c568ad45d56dc4def6",
-          "size": 139017
+          "sha256": "cb6242ac26ed756c59f71e65ab191645da7045201d90852ab8efeca38dd4ff57",
+          "size": 164080
         },
         {
           "path": ".tools/3d_pipeline/lib/static_parts.py",
@@ -15983,8 +15983,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/unit_sounds.py",
-          "sha256": "3f0fb5d153318748a7933d34dd1c5b216d2b9955272e44c3f0edb255a20c5475",
-          "size": 11191
+          "sha256": "81a864b82b73346f59438276b05b7c959cff17a0fdfe47b2380b408c34988103",
+          "size": 11839
         },
         {
           "path": ".tools/3d_pipeline/lib/unit_wiring.py",
@@ -16973,8 +16973,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_pick_preset.py",
-          "sha256": "ecf9a618fee302f228097f0b303a2964b7db6b08670883ad67a894222434a709",
-          "size": 5767
+          "sha256": "eb0cd64b437fd60a8c1367c406c1122e3c934f4c1400ec9fd2dc8fd8614d5191",
+          "size": 5807
         },
         {
           "path": ".tools/3d_pipeline/tests/test_pinched_pairs_regression.py",
@@ -17143,8 +17143,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_static_kinds.py",
-          "sha256": "9c3661e34e517f49c50462ca26ee69884e2dc9fd54fbf2e802fc2a2aa147aa28",
-          "size": 61429
+          "sha256": "9ef9004c75a8d78fc9ef1c5aed7bd8401507aa70219083bb8d0edea98b564665",
+          "size": 72226
         },
         {
           "path": ".tools/3d_pipeline/tests/test_static_parts.py",
@@ -17438,8 +17438,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_unit_sounds.py",
-          "sha256": "a0d9c9143fec0967da19cd87d5a4bedd926f59ef527730d56382ccd36a7a848d",
-          "size": 9481
+          "sha256": "246696435c91b789b7839a57fc2fadcc24673325274918b166fa650192dc05a0",
+          "size": 10427
         },
         {
           "path": ".tools/3d_pipeline/tests/test_visual_preflight.py",
@@ -17508,8 +17508,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/benchmark_3d.py",
-          "sha256": "9e973c7ade8c55adb253f156e707ff28cd16b6b71bdf4721a3355eedece4120e",
-          "size": 14691
+          "sha256": "8f1fd540170ce0614563e4546d565041413934d3a7f55408b8b3fd27ca885e77",
+          "size": 14743
         },
         {
           "path": ".tools/3d_pipeline/tripo/canvas_links.py",
@@ -17653,8 +17653,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/pick_preset.py",
-          "sha256": "418ffd31717fa851e5b389814a9853a7af7787b3c16cae652c0ea2eb39687e8d",
-          "size": 9048
+          "sha256": "82af968089c35d7e7bb318720eb1494318234145b5f82211ac1d1c13ff6adcf6",
+          "size": 9111
         },
         {
           "path": ".tools/3d_pipeline/tripo/pose_check.py",
@@ -17718,18 +17718,18 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/static_model.py",
-          "sha256": "0bddd594201199ecf2a769c0854d53ea411c7a9e2c21d9b48ff8dca90d1e9864",
-          "size": 33228
+          "sha256": "74b58c166b9dc97982af732bfd49c0df3e18e1f19aa7272ee9e7b8aef7cf6fea",
+          "size": 35698
         },
         {
           "path": ".tools/3d_pipeline/tripo/static_model_blender.py",
-          "sha256": "ba1e12d8200cea8b2acd01a7223c3e7ce0abbbe95f86b45cddd3aa74e2eeeff8",
-          "size": 66134
+          "sha256": "7e1643f8784f0ac74afeaf373700094f4a83bb66610faf55293d6160609d978c",
+          "size": 72862
         },
         {
           "path": ".tools/3d_pipeline/tripo/static_sheets.py",
-          "sha256": "412883b226952ca0adffd923dd1c983131aa69a76dfe1685e7e64f34d4dd91a9",
-          "size": 14402
+          "sha256": "d8fd939cccf57b3ce6bd484800c17757e615e61ce2279d04ac5d608289dba2ab",
+          "size": 15202
         },
         {
           "path": ".tools/3d_pipeline/tripo/strike_sheet.py",
