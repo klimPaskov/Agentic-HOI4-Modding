@@ -413,7 +413,6 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
                 torso_pose(frame, float(lean_curve[frame]), float(turn_curve[frame]))
             continue
         rotations, body_turn = torso_pose(frame, float(lean_curve[frame]), float(turn_curve[frame]))
-        a, b = pose(a_name), pose(b_name)
         ra, rb = key_rel.get(a_name, stance_rel), key_rel.get(b_name, stance_rel)
         # The upper arms turn against the chest, every bone below against its parent: two bones slerped against the chest separately can
         # take opposite ways round, and the joint between them spins.
