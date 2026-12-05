@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "2066a5b545a0bcb10a08640f205becb5967cb87f",
+  "generated_for_revision": "f16f76a4bb4297c24b853516d1dd01017e2a01c0",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -374,8 +374,8 @@
         },
         {
           "path": ".tools/quality_baseline.json",
-          "sha256": "1b90621386aa3976c4ff284ece2e0ca1b011c09fd13204a56c14a0dd00fedd60",
-          "size": 17558
+          "sha256": "dbbb9a0a61bd1e8e57a508ee57702cea11afd58c87792d65deb11e35a91d7cbb",
+          "size": 17974
         },
         {
           "path": ".tools/requirements-dev.txt",
@@ -13547,8 +13547,8 @@
         },
         {
           "path": "docs/3d-units.md",
-          "sha256": "55be88e754158b683257aad829cb845771395c624b45968731a1753836434d0c",
-          "size": 377535
+          "sha256": "ae4c175f1cc1412d5ce4eb42061b384fe33337528c277a312ad5b6cf74136cad",
+          "size": 380274
         }
       ]
     },
@@ -15315,6 +15315,11 @@
           "size": 223769
         },
         {
+          "path": ".tools/3d_pipeline/add_unit_sounds.py",
+          "sha256": "0ef5c9041addc1438f3b4bd6094a1c037fcf8b4659e43d95f1e01392a0ac34f8",
+          "size": 2571
+        },
+        {
           "path": ".tools/3d_pipeline/assets/motion/.gitignore",
           "sha256": "c25fd5aac5fac8b0818b8d13ee8b35aef7eb6d9565c25a366ccbb8955e43b6c8",
           "size": 10
@@ -15406,8 +15411,8 @@
         },
         {
           "path": ".tools/3d_pipeline/check_unit_files.py",
-          "sha256": "e64158ce3d5e644373441f457992abd907da0efd61111478bdd6f20dd6a0d813",
-          "size": 55954
+          "sha256": "c5108b6f68881cdf491c403f9d00bbcad14fa3fdd0af3ab0ed04d11afa9cfa71",
+          "size": 56863
         },
         {
           "path": ".tools/3d_pipeline/config/asset_profiles.json",
@@ -15478,6 +15483,11 @@
           "path": ".tools/3d_pipeline/config/tripo_presets.json",
           "sha256": "870d2a81f7732f1b92cb66036f22471f8c30d785e983550a4b66d25010da006f",
           "size": 28086
+        },
+        {
+          "path": ".tools/3d_pipeline/config/unit_sounds.json",
+          "sha256": "c12c788782b41917ff0df493a4bac3c57e3279735e0fdd9f9aa6ca8c8c5ab828",
+          "size": 1644
         },
         {
           "path": ".tools/3d_pipeline/config/unit_types.json",
@@ -15573,6 +15583,11 @@
           "path": ".tools/3d_pipeline/lib/grip_direction.py",
           "sha256": "5e574cea63f06103a1130f8dda3b756fa23894cf7b314f20567ad5ce5352c64f",
           "size": 3060
+        },
+        {
+          "path": ".tools/3d_pipeline/lib/grip_fix.py",
+          "sha256": "a5ad6bd8378c3e518a3abfe0948a43ba3f5f9e5b1bf56a950f7d3a2a010c3ef3",
+          "size": 16181
         },
         {
           "path": ".tools/3d_pipeline/lib/heavy_job.py",
@@ -15965,9 +15980,14 @@
           "size": 8859
         },
         {
+          "path": ".tools/3d_pipeline/lib/unit_sounds.py",
+          "sha256": "3f0fb5d153318748a7933d34dd1c5b216d2b9955272e44c3f0edb255a20c5475",
+          "size": 11191
+        },
+        {
           "path": ".tools/3d_pipeline/lib/unit_wiring.py",
-          "sha256": "c0db7b48057b4e2b0a5f54e8403959916ca9bcfd2ec6813c97288c0c12211bb5",
-          "size": 44554
+          "sha256": "3f0d7275d2009459a18dadec8c661665080a6a0cdee88daa8af9a75218e0ef46",
+          "size": 44696
         },
         {
           "path": ".tools/3d_pipeline/lib/video_encode.py",
@@ -16041,8 +16061,8 @@
         },
         {
           "path": ".tools/3d_pipeline/run_pilot.py",
-          "sha256": "c502405e1200cbb0a02a86ac6db7cc92118bc2f24a1c42fd3893bcd3c65257df",
-          "size": 215593
+          "sha256": "de507e00665280e965051c0d11709c226e8fc7637aa99d8b73597ecc1ca33600",
+          "size": 215929
         },
         {
           "path": ".tools/3d_pipeline/tests/blender_export_clip_integration.py",
@@ -16810,6 +16830,11 @@
           "size": 3524
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_grip_fix.py",
+          "sha256": "734aa20b7cacdc42ccd7b3edf9c4b15f407939983ea1388ba42f249a55f45e06",
+          "size": 11541
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_ground_repair.py",
           "sha256": "2d1f73907399910fd5298b60df83db858cf38e4c665e8f03369a03d267bfa204",
           "size": 4858
@@ -17405,6 +17430,11 @@
           "size": 9803
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_unit_sounds.py",
+          "sha256": "a0d9c9143fec0967da19cd87d5a4bedd926f59ef527730d56382ccd36a7a848d",
+          "size": 9481
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_visual_preflight.py",
           "sha256": "63d58cbf00438ccbe4d1282d78ea55d1afbb6828c96781bbf783f39735fe9252",
           "size": 16147
@@ -17431,8 +17461,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_wire_unit.py",
-          "sha256": "2351646a74baebed54a0e365827c5b7ce6a89d30eb00eb809a2384b33544cefd",
-          "size": 37121
+          "sha256": "0a145b64def2fad5cf5a1026b59743c73098ddffd989432df1232068606b32ea",
+          "size": 40464
         },
         {
           "path": ".tools/3d_pipeline/tests/test_workflow_sync_contracts.py",
@@ -17553,6 +17583,11 @@
           "path": ".tools/3d_pipeline/tripo/grip_clip_metrics.py",
           "sha256": "e215c1534951ab213eda3badf0e2efbd926b7c2d1063c92ff3956bc393780859",
           "size": 4260
+        },
+        {
+          "path": ".tools/3d_pipeline/tripo/grip_fix.py",
+          "sha256": "696a1129b635b0d863a3ddf28f446070e67b1ec7e620e7a359f810842074650a",
+          "size": 5257
         },
         {
           "path": ".tools/3d_pipeline/tripo/grip_weapon.py",
@@ -17741,8 +17776,8 @@
         },
         {
           "path": ".tools/3d_pipeline/wire_unit.py",
-          "sha256": "dcf135439dcc387dff50b649ca6c0b61dcf1e1d9cf36f7f7bca613a3781f20c6",
-          "size": 25592
+          "sha256": "d0a8964f4c285353b066a64884c433b3156494ffda13fd3920641ac03181bff0",
+          "size": 30118
         },
         {
           "path": ".tools/3d_pipeline/wrappers/run_blender_hoi4_adapter.cmd",
