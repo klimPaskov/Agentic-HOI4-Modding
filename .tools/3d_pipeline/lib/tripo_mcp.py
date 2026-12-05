@@ -32,7 +32,7 @@ ROLES = ("idle", "move", "attack", "defend", "retreat", "death")
 MAX_CONFIG_BYTES = 64 * 1024 * 1024
 # The tools that start a task. Each call of one carries an idempotency key, so a timed-out call is looked up, never repeated.
 WRITE_TOOLS = ("tripo_image_to_model", "tripo_multiview_to_model", "tripo_texture_model", "tripo_rig_model", "tripo_retarget_model",
-               "tripo_text_to_motion", "tripo_export_model", "tripo_segment_model", "tripo_import_model")
+               "tripo_text_to_motion", "tripo_export_model", "tripo_segment_model", "tripo_import_model", "tripo_generate_pbr")
 
 
 def load(path: Path = CONFIG_FILE) -> Dict[str, Any]:
@@ -112,6 +112,16 @@ def shortlist(clips: Dict[str, List[str]], per_role: int = 1, held: Optional[Dic
     return chosen
 
 
+def preset_motion_id(title: str, config: Optional[Dict[str, Any]] = None) -> Optional[str]:
+    """The retarget motion_id of a biped preset from the title the website shows, or None when the live list did not hold it."""
+
+    table = (config or load()).get("preset_motion_ids") or {}
+    name = (table.get("website_title_to_id") or {}).get(title, title)
+    if name not in (table.get("biped_ids") or []):
+        return None
+    return f"{table.get('prefix', 'preset:biped:')}{name}"
+
+
 def _fill(arguments: Dict[str, Any], config: Dict[str, Any], polycount: Optional[int]) -> Dict[str, Any]:
     filled = copy.deepcopy(arguments)
     settings = filled.pop("@settings", None)
@@ -176,7 +186,8 @@ def build_plan(slug: str, spec: Dict[str, Any], preset: Dict[str, Any], *, attem
                     made["arguments"]["idempotency_key"] = idempotency_key(slug, step, attempt, index if candidate else None)
                 if candidate:
                     made["candidate"] = candidate
-                    made["arguments"]["motion_id"] = f"<motion_id of the preset titled {candidate['clip']}>"
+                    motion_id = preset_motion_id(candidate["clip"], config)
+                    made["arguments"]["motion_id"] = motion_id or f"<look up: motion_id of the preset titled {candidate['clip']}>"
                 if call.get("note"):
                     made["note"] = call["note"]
                 total += credits

@@ -163,6 +163,35 @@ class Plan(unittest.TestCase):
                 self.assertIn(step, config["steps"], f"{name}: no MCP mapping for {step}")
             tripo_mcp.build_plan("x", spec_for(name), preset, polycount=5000)
 
+    def test_every_biped_candidate_gets_a_live_preset_id(self) -> None:
+        for name in tripo_presets.names():
+            preset = tripo_presets.get(name)
+            if preset.get("route") != "tripo_rig":
+                continue
+            for role, entries in (preset.get("clips") or {}).items():
+                for clip in tripo_mcp._clip_names(entries):
+                    if "*" in clip:
+                        continue
+                    self.assertIsNotNone(tripo_mcp.preset_motion_id(clip), f"{name} {role}: no live preset id for {clip}")
+
+    def test_the_website_title_maps_to_the_preset_id(self) -> None:
+        self.assertEqual(tripo_mcp.preset_motion_id("walk"), "preset:biped:walk")
+        self.assertEqual(tripo_mcp.preset_motion_id("defeat_02"), "preset:biped:defeat_03")
+        self.assertEqual(tripo_mcp.preset_motion_id("stretch"), "preset:biped:scratch")
+        self.assertIsNone(tripo_mcp.preset_motion_id("moonwalk"))
+        preset = {"name": "humanoid", **tripo_presets.get("humanoid")}
+        plan = tripo_mcp.build_plan("orc", spec_for("humanoid"), preset)
+        ids = [c["arguments"]["motion_id"] for c in plan["steps"][4]["calls"] if c.get("candidate")]
+        self.assertTrue(all(motion.startswith("preset:biped:") for motion in ids), ids)
+
+    def test_arguments_use_the_live_schema_names(self) -> None:
+        config = tripo_mcp.load()
+        segment = config["steps"]["made_clip"]["calls"][0]["arguments"]["segments"][0]
+        self.assertIn("duration_seconds", segment)
+        self.assertNotIn("pbr", config["settings"]["texture"])
+        tools = [call["tool"] for call in config["steps"]["smart_mesh_texture"]["calls"]]
+        self.assertEqual(tools, ["tripo_texture_model", "tripo_generate_pbr"])
+
 
 class Record(unittest.TestCase):
     def test_a_finished_call_goes_into_the_ledger_with_its_reference_price(self) -> None:
