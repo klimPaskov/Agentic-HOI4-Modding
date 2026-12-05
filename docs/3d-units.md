@@ -1063,7 +1063,9 @@ py -3.13 -B .tools/3d_pipeline/tripo/mcp_plan.py plan --jobs-config <your 3d_job
 
 **What stays on the website:** the 3D-ready picture, a free preset sweep (run the whole unit on the website), the Agentic Canvas and the credit balance. On a free account, Smart Mesh, segmentation and multiview models need a paid plan on the MCP, and free trials and free retries do not apply there. One Smart Mesh call on the MCP gives one model, where the website gives four variants for one press.
 
-**Not yet proven by a paid run.** The tool names and arguments were checked against the live server's tool list (December 2026), and the tests use mocked answers. The connected tool's own input schema wins over the plan where they differ. Until a unit has gone the whole MCP route, check each result as you would on the website.
+**Measured on one unit (December 2026).** An HD orc with a rig, three clips and the export took 34 agent tool calls, no browser look, about 12k output tokens and 22k fresh input tokens, and 5 minutes, of which 2.5 were Tripo's compute. A plain HD static model took about 10 calls. On the website, the agent driving Chrome made about 15 browser calls and 14 looks (screenshots and zooms) per model, with about 4k output and 19k fresh input tokens per model, and that is only from the picture to the rig, with no clips or export. By Tripo's reference prices the orc cost 100 credits on the MCP against 70 on the website for the same two preset clips and one made attack, because each preset is a paid retarget on the MCP. The real charges were not read back from Usage History, so treat these credit figures as unverified.
+
+**How far it is proven.** The tool names and arguments were checked against the live server's tool list (December 2026), and paid runs took an HD orc (rig, preset and made clips, export) and a static model end to end. The kit's tests use mocked answers. The connected tool's own input schema wins over the plan where they differ. Check each result as you would on the website.
 
 ### By agent: how the agent drives Tripo
 
