@@ -1041,15 +1041,23 @@ py -3.13 -B .tools/3d_pipeline/tripo/mcp_plan.py plan --jobs-config <your 3d_job
 2. **The picture is made first, off the MCP.** The MCP has no image tool, so the 3D-ready picture comes from step 1 of the route as before. The agent uploads it with an upload grant.
 3. **Each paid call once.** The agent calls each tool once with the plan's idempotency key. When a call times out, it looks the task up by the same key (`tripo_get_model_task_by_idempotency_key`) and never calls again. It polls the task about every 15 seconds and uses each finished step's new model id as the next step's source.
 4. **The ledger.** The MCP has no balance tool. After each finished paid call the agent runs `tripo/mcp_plan.py record --jobs-config <your 3d_jobs.json> <unit> --step <step> --tool <tool> --task-id <id> --model-id <id>`, which writes the reference price into the job's ledger. After the unit, compare the ledger once with **Usage History** on Studio's **Membership** page.
-5. **Preset clips are retargets.** The website applies a preset for free, the MCP charges a retarget for each (about 10 credits, Tripo's reference). The plan tries one free-library candidate per role by default (`--candidates 2` tries two), without clips another unit of the mod holds and without the clips that never fit. The plan gives each clip's preset id (`preset:biped:<id>`), because retarget takes the id and a few website titles differ from it (the website's `defeat_02` is the id `defeat_03`). A made clip is `tripo_text_to_motion` (20) plus its retarget (10), only when the attack check finds no candidate.
+5. **Preset clips are retargets.** The website applies a preset for free, the MCP charges a retarget for each (about 10 credits, Tripo's reference). The plan tries one free-library candidate per role by default (`--candidates 2` tries two), without clips another unit of the mod holds and without the clips that never fit. The plan gives each clip's preset id (`preset:biped:<id>`), the same name the website's export gives the clip. A made clip is `tripo_text_to_motion` (20) plus its retarget (10), only when the attack check finds no candidate.
 6. **One export with every clip.** `tripo_export_model` takes the retarget task ids in order and bakes them into one GLB. The agent saves it with the card's file name:
 
    ```
    py -3.13 -B .tools/3d_pipeline/tripo/mcp_fetch.py <job folder>/inbox/<unit>__rigged.glb
    ```
 
-   The signed link goes on the tool's standard input, never on the command line: it is a secret for about a day. The tool downloads with curl over HTTP/2, checks the GLB, and decodes compressed geometry with glTF Transform (`npm install --global @gltf-transform/cli@4.5.1`), because Blender cannot import Meshopt-compressed GLBs. An armed unit's body goes to `<job folder>/armed/<unit>__body.glb` as on the card.
-7. From the intake on, nothing changes: the same checks, the same Blender stage, the same review. The intake measures every clip's hip travel and names a clip that moves too far, so a clip exported without **stay in place** is caught there.
+   The signed link goes on the tool's standard input, never on the command line: it is a secret for about a day. The tool downloads with curl, checks the GLB, and decodes it with glTF Transform (`npm install --global @gltf-transform/cli@4.5.1`): every GLB from the MCP comes Meshopt-compressed and quantized, which Blender and the kit's readers cannot read. An armed unit's body goes to `<job folder>/armed/<unit>__body.glb` as on the card.
+
+   The MCP's export has no **Animation in Place** switch, so a walk keeps its travel. Put the clips in place next:
+
+   ```
+   py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <job folder>/inbox/<unit>__rigged.glb
+   ```
+
+   It keeps each clip's up-and-down hip motion and drops the sideways and forward travel, as the switch does, and keeps the travelling original as `<unit>__rigged.travelling.glb` for `tripo/lunge_clip.py`. `--keep "<first words>"` leaves one clip travelling.
+7. From the intake on, nothing changes: the same checks, the same Blender stage, the same review. The intake measures every clip's hip travel and names a clip that moves too far, so a clip that still travels is caught there.
 
 **One route per unit.** Models made through the MCP never appear in the website's asset list, and the website's models and earlier made clips are not visible to the MCP. A unit starts and ends on one route. A model taken to the other route must be exported, imported and rigged again, and a new rig does not match the old one (step 6).
 

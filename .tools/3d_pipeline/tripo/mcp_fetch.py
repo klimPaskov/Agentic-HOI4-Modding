@@ -5,11 +5,14 @@
 A signed link is a secret for about a day, so it is read from standard input only, never from the command line, and it is never
 printed. The tool:
 
-1. downloads with curl over HTTP/2 (Tripo's own skill saw Python's client get HTTP 403 where curl got 200 on the same fresh link),
-   and with Python's client only when curl is missing,
+1. downloads with curl (Tripo's own skill saw Python's client get HTTP 403 where curl got 200 on the same fresh link), over HTTP/2
+   when this curl has it (Git for Windows' curl has not, and plain curl worked in the live test), and with Python's client only when
+   curl is missing,
 2. checks that a `.glb` target is a complete GLB, and reads which glTF extensions it needs,
-3. decodes a Meshopt or Draco compressed GLB with glTF Transform (`gltf-transform copy`), because Blender's glTF importer and the
-   kit's own readers cannot read compressed geometry. The compressed original is kept beside the target as `<name>.compressed`,
+3. decodes a compressed or quantized GLB with glTF Transform (`gltf-transform dequantize`), because Blender's glTF importer cannot
+   read Meshopt and the kit's own readers expect float geometry. Every GLB from the MCP needed it in the live test (December 2026):
+   `EXT_meshopt_compression` and `KHR_mesh_quantization` were both required. The original is kept beside the target as
+   `<name>.compressed`,
 4. converts a picture saved under a `.png` name to a real PNG when it arrived as WebP or JPEG (Pillow).
 
 It refuses to overwrite a file unless `--force` is given. Exit codes: 0 saved, 2 bad input or download, 3 a compressed GLB and no
@@ -30,7 +33,7 @@ import urllib.request
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
-COMPRESSION = ("EXT_meshopt_compression", "KHR_meshopt_compression", "KHR_draco_mesh_compression")
+COMPRESSION = ("EXT_meshopt_compression", "KHR_meshopt_compression", "KHR_draco_mesh_compression", "KHR_mesh_quantization")
 GLTF_TRANSFORM_INSTALL = "npm install --global @gltf-transform/cli@4.5.1"
 MAX_BYTES = 512 * 1024 * 1024
 
@@ -50,12 +53,21 @@ def curl_download(url: str, target: Path) -> Optional[str]:
     if not curl:
         return python_download(url, target)
     config = 'url = "%s"\n' % url.replace("\\", "\\\\").replace('"', '\\"')
-    done = subprocess.run([curl, "--disable", "--http2", "--fail", "--silent", "--show-error", "--max-filesize", str(MAX_BYTES),
+    http2 = ["--http2"] if curl_has_http2(curl) else []
+    done = subprocess.run([curl, "--disable", *http2, "--fail", "--silent", "--show-error", "--max-filesize", str(MAX_BYTES),
                            "--output", str(target), "--config", "-"], input=config, capture_output=True, text=True, timeout=900)
     if done.returncode != 0:
         # curl's message may hold the host but never the query: report only its exit code and first words.
         return f"curl failed (exit {done.returncode}): {done.stderr.strip().split('?')[0][:200]}"
     return None
+
+
+def curl_has_http2(curl: str) -> bool:
+    try:
+        version = subprocess.run([curl, "--version"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return "HTTP2" in version
 
 
 def python_download(url: str, target: Path) -> Optional[str]:
@@ -101,13 +113,13 @@ def decode(path: Path, runner: Runner) -> Optional[str]:
 
     tool = shutil.which("gltf-transform")
     if not tool:
-        return f"the GLB uses compressed geometry and glTF Transform is not installed. Install it with: {GLTF_TRANSFORM_INSTALL}"
+        return f"the GLB uses compressed or quantized geometry and glTF Transform is not installed. Install it with: {GLTF_TRANSFORM_INSTALL}"
     original = path.with_name(path.name + ".compressed")
     path.replace(original)
-    code, output = runner([tool, "copy", str(original), str(path)])
+    code, output = runner([tool, "dequantize", str(original), str(path)])
     if code != 0 or not path.exists():
         original.replace(path)
-        return f"gltf-transform copy failed (exit {code}): {output.strip()[-300:]}"
+        return f"gltf-transform dequantize failed (exit {code}): {output.strip()[-300:]}"
     used, required = glb_extensions(path)
     left = [name for name in COMPRESSION if name in used or name in required]
     if left:

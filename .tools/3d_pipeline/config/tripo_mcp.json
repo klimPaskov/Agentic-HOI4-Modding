@@ -337,9 +337,10 @@
           },
           "price": "export",
           "fetch": "rigged",
-          "note": "If the schema has a stay-in-place option, set it on. If it has none, export as it is: the intake measures each clip's hip travel and names a clip that travels too far. Read the file with tripo_get_model_export."
+          "note": "The export has no stay-in-place option (live test, December 2026): a walk keeps its travel. Read the file with tripo_get_model_export, save it with tripo/mcp_fetch.py, then run tripo/mcp_in_place.py on it, which does what the website's Animation in Place switch does and keeps the travelling original for tripo/lunge_clip.py."
         }
-      ]
+      ],
+      "after": "py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <the saved rigged GLB>"
     },
     "export_model": {
       "calls": [
@@ -361,13 +362,8 @@
   "candidates_per_role": 1,
   "verified_live_schema": "The tool names and arguments here were checked against the live server's tools/list on 5 December 2026 (39 tools). Prices and results are not yet checked by a paid run.",
   "preset_motion_ids": {
-    "about": "Retarget takes the preset's id (motion_id preset:<topology>:<id>), not the title the website shows on the tile. The kit's candidate names are the website titles. Read from the live tools/list and tripo_list_motion_presets on 5 December 2026: 101 biped presets, one walk or march for quadruped, hexapod, octopod, serpentine and aquatic, none for avian.",
+    "about": "Retarget takes the preset id (motion_id preset:<topology>:<id>). The kit's candidate names are those ids: the website's own exports name each clip by its id (defeat_02 and defeat_03 both appear), while a few website tile titles differ from it (the tile of defeat_03 reads defeat_02). Read from the live tripo_list_motion_presets on 5 December 2026: 101 biped presets, one walk or march for quadruped, hexapod, octopod, serpentine and aquatic, none for avian.",
     "prefix": "preset:biped:",
-    "website_title_to_id": {
-      "stretch": "scratch",
-      "defeat_02": "defeat_03",
-      "defeat": "defeat_02"
-    },
     "biped_ids": [
       "wave_goodbye_02",
       "wave_goodbye_01",

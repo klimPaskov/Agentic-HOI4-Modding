@@ -113,10 +113,11 @@ def shortlist(clips: Dict[str, List[str]], per_role: int = 1, held: Optional[Dic
 
 
 def preset_motion_id(title: str, config: Optional[Dict[str, Any]] = None) -> Optional[str]:
-    """The retarget motion_id of a biped preset from the title the website shows, or None when the live list did not hold it."""
+    """The retarget motion_id of a biped preset from the kit's clip name (the preset id, as the website's export names the clip), or None
+    when the live list did not hold it."""
 
     table = (config or load()).get("preset_motion_ids") or {}
-    name = (table.get("website_title_to_id") or {}).get(title, title)
+    name = title
     if name not in (table.get("biped_ids") or []):
         return None
     return f"{table.get('prefix', 'preset:biped:')}{name}"

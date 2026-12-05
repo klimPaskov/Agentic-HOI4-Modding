@@ -26,6 +26,8 @@ from lib import tripo_presets  # noqa: E402
 import access_route  # noqa: E402
 import mcp_fetch  # noqa: E402
 import mcp_plan  # noqa: E402
+import mcp_in_place  # noqa: E402
+import numpy as np  # noqa: E402
 
 SECRET_LINK = "https://signed.example.invalid/models/unit.glb?X-Signature=secret-token-value"
 
@@ -174,10 +176,10 @@ class Plan(unittest.TestCase):
                         continue
                     self.assertIsNotNone(tripo_mcp.preset_motion_id(clip), f"{name} {role}: no live preset id for {clip}")
 
-    def test_the_website_title_maps_to_the_preset_id(self) -> None:
+    def test_the_kit_clip_name_is_the_preset_id(self) -> None:
         self.assertEqual(tripo_mcp.preset_motion_id("walk"), "preset:biped:walk")
-        self.assertEqual(tripo_mcp.preset_motion_id("defeat_02"), "preset:biped:defeat_03")
-        self.assertEqual(tripo_mcp.preset_motion_id("stretch"), "preset:biped:scratch")
+        self.assertEqual(tripo_mcp.preset_motion_id("defeat_02"), "preset:biped:defeat_02")
+        self.assertIsNone(tripo_mcp.preset_motion_id("stretch"))
         self.assertIsNone(tripo_mcp.preset_motion_id("moonwalk"))
         preset = {"name": "humanoid", **tripo_presets.get("humanoid")}
         plan = tripo_mcp.build_plan("orc", spec_for("humanoid"), preset)
@@ -230,7 +232,7 @@ class Fetch(unittest.TestCase):
             self.assertEqual(code, 0, line)
             self.assertTrue(target.with_name(target.name + ".compressed").exists())
             self.assertEqual(mcp_fetch.glb_extensions(target)[1], [])
-        self.assertEqual(calls[0][1], "copy")
+        self.assertEqual(calls[0][1], "dequantize")
         self.assertIn("decoded", line)
 
     def test_a_compressed_glb_without_gltf_transform_says_how_to_install_it(self) -> None:
@@ -265,3 +267,45 @@ class Fetch(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def walking_glb() -> bytes:
+    """A one-joint Mixamo rig whose walk moves the hips 2 m forward and 0.1 m up and down, and whose kept clip moves them sideways."""
+
+    times = np.array([0.0, 0.5, 1.0], np.float32)
+    walk = np.array([[0.0, 1.0, 0.0], [0.0, 1.1, 1.0], [0.0, 1.0, 2.0]], np.float32)
+    side = np.array([[0.0, 1.0, 0.0], [0.5, 1.0, 0.0], [1.0, 1.0, 0.0]], np.float32)
+    blob = times.tobytes() + walk.tobytes() + side.tobytes()
+    views = [{"buffer": 0, "byteOffset": 0, "byteLength": 12}, {"buffer": 0, "byteOffset": 12, "byteLength": 36},
+             {"buffer": 0, "byteOffset": 48, "byteLength": 36}]
+    accessors = [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "SCALAR", "min": [0.0], "max": [1.0]},
+                 {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3"},
+                 {"bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC3"}]
+    clip = lambda name, out: {"name": name, "samplers": [{"input": 0, "output": out}],  # noqa: E731
+                              "channels": [{"sampler": 0, "target": {"node": 1, "path": "translation"}}]}
+    doc = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(blob)}], "bufferViews": views, "accessors": accessors,
+           "nodes": [{"name": "Armature", "children": [1]}, {"name": "mixamorig:Hips", "translation": [0.0, 1.0, 0.0]}],
+           "skins": [{"joints": [1]}], "animations": [clip("walk", 1), clip("defeat_02", 2)]}
+    payload = json.dumps(doc).encode("utf-8")
+    payload += b" " * (-len(payload) % 4)
+    body = struct.pack("<II", len(payload), 0x4E4F534A) + payload + struct.pack("<II", len(blob), 0x004E4942) + blob
+    return struct.pack("<III", 0x46546C67, 2, 12 + len(body)) + body
+
+
+class InPlace(unittest.TestCase):
+    def test_travel_goes_and_the_bob_stays_and_a_kept_clip_is_untouched(self) -> None:
+        from lib import glb_root
+
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "orc__rigged.glb"
+            target.write_bytes(walking_glb())
+            self.assertGreater(glb_root.root_travel(target)["walk"], 1.0)
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(mcp_in_place.main([str(target), "--keep", "defeat"]), 0)
+            travel = glb_root.root_travel(target)
+            self.assertEqual(travel["walk"], 0.0)
+            self.assertGreater(travel["defeat_02"], 0.5)
+            self.assertTrue((Path(folder) / "orc__rigged.travelling.glb").exists())
+            doc, blob = glb_root._read(target)
+            heights = glb_root._accessor(doc, blob, 1)[:, 1]
+            self.assertAlmostEqual(float(heights[1]), 1.1, places=5)
