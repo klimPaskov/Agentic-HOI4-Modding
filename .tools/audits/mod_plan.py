@@ -45,7 +45,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LEDGER = Path("docs/mod/ledger.json")
@@ -56,7 +56,7 @@ STATE = Path(".tmp/mod-gate/state.json")
 LEARN = Path(".tools/learn/learn.py")
 LEVELS = ("interactive", "balanced", "autonomous")
 DEFAULT_LEVEL = "interactive"
-TIERS = {
+TIERS: Dict[str, Dict[str, Any]] = {
 	"full": {"sources": 6, "kinds": 3, "directions": 3, "pillars": (3, 6), "not_this": True},
 	"light": {"sources": 3, "kinds": 1, "directions": 2, "pillars": (1, 4), "not_this": False},
 }
@@ -77,7 +77,7 @@ AUTONOMY_WORDS = (
 		r"let me (decide|choose|pick)|step by step with me)\b", re.IGNORECASE)),
 )
 
-RULES = {
+RULES: Dict[str, Dict[str, Any]] = {
 	"interactive": {"ask_direction": ("full", "light"), "reviews": "each", "questions": "every genuine question, grouped, each with a suggestion"},
 	"balanced": {"ask_direction": ("full",), "reviews": "core", "questions": "only decisions that are hard to undo or change the mod's identity"},
 	"autonomous": {"ask_direction": (), "reviews": "none", "questions": "none; record each default with its reason and list them in the report"},
@@ -339,7 +339,7 @@ def feature_vision_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 	ids = pillars(root)
 	rows = [row for row in ledger.get("features", []) if isinstance(row, dict)] if isinstance(ledger.get("features"), list) else []
 	problems: List[str] = []
-	served: set = set()
+	served: Set[str] = set()
 	for row in rows:
 		named = row.get("vision")
 		if not isinstance(named, list) or not named:
@@ -421,9 +421,10 @@ ART_ROW = re.compile(r"^\|[^|\n]*\|\s*[^|\n]*\bart route\b", re.IGNORECASE | re.
 
 def setup_facts(root: Path) -> Dict[str, str]:
 	"""What HOI4 Mod Setup installed for routes the build depends on: image generation and in-game testing."""
-	state = load_json(root / SETUP_STATE) or {}
-	image = state.get("image_generation") if isinstance(state.get("image_generation"), dict) else {}
-	live = state.get("live_testing") if isinstance(state.get("live_testing"), dict) else {}
+	state: Dict[str, Any] = load_json(root / SETUP_STATE) or {}
+	image_raw, live_raw = state.get("image_generation"), state.get("live_testing")
+	image: Dict[str, Any] = image_raw if isinstance(image_raw, dict) else {}
+	live: Dict[str, Any] = live_raw if isinstance(live_raw, dict) else {}
 	facts: Dict[str, str] = {}
 	if state:
 		facts["image"] = str(image.get("primary_provider") or "none")

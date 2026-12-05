@@ -60,7 +60,7 @@ MYPY_GROUPS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
 		"extract_portrait_source_crop.py", "process_achievement_icons.py", "process_report_event_image.py")),
 	(".claude/skills/hoi4-save-inspection/scripts", ("save_inspect.py",)),
 )
-MYPY_FLAGS = ("--strict", "--python-version", "3.9", "--ignore-missing-imports", "--no-error-summary", "--no-color-output")
+MYPY_FLAGS = ("--strict", "--explicit-package-bases", "--python-version", "3.9", "--ignore-missing-imports", "--no-error-summary", "--no-color-output")
 LEVELS = {"QUALITY-RUFF": "error", "QUALITY-COMPLEXITY": "error", "QUALITY-TYPE": "error", "QUALITY-BASELINE": "review"}
 MEASURE = re.compile(r"\((\d+) > \d+\)")
 # Ruff messages can name a line ("from line 61"); keys drop those numbers so moving code keeps its entry.
