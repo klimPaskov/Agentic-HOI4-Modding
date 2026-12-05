@@ -289,6 +289,36 @@ class DependencyBoundaryTests(unittest.TestCase):
                 self.assertEqual(resolution["runtime_root"], expected_root.as_posix())
                 self.assertEqual((resolution["runtime_tree_sha256"], resolution["runtime_file_count"]), pin)
 
+    def test_host_packages_go_into_the_kits_own_environment_only_when_the_host_has_none(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            pipeline = Path(temporary)
+            (pipeline / "requirements.lock").write_text("numpy==2.2.6 --hash=sha256:00\n", encoding="utf-8")
+            commands = []
+
+            def run(command, **_kwargs):
+                commands.append(command)
+                if command[1] == "venv":
+                    python = BOOTSTRAP.kit_python(pipeline)
+                    python.parent.mkdir(parents=True)
+                    python.write_text("", encoding="utf-8")
+                return ""
+
+            with mock.patch.object(BOOTSTRAP, "host_has_packages", return_value=True), \
+                    mock.patch.object(BOOTSTRAP, "run", side_effect=run):
+                self.assertEqual(BOOTSTRAP.ensure_host_packages(pipeline, Path("uv"))["mode"], "host")
+            self.assertEqual(commands, [])
+
+            with mock.patch.object(BOOTSTRAP, "host_has_packages", return_value=False), \
+                    mock.patch.object(BOOTSTRAP, "run", side_effect=run), \
+                    mock.patch.object(BOOTSTRAP.subprocess, "run", return_value=mock.Mock(returncode=0, stderr="")):
+                result = BOOTSTRAP.ensure_host_packages(pipeline, Path("uv"))
+            self.assertEqual(result["mode"], "kit_environment")
+            self.assertEqual([command[1] for command in commands], ["venv", "pip"])
+            self.assertIn("--require-hashes", commands[1])
+            self.assertIn(str(pipeline / "requirements.lock"), commands[1])
+            self.assertNotIn("--user", commands[1])
+            self.assertEqual(result["python"], BOOTSTRAP.kit_python(pipeline).as_posix())
+
     def test_meshy_integrity_parsing_tolerates_npm_notice_but_rejects_ambiguity(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             pipeline = Path(temporary) / "pipeline"

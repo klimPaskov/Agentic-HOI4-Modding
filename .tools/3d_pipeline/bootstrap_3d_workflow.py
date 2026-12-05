@@ -688,6 +688,39 @@ def ensure_npx() -> Path:
     )
 
 
+HOST_PACKAGE_MODULES = ("numpy", "PIL", "scipy")
+
+
+def kit_python(pipeline_root: Path) -> Path:
+    return pipeline_root / ".venv" / ("Scripts/python.exe" if WINDOWS else "bin/python")
+
+
+def host_has_packages() -> bool:
+    return all(importlib.util.find_spec(name) is not None for name in HOST_PACKAGE_MODULES)
+
+
+def ensure_host_packages(pipeline_root: Path, uv_executable: Path) -> dict:
+    """The tools import numpy, Pillow and scipy. When the running Python has none of them, install the hash-pinned set into the
+    kit's own environment (`.tools/3d_pipeline/.venv`, made with uv, which this bootstrap already downloaded), where the tools
+    find them on their own. Nothing is installed into the system Python, so an externally managed Python is no obstacle."""
+
+    if host_has_packages():
+        return {"mode": "host", "python": sys.executable}
+    lock = pipeline_root / "requirements.lock"
+    if not lock.is_file():
+        raise SetupError(f"The pinned Python package list is missing: {lock}")
+    venv_python = kit_python(pipeline_root)
+    if not venv_python.is_file():
+        run([str(uv_executable), "venv", "--python", sys.executable, str(pipeline_root / ".venv")])
+    run([str(uv_executable), "pip", "install", "--python", str(venv_python), "--require-hashes", "-r", str(lock)])
+    probe = subprocess.run(
+        [str(venv_python), "-c", "import numpy, PIL, scipy"], capture_output=True, text=True, timeout=120
+    )
+    if probe.returncode != 0:
+        raise SetupError(f"The kit's Python packages did not install: {probe.stderr.strip()[-300:]}")
+    return {"mode": "kit_environment", "python": venv_python.as_posix()}
+
+
 def ensure_uv(pipeline_root: Path = PIPELINE_ROOT) -> Path:
     """uv runs the Blender adapter from its committed lock. `UV_EXE` wins, otherwise the lock's pinned uv release is
     downloaded once for this user (checked against its SHA-256), so every machine resolves the adapter the same way."""
@@ -2107,6 +2140,7 @@ def main() -> int:
             "blender_version": blender_version,
             "npx_executable": npx_executable.as_posix() if npx_executable else None,
             "uv_executable": uv_executable.as_posix(),
+            "host_packages": ensure_host_packages(pipeline_root, uv_executable),
             "blender_mcp_project": blender_mcp_project.as_posix() if blender_mcp_project else None,
             "meshy": meshy,
             "meshy_tool_contract": meshy_tool_contract,
