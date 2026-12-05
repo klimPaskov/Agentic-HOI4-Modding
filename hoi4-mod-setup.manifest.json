@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "5f2e5f97f3dec30e33b88bb6f3d36fdee0524d6d",
+  "generated_for_revision": "786561422349b156284d4a8483f73287a1040900",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -219,8 +219,8 @@
         },
         {
           "path": ".tools/audits/audit_load_rules.py",
-          "sha256": "1582ac465b579b62d32ceb72e6ad7ec396786c231fcf187a1b8a664d38a51ee2",
-          "size": 7979
+          "sha256": "271c3e44eacb0c3c66b30a69aa7fd424b21c101733f3d5328b04dea585a1799c",
+          "size": 9623
         },
         {
           "path": ".tools/audits/audit_localisation_static.py",
@@ -589,8 +589,8 @@
         },
         {
           "path": ".tools/tests/test_load_rules.py",
-          "sha256": "5e5fcd71bb66cb44ab4f85a1c1018db8f4cca1a1dbc5d2e827e5aa45cf430001",
-          "size": 4465
+          "sha256": "460f8cc2ee6cbecf84dae2b475ab764c6fba6f4da42bb053bc4c51f732a59805",
+          "size": 5048
         },
         {
           "path": ".tools/tests/test_map_guard.py",
