@@ -612,14 +612,14 @@ SPAN_MARGIN = 0.05
 
 
 def size_row(entry: dict, kind: str, definitions) -> dict:
-    """One vanilla model's row in `size.per_model`: its main measure, entity scale and runtime measure, and for a vehicle its
+    """One vanilla model's row in `size.per_model`: its main measure, entity scale and runtime measure, and for a vehicle or a towed gun its
     footprint (the square root of its length times width), which a job naming the model is sized to (sk.with_size_reference)."""
 
     scale = sk.entity_scale(definitions, entry["rel"])
     measure = sk.main_measure(entry["points"], kind)
     row = {"rel": entry["rel"], "measure": measure, "scale": scale["scale"] if scale else None,
            "runtime": measure * scale["scale"] if scale else None}
-    if kind == "vehicle":
+    if kind in ("vehicle", "artillery"):
         row["footprint"] = sk.footprint(entry["points"])
     return row
 

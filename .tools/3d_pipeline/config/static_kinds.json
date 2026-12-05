@@ -1890,20 +1890,23 @@
       "rel": "gfx/models/buildings/artillery.mesh",
       "measure": 3.7545,
       "scale": 1.0,
-      "runtime": 3.7545
+      "runtime": 3.7545,
+      "footprint": 3.2508
      },
      {
       "rel": "gfx/models/buildings/ENG_artillery.mesh",
       "measure": 5.0534,
       "scale": 1.0,
-      "runtime": 5.0534
+      "runtime": 5.0534,
+      "footprint": 4.5043
      }
     ],
     "nearest": {
      "rel": "gfx/models/buildings/artillery.mesh",
      "measure": 3.7545,
      "scale": 1.0,
-     "runtime": 3.7545
+     "runtime": 3.7545,
+     "footprint": 3.2508
     },
     "nearest_tall": null,
     "tall_base": null,
