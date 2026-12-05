@@ -19,7 +19,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = ROOT / ".tools/mcp/bootstrap_hoi4_agent_tools.py"
 MANIFEST = ROOT / "hoi4-mod-setup.manifest.json"
-# Reviewed 47-route contract of 4.22.0: the 45 routes of 4.19.0 to 4.21.0 plus the writers
+# Reviewed 47-route contract of 4.22.0 and 4.22.1: the 45 routes of 4.19.0 to 4.21.0 plus the writers
 # hoi4.country_write and hoi4.common_write. The 45 are the 39 routes of 4.13.0 to 4.18.0 (the 34 routes of 4.11.0 and
 # 4.12.0 plus hoi4.explain_error, hoi4.mod_health, hoi4.script_guard, hoi4.localisation_write and
 # hoi4.compat_check) plus the six definition writers hoi4.idea_write, hoi4.character_write,

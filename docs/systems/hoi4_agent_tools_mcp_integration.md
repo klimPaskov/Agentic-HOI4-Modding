@@ -34,7 +34,7 @@ Renders are deterministic offline previews, not game screenshots, and they do no
 
 ## Capability matrix
 
-This package pins HOI4 Agent Tools 4.22.0 and its 47-tool contract. The table lists those routes; use the names the connected server advertises in its live tool list, and read each live schema before relying on optional parameters.
+This package pins HOI4 Agent Tools 4.22.1 and its 47-tool contract. The table lists those routes; use the names the connected server advertises in its live tool list, and read each live schema before relying on optional parameters.
 
 A stdio server lists only its 13 core tools unless `HOI4_AGENT_TOOLS_PROFILES` chooses more (`core`, `map`, `advanced` or `all`), and it still answers a call that names an unlisted tool. The kit's client registrations set `HOI4_AGENT_TOOLS_PROFILES=all`, so an agent sees all 47. The manifest requires only the 13 core tools, because HOI4 Mod Setup's health check starts the server without that variable. `scripts/refresh_mcp_package_pin.py` starts the installed package and asserts both listings (the core profile by default, the 47-route contract with `all`) before it writes a pin.
 
@@ -186,9 +186,9 @@ The Linux and macOS trees can both be measured on Linux or WSL with npm 10.9.9,
 by adding `--os=linux --cpu=x64` or `--os=darwin --cpu=arm64` to the clean
 install.
 
-For an explicitly reviewed development archive, use `python -I .tools/mcp/bootstrap_hoi4_agent_tools.py --local-tarball C:/path/to/hoi4-agent-tools-4.22.0.tgz`. This opt-in verifies exact SHA-512 and retains full installed-tree, count, runtime-entry, and wrapper checks. Dependencies and the private npm toolchain still use the fixed registry. There is no automatic fallback or downgrade; the default route verifies the published registry pin.
+For an explicitly reviewed development archive, use `python -I .tools/mcp/bootstrap_hoi4_agent_tools.py --local-tarball C:/path/to/hoi4-agent-tools-4.22.1.tgz`. This opt-in verifies exact SHA-512 and retains full installed-tree, count, runtime-entry, and wrapper checks. Dependencies and the private npm toolchain still use the fixed registry. There is no automatic fallback or downgrade; the default route verifies the published registry pin.
 
-To refresh a published pin, obtain `npm view hoi4-agent-tools@4.22.0 dist.integrity --json --registry=https://registry.npmjs.org`, install that exact version into a new empty prefix with `npm install --global --prefix C:/path/to/new-clean-prefix --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org hoi4-agent-tools@4.22.0`, then run `python scripts/refresh_mcp_package_pin.py --prefix C:/path/to/new-clean-prefix --integrity <reviewed-sha512-value>`. The helper measures the bounded full tree and runtime entry, verifies version and any present npm lock integrity, and synchronizes the bootstrap and manifest contract. Run the contract tests and projection checks, commit source changes, then regenerate manifest evidence from that exact source commit. The generator reads immutable Git blobs, never working-tree bytes.
+To refresh a published pin, obtain `npm view hoi4-agent-tools@4.22.1 dist.integrity --json --registry=https://registry.npmjs.org`, install that exact version into a new empty prefix with `npm install --global --prefix C:/path/to/new-clean-prefix --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org hoi4-agent-tools@4.22.1`, then run `python scripts/refresh_mcp_package_pin.py --prefix C:/path/to/new-clean-prefix --integrity <reviewed-sha512-value>`. The helper measures the bounded full tree and runtime entry, verifies version and any present npm lock integrity, and synchronizes the bootstrap and manifest contract. Run the contract tests and projection checks, commit source changes, then regenerate manifest evidence from that exact source commit. The generator reads immutable Git blobs, never working-tree bytes.
 
 If the recorded version is unavailable or fails verification, record the package/version blocker instead of silently substituting an unpinned clone.
 
