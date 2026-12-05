@@ -87,13 +87,49 @@
       "scale": 0.5,
       "runtime": 2.9371,
       "footprint": 4.9411
+     },
+     {
+      "rel": "gfx/models/units/tanks/generic_tank_medium.mesh",
+      "measure": 6.0228,
+      "scale": 0.5,
+      "runtime": 3.0114,
+      "footprint": 5.1836
+     },
+     {
+      "rel": "gfx/models/units/tanks/generic_tank_heavy.mesh",
+      "measure": 5.2277,
+      "scale": 0.65,
+      "runtime": 3.398,
+      "footprint": 4.2713
+     },
+     {
+      "rel": "gfx/models/units/tanks/ENG_tank_heavy.mesh",
+      "measure": 6.5372,
+      "scale": 0.6,
+      "runtime": 3.9223,
+      "footprint": 5.8381
+     },
+     {
+      "rel": "gfx/models/units/tanks/SOV_tank_heavy.mesh",
+      "measure": 5.9614,
+      "scale": 0.6,
+      "runtime": 3.5769,
+      "footprint": 5.2188
+     },
+     {
+      "rel": "gfx/models/units/tanks/GER_tank_heavy.mesh",
+      "measure": 6.0798,
+      "scale": 0.6,
+      "runtime": 3.6479,
+      "footprint": 5.3011
      }
     ],
     "nearest": {
      "rel": "gfx/models/units/tanks/ITA_tank_light.mesh",
      "measure": 5.703,
      "scale": 0.498,
-     "runtime": 2.8401
+     "runtime": 2.8401,
+     "footprint": 4.9427
     },
     "nearest_tall": null,
     "tall_base": null,
@@ -642,6 +678,24 @@
       "measure": 30.5457,
       "scale": 0.144,
       "runtime": 4.3986
+     },
+     {
+      "rel": "gfx/models/units/planes/ENG_plane_medium.mesh",
+      "measure": 25.2754,
+      "scale": 0.224,
+      "runtime": 5.6617
+     },
+     {
+      "rel": "gfx/models/units/planes/generic_plane_medium.mesh",
+      "measure": 27.4507,
+      "scale": 0.176,
+      "runtime": 4.8313
+     },
+     {
+      "rel": "gfx/models/units/planes/generic_plane_heavy.mesh",
+      "measure": 32.4512,
+      "scale": 0.288,
+      "runtime": 9.346
      }
     ],
     "nearest": {
