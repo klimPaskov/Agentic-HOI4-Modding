@@ -35,8 +35,8 @@ PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 if str(PIPELINE_ROOT) not in sys.path:
     sys.path.insert(0, str(PIPELINE_ROOT))
 
-import check_unit_files  # noqa: E402
-from lib import pdx_deform, pdx_motion, strike_path, tripo_weapon_strike  # noqa: E402
+import check_unit_files
+from lib import pdx_deform, pdx_motion, strike_path, tripo_weapon_strike
 
 KINDS = {
     # kind: (unit type for the file rules, model kind for static rules, has motion, has an attack)

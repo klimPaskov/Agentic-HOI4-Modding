@@ -23,7 +23,7 @@ mesh at the middle frame of the idle clip and, for each hand that carries a weap
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, Optional
 
 import numpy as np

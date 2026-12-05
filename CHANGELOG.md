@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The `quality` check runs again. mypy stopped on `audits/mod_plan.py` (a module imported under two names), so ruff, mypy and the complexity ratchet had not run since PR 247, on CI or on Windows. `quality.py` now passes `--explicit-package-bases`, the annotations are fixed, and the 43 lint findings that had piled up are fixed. The 23 complexity errors of code written meanwhile are recorded as limits with a reason per file (`reasons` in `.tools/quality_baseline.json`, written by `quality.py --accept-complexity REASON`); the ratchet only stops growth from here.
+- `check.py full --require-all` (and `HOI4_KIT_REQUIRE_ALL_CHECKS=1`) turns a check that cannot run into a failure, optional ones included. The Validate workflow gives it, so a check cannot go quiet in CI again.
+
 ## 2026-12-05
 
 - Known issue: the `quality` check (ruff, mypy, complexity ratchet) has not run since PR 247, on CI or on a Windows PC, because mypy stops on a module that is imported under two names. It reports "not run", never a pass. A fix is in preparation; until then the type and lint findings of this package are unchecked. Hand run of ruff on the changed files: `_strike_once` in `lib/tripo_weapon_strike.py` is at complexity 36 and 143 statements, and `run_case` in `tripo/benchmark_3d.py` is at complexity 19.

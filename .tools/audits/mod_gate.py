@@ -656,7 +656,7 @@ def mod_script_list(root: Path) -> Optional[Path]:
 		return None
 	target = root / STATE.parent / "mod-scripts.txt"
 	target.parent.mkdir(parents=True, exist_ok=True)
-	target.write_text("\n".join(files) + "\n", encoding="utf-8", newline="\n")
+	target.write_bytes(("\n".join(files) + "\n").encode("utf-8"))  # bytes: LF on every platform (write_text's newline= needs Python 3.10)
 	return target
 
 

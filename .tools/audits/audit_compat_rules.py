@@ -90,7 +90,7 @@ NEEDED = re.compile(r"#\s*compat:\s*(needed|intended override)", re.IGNORECASE)
 TAG_TOKEN = re.compile(r"^[A-Z][A-Z0-9]{2}$")
 STATE_TOKEN = re.compile(r"^[1-9][0-9]{0,4}$")
 # Words that look like tags but are script keywords or scope names.
-NOT_TAGS = {"AND", "NOT", "NOR", "ALL", "ANY", "ROOT", "THIS", "FROM", "PREV", "NOR", "XOR", "USA_", "NAN"}
+NOT_TAGS = {"AND", "NOT", "NOR", "ALL", "ANY", "ROOT", "THIS", "FROM", "PREV", "XOR", "USA_", "NAN"}
 # Keys whose value is a country, as an effect target or a scope switch.
 TAG_TARGET_KEYS = {"target", "declare_war_on", "add_to_faction", "puppet", "release", "release_puppet", "annex_country",
 	"give_guarantee", "give_military_access", "transfer_state_to", "change_tag_from", "change_tag_to", "inherit_technology",

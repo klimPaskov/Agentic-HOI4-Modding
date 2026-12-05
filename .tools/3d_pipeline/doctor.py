@@ -86,7 +86,7 @@ def check_packages(report: Report) -> None:
 
 def load_bootstrap() -> Any:
     sys.path.insert(0, str(PIPELINE_ROOT))
-    import bootstrap_3d_workflow as bootstrap  # noqa: E402
+    import bootstrap_3d_workflow as bootstrap
 
     return bootstrap
 
@@ -188,7 +188,7 @@ def check_disk(report: Report) -> None:
 def check_presets(report: Report) -> None:
     sys.path.insert(0, str(PIPELINE_ROOT))
     try:
-        from lib import tripo_presets  # noqa: E402
+        from lib import tripo_presets
 
         problems = tripo_presets.check()
     except ImportError as exc:
@@ -242,7 +242,7 @@ def run_checks() -> Report:
 def check_tripo_routes(report: Report, probe_api: bool = False) -> None:
     """One line per way of reaching Tripo (tripo/access_route.py). By hand is always available, so this never fails."""
     sys.path.insert(0, str(PIPELINE_ROOT / "tripo"))
-    import access_route  # noqa: E402
+    import access_route
 
     result = access_route.detect(probe_api=probe_api)
     for name, route in result["routes"].items():

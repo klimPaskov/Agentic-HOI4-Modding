@@ -24,7 +24,9 @@ A check that did not run has no counts: its line reads `not run` with the reason
 them under `not_run`.
 
 Exit codes: 0 no errors, 1 errors found, 2 a check could not run or the arguments were invalid.
-An `optional` check whose service or tool is unavailable does not change the exit code.
+An `optional` check whose service or tool is unavailable does not change the exit code, unless
+`--require-all` (or `HOI4_KIT_REQUIRE_ALL_CHECKS=1`) is given: then it exits 2 like any check that could
+not run. The Validate workflow gives it, so a check that cannot run in CI fails the job instead of going quiet.
 The command never edits tracked files; the checks it starts write only to temporary folders and
 to the `--json` destination.
 
@@ -470,6 +472,7 @@ def main() -> int:
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")
 	parser.add_argument("--verbose", action="store_true", help="also print warnings in full mode")
+	parser.add_argument("--require-all", action="store_true", help="a check that cannot run fails, optional ones included (CI)")
 	parser.add_argument("--save-game-dir", type=Path, metavar="FOLDER", help="doctor, setup: record this machine's game folder")
 	parser.add_argument("--no-install", action="store_true", help="setup: report missing Python packages instead of installing them")
 	parser.add_argument("--git-hook", action="store_true", help="setup: also write an optional pre-commit check of generated files")
@@ -507,10 +510,11 @@ def main() -> int:
 
 	all_findings: List[Finding] = []
 	failures: List[str] = []
+	require_all = arguments.require_all or os.environ.get("HOI4_KIT_REQUIRE_ALL_CHECKS") == "1"
 	# Tests, guidance limits and projections are repository-wide contracts, so their findings are never path-filtered.
 	for check, (findings, failure) in zip(checks, outcomes):
 		all_findings.extend(findings)
-		if failure is not None and not isinstance(failure, Skipped):
+		if failure is not None and (require_all or not isinstance(failure, Skipped)):
 			failures.append(f"{check.name}: could not run: {failure}")
 
 	shown = ("error", "warning") if arguments.mode == "quick" or arguments.verbose else ("error",)

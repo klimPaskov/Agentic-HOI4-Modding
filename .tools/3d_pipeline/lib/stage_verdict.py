@@ -23,7 +23,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 SCHEMA = 1
 PIPELINE = ".tools/3d_pipeline"
-from lib import PY  # noqa: E402
+from lib import PY
 LIVE_GUIDE = ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md"
 MAX_FINDINGS = 20
 

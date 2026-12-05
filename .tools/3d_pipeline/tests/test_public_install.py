@@ -19,8 +19,8 @@ from unittest.mock import patch
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-import bootstrap_3d_workflow as bootstrap  # noqa: E402
-import doctor  # noqa: E402
+import bootstrap_3d_workflow as bootstrap
+import doctor
 
 
 class PinnedRuntimes(unittest.TestCase):

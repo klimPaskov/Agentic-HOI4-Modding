@@ -77,7 +77,7 @@ def fetch(root: Path = LIBRARY, zip_path: Path = None) -> int:
     if zip_path is not None:
         data = Path(zip_path).read_bytes()
     else:
-        with urllib.request.urlopen(record["url"], timeout=120) as response:  # noqa: S310 - a fixed https URL from the kit's manifest
+        with urllib.request.urlopen(record["url"], timeout=120) as response:
             data = response.read()
     return unpack(data, root, record)
 

@@ -87,7 +87,7 @@ class Fit(unittest.TestCase):
         self.assertEqual(used, {"ArmR", "HandR"}, "only bones already near a vertex are given to it")
 
     def test_the_frames_summed_in_chunks_give_the_same_fit(self) -> None:
-        row = lambda x: {"ArmR": 1.0} if x < 2.0 else {"HandR": 1.0}  # noqa: E731
+        row = lambda x: {"ArmR": 1.0} if x < 2.0 else {"HandR": 1.0}
         whole = self.run_strip(row)[3]
         chunk, W.FRAME_CHUNK = W.FRAME_CHUNK, 5  # 12 frames in chunks of 5, 5 and 2
         try:

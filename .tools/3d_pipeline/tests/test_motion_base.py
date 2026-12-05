@@ -51,7 +51,7 @@ class Layers(unittest.TestCase):
         ahead = (joint(self.mesh, leaning, "Head") - joint(self.mesh, plain, "Head")) @ forward
         self.assertGreater(float(ahead.mean()), 0.01 * self.mesh.height)
         wide = M.apply_layers(self.mesh, self.anim, M.Layers(stance=8.0))
-        span = lambda a: np.abs((joint(self.mesh, a, "LeftFoot") - joint(self.mesh, a, "RightFoot")) @ left).mean()  # noqa: E731
+        span = lambda a: np.abs((joint(self.mesh, a, "LeftFoot") - joint(self.mesh, a, "RightFoot")) @ left).mean()
         self.assertGreater(span(wide), span(plain) + 0.01 * self.mesh.height)
 
     def turned(self, degrees):

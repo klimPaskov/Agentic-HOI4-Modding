@@ -19,7 +19,7 @@ from typing import Optional, Sequence
 
 import numpy as np
 
-from . import pdx_deform, pdx_motion, tripo_kick, tripo_pose, tripo_splay, tripo_trim
+from . import pdx_deform, pdx_motion, tripo_kick, tripo_pose, tripo_splay
 from .pdx_binary import read
 
 STEP_DEGREES = 1.0
