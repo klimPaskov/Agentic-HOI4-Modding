@@ -21,8 +21,8 @@ from typing import Optional, Sequence
 PIPELINE = Path(__file__).resolve().parent
 sys.path.insert(0, str(PIPELINE))
 
-import wire_unit  # noqa: E402
-from lib import unit_wiring as wiring  # noqa: E402
+import wire_unit
+from lib import unit_wiring as wiring
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

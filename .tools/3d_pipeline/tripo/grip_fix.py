@@ -30,8 +30,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
-from lib import grip_fix, pdx_deform  # noqa: E402
-import tripo_checks  # noqa: E402
+from lib import grip_fix, pdx_deform
+import tripo_checks
 
 
 def scores(mesh: pdx_deform.SkinnedMesh, grip: grip_fix.Grip) -> dict:

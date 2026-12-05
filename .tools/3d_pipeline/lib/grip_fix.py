@@ -202,7 +202,6 @@ def close_hand(mesh: pdx_deform.SkinnedMesh, grip: Grip, share: float = GRIP_SHA
     closed = hand + seam[:, None] * (closed - hand)
     # The weapon: the smallest turn to the new axis, its grip point onto the haft point. With `turn_share` under 1 the weapon turns only that
     # share of the way (it keeps more of the direction its clips were made for) and the hand swings the rest about its wrist, in the palm's plane.
-    full = _rotation(grip.axis, new_axis)
     k = _unit(np.cross(grip.axis, new_axis))
     full_angle = float(np.arccos(np.clip(grip.axis @ new_axis, -1.0, 1.0)))
     weapon_angle = turn_share * full_angle
