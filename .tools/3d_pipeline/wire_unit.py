@@ -48,6 +48,7 @@ KIT_ROOT = PIPELINE.parents[1]
 sys.path.insert(0, str(PIPELINE))
 
 from lib.paths import load_unit_types, read_job_document, resolve_job_root
+from lib import unit_sounds
 from lib import unit_wiring as wiring
 
 JOB_ID_PREFIX = "hoi4_3d_model_jobs_"
@@ -194,20 +195,81 @@ def plan_sound(spec: Dict[str, Any], registration: wiring.Registration, clip_sam
 
     sound: Dict[str, Any] = {"plan": False, "events": [], "problems": []}
     entity_block = registration.entity_block
+    states = set(unit_sounds.state_sounds(entity_block))
+    # a static model (its registration records its static checks, or an older one whose entity has no move, attack or death) has no unit sounds
+    static = bool(job and static_checks(job)) or not states & set(unit_sounds.REQUIRED_ROLES)
     try:
         events = wiring.parse_sound_plan(spec.get("sound_plan") or plan_section(spec).get("sound_plan"))
         events += effect_sounds((job / "runtime" / "files") if job else None, registration.stem, events)
-        if not events:
-            warnings.append("no sound plan: the unit's entity has no sound events (sounds are never generated; add a sound_plan to job.yaml or write them by hand)")
-            return entity_block, sound
-        sound["plan"] = True
-        entity_block = wiring.apply_sound_events(entity_block, events, clip_samples, registration.stem)
-        sound["events"] = [{"role": e.role, "soundeffect": e.soundeffect, "frame": e.frame} for e in events]
-        warnings.append(SOUND_TIME_WARNING)
+        # a registration that already carries sounds (run_pilot writes them since D-233) gets no second copy of the same event
+        events = [e for e in events if wiring.sound_event_line(e.soundeffect, e.frame).strip() not in entity_block]
+        if not static and job is not None:
+            events += default_sounds(spec, registration, clip_samples, job, events, warnings, sound)
+        sounding = any(unit_sounds.state_sounds(entity_block).values())
+        if not events and not sounding and not static:
+            errors.append("no sound plan: the unit's entity would have no sound events. Give the job a unit_type with a default in "
+                          "config/unit_sounds.json, or a sound_plan in job.yaml")
+        if events:
+            sound["plan"] = True
+            entity_block = wiring.apply_sound_events(entity_block, events, clip_samples, registration.stem)
+            sound["events"] = [{"role": e.role, "soundeffect": e.soundeffect, "frame": e.frame} for e in events]
+            warnings.append(SOUND_TIME_WARNING)
+        sound["already"] = {role: effects for role, effects in unit_sounds.state_sounds(registration.entity_block).items() if effects}
     except wiring.WiringError as error:
         errors.append(f"sound plan: {error}")
         sound["problems"].append(str(error))
+    if not static:
+        errors += [f"{item['rule']}: {item['message']}" for item in unit_sounds.sound_findings(entity_block)]
     return entity_block, sound
+
+
+def default_sounds(spec: Dict[str, Any], registration: wiring.Registration, clip_samples: Dict[str, int], job: Path,
+                   planned: Sequence[Any], warnings: List[str], sound: Dict[str, Any]) -> List[Any]:
+    """The kit's default sound events (lib/unit_sounds.py) for each role whose clip the job's own plan gives no sound."""
+
+    folder = job / "runtime" / "files"
+    stem = registration.stem
+    unit_type = spec.get("unit_type") or plan_section(spec).get("unit_type") or ""
+    if unit_type and unit_type not in unit_sounds.load_config()["types"]:
+        warnings.append(f"default sounds: unit type {unit_type} has no row in config/unit_sounds.json, so it gets the defaults")
+    sounding = unit_sounds.state_sounds(registration.entity_block)
+    covered = {event.role for event in planned} | {role for role, effects in sounding.items() if effects}
+    anims = {path.stem[len(stem) + 1 :]: path for path in sorted(folder.glob(f"{stem}_*.anim"))}
+    states = set(sounding)
+    anims = {role: path for role, path in anims.items() if role not in covered and role in states}  # a cavalry entity has no death state
+    plan: List[dict] = []
+    if anims:
+        plan, notes = unit_sounds.default_plan(str(unit_type), folder / f"{stem}.mesh", anims, clip_samples=clip_samples)
+        warnings += notes
+    if plan:
+        sound["default"] = True
+        warnings.append("default sounds: " + ", ".join(f"{item['role']}@{item['frame']} {item['soundeffect']}" for item in plan)
+                        + " (base-game soundeffects from config/unit_sounds.json; a job's sound_plan replaces them role by role)")
+    attacks = [item for item in plan if item["role"] == "attack"] or [
+        {"role": "attack", "soundeffect": e.soundeffect, "frame": e.frame} for e in planned if e.role == "attack"]
+    if attacks and "support_attack" not in anims and "support_attack" not in covered and "support_attack" in states:
+        plan += [dict(item, role="support_attack") for item in attacks]  # the state plays the attack clip, so it plays the attack's sounds
+    return [wiring.SoundEvent(item["role"], item["soundeffect"], item["frame"], "") for item in plan]
+
+
+def sound_registration(job: Path) -> Dict[str, Any]:
+    """Write the unit's sound events into the entity block of its `runtime/registration.md`: the job's sound_plan, the effects plan's
+    sounds and the kit's base-game defaults for every other role (D-233: no unit is delivered silent). Returns what it wrote; raises
+    WiringError when the entity would still play no sound on move, attack or death."""
+
+    path = job / "runtime" / "registration.md"
+    text = read_input_text(path).replace("\r\n", "\n")
+    registration = wiring.parse_registration(text)
+    errors: List[str] = []
+    warnings: List[str] = []
+    block, sound = plan_sound(load_spec(job), registration, load_clip_samples(job), errors, warnings, job)
+    if errors:
+        raise wiring.WiringError("; ".join(errors))
+    if block != registration.entity_block:
+        assert text.count(registration.entity_block) == 1, "the entity block is not unique in registration.md"
+        path.write_bytes(text.replace(registration.entity_block, block).encode("utf-8"))
+    return {"events": sound["events"], "already": sound.get("already", {}), "default": bool(sound.get("default")), "warnings": warnings,
+            "changed": block != registration.entity_block}
 
 
 PARTICLE_TIME_WARNING = (
