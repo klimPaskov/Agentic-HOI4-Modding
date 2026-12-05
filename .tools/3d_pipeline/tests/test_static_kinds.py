@@ -975,6 +975,14 @@ class SizeReferenceTests(unittest.TestCase):
         self.assertAlmostEqual(sk.contract_measure(low, sized), sk.contract_measure(tall, sized))
         self.assertNotEqual(sk.contract_measure(low, contract), sk.contract_measure(tall, contract))  # the median's measure sees the height
 
+    def test_a_battleship_can_be_sized_to_vanillas_battleship_not_only_the_destroyer(self) -> None:
+        contract = sk.kind_contract("ship")
+        sized = sk.with_size_reference(contract, "generic_battleship")
+        destroyer = sk.with_size_reference(contract, "generic_destroyer")
+        self.assertGreater(sized["size"]["runtime"], destroyer["size"]["runtime"])
+        self.assertEqual(contract["size"]["runtime"], destroyer["size"]["runtime"])  # the median stays the destroyer's
+        self.assertTrue(sized["size"]["nearest"]["rel"].endswith("generic_battleship.mesh"))
+
     def test_no_name_keeps_the_median_and_an_unknown_name_is_refused(self) -> None:
         contract = sk.kind_contract("vehicle")
         self.assertIs(sk.with_size_reference(contract, None), contract)
