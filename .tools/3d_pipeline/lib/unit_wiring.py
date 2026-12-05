@@ -767,7 +767,8 @@ def counter_tokens(mod_root: Path, game_dir: Optional[Path], sprite: str) -> Lis
 
 
 def soundeffect_defined(mod_root: Path, game_dir: Optional[Path], name: str) -> bool:
-    pattern = re.compile(rf'(?m)^[^#\n]*\bname\s*=\s*"{re.escape(name)}"')
+    # vanilla names its soundeffects bare (`soundeffect = { name = metal_impact`), a mod may quote them
+    pattern = re.compile(rf'(?m)^[^#\n]*\bname\s*=\s*(?:"{re.escape(name)}"|{re.escape(name)}(?![A-Za-z0-9_]))')
     for root in (mod_root, game_dir):
         if root is None or not (root / "sound").is_dir():
             continue

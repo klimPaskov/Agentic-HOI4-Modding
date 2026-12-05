@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+## 2026-12-05.1
+
 - 3D in HOI4 Mod Setup: the 3D models workflow component is offered on Windows, macOS and Linux. The bootstrap installs the optional Meshy runtime into each platform's user data folder (no `LOCALAPPDATA` needed off Windows), and checks the same single pin on every platform.
 - The `quality` check runs again. mypy stopped on `audits/mod_plan.py` (a module imported under two names), so ruff, mypy and the complexity ratchet had not run since PR 247, on CI or on Windows. `quality.py` now passes `--explicit-package-bases`, the annotations are fixed, and the 43 lint findings that had piled up are fixed. The 23 complexity errors of code written meanwhile are recorded as limits with a reason per file (`reasons` in `.tools/quality_baseline.json`, written by `quality.py --accept-complexity REASON`); the ratchet only stops growth from here.
 - `check.py full --require-all` (and `HOI4_KIT_REQUIRE_ALL_CHECKS=1`) turns a check that cannot run into a failure, optional ones included. The Validate workflow gives it, so a check cannot go quiet in CI again.
+- 3D units: every animated unit sounds on move, attack and death. A role the job's `sound_plan` leaves out gets a base-game soundeffect from `config/unit_sounds.json`, timed by `lib/unit_sounds.py`: move at the clip's start, attack where the stroke lands, death where the body reaches the ground. `run_pilot.py` writes the sounds into the registration, `add_unit_sounds.py` adds them to a finished job, and UNIT-SOUND-MISSING fails a unit whose move, attack or death state is silent. Before, a job without a plan was wired silent with only a warning. `wire_unit.py` now also finds a base-game soundeffect whose name is not quoted, so it no longer warns that `metal_impact` is defined nowhere.
+- 3D units: `tripo/grip_fix.py` (`lib/grip_fix.py`) fixes the grip of a weapon modelled in a Tripo unit's hand, on the exported files and without Blender. It slides a weapon held by its head along its own axis so the palm sits 0.3 of its length from the butt, and leaves the hand alone (`--hand keep`, the default). `--hand close` (re-seat the weapon across the palm and bend the mitten round the haft) is kept as an experiment: it failed its fresh reviews on the ZIN goblin and hobgoblin. It writes a fixed copy and never changes the unit folder. On the ZIN hobgoblin the benchmark's right_way goes from fail to pass; TRIPO-GRIP-ENCLOSURE stays at 0.16 and 0.18 against its limit of 0.50. Tests in `tests/test_grip_fix.py`.
 
 ## 2026-12-05
 

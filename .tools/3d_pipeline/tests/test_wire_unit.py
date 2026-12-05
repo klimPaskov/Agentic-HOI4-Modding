@@ -15,6 +15,7 @@ PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
 
 import wire_unit
+from lib import unit_sounds
 from lib import unit_wiring as wiring
 from lib.unit_registration import registration_text
 
@@ -103,13 +104,62 @@ class FirstWrite(unittest.TestCase):
         self.assertEqual((self.mod / FOLDER / f"{STEM}.mesh").read_bytes(), f"bytes of {STEM}.mesh".encode())
         self.assertTrue((self.mod / FOLDER / f"{STEM}_normal.dds").is_file())
 
-    def test_a_missing_sound_plan_is_a_visible_warning(self) -> None:
-        _code, result = run(self.job, self.mod)
-        self.assertTrue(any(line.startswith("no sound plan") for line in result["warnings"]))
+    def test_a_job_without_a_sound_plan_gets_the_base_game_default_sounds(self) -> None:
+        code, result = run(self.job, self.mod)
+        self.assertEqual(code, 0, result["errors"])
+        entity = (self.mod / "gfx/entities/ab_units.asset").read_text(encoding="utf-8")
+        for effect in ("infantry_move_animation", "metal_impact", "impact_low"):  # infantry_melee's row in config/unit_sounds.json
+            self.assertIn(f'soundeffect = "{effect}"', entity)
+        self.assertEqual(unit_sounds.roles_without_sound(entity), [])
+        self.assertIn("support_attack", {event["role"] for event in result["sound"]["events"]})
+        self.assertTrue(any(line.startswith("default sounds: ") for line in result["warnings"]))
+        # the fixture's clips are not real files, so the attack and death sounds sit at fixed shares of their clips, and it says so
+        self.assertTrue(any("fixed shares" in line for line in result["warnings"]))
         text = io.StringIO()
         with mock.patch.object(wire_unit, "run_check_unit_files", return_value=CLEAN_CHECKS), mock.patch.object(wire_unit, "run_audit", return_value={"exit": 0, "findings": []}), redirect_stdout(text):
             wire_unit.main([str(self.job), "--mod-root", str(self.mod)])
-        self.assertIn("WARNING: no sound plan", text.getvalue())
+        self.assertIn("sound events: ", text.getvalue())
+        self.assertNotIn("sound events: none", text.getvalue())
+
+    def test_a_job_plan_replaces_the_default_role_by_role(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job, mod = make_job(root, sound_plan=[{"role": "attack", "soundeffect": "ghoul_snarl", "frame": 40}]), make_mod(root)
+            code, result = run(job, mod)
+            self.assertEqual(code, 0, result["errors"])
+            entity = (mod / "gfx/entities/ab_units.asset").read_text(encoding="utf-8")
+            self.assertIn('soundeffect = "ghoul_snarl"', entity)
+            attack = entity.split('name = "attack"', 1)[1].split("	state", 1)[0]
+            self.assertNotIn("metal_impact", attack)
+            support = entity.split('name = "support_attack"', 1)[1].split("	state", 1)[0]
+            self.assertIn('soundeffect = "ghoul_snarl"', support)  # the state plays the attack clip, so it takes the job's attack sound
+            self.assertIn('soundeffect = "infantry_move_animation"', entity)
+
+    def test_sound_registration_writes_the_sounds_into_the_job_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job, mod = make_job(root), make_mod(root)
+            first = wire_unit.sound_registration(job)
+            self.assertTrue(first["changed"])
+            text = (job / "runtime" / "registration.md").read_text(encoding="utf-8")
+            self.assertEqual(unit_sounds.roles_without_sound(wiring.parse_registration(text).entity_block), [])
+            second = wire_unit.sound_registration(job)
+            self.assertFalse(second["changed"])
+            self.assertEqual((job / "runtime" / "registration.md").read_text(encoding="utf-8"), text)
+            # wiring the job afterwards adds no second copy of any event
+            code, result = run(job, mod)
+            self.assertEqual(code, 0, result["errors"])
+            entity = (mod / "gfx/entities/ab_units.asset").read_text(encoding="utf-8")
+            self.assertEqual(entity.count('soundeffect = "infantry_move_animation"'), 1)
+
+    def test_a_unit_whose_entity_stays_silent_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job, mod = make_job(root), make_mod(root)
+            with mock.patch.object(wire_unit, "default_sounds", return_value=[]):
+                code, result = run(job, mod)
+            self.assertNotEqual(code, 0)
+            self.assertTrue(any(line.startswith("no sound plan") for line in result["errors"]), result["errors"])
 
     def test_the_target_follows_the_mods_one_units_gfx(self) -> None:
         write(self.mod / "gfx/entities/zed_units.gfx", "objectTypes = {\n}\n")

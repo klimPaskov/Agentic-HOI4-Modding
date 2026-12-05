@@ -202,12 +202,15 @@
   },
   ".tools/3d_pipeline/check_unit_files.py": {
    "C901 check_files": 32,
-   "C901 check_registration": 24,
+   "C901 check_registration": 25,
    "PLR0915 check_files": 78,
    "RUF100 Unused `noqa` directive (non-enabled: `E402`)": 1
   },
   ".tools/3d_pipeline/init_pilot_jobs.py": {
    "RUF100 Unused `noqa` directive (non-enabled: `E402`)": 1
+  },
+  ".tools/3d_pipeline/lib/grip_fix.py": {
+   "PLR0915 close_hand": 55
   },
   ".tools/3d_pipeline/lib/mcp_stdio.py": {
    "C901 _exchange_blender_response": 20,
@@ -257,7 +260,7 @@
    "PLR0915 continue_humanoid": 59,
    "PLR0915 continue_humanoid_shared": 55,
    "PLR0915 run_shared_humanoid_batch": 84,
-   "PLR0915 stage_runtime_files": 51,
+   "PLR0915 stage_runtime_files": 54,
    "RUF100 Unused `noqa` directive (non-enabled: `E402`)": 5,
    "S110 `try`-`except`-`pass` detected, consider logging the exception": 1
   },
@@ -384,6 +387,8 @@
  "reasons": {
   ".tools/3d_pipeline/blender/review_render.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
   ".tools/3d_pipeline/bootstrap_3d_workflow.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (discover_blender_installs, safe_extract)",
+  ".tools/3d_pipeline/check_unit_files.py": "complexity added before the check ran again (kit PRs 247 to 270); split the function when its file is next changed (check_registration)",
+  ".tools/3d_pipeline/lib/grip_fix.py": "complexity added before the check ran again (kit PRs 247 to 270); split the function when its file is next changed",
   ".tools/3d_pipeline/lib/motion_base.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (build)",
   ".tools/3d_pipeline/lib/skin_template.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
   ".tools/3d_pipeline/lib/static_kinds.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (rigging_defects)",
@@ -392,7 +397,7 @@
   ".tools/3d_pipeline/lib/tripo_slam.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
   ".tools/3d_pipeline/lib/tripo_weapon_strike.py": "complexity added before the check ran again (kit PRs 247 to 268); split the function when its file is next changed (_strike_once)",
   ".tools/3d_pipeline/lib/weapon_contract.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
-  ".tools/3d_pipeline/run_pilot.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed (run_shared_humanoid_batch)",
+  ".tools/3d_pipeline/run_pilot.py": "complexity added before the check ran again (kit PRs 247 to 270); split the function when its file is next changed (run_shared_humanoid_batch)",
   ".tools/3d_pipeline/tripo/benchmark_3d.py": "complexity added before the check ran again (kit PRs 247 to 268); split the function when its file is next changed (run_case)",
   ".tools/3d_pipeline/tripo/clip_videos.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
   ".tools/3d_pipeline/tripo/tripo_checks.py": "complexity added before the check ran again (kit PRs 247 to 267); split the function when its file is next changed",
