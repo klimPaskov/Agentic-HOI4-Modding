@@ -1101,6 +1101,14 @@ class TowedGunTests(unittest.TestCase):
         turned = points * [-1.0, -1.0, 1.0]  # the muzzle toward +y: half a turn
         self.assertEqual(sk.facing_quarter_turns(turned, "artillery") % 4, 2)
 
+    def test_a_named_towed_gun_is_sized_by_its_footprint_not_the_camera_area(self):
+        """A long raised barrel inflates the area the camera sees, so a howitzer sized to ENG_artillery by that area stood
+        at 83 % of vanilla's wheel track. The rows carry a footprint, as a tank's do, and a named gun is sized to it."""
+
+        contract = sk.with_size_reference(sk.kind_contract("artillery"), "ENG_artillery")
+        self.assertEqual(contract["size"]["basis"], "footprint")
+        self.assertGreater(contract["size"]["runtime"], 0)
+
     def test_the_wheel_ground_finding_names_the_wheels(self):
         finding = sk.track_ground_findings([0.0, 0.2, 0.0], 0.0, 1.0, 0.0606, "x_move.anim", wheels=True)
         self.assertEqual(finding[0][0], "STATIC-WHEEL-GROUND")
