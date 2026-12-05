@@ -36,7 +36,7 @@ if str(PIPELINE_ROOT) not in sys.path:
     sys.path.insert(0, str(PIPELINE_ROOT))
 
 import check_unit_files
-from lib import pdx_deform, strike_path, tripo_weapon_strike
+from lib import pdx_deform, pdx_motion, strike_path, tripo_weapon_strike
 
 KINDS = {
     # kind: (unit type for the file rules, model kind for static rules, has motion, has an attack)
@@ -81,8 +81,76 @@ def attack_read(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation) -> Dic
         return {"reads": False, "end": None, "why": "no end moves"}
     end = max(rows, key=lambda name: rows[name]["fast_travel"])
     row = rows[end]
-    misses = [f"{key} {row[key]} under {limit}" for key, limit in ATTACK_READ.items() if row[key] < limit]
-    return {"reads": not misses, "end": end, "why": "; ".join(misses), **{key: row[key] for key in ("speed", "sharp", "toward", "stop", "windup", "peaks")}}
+    # A still or barely moving end has no stroke, and path_numbers leaves out the stroke's numbers: each missing one is a miss.
+    misses = [f"{key} {row[key]} under {limit}" if key in row else f"no {key} (no stroke)" for key, limit in ATTACK_READ.items()
+              if key not in row or row[key] < limit]
+    return {"reads": not misses, "end": end, "why": "; ".join(misses),
+            **{key: row.get(key) for key in ("speed", "sharp", "toward", "stop", "windup", "peaks")}}
+
+
+WEAPON_KINDS = {
+    # weapon kind: how its business end is found. "wide": the wider end along the haft (a blade, an axe head, a mallet), see
+    # `tripo_weapon_strike.weapon_head`. "far": the end farther from the palm (a gun's muzzle, whose stock is the wider end).
+    "one_hand_blade": "wide",
+    "two_hand": "wide",
+    "pole": "wide",
+    "gun": "far",
+}
+
+
+def _business_end(mesh: pdx_deform.SkinnedMesh, bone: str, rule: str, palm) -> Optional[int]:
+    import numpy as np
+
+    if rule == "wide":
+        return tripo_weapon_strike.weapon_head(mesh, bone)
+    index = mesh.bones.index(bone)
+    points = np.nonzero(pdx_deform.dominant_bones(mesh) == index)[0]
+    if len(points) < 8:
+        return None
+    return int(points[np.linalg.norm(mesh.positions[points] - palm, axis=1).argmax()])
+
+
+def weapon_read(mesh: pdx_deform.SkinnedMesh, anims: Dict[str, pdx_deform.Animation], stem: str, bone: str, kind: str) -> Dict[str, object]:
+    """The four weapon-handling scores of an armed case, each with a pass:
+
+    - **grip**: the hand's skin closes round the haft at the grip (TRIPO-GRIP-ENCLOSURE on the rest pose).
+    - **right_way**: the business end points away from the palm. Along the weapon's long axis the palm sits nearer the other end (the butt or
+      the stock) than the business end, so a weapon held by its head or reversed in the hand fails.
+    - **toward**: in the attack the business end travels toward the front in one stroke that stops (`ATTACK_READ`).
+    - **inside**: the weapon stays out of the body in every frame of every clip (TRIPO-WEAPON-IN-BODY on the runtime files)."""
+
+    import numpy as np
+    from tripo import tripo_checks
+
+    out: Dict[str, object] = {"kind": kind}
+    if bone not in mesh.bones:
+        out["missing"] = f"no bone {bone}"
+        return out
+    hand = tripo_checks.holding_hand(mesh, bone)
+    grip_found, grip_numbers = tripo_checks.grip_runtime_findings(mesh, bone, hand)
+    share = grip_numbers.get("enclosure_share")
+    out["grip"] = {"pass": bool(share is not None and not grip_found), "enclosure_share": share, "note": grip_numbers.get("unmeasured")}
+    palm = pdx_motion.rest_joints(mesh)[mesh.bones.index(hand)]
+    end = _business_end(mesh, bone, WEAPON_KINDS[kind], palm)
+    if end is None:
+        out["right_way"] = {"pass": False, "note": "the weapon has too few vertices to find its ends"}
+    else:
+        index = mesh.bones.index(bone)
+        points = mesh.positions[pdx_deform.dominant_bones(mesh) == index]
+        centre = points.mean(axis=0)
+        axis = np.linalg.svd(points - centre, full_matrices=False)[2][0]
+        along = (points - centre) @ axis
+        head = float((mesh.positions[end] - centre) @ axis)
+        butt = float(along.min() if head > 0 else along.max())
+        grip = float((palm - centre) @ axis)
+        out["right_way"] = {"pass": abs(grip - butt) < abs(grip - head), "palm_to_end": round(abs(grip - head), 4), "palm_to_butt": round(abs(grip - butt), 4)}
+    attack = anims.get(f"{stem}_attack")
+    out["toward"] = attack_read(mesh, attack) if attack is not None else {"reads": False, "why": "no attack clip"}
+    out["toward"]["pass"] = bool(out["toward"].get("reads"))
+    found, numbers = tripo_checks.weapon_runtime_findings(mesh, anims, bone)
+    inside = sorted({item["subject"].replace(stem + "_", "") for item in found if item["rule"].endswith("-IN-BODY")})
+    out["inside"] = {"pass": not inside, "clips": inside}
+    return out
 
 
 def run_case(case: Dict[str, object]) -> Dict[str, object]:
@@ -133,6 +201,16 @@ def run_case(case: Dict[str, object]) -> Dict[str, object]:
                     if not reads[clip]["reads"]:
                         reasons.append(f"{clip} does not read ({reads[clip]['why']})")
             out["attack"] = reads
+        if case.get("weapon"):
+            if case["weapon"] not in WEAPON_KINDS:
+                raise SystemExit(f"benchmark: unknown weapon {case['weapon']!r} in case {case['name']}: one of {', '.join(WEAPON_KINDS)}")
+            bone = weapon_bones[0] if weapon_bones else "Weapon"
+            out["weapon"] = weapon_read(mesh, anims, stem, bone, str(case["weapon"]))
+            if out["weapon"].get("missing"):
+                reasons.append(f"weapon: {out['weapon']['missing']}")
+            for score in ("grip", "right_way", "toward", "inside"):
+                if score in out["weapon"] and not out["weapon"][score]["pass"]:
+                    reasons.append(f"weapon {score}")
     out["verdict"] = "pass" if not reasons else "fail"
     out["why"] = reasons
     if case.get("expect") in ("pass", "fail"):

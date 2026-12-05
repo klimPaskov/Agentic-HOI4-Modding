@@ -139,6 +139,21 @@ class Blow(ArmedBiped):
             degrees = np.degrees(np.arccos(np.clip((np.trace(step, axis1=1, axis2=2) - 1) / 2, -1, 1)))
             self.assertLess(float(degrees.max()), 20.0, f"{name} turns {degrees.max():.1f} degrees at frame {int(degrees.argmax())}")
 
+    def test_the_torso_turns_into_the_blow_smoothly(self) -> None:
+        """The torso keyed with the four-frame stroke threw the upper body round 46 degrees in four frames (17.8 a frame), which read as a
+        cut to a profile view at game size (the ZIN goblin, 2026-12-04). Smoothed, it turned 3.9 a frame."""
+
+        from lib import tripo_pose
+
+        attack = self.clip("attack", 72, self.still)
+        out = self.folder / "unit_attack_chop.anim"
+        W.strike_attack(self.mesh_path, attack, strike_path.unit_front(self.mesh), "chop", self.clip("idle", 72, self.still), out_path=out)
+        rotations, _positions = tripo_pose._world_rotations(self.mesh, pdx_deform.load_anim(out))
+        chest = rotations[:, NAMES.index("Spine02")]
+        step = np.einsum("fji,fjk->fik", chest[:-1], chest[1:])
+        degrees = np.degrees(np.arccos(np.clip((np.trace(step, axis1=1, axis2=2) - 1) / 2, -1, 1)))
+        self.assertLess(float(degrees.max()), 8.0, f"the chest turns {degrees.max():.1f} degrees at frame {int(degrees.argmax())}")
+
     def test_an_unknown_style_is_refused(self) -> None:
         attack = self.clip("attack", 40, self.still)
         with self.assertRaises((KeyError, ValueError)):
@@ -154,6 +169,54 @@ class Blow(ArmedBiped):
         frames = drawn["keys"]
         self.assertLess(frames["wind_up"], frames["stroke"])
         self.assertLess(frames["stroke"], frames["impact"])
+
+
+class WeaponRead(ArmedBiped):
+    """The benchmark's weapon scores (`benchmark_3d.weapon_read`) on the synthetic axe."""
+
+    def read(self, kind: str = "one_hand_blade", posed: bool = True) -> dict:
+        attack = self.clip("attack", 72, lambda frame: {})
+        if posed:
+            made = self.clip("made_attack", 72, lambda frame: {})
+            W.strike_attack(self.mesh_path, made, strike_path.unit_front(self.mesh), "chop", self.clip("idle", 72, lambda frame: {}),
+                            out_path=attack)
+        anims = {"unit_attack": pdx_deform.load_anim(attack)}
+        return B.weapon_read(self.mesh, anims, "unit", "Weapon", kind)
+
+    def test_an_axe_held_by_its_haft_is_the_right_way_round(self) -> None:
+        read = self.read()
+        self.assertTrue(read["right_way"]["pass"], read["right_way"])
+        self.assertLess(read["right_way"]["palm_to_butt"], read["right_way"]["palm_to_end"])
+
+    def test_every_score_is_reported_with_a_pass(self) -> None:
+        read = self.read()
+        for score in ("grip", "right_way", "toward", "inside"):
+            self.assertIn("pass", read[score], score)
+
+    def test_a_posed_chop_reads_toward_the_target_and_a_still_attack_does_not(self) -> None:
+        posed = self.read()["toward"]
+        self.assertGreater(posed["toward"], 0.5, posed)  # the whole bar (ATTACK_READ) is tuned on the baseline, so only direction and stop here
+        self.assertGreater(posed["stop"], 0.5, posed)
+        still = self.read(posed=False)["toward"]
+        self.assertFalse(still["pass"], still)
+
+    def test_a_missing_weapon_bone_is_reported(self) -> None:
+        read = B.weapon_read(self.mesh, {}, "unit", "Sword", "one_hand_blade")
+        self.assertIn("missing", read)
+
+
+class WeaponReadHeldByTheHead(ArmedBiped):
+    head_at_far_end = False
+
+    def test_an_axe_held_by_its_head_is_the_wrong_way_round(self) -> None:
+        anims = {"unit_attack": pdx_deform.load_anim(self.clip("attack", 40, lambda frame: {}))}
+        read = B.weapon_read(self.mesh, anims, "unit", "Weapon", "one_hand_blade")
+        self.assertFalse(read["right_way"]["pass"], read["right_way"])
+
+    def test_a_gun_leads_with_the_end_farthest_from_the_palm_not_the_wider_stock(self) -> None:
+        anims = {"unit_attack": pdx_deform.load_anim(self.clip("attack", 40, lambda frame: {}))}
+        read = B.weapon_read(self.mesh, anims, "unit", "Weapon", "gun")
+        self.assertTrue(read["right_way"]["pass"], read["right_way"])
 
 
 class Benchmark(unittest.TestCase):
@@ -185,6 +248,8 @@ class Benchmark(unittest.TestCase):
         self.assertTrue(manifest["cases"])
         for case in manifest["cases"]:
             self.assertIn(case["kind"], B.KINDS)
+            if "weapon" in case:
+                self.assertIn(case["weapon"], B.WEAPON_KINDS)
 
 
 if __name__ == "__main__":

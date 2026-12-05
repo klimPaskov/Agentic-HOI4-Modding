@@ -48,7 +48,7 @@ from lib import static_parts
 from lib import static_slab
 from lib import static_yard
 from lib import tripo_shape
-from tripo.static_mesh_ops import CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, cut_webs, double_inside_out_walls, hull_crumpled_pieces, line_long_rims, patch_deck, remove_slivers, snap_to_source, thicken_cards
+from tripo.static_mesh_ops import CAP_LAYER, CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, cut_webs, double_inside_out_walls, drop_doubled_caps, hull_crumpled_pieces, line_long_rims, patch_deck, remove_slivers, snap_to_source, thicken_cards
 
 request = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
 # Faces within this angle of each other count as one flat plate in the first reduction step (kit rule: a degree or two
@@ -476,6 +476,7 @@ for group in part_verts(bm):
     bmesh.ops.remove_doubles(bm, verts=rim_verts, dist=size * SLIT_SHARE)
 slits -= len(bm.verts)
 report["slit_vertices_merged"] = slits
+cap_layer = bm.faces.layers.int.new(CAP_LAYER)  # (before the fill: adding a layer drops the face references taken)
 closed = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=SMALL_HOLE_EDGES)["faces"]
 # An open rim of any size lying flat at the model's lowest height (a paved disc or a plinth with no underside) is
 # closed too: seen from below it was a missing floor, and the cap sits on the ground where nothing is lost.
@@ -494,8 +495,12 @@ if uv_layer is not None:
         first = face.loops[0][uv_layer].uv.copy()
         for loop in face.loops:
             loop[uv_layer].uv = first
+for face in closed:
+    face[cap_layer] = 1
 bmesh.ops.triangulate(bm, faces=closed)
 report["winding_after_holes"] = consistent_winding(bm)
+if kind == "ship":  # a loop that was a deck sheet's own outline: its cap lies on the deck and shows through it
+    report["doubled_caps"] = drop_doubled_caps(bm)
 if kind == "ship":  # closing the small holes can have spanned two rigging strands with a new web
     report["rigging_defects"]["refilled_webs"] = cut_webs(bm)
 # Flat one-sided cards get a thickness, then their winding is made consistent like any piece (a closed shell facing
