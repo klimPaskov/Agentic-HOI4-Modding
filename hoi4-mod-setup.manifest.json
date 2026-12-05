@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "054bfeb5cf806ec26c93cb0075a5612e59c5404f",
+  "generated_for_revision": "ece53c0222956fa91fa835398814edaf581cc1c1",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -359,8 +359,8 @@
         },
         {
           "path": ".tools/preview/preview.py",
-          "sha256": "0be67e04e6fe079b0766f27c737160342e9f24598fa6989142c69913eadc7f9b",
-          "size": 54312
+          "sha256": "62d9da95e94962e8a13fe416197bcc5145d3b2c413b1228914d0d01be9b1a2a0",
+          "size": 56780
         },
         {
           "path": ".tools/py.sh",
@@ -614,8 +614,8 @@
         },
         {
           "path": ".tools/tests/test_preview.py",
-          "sha256": "2dc08dc3a62d43728922928fba23ce4df15ce01f9779d74f97ceb52cef53b85b",
-          "size": 30950
+          "sha256": "204b8343e339ce14d29f5f425225f9d9f42ee2034bfa3ea1c1ab370991721434",
+          "size": 33513
         },
         {
           "path": ".tools/tests/test_report_provenance.py",
@@ -6814,8 +6814,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/previews.md",
-          "sha256": "f631a9e69e749347e023f3ca3cde5918826356c8d24212c79579774235e5e9f2",
-          "size": 15375
+          "sha256": "13348a45546a0b7aab4f0d82f0bc01963f794be50ffce400caf09276d4a022bf",
+          "size": 15588
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/reading-and-references.md",
@@ -12328,8 +12328,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/previews.md",
-          "sha256": "f631a9e69e749347e023f3ca3cde5918826356c8d24212c79579774235e5e9f2",
-          "size": 15375
+          "sha256": "13348a45546a0b7aab4f0d82f0bc01963f794be50ffce400caf09276d4a022bf",
+          "size": 15588
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/reading-and-references.md",
@@ -13532,8 +13532,8 @@
         },
         {
           "path": "docs/3d-units.md",
-          "sha256": "64174f9c8545cd14e103d4891d6a645fb40ebdab4e4c01747f72949aed3c7408",
-          "size": 373495
+          "sha256": "55be88e754158b683257aad829cb845771395c624b45968731a1753836434d0c",
+          "size": 377535
         }
       ]
     },
@@ -13585,8 +13585,8 @@
       "expected_files": [
         {
           "path": "docs/runtimes.md",
-          "sha256": "fc7a73f79e4c3ec58e925f0bf1ab16747595cb9ca211162726e66e1dbca67232",
-          "size": 22185
+          "sha256": "6fa723138c4e12b7ab560193126296d66771c7e8e04c1cfb06a3d8de99b0852d",
+          "size": 24726
         }
       ]
     },
@@ -15400,8 +15400,8 @@
         },
         {
           "path": ".tools/3d_pipeline/config/benchmark_3d.example.json",
-          "sha256": "2f071a14f9d9db8d4edb6d0787063b54e29b7088df69fba96144988fc387ec4a",
-          "size": 1052
+          "sha256": "38d402811881109af7d5de2b617ffc1719ceed9ca012d69b3fa4bdf61ee3a61e",
+          "size": 1319
         },
         {
           "path": ".tools/3d_pipeline/config/body_presets.json",
@@ -15670,8 +15670,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/static_deck.py",
-          "sha256": "ba08a8b8d8b6893037c2cbf1e1103391e4fc19daac04754a056bf1e6c233fddc",
-          "size": 15445
+          "sha256": "e3e359d9501668137c58d21c0c48ebf1b69cd4d2968ae2c311ffee812f53ea17",
+          "size": 22544
         },
         {
           "path": ".tools/3d_pipeline/lib/static_delight.py",
@@ -15760,8 +15760,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_chains.py",
-          "sha256": "91013c4abd3d8da2c16810821195cd3722edff1f9fe3facf61b69ffb8bf1e2ba",
-          "size": 138155
+          "sha256": "1064fb0ab0911ebde2b7d7c3f87cbe4fe424499576df051f0de66b7bd382ec38",
+          "size": 139473
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_checks.py",
@@ -15930,8 +15930,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/tripo_weapon_strike.py",
-          "sha256": "04687e55ed16773a6193e86ad0b89c65962eac415ddb66616b6052e7150e8e1d",
-          "size": 27718
+          "sha256": "2c17f926df90e9cf5578338b489e0a8af7d7a83b68c8158b5fc355c816f866a1",
+          "size": 29746
         },
         {
           "path": ".tools/3d_pipeline/lib/turned_prop.py",
@@ -17080,8 +17080,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_static_deck.py",
-          "sha256": "55a19f1f8ceb4b4d2c527bc60e721747cb876ca1eb0e192b656110f0b016dcd5",
-          "size": 4897
+          "sha256": "6942ce7f140a1e241e653468832e2fb98717bec6f95dc8a45e4693152599dc02",
+          "size": 7977
         },
         {
           "path": ".tools/3d_pipeline/tests/test_static_delight_slab.py",
@@ -17180,8 +17180,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_chains.py",
-          "sha256": "cd477b0e02cf40c5bf27871e164b7d9d8ce72d4140a7c519dd65aec916b06171",
-          "size": 61238
+          "sha256": "8b28d4faa42dcf599b14d77e1c0de5f5543bd871904807f7ad7416a2592e7783",
+          "size": 63391
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_checks.py",
@@ -17355,8 +17355,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_weapon_strike.py",
-          "sha256": "f13ed085c92b3be70164f42abf6922d7e71222b3b13b6f87a0f2b01bb487787e",
-          "size": 9357
+          "sha256": "36dc4c27eb3931967278d76e043a4cc803ea87c136b14b729158aaa0ba8dfb93",
+          "size": 12974
         },
         {
           "path": ".tools/3d_pipeline/tests/test_tripo_wing_screen.py",
@@ -17455,8 +17455,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/benchmark_3d.py",
-          "sha256": "6f5d47793b63eaf383682d5a2654c91e918c94d5bca518846060b940520e5273",
-          "size": 10335
+          "sha256": "556dbb957a117b3c3533fbdfe139ded81e19e7d03a0ee290266c9c1ffe5ed13f",
+          "size": 14719
         },
         {
           "path": ".tools/3d_pipeline/tripo/canvas_links.py",
@@ -17470,8 +17470,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/chain_stage.py",
-          "sha256": "165c96ae6d099529e491fc6c53f32bf38965c3f059473738972696fc242182c2",
-          "size": 46207
+          "sha256": "718dc6ec739164408a09916cf55a2392c52341d19cc8153b5aa87a53fc933d84",
+          "size": 46313
         },
         {
           "path": ".tools/3d_pipeline/tripo/clip_check.py",
@@ -17655,8 +17655,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/static_mesh_ops.py",
-          "sha256": "33414868ff4b4e9fba996f7a0811923561edba1358a69c29b7ccdd3340558502",
-          "size": 25917
+          "sha256": "65f4f13fad29b85e34ff2a914e6adb370379ec2c358380041fbbfb54014629c7",
+          "size": 27090
         },
         {
           "path": ".tools/3d_pipeline/tripo/static_model.py",
@@ -17665,8 +17665,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo/static_model_blender.py",
-          "sha256": "cea5dd82e2b87ea87342a9c0891dca7bed53f10b9ba1ffc63b87ea4c673046f1",
-          "size": 65123
+          "sha256": "02714a7f694b0a7d391294f480bb32b3f027d9fd29453b6bf37440d9720df966",
+          "size": 65476
         },
         {
           "path": ".tools/3d_pipeline/tripo/static_sheets.py",
@@ -25715,8 +25715,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/previews.md",
-          "sha256": "f631a9e69e749347e023f3ca3cde5918826356c8d24212c79579774235e5e9f2",
-          "size": 15375
+          "sha256": "13348a45546a0b7aab4f0d82f0bc01963f794be50ffce400caf09276d4a022bf",
+          "size": 15588
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/reading-and-references.md",
@@ -31268,8 +31268,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/previews.md",
-          "sha256": "f631a9e69e749347e023f3ca3cde5918826356c8d24212c79579774235e5e9f2",
-          "size": 15375
+          "sha256": "13348a45546a0b7aab4f0d82f0bc01963f794be50ffce400caf09276d4a022bf",
+          "size": 15588
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/reading-and-references.md",
@@ -36821,8 +36821,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/previews.md",
-          "sha256": "f631a9e69e749347e023f3ca3cde5918826356c8d24212c79579774235e5e9f2",
-          "size": 15375
+          "sha256": "13348a45546a0b7aab4f0d82f0bc01963f794be50ffce400caf09276d4a022bf",
+          "size": 15588
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/reading-and-references.md",
