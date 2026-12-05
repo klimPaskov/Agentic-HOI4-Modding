@@ -241,7 +241,7 @@
           },
           "price": "smart_mesh",
           "fetch": "variants",
-          "note": "Untextured, for the free geometry trial on your PC. One call gives one model (the live schema has no variant count), so run the plan with --attempt 2 for another variant only when the first fails its trial."
+          "note": "Untextured, for the free geometry trial on your PC. One call gives one model (the live schema has no variant count), so run the plan with --attempt 2 for another variant only when the first fails its trial. Keep quad false: a quad Smart Mesh model's model_url is an FBX, not a GLB (live test, December 2026)."
         }
       ]
     },
