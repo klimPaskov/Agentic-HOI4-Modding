@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 3D static models: two false failures on big models are fixed at the root. STATIC-PART-GAP samples the mount's surface at 20000 points (was 2000) with a faster distance, so a hull the size of a super-heavy tank no longer fails on sampling noise. UNIT-INSIDE-OUT no longer counts a closed part of fewer than four triangles (a doubled sheet has no inside to turn out). Tests for both.
+
 ## 2026-12-05.1
 
 - HOI4 Agent Tools is pinned to 4.22.1 (was 4.22.0): the package also carries the Intel Mac engine, so the tools are offered on Intel Macs. The pin is measured for Windows, Linux and macOS.

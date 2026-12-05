@@ -2434,9 +2434,11 @@ def _apply(matrix: np.ndarray, points: np.ndarray) -> np.ndarray:
     return points @ matrix[:3, :3].T + matrix[:3, 3]
 
 
-SEAT_SAMPLES = 2000
+SEAT_SAMPLES = 20000
 """Points spread over a mount's surface for STATIC-PART-GAP: a reduced hull's top can be a few large triangles, and a
-turned turret's ring then sits far from every hull vertex while it still rests on the hull."""
+turned turret's ring then sits far from every hull vertex while it still rests on the hull. Dense enough (20,000) that
+the spacing of the points on a hull's whole surface, tracks and sides included, stays well under the check's limit:
+at 2,000 the twin-turret tank's seat was 0.025 apart, so its turn lifted the turret 0.070 by the check and 0.019 truly."""
 
 
 def mount_surface(positions: np.ndarray, triangles: np.ndarray, mask: np.ndarray, count: int = SEAT_SAMPLES) -> np.ndarray:
@@ -2458,7 +2460,7 @@ def mount_surface(positions: np.ndarray, triangles: np.ndarray, mask: np.ndarray
     root, r2 = np.sqrt(rng.random(count)), rng.random(count)
     spread = (corners[pick, 0] * (1 - root)[:, None] + corners[pick, 1] * (root * (1 - r2))[:, None]
               + corners[pick, 2] * (root * r2)[:, None])
-    # `_nearest_gap` keeps at most 2000 points of the mount, so the spread replaces the vertices rather than joining them
+    # `_nearest_gap` keeps at most SEAT_SAMPLES points of the mount, so the spread replaces the vertices rather than joining them
     return spread
 
 
@@ -2466,11 +2468,12 @@ def _nearest_gap(a: np.ndarray, b: np.ndarray) -> float:
     """The smallest distance from the part `a` to `b` (sampled, so it stays fast on dense parts)."""
 
     a = a[:: max(1, len(a) // 400)]
-    b = b[:: max(1, len(b) // 2000)]
+    b = b[:: max(1, len(b) // SEAT_SAMPLES)]
     best = np.inf
+    b_square = (b * b).sum(axis=1)
     for chunk in np.array_split(a, max(1, len(a) // 100)):
-        d = np.linalg.norm(chunk[:, None, :] - b[None, :, :], axis=2).min()
-        best = min(best, float(d))
+        square = (chunk * chunk).sum(axis=1)[:, None] + b_square[None, :] - 2.0 * chunk @ b.T
+        best = min(best, float(np.sqrt(max(square.min(), 0.0))))
     return best
 
 

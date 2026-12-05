@@ -881,6 +881,21 @@ class MountSurfaceTests(unittest.TestCase):
         self.assertGreater(sk._nearest_gap(lifted, seat), 0.49)  # a real lift still shows
         np.testing.assert_array_equal(seat, sk.mount_surface(positions, triangles, mount))  # repeats
 
+    def test_a_big_hull_seat_is_dense_enough_that_resting_reads_as_resting(self):
+        # a hull with a surface of 2 x 12 x 12 = 288 square units (a tank hull with its tracks and sides): its seat of 2,000
+        # points was over 0.2 from some ring points resting on its top, so a turret turned on it read as lifted past
+        # the 1 % limit (0.068) by sampling alone (the twin-turret tank: 0.070 measured, 0.019 truly)
+        positions = np.array([[0, 0, 0], [12, 0, 0], [12, 12, 0], [0, 12, 0], [0, 0, -1], [12, 0, -1], [12, 12, -1], [0, 12, -1]], dtype=float)
+        triangles = np.array([[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6]])
+        mount = np.ones(8, dtype=bool)
+        rng = np.random.default_rng(3)
+        rings = np.column_stack([rng.uniform(1, 11, 60), rng.uniform(1, 11, 60), np.zeros(60)])
+        dense = sk.mount_surface(positions, triangles, mount)
+        sparse = sk.mount_surface(positions, triangles, mount, 2000)
+        self.assertLess(max(sk._nearest_gap(ring[None], dense) for ring in rings), 0.2)
+        self.assertGreater(max(sk._nearest_gap(ring[None], sparse) for ring in rings), 0.2)
+        self.assertGreater(sk._nearest_gap(rings[:1] + [0, 0, 0.3], dense), 0.29)  # a real lift still shows
+
 
 def _box(points, triangles, low, high):
     """Append a closed box (12 triangles) to the lists and return its triangle indices."""
