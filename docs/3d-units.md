@@ -16,7 +16,7 @@ Tripo is the default generator since November 2026 and the route this guide desc
 | `winged_quadruped` | Winged beast on four legs | Not proven: no winged four-legged unit has passed review yet (November 2026). Ask before you spend. |
 | `mount_with_rider` | Mount with a rider | A heavy mount with a load passed (November 2026). A slim mount with a seated rider is not proven yet. |
 | `quadruped` | Beast on four legs | A heavy four-legged body passed on the same rig (November 2026). A slim runner is not proven yet. |
-| `rider` | Rider for a mount | Not proven with a seated Tripo rider yet (November 2026). |
+| `rider` | Rider for a mount | Seat the rider with the kit (`rider_seat`, the `3d-horse` route), never with Tripo motions: in a blind trial (December 2026) Tripo's `sit` preset and a text-to-motion "rider astride a trotting horse" left the rider standing or sitting on a chair, over the horse's withers, and lost to the kit's seat. A seated Tripo rider is still not proven for every unit (November 2026). |
 | `tank` | Tank or armoured car | Proven on the M2A4 light tank (November 2026): every check, and two fresh reviews at the review bar in each of two runs, sized to vanilla's US light tank. Known limits of a Smart Mesh source in close-up, not cuts to the design: small hatch and flap blocks on the glacis, thin machine-gun barrels, fender flanges, open-edge marks, blotchy painted spokes, and track links that do not read at game size (as vanilla's). |
 | `artillery` | Towed gun | Not proven: only a procedural stand-in (box carriage, cylinder barrel, disc wheels) has passed the route's checks (December 2026). No Tripo gun has been made or reviewed yet. Ask before you spend. |
 | `plane` | Plane | Passed two fresh reviews (November 2026). |
