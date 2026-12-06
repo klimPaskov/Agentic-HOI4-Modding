@@ -446,15 +446,16 @@ def find_finger_skins(c):
     for finger in FINGERS:
         names = finger_names(hand, finger)
         stack = np.array([weights_by_group.get(n, np.zeros(len(rest_coords))) for n in names])
-        index = np.where(stack.sum(axis=0) > 0.5)[0]
         # only skin near the finger's own bones: a stray vertex weighted to a finger (a bracer edge, a seam) would
         # stop the curl at the first touch and sit far from the haft in every check
         chain = np.array([rest_head(arm, n) for n in names] + [rest_tail(arm, names[3])])
-        near = np.linalg.norm(rest_coords[index][:, None, :] - G.segment_points(chain, 8)[None, :, :], axis=2).min(axis=1) < 0.06 * height
-        c.report.setdefault("finger_skin_dropped_as_stray", {})[finger] = int((~near).sum())
-        index = index[near]
+        try:
+            index, level, dropped = G.finger_skin(stack, rest_coords, chain, height, finger)
+        except G.SkinlessFinger as refused:
+            raise SystemExit(f"grip_weapon refused: {refused}") from None
+        c.report.setdefault("finger_skin_dropped_as_stray", {})[finger] = dropped
         c.finger_index[finger] = index
-        c.finger_level[finger] = stack[:, index].argmax(axis=0)
+        c.finger_level[finger] = level
         base_joint = rest_head(arm, names[0])
         c.finger_tip[finger] = int(np.argmax(np.linalg.norm(rest_coords[index] - base_joint, axis=1)))  # index into `index`
 
