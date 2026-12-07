@@ -60,9 +60,9 @@ MACOS_NODE_ORIGIN = "https://nodejs.org/dist"
 # `winget install OpenJS.NodeJS.LTS --scope user` fails with APPINSTALLER_CLI_ERROR_NO_APPLICABLE_INSTALLER
 # (0x8A150010), and the LTS line has moved past the majors HOI4 Agent Tools supports. When no Node.js is installed,
 # the bootstrap installs the official Node.js zip for the current user at %LOCALAPPDATA%/Programs/nodejs instead, a
-# location both this bootstrap and HOI4 Mod Setup already search, and adds it to the user's Path. Archive SHA-256
+# location both this bootstrap and HOI4 Agentic Setup already search, and adds it to the user's Path. Archive SHA-256
 # from https://nodejs.org/dist/v24.22.0/SHASUMS256.txt; node.exe SHA-256 and size from the extracted file, which
-# carries the OpenJS Foundation Authenticode signature HOI4 Mod Setup checks.
+# carries the OpenJS Foundation Authenticode signature HOI4 Agentic Setup checks.
 WINDOWS_NODE_VERSION = MACOS_NODE_VERSION
 WINDOWS_NODE_BUILD = {
     "archive_sha256": "f9683a19877e12a9b167305c8db71040d812876359de21f0d2e97c3f321f80c3",
@@ -227,7 +227,7 @@ def macos_node_arch() -> str:
 
 
 def macos_node_path(prefix: Path) -> Path:
-    """The private official Node.js binary; HOI4 Mod Setup registers this exact path with the coding clients."""
+    """The private official Node.js binary; HOI4 Agentic Setup registers this exact path with the coding clients."""
     return prefix / "node/bin/node"
 
 

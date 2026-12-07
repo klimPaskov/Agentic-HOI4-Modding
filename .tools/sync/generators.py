@@ -3,7 +3,7 @@
 
 Every generated file in this project (AGENTS.md, the agent projections for other runtimes, the
 skill copies) has its generator listed in `generators.json` with the files it reads and writes.
-This runner reads that list, so `check.py`, HOI4 Mod Setup's finishing step, the Claude Code
+This runner reads that list, so `check.py`, HOI4 Agentic Setup's finishing step, the Claude Code
 hook, the optional Git hook, CI and the release checks agree on what runs and when.
 
     python .tools/sync/generators.py                     # run every generator, then the checks

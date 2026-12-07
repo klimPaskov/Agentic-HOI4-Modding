@@ -3,7 +3,7 @@
 
 Run after changing `.tools/3d_pipeline/meshy_runtime/package-lock.json`, then put the printed values into
 `bootstrap_3d_workflow.py` (MESHY_RUNTIME_LOCK_SHA256, MESHY_RUNTIME_TREE_SHA256, MESHY_RUNTIME_FILE_COUNT)
-and HOI4 Mod Setup's `src-tauri/src/meshy.rs`. Run it under npm 10 and npm 11 or newer (--npm) and expect the
+and HOI4 Agentic Setup's `src-tauri/src/meshy.rs`. Run it under npm 10 and npm 11 or newer (--npm) and expect the
 same two values. It installs into a temporary folder and removes it.
 """
 

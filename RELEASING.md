@@ -5,7 +5,7 @@ Release from the Claude-first source repository. Keep package code, generated ru
 ## Prepare and validate
 
 1. Verify the HOI4 Agent Tools public package pin before choosing the release revision. Read npm's exact `dist.integrity` and refresh a clean published-package tree with `scripts/refresh_mcp_package_pin.py`, using the bootstrap's exact per-platform private npm version. Re-read the bootstrap, manifest, and integration guide; the bootstrap contract tests must agree on the exact version, integrity, entry hash, and package-tree evidence. Verify clean Windows/Linux x64 installs under both supported Node majors; the host's global npm version must not change the result. Do not reuse a local archive's integrity as published npm evidence or bless a different npm realization by changing a tree hash.
-2. Include the Apache-2.0 `LICENSE` and `NOTICE`. The maintainer selected the same package license as HOI4 Mod Setup on 2026-10-11. Third-party wiki and visual material retains separate terms and provenance; the root license does not establish missing third-party permission. Update manifest license/provenance evidence only when supported by actual declarations. Do not infer permission from a public download.
+2. Include the Apache-2.0 `LICENSE` and `NOTICE`. The maintainer selected the same package license as HOI4 Agentic Setup on 2026-10-11. Third-party wiki and visual material retains separate terms and provenance; the root license does not establish missing third-party permission. Update manifest license/provenance evidence only when supported by actual declarations. Do not infer permission from a public download.
 3. Generate runtime projections and run all source checks with Python 3.13:
 
    ```powershell
@@ -48,9 +48,9 @@ Release from the Claude-first source repository. Keep package code, generated ru
 These are maintainer actions after local preparation is reviewed:
 
 1. Push a feature branch (for example `claude/package-2026-11-20`) to origin and open a pull request with `gh pr create --repo klimPaskov/Agentic-HOI4-Modding --base main`. Review the complete branch diff and require the manifest, bootstrap, runtime, size, and release-link checks to pass.
-2. Merge the pull request. The **Publish HOI4 Mod Setup manifest** workflow runs on source changes to `main`, computes exact Git blob evidence for the merged revision, and commits only `hoi4-mod-setup.manifest.json`. It guards against an advancing `main` and avoids a loop for manifest-only commits.
-3. Confirm the bot manifest commit landed and the **Validate HOI4 Mod Setup manifests** workflow passed. If branch protection blocks the bot push, permit the intended workflow through the repository's reviewed protection policy or generate and merge the manifest through a separate reviewed PR. Do not disable protections indiscriminately.
-4. Test HOI4 Mod Setup against the new remote manifest: select Claude Code and each compatibility runtime, inspect the install preview, install into a disposable mod, then check update/repair and both MCP registrations. No setup-app changes are assumed by this package release.
+2. Merge the pull request. The **Publish HOI4 Agentic Setup manifest** workflow runs on source changes to `main`, computes exact Git blob evidence for the merged revision, and commits only `hoi4-mod-setup.manifest.json`. It guards against an advancing `main` and avoids a loop for manifest-only commits.
+3. Confirm the bot manifest commit landed and the **Validate HOI4 Agentic Setup manifests** workflow passed. If branch protection blocks the bot push, permit the intended workflow through the repository's reviewed protection policy or generate and merge the manifest through a separate reviewed PR. Do not disable protections indiscriminately.
+4. Test HOI4 Agentic Setup against the new remote manifest: select Claude Code and each compatibility runtime, inspect the install preview, install into a disposable mod, then check update/repair and both MCP registrations. No setup-app changes are assumed by this package release.
 
 ## GitHub Pages
 
@@ -64,4 +64,4 @@ The README has no video embed or thumbnail; the YouTube badge links the channel.
 
 ## Existing mod checkouts
 
-The older OneDrive mod checkout is stale and must be updated separately after this package is released. Back up and commit local work, then use HOI4 Mod Setup update/repair to migrate from Codex-first instructions and an older Agent Tools pin. Preserve custom project rules during instruction merges, generate Claude-based runtime projections, reinstall the manifest-pinned MCPs, and reconnect clients. Keep the preparation worktree and the old mod checkout separate until their local changes are reconciled.
+The older OneDrive mod checkout is stale and must be updated separately after this package is released. Back up and commit local work, then use HOI4 Agentic Setup update/repair to migrate from Codex-first instructions and an older Agent Tools pin. Preserve custom project rules during instruction merges, generate Claude-based runtime projections, reinstall the manifest-pinned MCPs, and reconnect clients. Keep the preparation worktree and the old mod checkout separate until their local changes are reconciled.

@@ -27,7 +27,7 @@ Tripo is the default generator since November 2026 and the route this guide desc
 
 ## How to use it
 
-1. In HOI4 Mod Setup, tick **3D models workflow** (see [Setup](#setup)). Sign in to [Tripo Studio](https://studio.tripo3d.ai) in your browser.
+1. In HOI4 Agentic Setup, tick **3D models workflow** (see [Setup](#setup)). Sign in to [Tripo Studio](https://studio.tripo3d.ai) in your browser.
 2. Tell your coding agent: "Make a 3D unit for `<unit>` with the `hoi4-3d-model-pipeline` skill." That skill is the one entry point. It picks the [preset](#presets) for your kind of model, which holds every Tripo setting, so you never set one by hand.
 3. Approve the reference picture and the credit budget when it asks.
 4. Pick how Tripo is driven:
@@ -103,7 +103,7 @@ Units are rigged with Tripo's auto-rig and animated with its free preset library
 
 ## Setup
 
-[Set up the 3D workflow](3d-setup.md) has the steps for Windows, macOS (Apple Silicon) and Linux, and the `doctor.py` check that says what is missing. On Windows, tick **3D models workflow** in HOI4 Mod Setup. The setup installs, for your user only and checked against pinned SHA-256 digests:
+[Set up the 3D workflow](3d-setup.md) has the steps for Windows, macOS (Apple Silicon) and Linux, and the `doctor.py` check that says what is missing. On Windows, tick **3D models workflow** in HOI4 Agentic Setup. The setup installs, for your user only and checked against pinned SHA-256 digests:
 
 - The kit's 3D pipeline (`.tools/3d_pipeline/`) and the `hoi4-3d-model-pipeline` skill.
 - Blender 5.2.3 from blender.org, when no Blender 5.1 or 5.2 is installed. Set `BLENDER_EXE` to use a particular one.
@@ -112,7 +112,7 @@ Units are rigged with Tripo's auto-rig and animated with its free preset library
 
 The unrestricted Blender Lab MCP server is a development aid for kit maintainers. The setup installs it only with `--with-blender-lab`.
 
-A Meshy key is optional. HOI4 Mod Setup offers it as a sub-step of **3D models workflow**: add a key to use Meshy, leave it empty to use Tripo, which needs none. Without a key the setup prepares only the Blender stage, which is everything the Tripo route needs. With a key it also installs the pinned Meshy MCP server.
+A Meshy key is optional. HOI4 Agentic Setup offers it as a sub-step of **3D models workflow**: add a key to use Meshy, leave it empty to use Tripo, which needs none. Without a key the setup prepares only the Blender stage, which is everything the Tripo route needs. With a key it also installs the pinned Meshy MCP server.
 
 **The Tripo account.** A free account can try the route (about 13 models a month, public models, non-commercial use). A paid plan gives private models, commercial use and enough credits for a unit roster. You sign in yourself. The agent never types your password.
 
@@ -835,7 +835,7 @@ py -3.13 -B .tools/3d_pipeline/tripo/skin_stress.py <unit folder>/<unit>.mesh [-
 Every humanoid gets one skeleton and one skin method, so a new humanoid needs no rule of its own (`lib/skin_template.py`).
 
 - **Skeleton.** The 22 kit bones that both Tripo rigs map onto (`lib/tripo_rig.py`), plus the weapon bone when the unit holds a weapon and the chains its job names (a cloak, a robe's skirt, wings). `skin_template.skeleton_plan` names them.
-- **Motion library.** The humanoid's motion base and the skin fit's training set: clip sets exported from real units, each a `<set>.skeleton.json` (bones, parents, inverse bind matrices, height, no vertices) and its `.anim` files. It is a separate, versioned download. `assets/motion/humanoid.json` names its version, URL, size and SHA-256, and `py -3.13 -B .tools/3d_pipeline/tripo/motion_library.py fetch` downloads and checks it into `assets/motion/humanoid/`. HOI4 Mod Setup offers the same step. `motion_library.py add <unit>.mesh --name <set>` adds a set to a library folder.
+- **Motion library.** The humanoid's motion base and the skin fit's training set: clip sets exported from real units, each a `<set>.skeleton.json` (bones, parents, inverse bind matrices, height, no vertices) and its `.anim` files. It is a separate, versioned download. `assets/motion/humanoid.json` names its version, URL, size and SHA-256, and `py -3.13 -B .tools/3d_pipeline/tripo/motion_library.py fetch` downloads and checks it into `assets/motion/humanoid/`. HOI4 Agentic Setup offers the same step. `motion_library.py add <unit>.mesh --name <set>` adds a set to a library folder.
 - **Skin.** `tripo/skin_template.py <unit folder or .mesh> [--out ...]` starts from the unit's own exported skin and fits its standard-bone weights to the range of motion plus the library. It keeps at most 400 of the library's frames, picked as its most varied poses. The fit penalises the girdle's area growth as well as edge strain, because the gate's girdle tear is area growth. Rows on a weapon or chain bone keep their weights. It then runs the skin stress gate on the range of motion, every library set and the unit's own clips. Exit code 1 means the method failed on this body: report it, and never add a rule for one creature.
 - **Why this method.** A fit to the unit's own clips passes them and fails other motion. The bulky hobgoblin failed 13 of 24 other units' clips that way. A fit to varied whole-body motion keeps passing motion it never saw. A copied donor skin also passed, but it needs the donor's mesh, which the kit does not ship.
 - **Hard rounds.** When the first fit leaves clips failing, every second frame of each failing clip joins the training at three times the weight and the fit runs again from its own result, at most twice. A round is kept only when fewer clips fail. The limits never change. The unit's own exported clips (its made attack and death) train the fit too, because the unit plays them.

@@ -21,12 +21,12 @@
 /.claude/skills/**/.mypy_cache/
 /.tools/image_generation/**/__pycache__/
 /.tools/image_generation/**/.venv/
-# hoi4-imagegen release binaries, installed per machine the way HOI4 Mod Setup installs them.
+# hoi4-imagegen release binaries, installed per machine the way HOI4 Agentic Setup installs them.
 /.tools/image_generation/hoi4-imagegen/
 
 # Only Claude Code and Codex live at the root of the source package. Skill
 # copies are generated from .claude/skills by .tools/sync/sync_skills.py, and
-# the other clients' files are kept in .tools/clients/. HOI4 Mod Setup installs
+# the other clients' files are kept in .tools/clients/. HOI4 Agentic Setup installs
 # each at its real place in a mod, so a copy generated here stays local.
 /.agents/
 /.augment/
@@ -51,7 +51,7 @@
 # Claude Code project definitions are tracked; personal overrides are not.
 /.claude/settings.local.json
 
-# Machine-local settings written by HOI4 Mod Setup or `check.py doctor --save-game-dir`, and task scratch space.
+# Machine-local settings written by HOI4 Agentic Setup or `check.py doctor --save-game-dir`, and task scratch space.
 /.tools/local_settings.json
 /.tmp/
 

@@ -420,7 +420,7 @@ ART_ROW = re.compile(r"^\|[^|\n]*\|\s*[^|\n]*\bart route\b", re.IGNORECASE | re.
 
 
 def setup_facts(root: Path) -> Dict[str, str]:
-	"""What HOI4 Mod Setup installed for routes the build depends on: image generation and in-game testing."""
+	"""What HOI4 Agentic Setup installed for routes the build depends on: image generation and in-game testing."""
 	state: Dict[str, Any] = load_json(root / SETUP_STATE) or {}
 	image_raw, live_raw = state.get("image_generation"), state.get("live_testing")
 	image: Dict[str, Any] = image_raw if isinstance(image_raw, dict) else {}
@@ -437,7 +437,7 @@ def facts_lines(root: Path) -> List[str]:
 	lines = []
 	if facts.get("image") == "none":
 		lines.append("Setup: no image-generation route is installed, so flags, portraits, icons and event pictures cannot be "
-			"generated yet. Put this to the user in the first message, with the choice: add one with HOI4 Mod Setup (the "
+			"generated yet. Put this to the user in the first message, with the choice: add one with HOI4 Agentic Setup (the "
 			"hoi4-imagegen route signs in with their ChatGPT account), or build with vanilla art and their own pictures later. "
 			"Record the answer in docs/mod/decisions.md as a row named `Art route`.")
 	if facts.get("live") == "none":
@@ -452,7 +452,7 @@ def setup_problems(root: Path) -> List[str]:
 	if ART_ROW.search(read(root / DECISIONS)):
 		return []
 	return [f"{DECISIONS.as_posix()}: no image-generation route is installed; ask the user how art is made (add a route with "
-		"HOI4 Mod Setup, or vanilla art and their own pictures later) and record the answer as a row named `Art route`"]
+		"HOI4 Agentic Setup, or vanilla art and their own pictures later) and record the answer as a row named `Art route`"]
 
 
 def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[str]:

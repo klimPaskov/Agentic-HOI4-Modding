@@ -6,11 +6,11 @@ title: Agentic HOI4 Modding
 
 Build Hearts of Iron IV mods with your coding agent. Make focus trees, events, decisions and maps, fix broken script and balance the AI. Modding skills, specialist helpers, a HOI4 wiki for agents and HOI4 tools help your agent do the work.
 
-Use Claude Code, Codex, Cursor, GitHub Copilot or one of many more coding clients. HOI4 Mod Setup creates project files and registers tools for the clients you select.
+Use Claude Code, Codex, Cursor, GitHub Copilot or one of many more coding clients. HOI4 Agentic Setup creates project files and registers tools for the clients you select.
 
-## Install with HOI4 Mod Setup
+## Install with HOI4 Agentic Setup
 
-1. Download [HOI4 Mod Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest).
+1. Download [HOI4 Agentic Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest).
 2. Choose a new mod or an existing Git project, then enter the mod name, prefix, game folder, and Workshop folder.
 3. Select any supported coding client and the workflows you need: core modding, image generation, portraits, 3D, Super Events, or live testing.
 4. Review the planned changes and install. Open the mod in your coding client, approve the project MCP server, and check the connection.
@@ -51,7 +51,7 @@ Specialist roles use model tiers matched to the work. The package maps those tie
 
 ## Image generation and modding tools
 
-Images come from `hoi4-imagegen`, which HOI4 Mod Setup installs. It makes the 40 HOI4 asset families at the mod's canvas sizes (vanilla by default). Sign in once with your ChatGPT account, use an OpenAI, Gemini or fal key from the environment or a ComfyUI endpoint, or make art yourself. See the [provider research](../image-generation-providers.md) for models, access needs, costs, and size limits.
+Images come from `hoi4-imagegen`, which HOI4 Agentic Setup installs. It makes the 40 HOI4 asset families at the mod's canvas sizes (vanilla by default). Sign in once with your ChatGPT account, use an OpenAI, Gemini or fal key from the environment or a ComfyUI endpoint, or make art yourself. See the [provider research](../image-generation-providers.md) for models, access needs, costs, and size limits.
 
 ## Modding and live testing
 
@@ -70,11 +70,11 @@ Reconnect the client and follow the [live-testing setup guide](https://github.co
 - Updated video guides will be shared on [Chaos Redux on YouTube](https://www.youtube.com/@ChaosRedux).
 - [Video tutorial playlist](https://www.youtube.com/playlist?list=PLh6JmuEabQioc4V8IYGEsMtqiw-xemeX3).
 
-![Choose coding environments in HOI4 Mod Setup](images/setup-coding-environments.png)
+![Choose coding environments in HOI4 Agentic Setup](images/setup-coding-environments.png)
 
-![Choose an image-generation provider in HOI4 Mod Setup](images/setup-image-generation.png)
+![Choose an image-generation provider in HOI4 Agentic Setup](images/setup-image-generation.png)
 
-![Choose a live-testing provider in HOI4 Mod Setup](images/setup-live-testing.png)
+![Choose a live-testing provider in HOI4 Agentic Setup](images/setup-live-testing.png)
 
 ## License
 
@@ -86,6 +86,6 @@ Back up and commit your mod work, then use the setup app to update or repair the
 
 ## Live-testing provider choice
 
-HOI4 Mod Setup offers Clausewitz MCP (default), experimental HOI4 Live Tools, and manual testing. [Clausewitz MCP](https://github.com/smerss/Clausewitz-MCP) by smerss is MIT licensed and reads state directly from native Linux HOI4 **1.19.2 only**, without OCR or saves for those reads. Windows uses WSL; macOS uses SSH to Linux. Complete manual Linux/game/server setup and confirm the Linux game and server are ready in HOI4 Mod Setup before registration.
+HOI4 Agentic Setup offers Clausewitz MCP (default), experimental HOI4 Live Tools, and manual testing. [Clausewitz MCP](https://github.com/smerss/Clausewitz-MCP) by smerss is MIT licensed and reads state directly from native Linux HOI4 **1.19.2 only**, without OCR or saves for those reads. Windows uses WSL; macOS uses SSH to Linux. Complete manual Linux/game/server setup and confirm the Linux game and server are ready in HOI4 Agentic Setup before registration.
 
 HOI4 Live Tools runs on Windows and macOS. It is experimental, slower and not thoroughly tested. The app installs its pinned runtime without global registration and manages project registrations for selected coding clients. Manual testing registers no server. Use update or repair to reselect the provider and clients, review changed guidance and registrations, and preserve custom instructions. Follow the selected server tool list; providers do not promise identical operations.

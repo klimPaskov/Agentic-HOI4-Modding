@@ -125,7 +125,7 @@ The rules for budgets, attempts, reuse and the ledger are in the
 The checked-in package pins the official Meshy runtime bytes. Compatibility
 patching, private runtime copying, certificate verification, immediate
 pre-spawn rehashing, environment clearing, process-tree ownership, and stale
-process cleanup belong to the installed HOI4 Mod Setup launcher. After any
+process cleanup belong to the installed HOI4 Agentic Setup launcher. After any
 recovery, run two consecutive schema probes plus a concurrent probe pair, then
 one live balance probe through the same app-owned route. A schema mismatch or
 surviving exact-route process blocks paid work.

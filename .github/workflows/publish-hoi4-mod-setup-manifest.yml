@@ -1,4 +1,4 @@
-name: Publish HOI4 Mod Setup manifest
+name: Publish HOI4 Agentic Setup manifest
 
 on:
   push:

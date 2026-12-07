@@ -36,7 +36,7 @@ Renders are deterministic offline previews, not game screenshots, and they do no
 
 This package pins HOI4 Agent Tools 4.22.1 and its 47-tool contract. The table lists those routes; use the names the connected server advertises in its live tool list, and read each live schema before relying on optional parameters.
 
-A stdio server lists only its 13 core tools unless `HOI4_AGENT_TOOLS_PROFILES` chooses more (`core`, `map`, `advanced` or `all`), and it still answers a call that names an unlisted tool. The kit's client registrations set `HOI4_AGENT_TOOLS_PROFILES=all`, so an agent sees all 47. The manifest requires only the 13 core tools, because HOI4 Mod Setup's health check starts the server without that variable. `scripts/refresh_mcp_package_pin.py` starts the installed package and asserts both listings (the core profile by default, the 47-route contract with `all`) before it writes a pin.
+A stdio server lists only its 13 core tools unless `HOI4_AGENT_TOOLS_PROFILES` chooses more (`core`, `map`, `advanced` or `all`), and it still answers a call that names an unlisted tool. The kit's client registrations set `HOI4_AGENT_TOOLS_PROFILES=all`, so an agent sees all 47. The manifest requires only the 13 core tools, because HOI4 Agentic Setup's health check starts the server without that variable. `scripts/refresh_mcp_package_pin.py` starts the installed package and asserts both listings (the core profile by default, the 47-route contract with `all`) before it writes a pin.
 
 | Surface | Read-only MCP evidence | Write route | Required evidence sequence | Limits |
 | --- | --- | --- | --- | --- |
@@ -165,7 +165,7 @@ Inspect current source or transaction state before retrying an uncertain mutatio
 
 ## Registration and troubleshooting
 
-HOI4 Mod Setup installs and verifies the exact package version recorded in `hoi4-mod-setup.manifest.json`. For a manual setup, run `python -I .tools/mcp/bootstrap_hoi4_agent_tools.py`, which installs the same recorded version with its registry-integrity and runtime-entry checks; `npm install --global hoi4-agent-tools` installs the newest release instead. Isolated Python mode prevents project-local modules from shadowing standard libraries; the automatic app route remains authoritative for source-script verification.
+HOI4 Agentic Setup installs and verifies the exact package version recorded in `hoi4-mod-setup.manifest.json`. For a manual setup, run `python -I .tools/mcp/bootstrap_hoi4_agent_tools.py`, which installs the same recorded version with its registry-integrity and runtime-entry checks; `npm install --global hoi4-agent-tools` installs the newest release instead. Isolated Python mode prevents project-local modules from shadowing standard libraries; the automatic app route remains authoritative for source-script verification.
 
 The bootstrap requires native x64 Node.js 22.19+ within major 22, or Node.js 24
 LTS. It uses a private, SHA-512-pinned npm CLI: 11.19.0 on Windows and 10.9.9 on

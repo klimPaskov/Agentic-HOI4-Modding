@@ -30,7 +30,7 @@ python -B .tools/check.py doctor                                  # report only;
 - **Synchronizers:** runs every generator in `sync/generators.json`, so the generated projections match the installed canonical files, then checks them. A generator that fails or leaves a stale output makes `setup` exit non-zero. `--git-hook` also writes an optional pre-commit check (off by default).
 - **Quality baseline:** runs `quality.py --adopt`, so a mod's pre-existing Python tools start from a passing run. This needs `uv`.
 
-HOI4 Mod Setup runs it after an install, update or repair. The game folder comes from `HOI4_GAME_DIR`, `.tools/local_settings.json` (never committed), or the Steam libraries on the machine, in that order.
+HOI4 Agentic Setup runs it after an install, update or repair. The game folder comes from `HOI4_GAME_DIR`, `.tools/local_settings.json` (never committed), or the Steam libraries on the machine, in that order.
 
 `doctor` exits 0 when everything a `full` run needs is present. Optional items only cause their own check to be reported as not run:
 - `uv`, for the `quality` check;
@@ -149,7 +149,7 @@ Its package version, integrity, runtime-entry evidence, manifest declaration, an
 
 ### Runtime synchronization
 
-Claude Code files are canonical. The tools under `sync/` regenerate `AGENTS.md` from `CLAUDE.md`, every other client's agents from `.claude/agents/`, and the skill copies from `.claude/skills/`. In this source repository the other clients' files live in `clients/`, at the paths HOI4 Mod Setup installs them to. `check_guidance_size.py` keeps instruction files, skills, and agent prompts within the single-read ceiling. `sync/generators.json` lists them all, and `sync/generators.py` runs the ones a change affects. In Claude Code the hook in `.claude/settings.json` runs it after every edit. Elsewhere, run it after a canonical change and again with `--check`:
+Claude Code files are canonical. The tools under `sync/` regenerate `AGENTS.md` from `CLAUDE.md`, every other client's agents from `.claude/agents/`, and the skill copies from `.claude/skills/`. In this source repository the other clients' files live in `clients/`, at the paths HOI4 Agentic Setup installs them to. `check_guidance_size.py` keeps instruction files, skills, and agent prompts within the single-read ceiling. `sync/generators.json` lists them all, and `sync/generators.py` runs the ones a change affects. In Claude Code the hook in `.claude/settings.json` runs it after every edit. Elsewhere, run it after a canonical change and again with `--check`:
 
 ```powershell
 python -B .tools/sync/generators.py

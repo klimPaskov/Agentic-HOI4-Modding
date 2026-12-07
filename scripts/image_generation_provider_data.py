@@ -16,7 +16,7 @@ IMAGEGEN_VERSION = "0.4.8"
 IMAGEGEN_INSTALL_ROOT = ".tools/image_generation/hoi4-imagegen"
 IMAGEGEN_COMPONENT_ID = "imagegen.hoi4_imagegen"
 # Published v0.4.8 release assets (SHA256SUMS of the release, sizes from the GitHub release).
-# HOI4 Mod Setup downloads only the URL it derives from the version and target, and checks size and hash first.
+# HOI4 Agentic Setup downloads only the URL it derives from the version and target, and checks size and hash first.
 IMAGEGEN_RELEASE_ASSETS = {
     "x86_64-pc-windows-msvc": ("zip", 20277421, "0f9841142a30b6deb17bf99fddfc51baf00111e57ee98a1c2a482e2039fc02c1"),
     "aarch64-apple-darwin": ("tar.gz", 20248030, "5cca5b2d28344918a3d6a6b1d4304b11b5f765d54949e57761d23b10234dd804"),
@@ -52,7 +52,7 @@ def _endpoint(provider: str) -> dict:
     return {"key": f"providers.{provider}.endpoint", "kind": "url", "required": True, "default": default}
 
 
-# The backends HOI4 Mod Setup offers for the hoi4-imagegen route, in display order. The keys are the
+# The backends HOI4 Agentic Setup offers for the hoi4-imagegen route, in display order. The keys are the
 # environment variables hoi4-imagegen reads (`key_env_names`), the settings are the values it reads from
 # `.hoi4-imagegen/config.toml`, and `replaces_providers` names the older stand-alone rows each one supersedes.
 # Only the ChatGPT sign-in has been verified against the real service.
@@ -324,7 +324,7 @@ def build_image_generation_table(source_root: Path | None = None) -> dict:
         _provider(
             "hoi4_imagegen", "HOI4 image generation (hoi4-imagegen)",
             "Use the hoi4-imagegen MCP server: one grouped tool per asset group, each with a required family, and a ChatGPT login or your own API key.",
-            ["HOI4 Mod Setup installs the hoi4-imagegen binary and the project MCP entry.",
+            ["HOI4 Agentic Setup installs the hoi4-imagegen binary and the project MCP entry.",
              "A ChatGPT login (`hoi4-imagegen login`) or an API key in the environment (OPENAI_API_KEY, GEMINI_API_KEY, FAL_KEY) or a ComfyUI endpoint."],
             ["Every HOI4 graphical asset family", "Style references from the mod first, vanilla second", "Plans with a cost estimate before any paid call"],
             "ChatGPT login: plan usage limits apply. API keys: pay per image, shown in the plan before generation.",
@@ -348,7 +348,7 @@ def build_image_generation_table(source_root: Path | None = None) -> dict:
                                 "quality": "quality", "size": None, "transparent_background": None}),
             reference_mcp=_reference("hoi4-imagegen", "https://github.com/klimPaskov/hoi4-imagegen-mcp", "official", "ChatGPT login or API keys read from the environment",
                 ["hoi4.image_icon", "hoi4.image_picture", "hoi4.image_portrait", "hoi4.image_flag", "hoi4.image_unit", "hoi4.image_interface"],
-                "Release binary installed by HOI4 Mod Setup; the archives, sizes and hashes are declared in the provider route.", version=IMAGEGEN_VERSION)),
+                "Release binary installed by HOI4 Agentic Setup; the archives, sizes and hashes are declared in the provider route.", version=IMAGEGEN_VERSION)),
         _provider("openai_api", "OpenAI Images API", "Use OpenAI image models with a key saved on this computer.",
             ["An OpenAI API key saved in the operating-system credential store."], ["General image work", "Reference edits", "Transparent PNG output"],
             "Pay per image; price changes with model and quality.", ["GPT Image 2.6 Sunburst", "GPT Image 2.6 Flare", "GPT Image 2.5 Sunburst", "GPT Image 2.5 Flare", "GPT Image 2"], "api_key_vault",

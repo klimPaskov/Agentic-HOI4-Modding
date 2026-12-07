@@ -18,10 +18,10 @@ An installed mod needs `.agents/skills` when it has a `.codex/`, `.gemini/`,
 (`.qoder/skills`, `.grok/skills`, `.kiro/skills`, `.qwen/skills`) when it has
 that client's folder; `--check` reports a missing required mirror. The source
 package (`CLAUDE_template.md` without `CLAUDE.md`) tracks only the canonical
-library, because HOI4 Mod Setup builds the mirrors at install, so there only
+library, because HOI4 Agentic Setup builds the mirrors at install, so there only
 mirrors that already exist are refreshed.
 
-Copies are the default because HOI4 Mod Setup tracks the mirrored files it
+Copies are the default because HOI4 Agentic Setup tracks the mirrored files it
 installs. `--mode link` replaces a mirror folder with a directory junction
 (Windows) or symbolic link (elsewhere) for a project that does not use the app.
 A skill folder that exists only in a mirror is reported, never deleted.

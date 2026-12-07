@@ -21,7 +21,7 @@ Before claiming focus-tree completion, use the appropriate audit route from `hoi
 
 For final visual assets, use `hoi4-feature-assets`. That skill is the detailed source of truth for image generation rules, 2D asset classification, and the handoff boundary for 3D model packages.
 
-Use `hoi4-imagegen` (MCP tools `hoi4.image_*`) for generated artwork. HOI4 Mod Setup may replace the default below with the selected provider’s details. Make one image per call. The tool proves transparency from the saved pixels. If no provider is configured, ask the maintainer for a route.
+Use `hoi4-imagegen` (MCP tools `hoi4.image_*`) for generated artwork. HOI4 Agentic Setup may replace the default below with the selected provider’s details. Make one image per call. The tool proves transparency from the saved pixels. If no provider is configured, ask the maintainer for a route.
 
 (The default image-generation route and the provider markers are in `CLAUDE.md` section 8.)
 

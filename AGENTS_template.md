@@ -11,7 +11,7 @@ Read the file a section names before the work it governs. A summary here never r
 
 ## Placeholder Guide
 
-HOI4 Mod Setup fills these values and removes this section.
+Setup fills these values and removes this section.
 
 Install this template as `AGENTS.md`. `CLAUDE.md` is canonical and `AGENTS.md` is generated from it.
 
@@ -83,7 +83,7 @@ The `hoi4_agent_tools` server does lookups, script validation and analysis of fo
 ### HOI4 Live Tools (optional)
 
 - HOI4 Live Tools (`hoi4-live`) is experimental, slower and not thoroughly tested. It runs on Windows and macOS.
-- HOI4 Mod Setup installs the runtime per user with `--register none` and writes project registrations for selected clients. Manual bootstrap defaults to user-client registration.
+- HOI4 Agentic Setup installs the runtime per user with `--register none` and writes project registrations for selected clients. Manual bootstrap defaults to user-client registration.
 - Follow `hoi4-live-playtest` and its provider reference. Acquire any advertised lock for multi-step actions and release it when finished.
 <!-- HOI4_MOD_SETUP:COMPONENT:workflow.live_tools:END -->
 
@@ -212,7 +212,7 @@ Use `hoi4-events`. Wire the event, its registration, trigger, localisation and a
 ## 8. Agent-generated Visual Assets
 
 - Use `hoi4-feature-assets` for final visual assets and `hoi4-imagegen` (MCP tools `hoi4.image_*`) for generated artwork. Make one image per call.
-- HOI4 Mod Setup may replace the default below with the selected provider's details. If no provider is configured, ask the maintainer for a route.
+- HOI4 Agentic Setup may replace the default below with the selected provider's details. If no provider is configured, ask the maintainer for a route.
 
 <!-- HOI4_MOD_SETUP:IMAGE_GENERATION_PROVIDER:START -->
 Default route: `hoi4-imagegen`. Start with `hoi4.image_families { family }`, then the group tool with a required `family`. The `hoi4-imagegen` skill has the loop.

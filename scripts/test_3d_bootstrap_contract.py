@@ -154,7 +154,7 @@ class BlenderOnlyBootstrapTests(unittest.TestCase):
     def run_main(self, root: Path, arguments: list, environment: dict) -> int:
         (root / ".tools/3d_pipeline").mkdir(parents=True)
         (root / ".tools/3d_pipeline/bootstrap_3d_workflow.py").write_text("", encoding="utf-8")
-        # The bootstrap loads its machine gate from the selected project, as HOI4 Mod Setup runs a private copy.
+        # The bootstrap loads its machine gate from the selected project, as HOI4 Agentic Setup runs a private copy.
         (root / ".tools/3d_pipeline/lib").mkdir()
         (root / ".tools/3d_pipeline/lib/heavy_job.py").write_bytes((SCRIPT.parent / "lib/heavy_job.py").read_bytes())
         patches = [mock.patch.object(BOOTSTRAP, name, return_value={"id": name, "port": 1, "host": "h"}) for name in self.STEPS]

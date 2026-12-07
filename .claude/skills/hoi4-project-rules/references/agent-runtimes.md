@@ -4,7 +4,7 @@ Part of the [hoi4-project-rules](../SKILL.md) skill. `CLAUDE.md` summarizes sect
 
 ### Agent runtimes
 
-HOI4 Mod Setup lets you choose any supported coding client. This package keeps canonical instructions, skills, and agent definitions together under `.claude`, then creates the matching files for the clients you select. Do not assume the selected client is Claude Code.
+HOI4 Agentic Setup lets you choose any supported coding client. This package keeps canonical instructions, skills, and agent definitions together under `.claude`, then creates the matching files for the clients you select. Do not assume the selected client is Claude Code.
 
 - `CLAUDE.md`: project instructions. `AGENTS.md` is generated from it.
 - `.claude/skills/<name>/SKILL.md`: the skill library. `.agents/skills/` and each client's own skill folder (`.qoder/`, `.grok/`, `.kiro/`, `.qwen/`) are generated copies.

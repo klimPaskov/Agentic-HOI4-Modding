@@ -1,4 +1,4 @@
-"""Source-owned coding-client declarations for the HOI4 Mod Setup manifest.
+"""Source-owned coding-client declarations for the HOI4 Agentic Setup manifest.
 
 Each client entry names the project surfaces its package installs and how the
 client registers MCP servers:
@@ -257,7 +257,7 @@ def apply_coding_environments(manifest: dict) -> None:
             component["display_name"] = component["display_name"].replace("Codex skill copy", "Shared .agents/skills copy").replace("Codex copy", "Shared .agents/skills copy")
         if component["id"] == "runtime.opencode.config":
             component["display_name"] = "OpenCode project configuration and MCP"
-            component["description"] = "Install opencode.json with the project instructions and the HOI4 Agent Tools registration, which HOI4 Mod Setup adapts or removes per platform."
+            component["description"] = "Install opencode.json with the project instructions and the HOI4 Agent Tools registration, which HOI4 Agentic Setup adapts or removes per platform."
     generated = build_coding_environment_components(components)
     generated_ids = {component["id"] for component in generated}
     replaced = [component for component in components if component["id"] not in generated_ids]

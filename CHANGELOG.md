@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- HOI4 Mod Setup is now called HOI4 Agentic Setup. The README, the GitHub Pages site, the docs, the skills and agent guidance, the templates, the tool messages and the provider notes in the manifest use the new name. Kept as they are: the Setup repository and release URLs, `hoi4-mod-setup.manifest.json` and the schema files (their titles too, which the Setup app checks), `.hoi4-mod-setup/`, the `HOI4_MOD_SETUP` markers and environment variables, the client rule file names, the credential-store service id and the `HOI4 Mod Setup/runtimes` data folder of the Meshy runtime.
+
 - Known limits: a new page, docs/known-limits.md, lists what is untested or unfinished (map writes on the vanilla map, Live Tools on game 1.20.1, Intel Macs, 3D platforms, unheard unit sounds, Codex, the Atlantis proof mod). The README links it.
 
 - 3D static ships: a battleship can name the vanilla battleship it stands beside (`size_reference`, for example `generic_battleship`). `calibrate_static_kinds.py` now adds the vanilla battleship, battlecruiser and carrier models to `size.per_model` of the ship kind (`SIZE_EXTRAS`), because the ship kind was measured on one destroyer and a battleship sized to it read as a fat destroyer to a fresh reviewer. Test in `tests/test_static_kinds.py`.

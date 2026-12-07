@@ -1,12 +1,12 @@
 # First run
 
-From download to a working agent in a few minutes. These are the steps HOI4 Mod Setup's own fresh-install test follows on Windows and Linux, so each one has been checked.
+From download to a working agent in a few minutes. These are the steps HOI4 Agentic Setup's own fresh-install test follows on Windows and Linux, so each one has been checked.
 
 ## Before you start
 
 You need a copy of Hearts of Iron IV, Git (on Windows, [Git for Windows](https://git-scm.com/download/win), which also provides the `sh` the project hooks use) and a coding client (Claude Code, Codex or another one the app lists).
 
-**Accounts and costs.** HOI4 Mod Setup, the kit and the HOI4 tools are free. The coding client needs its own account with its vendor, and most need a paid plan or API credit. Generated images use your ChatGPT sign-in or an image API key. 3D units (optional) use your own [Tripo](https://www.tripo3d.ai/) account.
+**Accounts and costs.** HOI4 Agentic Setup, the kit and the HOI4 tools are free. The coding client needs its own account with its vendor, and most need a paid plan or API credit. Generated images use your ChatGPT sign-in or an image API key. 3D units (optional) use your own [Tripo](https://www.tripo3d.ai/) account.
 
 Setup also needs these on your computer, and cannot install them for you:
 
@@ -16,7 +16,7 @@ Setup also needs these on your computer, and cannot install them for you:
 
 ## Install
 
-1. Download [HOI4 Mod Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest). On Linux run `sudo apt install ./HOI4-Mod-Setup-linux-x64.deb` from the folder you downloaded it to. If the system warns about an unknown publisher, follow the [Run anyway guide](https://github.com/klimPaskov/HOI4-Mod-Setup/blob/main/docs/RUN_ANYWAY.md).
+1. Download [HOI4 Agentic Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest). On Linux run `sudo apt install ./HOI4-Mod-Setup-linux-x64.deb` from the folder you downloaded it to. If the system warns about an unknown publisher, follow the [Run anyway guide](https://github.com/klimPaskov/HOI4-Mod-Setup/blob/main/docs/RUN_ANYWAY.md).
 2. On "Start a mod project", choose **Create new mod** (or **Import existing mod** for a mod you already have). Pick the assistant that helps you fill in the next screens.
 3. Enter the mod name and a one-line description, then approve the project folder and descriptor path the assistant suggests.
 4. Choose your coding client under "Coding environments". Leave "Install hoi4-imagegen" checked if you want generated images.
