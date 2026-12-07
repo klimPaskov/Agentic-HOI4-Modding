@@ -58,7 +58,7 @@ SCRIPT_FOLDERS = ("common", "events", "history", "interface")
 BOM_FINE = ("common/characters/", "common/national_focus/", "common/units/")
 DEFINITION_FOLDERS = ("common/scripted_effects", "common/scripted_triggers")
 PLACEHOLDER = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*\$")
-# Files HOI4 Mod Setup installs as components (for example the super-event helper) are not the agent's to edit.
+# Files HOI4 Agentic Setup installs as components (for example the super-event helper) are not the agent's to edit.
 COMPONENT_PREFIX = "hoi4ms_"
 DEFINITION = re.compile(r"^([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*\{")
 

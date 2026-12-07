@@ -25,12 +25,12 @@ def build_live_testing_table(source_root=None):
             license_url=url + "/blob/" + (revision or "main") + "/LICENSE" if repository else None))
     return dict(default_provider="clausewitz_mcp", providers=[
         row("clausewitz_mcp", "Clausewitz MCP", "Direct state reads from native Linux Hearts of Iron IV 1.19.2.",
-            ["Linux native HOI4 1.19.2 only", "Manual Linux, game and Clausewitz server setup", "Native Linux host, Windows WSL or macOS SSH to Linux", "Confirm the Linux game and server are ready in HOI4 Mod Setup before registration"],
+            ["Linux native HOI4 1.19.2 only", "Manual Linux, game and Clausewitz server setup", "Native Linux host, Windows WSL or macOS SSH to Linux", "Confirm the Linux game and server are ready in HOI4 Agentic Setup before registration"],
             ["windows", "macos", "linux"], False, "external_stdio", "clausewitz_linux", "workflow.live_testing",
             "smerss/Clausewitz-MCP", CLAUSEWITZ_REVISION,
             ["Use the connected clausewitz_linux server and its advertised tool list with qualified tool names.",
              "Only Linux native HOI4 1.19.2 is supported; Linux connects directly, Windows uses WSL and macOS uses SSH to Linux.",
-             "Complete manual Linux/game/server setup and confirm the Linux game and server are ready in HOI4 Mod Setup before registration.",
+             "Complete manual Linux/game/server setup and confirm the Linux game and server are ready in HOI4 Agentic Setup before registration.",
              "Read state directly from the game process; OCR and saving are not needed for these reads.",
              "Check advertised capabilities before attempting actions; do not assume HOI4 Live Tools operation parity.",
              "Clausewitz MCP by smerss is MIT licensed: https://github.com/smerss/Clausewitz-MCP."] ,
@@ -57,7 +57,7 @@ def build_live_testing_components(components):
     common.pop("required_tools", None)
     common["source"]["include"]=["hoi4-live-playtest/**"]
     common["source"]["exclude"]=["**/.DS_Store", "hoi4-live-playtest/references/hoi4-live-tools.md"]
-    live["description"]="Install the experimental HOI4 Live Tools runtime on Windows or macOS; project client registrations are managed by HOI4 Mod Setup."
+    live["description"]="Install the experimental HOI4 Live Tools runtime on Windows or macOS; project client registrations are managed by HOI4 Agentic Setup."
     live["platforms"]=list(LIVE_TOOLS_PLATFORMS)
     live["dependencies"]=["workflow.live_testing", "mcp.hoi4_live.bootstrap"]
     live["source"]["include"]=["hoi4-live-playtest/references/hoi4-live-tools.md"]

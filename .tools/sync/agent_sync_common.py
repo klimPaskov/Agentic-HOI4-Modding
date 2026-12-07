@@ -20,7 +20,7 @@ Generated outputs, all one-way and overwritten on every run:
 
 `--into <folder>` writes the projections for the runtimes present under that
 folder instead of the project root. The source package keeps every client
-other than Claude Code and Codex in `.tools/clients/`, and HOI4 Mod Setup
+other than Claude Code and Codex in `.tools/clients/`, and HOI4 Agentic Setup
 installs each one at its real place in the mod.
 
 Runtime tuning that is not part of a prompt, such as the Codex reasoning effort

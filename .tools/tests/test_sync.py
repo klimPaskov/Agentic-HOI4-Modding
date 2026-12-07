@@ -26,7 +26,7 @@ sys.path.insert(0, str(SYNC))
 import check
 import generators
 
-# HOI4 Mod Setup lets `check.py setup` rewrite only these tracked paths (src-tauri/src/agent_setup.rs in
+# HOI4 Agentic Setup lets `check.py setup` rewrite only these tracked paths (src-tauri/src/agent_setup.rs in
 # HOI4-Mod-Setup). Every generated output of an installed mod must stay inside them.
 SETUP_REWRITABLE_EXACT = (".gitignore", "AGENTS.md", ".claude/agent-map.md", ".tools/quality_baseline.json")
 SETUP_REWRITABLE_PREFIXES = (
@@ -372,7 +372,7 @@ class Detection(SyncCase):
 
 
 class SetupCompatibility(SyncCase):
-	"""Criterion 6: Setup's finishing step regenerates only paths HOI4 Mod Setup lets it rewrite."""
+	"""Criterion 6: Setup's finishing step regenerates only paths HOI4 Agentic Setup lets it rewrite."""
 
 	def test_outputs_stay_inside_setups_allowlist(self):
 		for entry in generators.load_registry(SYNC.parents[1]):
@@ -380,7 +380,7 @@ class SetupCompatibility(SyncCase):
 				if pattern.endswith("_template.md") or pattern.startswith(".tools/clients/"):
 					continue  # exists only in the source package
 				allowed = pattern in SETUP_REWRITABLE_EXACT or pattern.startswith(SETUP_REWRITABLE_PREFIXES)
-				self.assertTrue(allowed, f"{entry.id} writes {pattern}, which HOI4 Mod Setup refuses after check.py setup")
+				self.assertTrue(allowed, f"{entry.id} writes {pattern}, which HOI4 Agentic Setup refuses after check.py setup")
 
 	def test_finish_setup_repairs_an_installed_mod(self):
 		shutil.rmtree(self.mod.path(".agents"))

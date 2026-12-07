@@ -276,10 +276,10 @@ def finish_setup() -> int:
 
 
 def install_git_hook() -> int:
-	"""Write the optional pre-commit check (never through `core.hooksPath`, which HOI4 Mod Setup refuses)."""
+	"""Write the optional pre-commit check (never through `core.hooksPath`, which HOI4 Agentic Setup refuses)."""
 	hooks_path = subprocess.run(["git", "config", "core.hooksPath"], cwd=REPO_ROOT, capture_output=True, text=True)
 	if hooks_path.stdout.strip():
-		print("setup: git hook: core.hooksPath is set, so nothing was written; HOI4 Mod Setup does not support it")
+		print("setup: git hook: core.hooksPath is set, so nothing was written; HOI4 Agentic Setup does not support it")
 		return 1
 	found = subprocess.run(["git", "rev-parse", "--git-path", "hooks/pre-commit"], cwd=REPO_ROOT, capture_output=True, text=True)
 	if found.returncode != 0:

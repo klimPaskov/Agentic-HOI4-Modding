@@ -158,7 +158,7 @@ def check_uv_and_adapter(report: Report, bootstrap: Any) -> None:
     lock = PIPELINE_ROOT / "adapter/uv.lock"
     config_path = PIPELINE_ROOT / "config/blender_hoi4_adapter.json"
     if not wrapper.is_file() or not lock.is_file():
-        report.add("FAIL", "blender adapter", f"kit files missing: {wrapper.name if not wrapper.is_file() else lock.name}", "Reinstall the kit (HOI4 Mod Setup, or git pull in a clone).")
+        report.add("FAIL", "blender adapter", f"kit files missing: {wrapper.name if not wrapper.is_file() else lock.name}", "Reinstall the kit (HOI4 Agentic Setup, or git pull in a clone).")
         return
     if not config_path.is_file():
         report.add("FAIL", "blender adapter", "not set up for this folder", f"Run {setup_command()}.")

@@ -875,7 +875,7 @@ def last_assistant_text(rows: Sequence[Dict[str, Any]]) -> str:
 
 def agent_tools_down_line(failure: str) -> str:
 	return (f"HOI4 Agent Tools is not connected this session ({failure}). Tell the user in your first answer, suggest restarting "
-		"the session or HOI4 Mod Setup's repair, and report every check it would run (script validation, inspect, lint) as "
+		"the session or HOI4 Agentic Setup's repair, and report every check it would run (script validation, inspect, lint) as "
 		"not run. A raw file read or a local check never replaces it and is never reported as that check passing.")
 
 
@@ -957,7 +957,7 @@ def agent_tools_warning(root: Path) -> Optional[str]:
 		return None
 	return (f"HOI4 Agent Tools is registered in .mcp.json but `{command}` is not installed, so its lookups and validation "
 		"are unavailable this session. Tell the user before working without it, mark every check it would have run as "
-		"unavailable, and suggest HOI4 Mod Setup's repair or `python .tools/mcp/bootstrap_hoi4_agent_tools.py`.")
+		"unavailable, and suggest HOI4 Agentic Setup's repair or `python .tools/mcp/bootstrap_hoi4_agent_tools.py`.")
 
 
 def hook_session_start(root: Path) -> int:

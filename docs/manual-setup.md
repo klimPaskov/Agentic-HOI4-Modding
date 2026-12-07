@@ -1,6 +1,6 @@
 # Manual setup
 
-[HOI4 Mod Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest) does all of this for you, and can update, repair or remove it later. Use these steps only when you set up a mod without the app. Start from a clone of this repository or the [release ZIP](https://github.com/klimPaskov/Agentic-HOI4-Modding/releases/latest/download/Agentic-HOI4-Modding.zip).
+[HOI4 Agentic Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest) does all of this for you, and can update, repair or remove it later. Use these steps only when you set up a mod without the app. Start from a clone of this repository or the [release ZIP](https://github.com/klimPaskov/Agentic-HOI4-Modding/releases/latest/download/Agentic-HOI4-Modding.zip).
 
 ## Claude Code
 
@@ -68,4 +68,4 @@ The templates are starting points. Keep only the workflows your mod uses and add
 
 ## Updating
 
-Back up and commit your mod first. HOI4 Mod Setup's update and repair flow shows changes to managed files, keeps your local additions and updates the MCP registrations for the clients you choose. By hand, copy the new files over and run `python .tools/sync/generators.py`.
+Back up and commit your mod first. HOI4 Agentic Setup's update and repair flow shows changes to managed files, keeps your local additions and updates the MCP registrations for the clients you choose. By hand, copy the new files over and run `python .tools/sync/generators.py`.

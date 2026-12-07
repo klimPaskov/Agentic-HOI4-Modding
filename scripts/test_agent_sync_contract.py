@@ -63,7 +63,7 @@ PAIRED_MARKERS = (
 
 
 def setup_marker_problems(name, text):
-    """Mirror what HOI4 Mod Setup does with the optional-block markers of each file it installs (adapt.rs).
+    """Mirror what HOI4 Agentic Setup does with the optional-block markers of each file it installs (adapt.rs).
 
     Setup reads every file on its own. An unbalanced component block, or a Super Events or portrait marker whose end
     is missing or comes first, fails the whole install with "a source file has an unterminated optional block".

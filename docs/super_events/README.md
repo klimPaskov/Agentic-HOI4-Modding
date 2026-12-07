@@ -1,6 +1,6 @@
 # Super Events package
 
-This folder documents the optional reusable Super Events runtime installed by HOI4 Mod Setup. The package stays absent unless the user selects the Super Events workflow.
+This folder documents the optional reusable Super Events runtime installed by HOI4 Agentic Setup. The package stays absent unless the user selects the Super Events workflow.
 
 The installed runtime uses the confirmed project prefix in every runtime filename and scripted identifier. The upstream package keeps `hoi4ms_*` source names for manifest evidence; installation writes `<mod_prefix>_*` destinations and managed updates compare those adapted paths safely.
 

@@ -30,7 +30,7 @@
    "upstream": ".tools/audits/audit_script_rules.py"
   },
   ".tools/audits/validate_scripts_mcp.py": {
-   "sha256": "0fd50cead931494bc317f9ef1e985c368512adfdf764d669a11cf9a5a63f7806",
+   "sha256": "497e1db808e7cd20fbb6703649e3d2aa3834d72f93db87d23395f7c57f1a8309",
    "upstream": ".tools/audits/validate_scripts_mcp.py"
   },
   ".tools/gfx/gfx.py": {
@@ -54,11 +54,11 @@
    "upstream": ".tools/lib/clausewitz.py"
   },
   ".tools/lib/doctor.py": {
-   "sha256": "ebca1a20c9f848df95a7ba147843d25f248a1dfaff9f309246d5eef6af7cb919",
+   "sha256": "4fe44c5cf29acf860cfc679196700982bf6ecc0535972e220cc65edc458301b7",
    "upstream": ".tools/lib/doctor.py"
   },
   ".tools/lib/game.py": {
-   "sha256": "7bd0702e29916f211f3aa443c82550aa9310f34333c33586d16a247709dcf8d4",
+   "sha256": "8c2937ad061bd9b5d3c10bc74d7205cd226cb7069150cf6503d04b38b0abfc34",
    "upstream": ".tools/lib/game.py"
   },
   ".tools/lib/localisation.py": {
@@ -74,7 +74,7 @@
    "upstream": ".tools/lib/report.py"
   },
   ".tools/lib/setup.py": {
-   "sha256": "b43919563d9b251063e8b7ab94568edaf958c977e361486a22fae4bbfafcd12c",
+   "sha256": "e67033af1a8fe50126e581c5bddfc4612a65ddc6fceb097ab8b4f21d17330505",
    "upstream": ".tools/lib/setup.py"
   },
   ".tools/requirements-dev.txt": {

@@ -28,7 +28,7 @@ Make focus trees, events, decisions and maps, fix broken script and balance the 
 
 ## Get started
 
-1. Download **[HOI4 Mod Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest)** and create a mod or import an existing one.
+1. Download **[HOI4 Agentic Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest)** and create a mod or import an existing one.
 2. Pick your coding client and the workflows you want. The app installs the kit, the HOI4 tools and the MCP registrations, and can update, repair or remove them later.
 3. Open the mod in your coding client and describe what you want to build or fix.
 
@@ -52,7 +52,7 @@ Something missing or untested? See the [known limits](docs/known-limits.md).
 - **[HOI4 Agent Tools](https://github.com/klimPaskov/hoi4-agent-tools)** builds focus trees, events, decisions and maps, previews them, finds modding rules and fixes script.
 - **[hoi4-imagegen](https://github.com/klimPaskov/hoi4-imagegen-mcp)** makes focus icons, event pictures, portraits, flags and the rest at the game's sizes. Sign in with ChatGPT or use an API key.
 - **Live testing** (optional) drives the running game through Clausewitz MCP or HOI4 Live Tools. See the [live-testing setup](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/.claude/skills/hoi4-live-playtest/references/setup.md).
-- **3D models** (optional; tested on Windows, where HOI4 Mod Setup installs it in one step; macOS and Linux use [manual commands](docs/3d-setup.md#macos-and-linux)) made in Tripo's web app in your own browser (recommended, no API key) or with Meshy, then Blender and `io_pdx_mesh`. See [3D units](docs/3d-units.md), or [3D resources](docs/3d-resources.md) for every 3D page, tool and link in one list.
+- **3D models** (optional; tested on Windows, where HOI4 Agentic Setup installs it in one step; macOS and Linux use [manual commands](docs/3d-setup.md#macos-and-linux)) made in Tripo's web app in your own browser (recommended, no API key) or with Meshy, then Blender and `io_pdx_mesh`. See [3D units](docs/3d-units.md), or [3D resources](docs/3d-resources.md) for every 3D page, tool and link in one list.
 
 ## Repository layout
 
@@ -60,7 +60,7 @@ Something missing or untested? See the [known limits](docs/known-limits.md).
 | --- | --- |
 | `.claude/` | The canonical skills, agents and settings (Claude Code) |
 | `.codex/`, `AGENTS_template.md` | Codex |
-| `.tools/clients/` | The files of every other client, which HOI4 Mod Setup installs at their real place |
+| `.tools/clients/` | The files of every other client, which HOI4 Agentic Setup installs at their real place |
 | `.tools/` | Synchronizers, repository checks, the MCP bootstrap and the 3D pipeline |
 | `hoi4_wiki/` | The offline HOI4 wiki |
 | `docs/` | Guides and references |
@@ -69,4 +69,4 @@ Skills, agents and instructions are written once, for Claude Code. `python .tool
 
 ## License
 
-[Apache License 2.0](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/LICENSE), the same as HOI4 Mod Setup. Third-party material keeps its own terms (see [NOTICE](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/NOTICE) and the [Super Events asset lineage](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/super_events/README.md)). Most `hoi4_wiki/` pages are adapted from the [Hearts of Iron IV Wiki](https://hoi4.paradoxwikis.com/Category:Modding) and its editors under CC BY-SA 3.0, and the kit's additions use the same license. `hoi4_wiki/SOURCES.json` lists each page's source page, revision and capture date, and `hoi4_wiki/LICENSE.txt` has the terms.
+[Apache License 2.0](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/LICENSE), the same as HOI4 Agentic Setup. Third-party material keeps its own terms (see [NOTICE](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/NOTICE) and the [Super Events asset lineage](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/super_events/README.md)). Most `hoi4_wiki/` pages are adapted from the [Hearts of Iron IV Wiki](https://hoi4.paradoxwikis.com/Category:Modding) and its editors under CC BY-SA 3.0, and the kit's additions use the same license. `hoi4_wiki/SOURCES.json` lists each page's source page, revision and capture date, and `hoi4_wiki/LICENSE.txt` has the terms.

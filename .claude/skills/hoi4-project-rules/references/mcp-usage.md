@@ -4,7 +4,7 @@ Part of the [hoi4-project-rules](../SKILL.md) skill. `CLAUDE.md` keeps only the 
 
 ### HOI4 MCP
 
-The `hoi4-agent-tools` server (`hoi4_agent_tools`) supports focus trees, event chains, technology trees, weighted logic, scripted GUIs, maps, and local documentation and source lookup. HOI4 Mod Setup installs and registers it; for a manual setup follow Registration and troubleshooting in `docs/systems/hoi4_agent_tools_mcp_integration.md`. Its route set changes between releases, so use the routes the connected server advertises in its live tool list instead of a remembered inventory, and read each route's live schema before relying on optional parameters.
+The `hoi4-agent-tools` server (`hoi4_agent_tools`) supports focus trees, event chains, technology trees, weighted logic, scripted GUIs, maps, and local documentation and source lookup. HOI4 Agentic Setup installs and registers it; for a manual setup follow Registration and troubleshooting in `docs/systems/hoi4_agent_tools_mcp_integration.md`. Its route set changes between releases, so use the routes the connected server advertises in its live tool list instead of a remembered inventory, and read each route's live schema before relying on optional parameters.
 
 Use checks that answer a concrete question about the change and reuse results until their relevant inputs change.
 For a tool failure or an unsupported or inconclusive analysis, allow the initial read-only request and at most one retry with corrected or narrower inputs; skip the retry when the tool is known to be unavailable or there is no useful correction.

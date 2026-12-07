@@ -3,7 +3,7 @@
 The game folder is taken from, in order:
 
 1. the `HOI4_GAME_DIR` environment variable;
-2. `hoi4_game_dir` in the machine-local `.tools/local_settings.json` (not committed; HOI4 Mod Setup
+2. `hoi4_game_dir` in the machine-local `.tools/local_settings.json` (not committed; HOI4 Agentic Setup
    writes it, and `python -B .tools/check.py doctor --save-game-dir <folder>` can write it);
 3. the Steam libraries found on this machine (default Steam folders, the Windows registry and each
    library listed in `steamapps/libraryfolders.vdf`);

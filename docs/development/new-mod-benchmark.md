@@ -1,6 +1,6 @@
 # New-mod benchmark
 
-`scripts/benchmark_new_mod.py` measures the whole new-mod flow (`hoi4-new-mod`, `check.py gate`) from one-line prompts. Each prompt runs in its own copy of a fresh mod that HOI4 Mod Setup made, with a scripted user who answers the consultation with "Use your suggestions." and then says "Continue building." until the gate passes, the ledger is paused or the session limit is reached. Each session resumes the last one, so the ledger's session routine is exercised too.
+`scripts/benchmark_new_mod.py` measures the whole new-mod flow (`hoi4-new-mod`, `check.py gate`) from one-line prompts. Each prompt runs in its own copy of a fresh mod that HOI4 Agentic Setup made, with a scripted user who answers the consultation with "Use your suggestions." and then says "Continue building." until the gate passes, the ledger is paused or the session limit is reached. Each session resumes the last one, so the ledger's session routine is exercised too.
 
 The verdict comes from files and checks, never from the agent's report: the `docs/mod/` files, the ledger, `check.py gate`, `check.py quick`, the Git log and, with `--game-check`, an in-game check of the result (for example a smoke test on a test copy of the game). The runner writes `report.json` and `report.md`.
 

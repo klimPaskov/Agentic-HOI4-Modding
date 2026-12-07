@@ -9,7 +9,7 @@
 	python scripts/benchmark_new_mod.py --template <fresh mod> --prompts prompts.json --out <run folder> --prepare
 	python scripts/benchmark_new_mod.py --prompts prompts.json --out <run folder> --judge [--model sonnet] [--game-check "<cmd {mod}>"]
 
-`--template` is a mod folder exactly as HOI4 Mod Setup's "Create new mod" leaves it (a Git repository with the kit
+`--template` is a mod folder exactly as HOI4 Agentic Setup's "Create new mod" leaves it (a Git repository with the kit
 installed). The template is never changed: each prompt gets its own copy under `--out`, so every run starts from the
 same state.
 
@@ -277,7 +277,7 @@ def write_report(out: Path, results: List[Dict[str, Any]]) -> int:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("--template", type=Path, help="a fresh mod folder made by HOI4 Mod Setup (never changed)")
+	parser.add_argument("--template", type=Path, help="a fresh mod folder made by HOI4 Agentic Setup (never changed)")
 	parser.add_argument("--prompts", type=Path, help="JSON file with prompts, replies and the continue message")
 	parser.add_argument("--out", type=Path, help="run folder; each prompt gets <out>/<id>/mod")
 	parser.add_argument("--model", default="sonnet", help="model alias passed to the client (default sonnet)")

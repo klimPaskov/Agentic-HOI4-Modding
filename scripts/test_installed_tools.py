@@ -1,4 +1,4 @@
-"""Install the setup package into a scratch mod as HOI4 Mod Setup does and run what it installs.
+"""Install the setup package into a scratch mod as HOI4 Agentic Setup does and run what it installs.
 
 Every component's files are copied to their destinations (all components, so optional ones are covered too). Then:
 every kit script an installed file names must be there, `check.py lessons` and the other checks must start, and every

@@ -50,7 +50,7 @@ Routine technical fixes (renames, moves, guards, load order, dependency names) a
 ## Step 3: build it
 
 - **Compatibility patch.** A new mod, `dependencies` naming every mod it patches exactly, loaded last. It holds only what it changes: merged copies of named files, adapter files with the other mod's version of each trigger, renamed duplicates. Never copy a parent's content wholesale, keep the parents' licences and credit them, and write in its description which versions it was made for.
-- **Submod.** Make the mod with HOI4 Mod Setup (as `hoi4-new-mod` says), then add `dependencies = { "<parent name>" }` to `descriptor.mod` and the user's `mod/<name>.mod`. Learn the parent's conventions first (its prefix, folder layout, event namespaces, how it writes focus trees and decisions, its look) from its files, and build in them. Add, never copy: new files with your prefix, overrides only where the design needs them, each marked `# compat: intended override (<reason>)`.
+- **Submod.** Make the mod with HOI4 Agentic Setup (as `hoi4-new-mod` says), then add `dependencies = { "<parent name>" }` to `descriptor.mod` and the user's `mod/<name>.mod`. Learn the parent's conventions first (its prefix, folder layout, event namespaces, how it writes focus trees and decisions, its look) from its files, and build in them. Add, never copy: new files with your prefix, overrides only where the design needs them, each marked `# compat: intended override (<reason>)`.
 - **Mod compatible by design.** Coding style rule 16: runtime selection, guards, one adapter file for outside references, scaled grants. Optional integrations follow engine fact 13.
 
 ## Step 4: check and report

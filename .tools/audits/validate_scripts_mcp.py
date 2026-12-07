@@ -90,9 +90,9 @@ def findings_for(path: str, result: Dict[str, Any]) -> List[Finding]:
 MCP_HINTS = {
 	"WORKSPACE_CONTEXT_REQUIRED": "the HOI4 Agent Tools server does not know this mod folder as a workspace: add the mod "
 		"(or the folder that holds your mods) to `modRoots` in the server configuration named by HOI4_AGENT_CONFIG, "
-		"as HOI4 Mod Setup does when it registers the server",
+		"as HOI4 Agentic Setup does when it registers the server",
 	"TRANSACTION_MANIFEST_INVALID": "the HOI4 Agent Tools command in .mcp.json is an older install that cannot read the "
-		"current server state: point .mcp.json at the pinned runtime (HOI4 Mod Setup, or .tools/mcp/bootstrap_hoi4_agent_tools.py)",
+		"current server state: point .mcp.json at the pinned runtime (HOI4 Agentic Setup, or .tools/mcp/bootstrap_hoi4_agent_tools.py)",
 	"default": "run `python -B .tools/check.py doctor` to check the HOI4 Agent Tools registration in .mcp.json",
 }
 
