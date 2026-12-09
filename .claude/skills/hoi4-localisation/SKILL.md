@@ -67,6 +67,8 @@ defined_text = {
 
 ## Validation
 
+`hoi4.localisation_inspect` with `mode` `audit` lists keys the mod uses that no language defines, keys missing from a supported language, keys defined twice and file problems; `mode` `key` shows where one key is defined. `hoi4.localisation_write` adds keys (`mode: add`, `entries`) or repairs files (`mode: fix`: BOM, broken quotes, missing languages); call it with `apply: false` first to read the diff. Run the audit once per feature before you set `passes`.
+
 Run `python -B .tools/check.py quick --paths localisation/english/x.yml` or `full --only localisation script-rules asset-wiring`. The `localisation` check reads BOM, header, `key: "value"` shape, `:0` suffixes, duplicates, undefined keys that script names, flags and variables in displayed requirements and the implicit keys above. `--calibrate` shows how well each rule fits vanilla. `script-rules` checks `§` and `£` in scripted localisation, and `asset-wiring` resolves `£name` to `GFX_name`.
 
 It does not prove what the player sees, that a `[...]` command suits its scope, that `§` letters pair up, that scripted localisation triggers pass, other languages, `localisation/english/` subfolders, `localisation/replace/` (only `localisation/english/replace/` is read, to resolve keys) or prose quality (`hoi4-localisation-auditor`). Its achievement rule matches 0 of 586 vanilla ids, so doubt those findings. In game the `loc_check` console commands list missing keys ([checking localisation](../../../hoi4_wiki/localisation.md#checking-localisation)). [docs]
