@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "ccc44b9b60629968ce7ff53ad1590d3d80e0de5d",
+  "generated_for_revision": "a17214b1c8d4bb72494589ab174a69ee2775de0d",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -58,8 +58,8 @@
       "expected_files": [
         {
           "path": "AGENTS_template.md",
-          "sha256": "165b74c28da88a64b170cc669b55e94623503274c096b93b88552cdf71c71977",
-          "size": 15997
+          "sha256": "bbe50f05a7a421c02c7a69ca092b62061a4aed339a3b181adb72113a0b2262cc",
+          "size": 15959
         }
       ]
     },
@@ -108,8 +108,8 @@
       "expected_files": [
         {
           "path": "CLAUDE_template.md",
-          "sha256": "0b055c3e8c64da3655bd6af5c8de0b7b5529ff2c98594a73570789feaceeb1a2",
-          "size": 15997
+          "sha256": "ec9f594e679ecaa02b56613f2f6d3aa3b40b2d418b041e8fc62c5c89e74a34d8",
+          "size": 15959
         }
       ]
     },
@@ -2039,8 +2039,8 @@
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/SKILL.md",
-          "sha256": "13ce01cecfa62e00d6bbe9468448e08d38937a0519e4c4113c4c4270ea74e5d7",
-          "size": 9716
+          "sha256": "67a89415d6942a378189bd058e45c2978eddafa454b4a1791f2c621588200ebd",
+          "size": 9492
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/references/defects-evidence-and-report.md",
@@ -7553,8 +7553,8 @@
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/SKILL.md",
-          "sha256": "13ce01cecfa62e00d6bbe9468448e08d38937a0519e4c4113c4c4270ea74e5d7",
-          "size": 9716
+          "sha256": "67a89415d6942a378189bd058e45c2978eddafa454b4a1791f2c621588200ebd",
+          "size": 9492
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/references/defects-evidence-and-report.md",
@@ -13073,8 +13073,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "54b88acdb0c71b4676ec7bda7f7920eec6e59c5aaf546699191918b76d8413ca",
-          "size": 7228
+          "sha256": "36c8fb64005c684c29d3ea0034c7f32111d6918c9ac6f5e55304ba7d4a3d03a9",
+          "size": 7167
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -18578,8 +18578,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "54b88acdb0c71b4676ec7bda7f7920eec6e59c5aaf546699191918b76d8413ca",
-          "size": 7228
+          "sha256": "36c8fb64005c684c29d3ea0034c7f32111d6918c9ac6f5e55304ba7d4a3d03a9",
+          "size": 7167
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -20973,8 +20973,8 @@
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/SKILL.md",
-          "sha256": "13ce01cecfa62e00d6bbe9468448e08d38937a0519e4c4113c4c4270ea74e5d7",
-          "size": 9716
+          "sha256": "67a89415d6942a378189bd058e45c2978eddafa454b4a1791f2c621588200ebd",
+          "size": 9492
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/references/defects-evidence-and-report.md",
@@ -26353,8 +26353,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "54b88acdb0c71b4676ec7bda7f7920eec6e59c5aaf546699191918b76d8413ca",
-          "size": 7228
+          "sha256": "36c8fb64005c684c29d3ea0034c7f32111d6918c9ac6f5e55304ba7d4a3d03a9",
+          "size": 7167
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -26521,8 +26521,8 @@
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/SKILL.md",
-          "sha256": "13ce01cecfa62e00d6bbe9468448e08d38937a0519e4c4113c4c4270ea74e5d7",
-          "size": 9716
+          "sha256": "67a89415d6942a378189bd058e45c2978eddafa454b4a1791f2c621588200ebd",
+          "size": 9492
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/references/defects-evidence-and-report.md",
@@ -31901,8 +31901,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "54b88acdb0c71b4676ec7bda7f7920eec6e59c5aaf546699191918b76d8413ca",
-          "size": 7228
+          "sha256": "36c8fb64005c684c29d3ea0034c7f32111d6918c9ac6f5e55304ba7d4a3d03a9",
+          "size": 7167
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -32069,8 +32069,8 @@
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/SKILL.md",
-          "sha256": "13ce01cecfa62e00d6bbe9468448e08d38937a0519e4c4113c4c4270ea74e5d7",
-          "size": 9716
+          "sha256": "67a89415d6942a378189bd058e45c2978eddafa454b4a1791f2c621588200ebd",
+          "size": 9492
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/references/defects-evidence-and-report.md",
@@ -37449,8 +37449,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "54b88acdb0c71b4676ec7bda7f7920eec6e59c5aaf546699191918b76d8413ca",
-          "size": 7228
+          "sha256": "36c8fb64005c684c29d3ea0034c7f32111d6918c9ac6f5e55304ba7d4a3d03a9",
+          "size": 7167
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
