@@ -40993,15 +40993,12 @@
     "providers": [
       {
         "id": "clausewitz_mcp",
-        "display_name": "Clausewitz MCP",
-        "description": "Direct state reads from native Linux Hearts of Iron IV 1.19.2.",
+        "display_name": "Retired option (use HOI4 Live Tools)",
+        "description": "Retired. Live game testing uses HOI4 Live Tools.",
         "requirements": [
-          "Linux native HOI4 1.19.2 only",
-          "Manual Linux, game and Clausewitz server setup",
-          "Native Linux host, Windows WSL or macOS SSH to Linux",
-          "Confirm the Linux game and server are ready in HOI4 Agentic Setup before registration"
+          "Retired: choose HOI4 Live Tools"
         ],
-        "documentation_url": "https://github.com/smerss/Clausewitz-MCP",
+        "documentation_url": "https://klimpaskov.github.io/Agentic-HOI4-Modding/",
         "supported_platforms": [
           "windows",
           "macos",
@@ -41028,19 +41025,14 @@
           "source_revision": "97c85437081904d5ad07bae1623ec58d1c0a5b9e"
         },
         "guidance": [
-          "Use the connected clausewitz_linux server and its advertised tool list with qualified tool names.",
-          "Only Linux native HOI4 1.19.2 is supported; Linux connects directly, Windows uses WSL and macOS uses SSH to Linux.",
-          "Complete manual Linux/game/server setup and confirm the Linux game and server are ready in HOI4 Agentic Setup before registration.",
-          "Read state directly from the game process; OCR and saving are not needed for these reads.",
-          "Check advertised capabilities before attempting actions; do not assume HOI4 Live Tools operation parity.",
-          "Clausewitz MCP by smerss is MIT licensed: https://github.com/smerss/Clausewitz-MCP."
+          "This live-testing option is retired. Use HOI4 Live Tools for live game testing."
         ],
         "supported_game_version": "1.19.2",
         "attribution": {
-          "author": "smerss",
-          "url": "https://github.com/smerss/Clausewitz-MCP",
-          "license": "MIT",
-          "license_url": "https://github.com/smerss/Clausewitz-MCP/blob/97c85437081904d5ad07bae1623ec58d1c0a5b9e/LICENSE"
+          "author": null,
+          "url": null,
+          "license": null,
+          "license_url": null
         }
       },
       {
