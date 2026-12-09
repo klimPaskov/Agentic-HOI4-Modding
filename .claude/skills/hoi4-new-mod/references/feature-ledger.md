@@ -102,7 +102,7 @@ Cover every surface the build plan names. The core phase takes a first feature o
 | --- | --- | --- | --- |
 | 0 | Art style round | `hoi4-imagegen` | A few pictures in the brief's style (flag, portrait, icon) approved by the user once; every feature with art depends on it |
 | 1 | Map and states | `hoi4-map-states` | New or changed states, provinces, victory points, strategic regions and supply load without errors; `exists` on each new state file |
-| 2 | Country packages | `hoi4-diplomacy-war`, `hoi4-characters-leaders`, `hoi4-units-divisions` | Tag, colours, country file, history for the start date, leader, parties, starting forces and technology; `contains` on the tag file, `exists` on the history and OOB |
+| 2 | Country packages | `hoi4-diplomacy-war`, `hoi4-characters-leaders`, `hoi4-units-divisions` | Tag, colours, country file, history for the start date, leader, parties, starting forces and technology, a `common/names/` list and a mod bookmark entry (`new-country-load-package.md`); `contains` on the tag file, `exists` on the history, OOB, name list and bookmark |
 | 3 | Ideologies, ideas and characters | `hoi4-ideologies`, `hoi4-ideas-modifiers`, `hoi4-characters-leaders` | National spirits with real modifiers, advisors and commanders with traits and portraits |
 | 4 | Focus trees | `hoi4-focus-trees` | The size the feature spec sets, every focus with effects, AI weights and localisation, a layout that passes the layout verdict; `count` on focuses |
 | 5 | Events | `hoi4-events` | Chains with triggers, options with effects, pictures and localisation; `count` on events |
