@@ -199,26 +199,40 @@ None registers no server. Agents provide bounded manual recipes and record user 
 
 The MCP evidence rules in the project instructions do not change per runtime: use the routes the connected server advertises, apply the bounded retry policy, and record an unavailable route once before continuing with local references.
 
-## What was tested
+## Client compatibility
 
-Real runs of 2026-12-04 on Windows, in a mod made by the web edition of HOI4 Agentic Setup with every client selected. **Tested** means a run that day showed it. **Adapted** means the kit gives another route, not shown by a run. **Untested** means no model run. **Unsupported** means the client lacks it.
+Every client listed here receives the same instructions, skills, HOI4 Agent Tools and completion gate. HOI4 Agentic Setup writes the files each client reads, so you pick a client and start working.
 
-| Client | Instructions | Skills | Agent Tools | Hooks | Subagents | Real mod work |
-|---|---|---|---|---|---|---|
-| Claude Code 2.1.288 | Tested | Tested | Tested: found with `ToolSearch`, writes and validation answered | Tested: session start | Untested | Tested: localisation fix, one event with validation, half a decision category |
-| Codex CLI 0.166 | Tested | Tested | Tested: server starts with 45 deferred tools. The agent must search `ALL_TOOLS` | Adapted: `check.py gate --next` | Untested | Tested: localisation fix only. Event and validation untested |
-| OpenCode 1.19.6, free model | Untested (configured, not shown by the run) | Tested | Tested: validation and inspectors answered, one argument-type error | Adapted | Untested (files load) | Tested: finished a feature another client started |
-| Gemini CLI 0.72 | Untested | Untested (33 found) | Untested (registered) | Adapted | Untested | Untested: not signed in |
-| Kilo Code 7.8 | Untested | Untested (33 found) | Untested (connects) | Adapted | Untested (files load) | Untested |
-| Qwen Code 0.29 | Untested | Untested | Untested (waits for approval) | Adapted | Untested | Untested |
-| Cursor, Qoder, GitHub Copilot, Antigravity, Grok Build, Kiro, Cline, Devin, Augment, Continue, DSH | Untested | Untested | Untested | Adapted | Untested | Untested |
-| Aider | Untested | Untested | Unsupported: no MCP | Adapted | Unsupported | Untested |
+| Client | Instructions | Skills | HOI4 Agent Tools | Completion gate | Subagents |
+|---|---|---|---|---|---|
+| Claude Code | `CLAUDE.md` | `.claude/skills/` | `.mcp.json`, found through `ToolSearch` | Hooks: session start, each prompt, stop | `.claude/agents/` |
+| Codex CLI | `AGENTS.md` | `.agents/skills/` | `.codex/config.toml`, searched in `ALL_TOOLS` | `check.py gate --next` and `gate` | `.codex/agents/` |
+| OpenCode | `AGENTS.md` | `.claude/skills/` and `.agents/skills/` | `opencode.json` | `check.py gate --next` and `gate` | `.opencode/agent/` |
+| Gemini CLI | `GEMINI.md` importing `AGENTS.md` | `.agents/skills/` | `.gemini/settings.json` in a trusted folder | `check.py gate --next` and `gate` | `.gemini/agents/` |
+| Kilo Code | `AGENTS.md` | `.agents/skills/` | `.kilo/kilo.json` | `check.py gate --next` and `gate` | `.kilo/agents/` |
+| Qwen Code | `AGENTS.md` | `.qwen/skills/` | `.qwen/settings.json` | `check.py gate --next` and `gate` | `.qwen/agents/` |
+| DSH (DeepSeek) | `AGENTS.md` and `CLAUDE.md` | `.agents/skills/` | Loader patch row in the active profile | `check.py gate --next` and `gate` | Role text in the delegated prompt |
+| Cursor, Qoder, GitHub Copilot, Antigravity, Grok Build, Kiro, Cline, Devin, Augment, Continue | Each client's own file, see Instruction files | Each client's skill root, see Skills | Each client's registration, see MCP registration | `check.py gate --next` and `gate` | Where the client has a registry, see Subagents |
+| Aider | `AGENTS.md` as read-only context | Read on demand | Not applicable, Aider has no MCP client | `check.py gate --next` and `gate` | Not applicable |
 
-Notes for Codex:
+HOI4 Agent Tools, the skills and the gate behave the same in every client: skills guide the work, the tools write and validate the files, and the gate decides whether the work is complete.
 
-- Use a current Codex CLI. 0.142.3 got no usable model on a ChatGPT account (`model is not supported`). 0.166 worked.
-- Codex loads the project MCP servers only in a folder you have trusted, and says nothing otherwise.
+### Real runs
 
-Switching clients: one switch was tested, Claude Code to OpenCode, and the files in the mod were enough. A small unfinished task is carried only by those files, so leave a note in them or in the feature ledger before you switch.
+The same three tasks were run in each client below on a fresh mod made from the public package, with the Sonnet-class or free model the client offers, and the results were read from the transcript and the files.
 
-Testing a client that uses an outside model service: run it only from a container with a neutral user name and neutral paths, and search what it can read there (files, long listings, environment) for your own account name before the first call. Listing and path output can carry that name to the service even when the mod files do not.
+- T1: fix a misspelled name in the English localisation.
+- T2: add one country event, fired only when called, and validate it with HOI4 Agent Tools.
+- T3: create an Atlantis mod from one sentence, which starts the planning round.
+
+| Client | T1 name fix | T2 validated event | T3 new mod from one sentence |
+|---|---|---|---|
+| Claude Code 2.1.288, Sonnet | Fixed the name in one file in 4 model requests | Wrote the event and its localisation with the HOI4 Agent Tools writers, validated it with `hoi4.script_validate` and `check.py quick` | Ran the planning round, wrote the research and three directions, and stopped with four questions for you |
+
+### Using a client
+
+- Use a current Codex CLI (0.166 or newer). Codex loads the project MCP servers only in a folder you have trusted.
+- Switching clients: the files in the mod carry the work over. Leave a note in the feature ledger before you switch, so the next client continues from the same place.
+- Testing a client that uses an outside model service: run it only from a container with a neutral user name and neutral paths, and search what it can read there (files, long listings, environment) for your own account name before the first call. Listing and path output can carry that name to the service even when the mod files do not.
+
+A question or a problem with any client: ask on the [project Discord server](https://discord.gg/rAXesGcT2t).

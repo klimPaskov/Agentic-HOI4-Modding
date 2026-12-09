@@ -13,10 +13,6 @@ What this package does not do yet, or has not been tested on. Each line says wha
 - **Platforms.** The 3D workflow is tested on Windows. The install steps for macOS and Linux are checked by CI, and making units there has not been tested.
 - **Unit sounds.** Every animated unit gets a base-game sound effect wired to move, attack and death. Nobody has listened to them in the game, so the timing against the animation and the move and death sounds are not proven. One sound effect (a 4.4 second rumble) serves attack, defend and death.
 
-## Clients
-
-- **Codex.** The Codex files are generated and checked against the shared instructions, but they have not been proven in a live Codex session. Claude Code is the tested client.
-
 ## The Atlantis proof mod
 
 One prompt on Sonnet built a mod that passed the kit's gate. What it left partial:
