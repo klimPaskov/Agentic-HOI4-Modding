@@ -1150,6 +1150,10 @@ def ready(root: Path) -> int:
 	rows = features_of(ledger)
 	problems = [f"feature `{row.get('id')}` is open: passes is false and no recorded blocker"
 		for row in rows if row.get("passes") is not True and not row.get("blocker")]
+	passed = {str(row.get("id")) for row in rows if row.get("passes") is True}
+	for row in rows:
+		if row.get("passes") is True:
+			problems += [f"{row.get('id')}: {issue}" for issue in pass_problems(root, row, passed)]
 	problems += feedback_problems(ledger) + fault_problems(ledger)
 	if ledger.get("state") == "building":
 		gate = evaluate(root, load_state(root))
