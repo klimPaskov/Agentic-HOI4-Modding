@@ -53,6 +53,8 @@ The example shows one feature of eleven surfaces. A real ledger has a feature fo
 | `features[].surfaces` | The surfaces this feature builds, in the same words as `scope.surfaces` |
 | `planning` | Written by `check.py plan`: `tier` (`full` or `light`), `autonomy` (the level the user stated, with their words), `choice` and earlier `choices` (the chosen direction, with the user's words or your reason), `reviews` (the phases the user looked at). Never edit it by hand. A ledger made before the planning round existed may carry `"tier": "legacy"` |
 | Independent audit | A passed feature whose `surfaces` include `focus_tree`, `decisions`, `country`, `ai` or `localisation` needs `docs/mod/audits/<feature id>.md`: the report of the matching specialist subagent (`hoi4-focus-tree-auditor`, `hoi4-decision-mission-auditor`, `hoi4-country-package-auditor`, `hoi4-ai-probability-auditor`, `hoi4-localisation-auditor`), one `Auditor: <agent>` line each and a `Verdict: pass` line once the findings are fixed. Run them through `hoi4-subagents` with a self-contained prompt |
+| `feedback` | Optional list, one entry per point of user feedback or request: `{"id", "said", "feature"}` (a row id) or `{"id", "said", "reason"}`. The gate fails on an entry with no `said`, an unknown row, or neither a row nor a reason |
+| `faults` | Optional list of known faults found by an audit, a review or a check: `{"id", "text", "found_by", "fixed", "evidence"}`. The gate and `check.py gate --ready` fail while one is not `fixed: true` with an `evidence` path |
 | `features[].vision` | The ids of the pillars in `docs/mod/vision.md` this feature serves. Every feature names at least one and every pillar is served by a feature |
 | `gate` | Optional caps for the Stop hook. Leave the defaults unless the user asks |
 | `placeholders_allowed` | `{"path": ..., "reason": ...}` rows for placeholders the user approved, such as a sourced portrait waiting for its styled replacement. A folder path ends in `/` |
@@ -61,7 +63,7 @@ The example shows one feature of eleven surfaces. A real ledger has a feature fo
 | `depends_on` | Ids of features that must pass first. No cycles |
 | `acceptance` | What a reviewer checks, in words: specific, countable where possible, taken from the scope contract and the owning skill's quality bar |
 | `checks` | Machine checks the gate runs on a passed feature (below). They prove part of the acceptance, never all of it |
-| `evidence` | Repository paths that prove the feature: a spec or report, check output saved under `docs/`, a render, an in-game log. Each must exist |
+| `evidence` | Repository paths that prove the feature: a file of the built mod, check output saved under `docs/mod/evidence/`, a render, an in-game log, and a spec or report beside them. Each must exist, and at least one must be more than a spec, pilot, plan or request brief: the gate fails a game-content row that passes on a plan alone |
 | `passes` | `false` until the acceptance is met and the evidence exists. Only then `true` |
 | `blocker` | `null`, or `{"needs": ..., "reason": ...}` for a true blocker (below) |
 
