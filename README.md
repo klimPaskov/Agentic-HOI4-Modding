@@ -38,7 +38,7 @@ Windows or macOS warns about an unknown publisher the first time? That is expect
 
 Prefer to do it by hand? Follow the [manual setup](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md).
 
-Something missing or untested? See the [known limits](docs/known-limits.md).
+Something missing or untested? See the [known limits](docs/known-limits.md). The agent also [learns your preferences](docs/learning.md), so you correct it once.
 
 ## What you get
 

@@ -9,6 +9,7 @@ Claude Code is the canonical runtime. These one-way tools regenerate what the ot
 | `sync_agents.py` | `.claude/agents/*.md` | `.codex/agents/*.toml` and the `[agents.*]` rows of `.codex/config.toml`, `.cursor/agents/`, `.qoder/agents/`, `.opencode/agent/`, `.gemini/agents/`, `.agents/agents/`, `.kilo/agents/`, `.kiro/agents/`, `.qwen/agents/`, `.devin/agents/`, `.augment/agents/`, and each runtime's `agent-map.md` | `agent_profiles.json` |
 | `sync_skills.py` | `.claude/skills/` | `.agents/skills/` (Codex, DSH, Gemini CLI, Antigravity, Kilo Code, Devin), `.qoder/skills/`, `.grok/skills/`, `.kiro/skills/`, and `.qwen/skills/` copies | none |
 | `check_guidance_size.py` | instruction files, skills, and agent prompts | nothing; reports files above the single-read ceiling and, in the source package, above the context budget | `read_limits.json` |
+| `check_task_budget.py` | a Claude Code `stream-json` transcript of a task run | nothing; reports a run whose model requests, first request or total input tokens are above the task's budget | `read_limits.json` (`task_budgets`) |
 
 ```powershell
 python .tools/sync/generators.py                     # run every generator, then the size check
