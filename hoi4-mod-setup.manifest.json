@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "cb112957bb354bdcbd7bd81fa1a445b7da9afb23",
+  "generated_for_revision": "f72ddb279d7028584a29cc325d959d776970e34a",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -244,8 +244,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "d9c706d20afd9b990081bcbc72ad29be63a51b04d598957a9b07e776b5dd00da",
-          "size": 56312
+          "sha256": "9f77bb317feb83ec37aa0911ff429ed53b18b31e2ea76fbd2cb73a214ebceecc",
+          "size": 61677
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -599,8 +599,8 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "86bb99de231372b185f76998dd3ad755ce9af03b11cb4450bf53740e0fd418f6",
-          "size": 28404
+          "sha256": "f47a959604a9585bc4940018ac66eec8c261fb02938e130f052c523897d9eef9",
+          "size": 32451
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
@@ -656,6 +656,11 @@
           "path": ".tools/tests/test_shelf.py",
           "sha256": "9abb9ca39e4ad0b018e9ae2fa4f048a1b8770e817d0a7c26d7a42f70612d81f9",
           "size": 11554
+        },
+        {
+          "path": ".tools/tests/test_skill_tool_coverage.py",
+          "sha256": "7f9d09fb21e17950a56cb520a348864b3ef251ad440c6c37fe0a412164624ba6",
+          "size": 1879
         },
         {
           "path": ".tools/tests/test_sync.py",
@@ -6669,13 +6674,13 @@
         },
         {
           "path": ".claude/skills/hoi4-investigate/SKILL.md",
-          "sha256": "67222411a34da16943f7e4c905b0ed43e1dbce075bc243e82426f59d07f4cda8",
-          "size": 6162
+          "sha256": "3d81552d5a259707f189f8b7b94d233d9b0ef7a883cdf10136009d090e477958",
+          "size": 6386
         },
         {
           "path": ".claude/skills/hoi4-localisation/SKILL.md",
-          "sha256": "fcaceb0430dd2f4a54dbe5a4c58a39229ff22d9654fa91803a0ef2762b6c1324",
-          "size": 12002
+          "sha256": "a97e17a374ceb682ab1cc4e1bbf66ea6ab8cfb5c3f54118d1a358f385240db2a",
+          "size": 12464
         },
         {
           "path": ".claude/skills/hoi4-map-states/SKILL.md",
@@ -6744,8 +6749,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "199d4bd53bd10f615698729384033e4508d7f7d23f4871e43e4c4474f2135e7b",
-          "size": 13251
+          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
+          "size": 15570
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -6759,8 +6764,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "8815a8ee3a62729e7cee1009f734006e194c007ade10e5b61352f263d17cf0ef",
-          "size": 11990
+          "sha256": "5900428f2cf1f7b2bb3579f54640ddf4d2500ae9b2b99a5970b19601c0d20128",
+          "size": 12653
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -6819,8 +6824,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "615c6669f8e6193399cda5b600f0b2a62f47e44ddf3f3997fc03f2e82c3b6512",
-          "size": 7492
+          "sha256": "c6793723e5803f75ab72395b76a0b6330680f6c70132263ab77a1e7428e7dd02",
+          "size": 10427
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -6979,8 +6984,8 @@
         },
         {
           "path": ".claude/skills/hoi4-units-divisions/SKILL.md",
-          "sha256": "3344f79ff9e18ce3a9eedcddeb410737d4cdeb74f6da7355c8f63f0e55bb54b4",
-          "size": 12485
+          "sha256": "3732e3eae531c23e55d859debd28df5b42d83cfc5bde68161e234b71f100a107",
+          "size": 12857
         },
         {
           "path": ".claude/skills/hoi4-units-divisions/references/names-stats-visuals.md",
@@ -12183,13 +12188,13 @@
         },
         {
           "path": ".claude/skills/hoi4-investigate/SKILL.md",
-          "sha256": "67222411a34da16943f7e4c905b0ed43e1dbce075bc243e82426f59d07f4cda8",
-          "size": 6162
+          "sha256": "3d81552d5a259707f189f8b7b94d233d9b0ef7a883cdf10136009d090e477958",
+          "size": 6386
         },
         {
           "path": ".claude/skills/hoi4-localisation/SKILL.md",
-          "sha256": "fcaceb0430dd2f4a54dbe5a4c58a39229ff22d9654fa91803a0ef2762b6c1324",
-          "size": 12002
+          "sha256": "a97e17a374ceb682ab1cc4e1bbf66ea6ab8cfb5c3f54118d1a358f385240db2a",
+          "size": 12464
         },
         {
           "path": ".claude/skills/hoi4-map-states/SKILL.md",
@@ -12258,8 +12263,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "199d4bd53bd10f615698729384033e4508d7f7d23f4871e43e4c4474f2135e7b",
-          "size": 13251
+          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
+          "size": 15570
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -12273,8 +12278,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "8815a8ee3a62729e7cee1009f734006e194c007ade10e5b61352f263d17cf0ef",
-          "size": 11990
+          "sha256": "5900428f2cf1f7b2bb3579f54640ddf4d2500ae9b2b99a5970b19601c0d20128",
+          "size": 12653
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -12333,8 +12338,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "615c6669f8e6193399cda5b600f0b2a62f47e44ddf3f3997fc03f2e82c3b6512",
-          "size": 7492
+          "sha256": "c6793723e5803f75ab72395b76a0b6330680f6c70132263ab77a1e7428e7dd02",
+          "size": 10427
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -12493,8 +12498,8 @@
         },
         {
           "path": ".claude/skills/hoi4-units-divisions/SKILL.md",
-          "sha256": "3344f79ff9e18ce3a9eedcddeb410737d4cdeb74f6da7355c8f63f0e55bb54b4",
-          "size": 12485
+          "sha256": "3732e3eae531c23e55d859debd28df5b42d83cfc5bde68161e234b71f100a107",
+          "size": 12857
         },
         {
           "path": ".claude/skills/hoi4-units-divisions/references/names-stats-visuals.md",
@@ -25603,13 +25608,13 @@
         },
         {
           "path": ".claude/skills/hoi4-investigate/SKILL.md",
-          "sha256": "67222411a34da16943f7e4c905b0ed43e1dbce075bc243e82426f59d07f4cda8",
-          "size": 6162
+          "sha256": "3d81552d5a259707f189f8b7b94d233d9b0ef7a883cdf10136009d090e477958",
+          "size": 6386
         },
         {
           "path": ".claude/skills/hoi4-localisation/SKILL.md",
-          "sha256": "fcaceb0430dd2f4a54dbe5a4c58a39229ff22d9654fa91803a0ef2762b6c1324",
-          "size": 12002
+          "sha256": "a97e17a374ceb682ab1cc4e1bbf66ea6ab8cfb5c3f54118d1a358f385240db2a",
+          "size": 12464
         },
         {
           "path": ".claude/skills/hoi4-map-states/SKILL.md",
@@ -25678,8 +25683,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "199d4bd53bd10f615698729384033e4508d7f7d23f4871e43e4c4474f2135e7b",
-          "size": 13251
+          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
+          "size": 15570
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -25693,8 +25698,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "8815a8ee3a62729e7cee1009f734006e194c007ade10e5b61352f263d17cf0ef",
-          "size": 11990
+          "sha256": "5900428f2cf1f7b2bb3579f54640ddf4d2500ae9b2b99a5970b19601c0d20128",
+          "size": 12653
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -25753,8 +25758,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "615c6669f8e6193399cda5b600f0b2a62f47e44ddf3f3997fc03f2e82c3b6512",
-          "size": 7492
+          "sha256": "c6793723e5803f75ab72395b76a0b6330680f6c70132263ab77a1e7428e7dd02",
+          "size": 10427
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -25913,8 +25918,8 @@
         },
         {
           "path": ".claude/skills/hoi4-units-divisions/SKILL.md",
-          "sha256": "3344f79ff9e18ce3a9eedcddeb410737d4cdeb74f6da7355c8f63f0e55bb54b4",
-          "size": 12485
+          "sha256": "3732e3eae531c23e55d859debd28df5b42d83cfc5bde68161e234b71f100a107",
+          "size": 12857
         },
         {
           "path": ".claude/skills/hoi4-units-divisions/references/names-stats-visuals.md",
@@ -31151,13 +31156,13 @@
         },
         {
           "path": ".claude/skills/hoi4-investigate/SKILL.md",
-          "sha256": "67222411a34da16943f7e4c905b0ed43e1dbce075bc243e82426f59d07f4cda8",
-          "size": 6162
+          "sha256": "3d81552d5a259707f189f8b7b94d233d9b0ef7a883cdf10136009d090e477958",
+          "size": 6386
         },
         {
           "path": ".claude/skills/hoi4-localisation/SKILL.md",
-          "sha256": "fcaceb0430dd2f4a54dbe5a4c58a39229ff22d9654fa91803a0ef2762b6c1324",
-          "size": 12002
+          "sha256": "a97e17a374ceb682ab1cc4e1bbf66ea6ab8cfb5c3f54118d1a358f385240db2a",
+          "size": 12464
         },
         {
           "path": ".claude/skills/hoi4-map-states/SKILL.md",
@@ -31226,8 +31231,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "199d4bd53bd10f615698729384033e4508d7f7d23f4871e43e4c4474f2135e7b",
-          "size": 13251
+          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
+          "size": 15570
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -31241,8 +31246,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "8815a8ee3a62729e7cee1009f734006e194c007ade10e5b61352f263d17cf0ef",
-          "size": 11990
+          "sha256": "5900428f2cf1f7b2bb3579f54640ddf4d2500ae9b2b99a5970b19601c0d20128",
+          "size": 12653
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -31301,8 +31306,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "615c6669f8e6193399cda5b600f0b2a62f47e44ddf3f3997fc03f2e82c3b6512",
-          "size": 7492
+          "sha256": "c6793723e5803f75ab72395b76a0b6330680f6c70132263ab77a1e7428e7dd02",
+          "size": 10427
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -31461,8 +31466,8 @@
         },
         {
           "path": ".claude/skills/hoi4-units-divisions/SKILL.md",
-          "sha256": "3344f79ff9e18ce3a9eedcddeb410737d4cdeb74f6da7355c8f63f0e55bb54b4",
-          "size": 12485
+          "sha256": "3732e3eae531c23e55d859debd28df5b42d83cfc5bde68161e234b71f100a107",
+          "size": 12857
         },
         {
           "path": ".claude/skills/hoi4-units-divisions/references/names-stats-visuals.md",
@@ -36699,13 +36704,13 @@
         },
         {
           "path": ".claude/skills/hoi4-investigate/SKILL.md",
-          "sha256": "67222411a34da16943f7e4c905b0ed43e1dbce075bc243e82426f59d07f4cda8",
-          "size": 6162
+          "sha256": "3d81552d5a259707f189f8b7b94d233d9b0ef7a883cdf10136009d090e477958",
+          "size": 6386
         },
         {
           "path": ".claude/skills/hoi4-localisation/SKILL.md",
-          "sha256": "fcaceb0430dd2f4a54dbe5a4c58a39229ff22d9654fa91803a0ef2762b6c1324",
-          "size": 12002
+          "sha256": "a97e17a374ceb682ab1cc4e1bbf66ea6ab8cfb5c3f54118d1a358f385240db2a",
+          "size": 12464
         },
         {
           "path": ".claude/skills/hoi4-map-states/SKILL.md",
@@ -36774,8 +36779,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "199d4bd53bd10f615698729384033e4508d7f7d23f4871e43e4c4474f2135e7b",
-          "size": 13251
+          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
+          "size": 15570
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -36789,8 +36794,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "8815a8ee3a62729e7cee1009f734006e194c007ade10e5b61352f263d17cf0ef",
-          "size": 11990
+          "sha256": "5900428f2cf1f7b2bb3579f54640ddf4d2500ae9b2b99a5970b19601c0d20128",
+          "size": 12653
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -36849,8 +36854,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "615c6669f8e6193399cda5b600f0b2a62f47e44ddf3f3997fc03f2e82c3b6512",
-          "size": 7492
+          "sha256": "c6793723e5803f75ab72395b76a0b6330680f6c70132263ab77a1e7428e7dd02",
+          "size": 10427
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -37009,8 +37014,8 @@
         },
         {
           "path": ".claude/skills/hoi4-units-divisions/SKILL.md",
-          "sha256": "3344f79ff9e18ce3a9eedcddeb410737d4cdeb74f6da7355c8f63f0e55bb54b4",
-          "size": 12485
+          "sha256": "3732e3eae531c23e55d859debd28df5b42d83cfc5bde68161e234b71f100a107",
+          "size": 12857
         },
         {
           "path": ".claude/skills/hoi4-units-divisions/references/names-stats-visuals.md",
