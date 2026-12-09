@@ -2,34 +2,21 @@ from pathlib import Path
 import json
 import unittest
 from unittest import mock
-from live_testing_provider_data import build_live_testing_table, build_live_testing_components, RETIRED_REVISION
+from live_testing_provider_data import build_live_testing_components
 import test_live_bootstrap_contract as contract
 from jsonschema import Draft202012Validator
 ROOT=Path(__file__).resolve().parents[1]
 
 class LiveTestingContractTests(unittest.TestCase):
-    def test_table_routes_and_support_limits(self):
-        table=build_live_testing_table()
-        self.assertEqual(table["default_provider"], "clausewitz_mcp")
-        rows={r["id"]:r for r in table["providers"]}
-        self.assertEqual(set(rows), {"clausewitz_mcp", "hoi4_live_tools", "none"})
-        retired=rows["clausewitz_mcp"]
-        # Identity fields that released HOI4 Agentic Setup versions validate stay as they are.
-        self.assertEqual(retired["route"]["source_revision"], RETIRED_REVISION)
-        self.assertEqual(retired["route"]["server_id"], "clausewitz_linux")
-        self.assertEqual(retired["supported_game_version"], "1.19.2")
-        self.assertEqual(retired["supported_platforms"], ["windows", "macos", "linux"])
-        # Everything a user reads points to HOI4 Live Tools, and no third-party credit or licence text remains.
-        self.assertIn("HOI4 Live Tools", retired["description"])
-        self.assertTrue(any("HOI4 Live Tools" in x for x in retired["guidance"]))
-        self.assertEqual(retired["attribution"], dict(author=None, url=None, license=None, license_url=None))
-        self.assertTrue(retired["documentation_url"].startswith("https://klimpaskov.github.io/"))
-        self.assertEqual(rows["hoi4_live_tools"]["supported_platforms"], ["windows", "macos"])
-        self.assertEqual(rows["hoi4_live_tools"]["route"]["source_revision"], "v1.4.2")
-        self.assertTrue(rows["hoi4_live_tools"]["experimental"])
-        self.assertEqual(rows["none"]["display_name"], "None")
-        self.assertIsNone(rows["none"]["route"]["server_id"])
-        self.assertIsNone(rows["none"]["route"]["component_id"])
+    def test_manifest_carries_no_provider_table(self):
+        # A manifest without a live-testing table is what released HOI4 Agentic Setup versions read as "HOI4 Live Tools
+        # or manual testing"; the HOI4 Live Tools component stays installable on its own.
+        manifest=json.loads((ROOT/"hoi4-mod-setup.manifest.json").read_text(encoding="utf-8"))
+        self.assertNotIn("live_testing",manifest)
+        components={c["id"]:c for c in manifest["components"]}
+        self.assertEqual(components["workflow.live_tools"]["platforms"],["windows","macos"])
+        live_arguments=components["workflow.live_tools"]["validation"][0]["parameters"]["arguments"]
+        self.assertEqual(live_arguments,["--quiet","--register","none"])
 
     def test_components_are_idempotent_and_ownership_is_disjoint(self):
         manifest=contract.manifest()
@@ -61,23 +48,21 @@ class LiveTestingContractTests(unittest.TestCase):
             self.assertNotIn("workflow.live_testing",skill["dependencies"],skill["id"])
             self.assertEqual(skill["platforms"],components["workflow.live_tools"]["platforms"],skill["id"])
 
-    def test_markers_and_neutral_guidance(self):
+    def test_guidance_is_plain_text_without_provider_markers(self):
+        # HOI4 Agentic Setup fills a provider marker block from the manifest's provider table. With no table it would
+        # empty the block, so the guidance states the provider rule itself.
         for name in ["CLAUDE_template.md","AGENTS_template.md",".claude/skills/hoi4-live-playtest/SKILL.md",".claude/skills/hoi4-debug-playtest/SKILL.md"]:
             text=(ROOT/name).read_text(encoding="utf-8")
-            self.assertEqual(text.count("<!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:START -->"),1,name)
-            self.assertEqual(text.count("<!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:END -->"),1,name)
+            self.assertNotIn("LIVE_TESTING_PROVIDER",text,name)
+            self.assertIn("HOI4 Live Tools",text,name)
             self.assertIn("qualified tool",text,name)
 
-    def test_schema_optional_catalog_and_rejects_unknown_route(self):
+    def test_manifest_matches_the_schema_without_a_catalog(self):
         schema=json.loads((ROOT/"schemas/remote-manifest.v7.schema.json").read_text())
         validator=Draft202012Validator(schema)
         manifest=contract.manifest()
+        manifest.pop("live_testing",None)
         validator.validate(manifest)
-        manifest.pop("live_testing")
-        validator.validate(manifest)
-        manifest["live_testing"]=build_live_testing_table()
-        manifest["live_testing"]["providers"][0]["route"]["kind"]="invented"
-        self.assertTrue(list(validator.iter_errors(manifest)))
 
     def test_bootstrap_installs_without_user_registration(self):
         bootstrap=contract.bootstrap
