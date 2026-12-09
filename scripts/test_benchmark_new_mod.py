@@ -24,11 +24,13 @@ from pathlib import Path
 message = sys.argv[1]
 mod = Path("docs/mod")
 mod.mkdir(parents=True, exist_ok=True)
+Path("common").mkdir(exist_ok=True)
+Path("common/landed.txt").write_text("x", encoding="utf-8")
 state = json.loads(Path(".bench_state").read_text()) if Path(".bench_state").exists() else {"n": 0, "prompt": message}
 state["n"] += 1
 Path(".bench_state").write_text(json.dumps(state))
 feature = lambda i, ok: {"id": f"f{i}", "title": "F", "phase": "core", "surfaces": ["country"], "depends_on": [],
-    "acceptance": ["a"], "evidence": ["docs/mod/brief.md"] if ok else [], "passes": ok}
+    "acceptance": ["a"], "evidence": ["common/landed.txt"] if ok else [], "passes": ok}
 if state["n"] == 1:
     for name in ("brief.md", "decisions.md", "canon.md", "progress.md"):
         (mod / name).write_text("x", encoding="utf-8")

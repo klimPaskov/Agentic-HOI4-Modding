@@ -155,6 +155,65 @@ class GateTest(unittest.TestCase):
 		self.assertIn("evidence `docs/none.md` does not exist", problems)
 		self.assertIn("passes before its dependency `country`", problems)
 
+	def test_a_plan_is_not_evidence_that_the_feature_landed(self):
+		self.write("docs/specs/focus/spec.md", "design")
+		self.write("docs/mod/requests/more.md", "brief")
+		self.ledger([feature("focus-tree", passes=True, evidence=["docs/specs/focus/spec.md", "docs/mod/requests/more.md"])])
+		self.assertTrue(any("is a spec, pilot, plan or request brief" in problem for problem in self.problems()))
+		self.write("common/national_focus/han.txt", "focus_tree = { id = han }\n")
+		self.write("docs/mod/evidence/focus-checks.json", "{}")
+		self.ledger([feature("focus-tree", passes=True, evidence=["docs/specs/focus/spec.md", "common/national_focus/han.txt"])])
+		self.assertFalse(any("spec, pilot" in problem for problem in self.problems()))
+		self.ledger([feature("focus-tree", passes=True, evidence=["docs/specs/focus/spec.md", "docs/mod/evidence/focus-checks.json"])])
+		self.assertFalse(any("spec, pilot" in problem for problem in self.problems()), "saved check output counts")
+		self.write("docs/mod/evidence/inspect.json", "{}")
+		self.ledger([feature("country", passes=True, evidence=["docs/mod/evidence/inspect.json"])])
+		self.assertFalse(any("spec, pilot" in problem for problem in self.problems()), "`inspect` is not `spec`")
+		self.write("docs/pilot/han.md", "copy")
+		self.ledger([feature("country", passes=True, evidence=["docs/pilot/han.md"])])
+		self.assertTrue(any("spec, pilot" in problem for problem in self.problems()))
+
+	def test_every_feedback_point_is_a_row_or_has_a_reason(self):
+		self.write("docs/evidence.md", "ok")
+		rows = [feature("country", passes=True, evidence=["docs/evidence.md"])]
+		self.ledger(rows, feedback=[{"id": "f1", "said": "the flag is dull", "feature": "country"}, {"id": "f2", "said": "make the map bigger"}])
+		problems = "\n".join(self.problems())
+		self.assertIn("feedback f2: not mapped", problems)
+		self.assertNotIn("feedback f1", problems)
+		self.ledger(rows, feedback=[{"id": "f2", "said": "make the map bigger", "reason": "needs a new engine map size; asked the user"}])
+		self.assertNotIn("feedback", "\n".join(self.problems()))
+		self.ledger(rows, feedback=[{"id": "f3", "said": "x", "feature": "no-such-row"}, {"id": "f4", "feature": "country"}])
+		problems = "\n".join(self.problems())
+		self.assertIn("`no-such-row` is not a feature row", problems)
+		self.assertIn("feedback f4: `said`", problems)
+
+	def test_prompt_hook_asks_for_feedback_rows_once_a_ledger_exists(self):
+		self.assertNotIn("feedback", self.run_main("--hook", "prompt", stdin=json.dumps({"prompt": "the flag is dull"}))[1])
+		self.write("docs/evidence.md", "ok")
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])], state="complete")
+		out = self.run_main("--hook", "prompt", stdin=json.dumps({"prompt": "the flag is dull"}))[1]
+		self.assertIn("one `feedback` entry per point", out)
+		self.assertIn("A small request needs a row too", out)
+
+	def test_ready_fails_on_an_open_row_unmapped_feedback_or_an_open_fault(self):
+		self.write("docs/evidence.md", "ok")
+		done = feature("country", passes=True, evidence=["docs/evidence.md"])
+		tree = feature("focus-tree", passes=True, evidence=["docs/evidence.md"])
+		self.ledger([done, feature("focus-tree")])
+		code, out = self.run_main("--ready")
+		self.assertEqual(code, 1)
+		self.assertIn("feature `focus-tree` is open", out)
+		self.assertIn("NOT ready", out)
+		self.ledger([done, tree], faults=[{"id": "x1", "text": "the leader portrait is missing", "found_by": "audit"}])
+		code, out = self.run_main("--ready")
+		self.assertEqual(code, 1)
+		self.assertIn("fault x1 is open: the leader portrait is missing", out)
+		self.ledger([done, tree], faults=[{"id": "x1", "text": "missing portrait", "fixed": True, "evidence": "docs/evidence.md"}])
+		code, out = self.run_main("--ready"); self.assertEqual(code, 0, out)
+		self.ledger([done, tree], state="complete", feedback=[{"id": "f", "said": "bigger"}])
+		self.assertEqual(self.run_main("--ready")[0], 1, "a complete ledger still reports unmapped feedback")
+		self.assertEqual(self.run_main("--ready")[0], 1)
+
 	def test_pass_without_evidence_fails(self):
 		self.ledger([feature("country", passes=True)])
 		self.assertTrue(any("passes with no `evidence`" in problem for problem in self.problems()))

@@ -16,6 +16,9 @@ for the other hand. The last stage writes `<job folder>/inbox/<slug>__rigged.glb
 `tripo.weapon.grip_options` (and `tripo.shield.grip_options`) pass the stage's own numbers, for example `{"length_ratio": 1.4,
 "grip": 0.47, "hold_hand": [0.26, 0.07, 0.69]}`.
 
+A job whose `tripo.weapon.source` is "fused" keeps the weapon in the body mesh as Tripo rigged it: no weapon file is needed, no
+stage runs, and the body is copied to the inbox as it is (docs/3d-units.md, Armed units, "The weapon kept in the body").
+
 Every Blender start waits for the machine first (`lib/heavy_job.py`), so no outer gate is needed. `--dry-run` checks the job and the
 files, prints the commands and starts nothing. Exit 0 when the inbox file is written, 2 for a job or file that is not ready, and the
 stage's own exit code when a stage fails.
@@ -25,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -55,11 +59,13 @@ def plan(spec: dict, slug: str, blender: str, job_root: Optional[Path] = None) -
     if found:
         raise ValueError("The job entry is not ready:\n- " + "\n- ".join(found))
     files = tripo_card.armed_files(job_root or resolve_job_root(slug), slug)
-    wanted = ["body", "weapon"] + (["shield"] if tripo_card.has_shield(spec) else [])
+    wanted = ["body"] + ([] if tripo_card.is_fused(spec) else ["weapon"]) + (["shield"] if tripo_card.has_shield(spec) else [])
     missing = [str(files[key]) for key in wanted if not files[key].is_file()]
     if missing:
         raise FileNotFoundError("Save the Tripo exports first (the card's export steps): " + ", ".join(missing))
     clips = tripo_card.role_clips(spec, clip_names(files["body"]))
+    if tripo_card.is_fused(spec):
+        return []  # the weapon stays in the body: no stage runs, main() copies the body to the inbox
     commands = [tripo_card.grip_command(spec, files, clips, blender, HERE / "grip_weapon.py")]
     if tripo_card.has_shield(spec):
         commands.append(tripo_card.shield_command(spec, files, clips, blender, HERE / "shield_stage.py"))
@@ -88,6 +94,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"arm_unit: {exc}", file=sys.stderr)
         return 2
     job_root = resolve_job_root(args.slug)
+    if tripo_card.is_fused(spec):
+        files = tripo_card.armed_files(job_root, args.slug)
+        print(f"arm_unit: the weapon is fused into the body, so no grip stage runs. Copy {files['body']} to {files['rigged']}.")
+        if not args.dry_run:
+            files["rigged"].parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(files["body"], files["rigged"])
+            print(f"arm_unit: wrote {files['rigged']}. Next: tripo_intake.py (docs/3d-units.md step 8).")
+        return 0
     (job_root / "evidence").mkdir(parents=True, exist_ok=True)
     (job_root / "inbox").mkdir(parents=True, exist_ok=True)
     for command in commands:
