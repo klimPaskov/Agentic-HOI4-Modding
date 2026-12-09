@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 import unittest
 from unittest import mock
-from live_testing_provider_data import build_live_testing_table, build_live_testing_components, CLAUSEWITZ_REVISION
+from live_testing_provider_data import build_live_testing_table, build_live_testing_components, RETIRED_REVISION
 import test_live_bootstrap_contract as contract
 from jsonschema import Draft202012Validator
 ROOT=Path(__file__).resolve().parents[1]
@@ -13,13 +13,17 @@ class LiveTestingContractTests(unittest.TestCase):
         self.assertEqual(table["default_provider"], "clausewitz_mcp")
         rows={r["id"]:r for r in table["providers"]}
         self.assertEqual(set(rows), {"clausewitz_mcp", "hoi4_live_tools", "none"})
-        cw=rows["clausewitz_mcp"]
-        self.assertEqual(cw["route"]["source_revision"], CLAUSEWITZ_REVISION)
-        self.assertEqual(cw["route"]["server_id"], "clausewitz_linux")
-        self.assertEqual(cw["attribution"]["author"], "smerss")
-        self.assertEqual(cw["attribution"]["license"], "MIT")
-        self.assertIn("1.19.2", cw["supported_game_version"])
-        self.assertTrue(any("Linux game and server are ready" in x for x in cw["guidance"]))
+        retired=rows["clausewitz_mcp"]
+        # Identity fields that released HOI4 Agentic Setup versions validate stay as they are.
+        self.assertEqual(retired["route"]["source_revision"], RETIRED_REVISION)
+        self.assertEqual(retired["route"]["server_id"], "clausewitz_linux")
+        self.assertEqual(retired["supported_game_version"], "1.19.2")
+        self.assertEqual(retired["supported_platforms"], ["windows", "macos", "linux"])
+        # Everything a user reads points to HOI4 Live Tools, and no third-party credit or licence text remains.
+        self.assertIn("HOI4 Live Tools", retired["description"])
+        self.assertTrue(any("HOI4 Live Tools" in x for x in retired["guidance"]))
+        self.assertEqual(retired["attribution"], dict(author=None, url=None, license=None, license_url=None))
+        self.assertTrue(retired["documentation_url"].startswith("https://klimpaskov.github.io/"))
         self.assertEqual(rows["hoi4_live_tools"]["supported_platforms"], ["windows", "macos"])
         self.assertEqual(rows["hoi4_live_tools"]["route"]["source_revision"], "v1.4.2")
         self.assertTrue(rows["hoi4_live_tools"]["experimental"])
@@ -46,7 +50,7 @@ class LiveTestingContractTests(unittest.TestCase):
 
     def test_every_client_live_tools_skill_depends_on_the_provider_component(self):
         # The per-client copies install hoi4-live-tools.md, which only the HOI4 Live Tools provider owns.
-        # Depending on the provider-neutral workflow.live_testing would ship the file for Clausewitz MCP too,
+        # Depending on the provider-neutral workflow.live_testing would ship the file for the retired provider too,
         # and the setup sync step then deletes it.
         manifest=json.loads((ROOT/"hoi4-mod-setup.manifest.json").read_text(encoding="utf-8"))
         components={c["id"]:c for c in manifest["components"]}

@@ -8,7 +8,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from coding_environment_data import MCP_ROUTE_CLIENTS  # noqa: E402
 
 ALL_CLIENTS = list(MCP_ROUTE_CLIENTS)
-CLAUSEWITZ_REVISION = "97c85437081904d5ad07bae1623ec58d1c0a5b9e"
+# The retired provider keeps the identity fields that released HOI4 Agentic Setup versions validate (provider id, route,
+# source repository and revision, game version, platforms). Its user-facing text only points to HOI4 Live Tools.
+RETIRED_REVISION = "97c85437081904d5ad07bae1623ec58d1c0a5b9e"
 LIVE_TOOLS_PLATFORMS = ("windows", "macos")
 MACOS_NETWORK_ACCESS = ("Required to download the pinned HOI4 Live Tools release archive from https://github.com (checked "
     "against the pinned SHA-256 and size) and its Python dependencies (numpy, Pillow, opencv-python-headless and the "
@@ -16,25 +18,20 @@ MACOS_NETWORK_ACCESS = ("Required to download the pinned HOI4 Live Tools release
 
 def build_live_testing_table(source_root=None):
     def row(id, name, description, requirements, platforms, experimental, kind, server, component, repository, revision, guidance, version, author, license):
-        url = "https://github.com/" + repository if repository else "https://klimpaskov.github.io/Agentic-HOI4-Modding/"
+        url = "https://github.com/" + repository if repository and author else "https://klimpaskov.github.io/Agentic-HOI4-Modding/"
         return dict(id=id, display_name=name, description=description, requirements=requirements,
             documentation_url=url, supported_platforms=platforms, supported_coding_environments=ALL_CLIENTS.copy(),
             experimental=experimental, route=dict(kind=kind, server_id=server, component_id=component,
             source_repository=repository, source_revision=revision), guidance=guidance,
-            supported_game_version=version, attribution=dict(author=author, url=url, license=license,
-            license_url=url + "/blob/" + (revision or "main") + "/LICENSE" if repository else None))
+            supported_game_version=version, attribution=dict(author=author, url=url if author else None, license=license,
+            license_url=url + "/blob/" + (revision or "main") + "/LICENSE" if repository and author else None))
     return dict(default_provider="clausewitz_mcp", providers=[
-        row("clausewitz_mcp", "Clausewitz MCP", "Direct state reads from native Linux Hearts of Iron IV 1.19.2.",
-            ["Linux native HOI4 1.19.2 only", "Manual Linux, game and Clausewitz server setup", "Native Linux host, Windows WSL or macOS SSH to Linux", "Confirm the Linux game and server are ready in HOI4 Agentic Setup before registration"],
+        row("clausewitz_mcp", "Retired option (use HOI4 Live Tools)", "Retired. Live game testing uses HOI4 Live Tools.",
+            ["Retired: choose HOI4 Live Tools"],
             ["windows", "macos", "linux"], False, "external_stdio", "clausewitz_linux", "workflow.live_testing",
-            "smerss/Clausewitz-MCP", CLAUSEWITZ_REVISION,
-            ["Use the connected clausewitz_linux server and its advertised tool list with qualified tool names.",
-             "Only Linux native HOI4 1.19.2 is supported; Linux connects directly, Windows uses WSL and macOS uses SSH to Linux.",
-             "Complete manual Linux/game/server setup and confirm the Linux game and server are ready in HOI4 Agentic Setup before registration.",
-             "Read state directly from the game process; OCR and saving are not needed for these reads.",
-             "Check advertised capabilities before attempting actions; do not assume HOI4 Live Tools operation parity.",
-             "Clausewitz MCP by smerss is MIT licensed: https://github.com/smerss/Clausewitz-MCP."] ,
-            "1.19.2", "smerss", "MIT"),
+            "smerss/Clausewitz-MCP", RETIRED_REVISION,
+            ["This live-testing option is retired. Use HOI4 Live Tools for live game testing."],
+            "1.19.2", None, None),
         row("hoi4_live_tools", "HOI4 Live Tools (experimental)", "Game interface, console, log and save tools on Windows and macOS; slower and not thoroughly tested.",
             ["Windows or macOS", "Python 3.9 or newer", "Installed Hearts of Iron IV"], ["windows", "macos"], True,
             "local_install", "hoi4-live", "workflow.live_tools", "klimPaskov/HOI4-Live-Tools", "v1.4.2",
