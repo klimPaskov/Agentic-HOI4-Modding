@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Context budget per task: `check_task_budget.py` reads the transcript of a Claude Code run and fails when the task used more model requests or input tokens than its budget in `read_limits.json` (`task_budgets`: T1 a one-line fix, T2 one validated event, T3 the planning turn of a new mod). The limits come from runs on a fresh mod made from the public package, with headroom for the spread between runs. The always-loaded guidance measured 7,511 of 7,600 tokens (template 3,769, 41 skill descriptions 1,994, 23 agent descriptions 1,748), checked by `check_guidance_size.py` as before.
+- Docs: a new page, `docs/learning.md`, explains what the agent remembers for you and how to see it. The coding client table in `docs/runtimes.md` now lists, for each client, where its instructions, skills, tools, completion gate and subagents live, with the real runs of the same three tasks. The Codex line moved out of the known limits.
+
 - Live testing uses HOI4 Live Tools only. The retired external live-testing option is removed from the live-playtest skill, its setup guide, the README, the site and the docs, and its reference file is deleted. The setup manifest's provider table keeps its entry until a HOI4 Agentic Setup release no longer reads it.
 
 - HOI4 Mod Setup is now called HOI4 Agentic Setup. The README, the GitHub Pages site, the docs, the skills and agent guidance, the templates, the tool messages and the provider notes in the manifest use the new name. Kept as they are: the Setup repository and release URLs, `hoi4-mod-setup.manifest.json` and the schema files (their titles too, which the Setup app checks), `.hoi4-mod-setup/`, the `HOI4_MOD_SETUP` markers and environment variables, the client rule file names, the credential-store service id and the `HOI4 Mod Setup/runtimes` data folder of the Meshy runtime.
