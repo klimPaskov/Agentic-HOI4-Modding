@@ -19,8 +19,6 @@ A screenshot taken for a visual claim is recorded as an `in-game` preview (`--to
 
 Read the selected provider guidance above and inspect that server's advertised tool list. Use qualified tool names belonging to that server. Do not infer tool names from another provider or assume identical capabilities. If the selected server is unavailable, the platform is not supported, or the answer is "manual", use the manual recipe below and record the in-game part as not run by the agent. Do not automatically fall back to desktop control or another provider.
 
-Clausewitz MCP reads state directly from the native Linux HOI4 1.19.2 process. These reads need neither OCR nor a save. Linux hosts connect directly; Windows hosts use WSL; macOS hosts use SSH to Linux. Complete manual Linux/game/server setup and confirm the Linux game and server are ready in HOI4 Agentic Setup before registration. See references/clausewitz-mcp.md.
-
 HOI4 Live Tools is experimental, slower and not thoroughly tested. It runs on Windows and macOS. See references/hoi4-live-tools.md only for this provider's interface, console, save, log and campaign operations.
 
 ## When to run
@@ -79,5 +77,4 @@ Use one corrected retry for a failed call, then stop that test path. Distinguish
 ## References
 
 - references/setup.md: provider choice, setup and update/repair.
-- references/clausewitz-mcp.md: Linux native version restriction and MIT acknowledgement.
 - references/hoi4-live-tools.md: provider-specific operations, installed with that runtime.
