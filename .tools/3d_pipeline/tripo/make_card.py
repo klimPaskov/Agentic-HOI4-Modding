@@ -55,6 +55,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         for item in found:
             print(f"- {item}", file=sys.stderr)
         return 2
+    if tripo_card.is_fused(spec):
+        print(tripo_card.FUSED_CARD_MESSAGE, file=sys.stderr)
+        return 2
     job_root = resolve_job_root(args.slug)
     text = tripo_card.fill(TEMPLATE.read_text(encoding="utf-8"), spec, args.slug, job_folder=relative(job_root), kit_commit=kit_commit())
     out = args.out or job_root / "CARD.md"

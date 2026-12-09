@@ -280,7 +280,7 @@
       "cap": 180,
       "canvas": "rigged_unit",
       "effects": ["firearm", "spell_cast"],
-      "proven": "Not proven with a seated Tripo rider yet (November 2026)."
+      "proven": "Seat the rider with the kit (`rider_seat`, the `3d-horse` route), never with Tripo motions: in a blind trial (December 2026) Tripo's `sit` preset and a text-to-motion \"rider astride a trotting horse\" left the rider standing or sitting on a chair, over the horse's withers, and lost to the kit's seat. A seated Tripo rider is still not proven for every unit (November 2026)."
     },
     "tank": {
       "label": "Tank or armoured car",
