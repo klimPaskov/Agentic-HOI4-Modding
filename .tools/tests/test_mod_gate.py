@@ -213,6 +213,10 @@ class GateTest(unittest.TestCase):
 		self.ledger([done, tree], state="complete", feedback=[{"id": "f", "said": "bigger"}])
 		self.assertEqual(self.run_main("--ready")[0], 1, "a complete ledger still reports unmapped feedback")
 		self.assertEqual(self.run_main("--ready")[0], 1)
+		self.ledger([done, feature("small-fix", passes=True)], state="complete")
+		code, out = self.run_main("--ready")
+		self.assertEqual(code, 1, "a row that passed with no evidence is not ready, even in a complete ledger")
+		self.assertIn("small-fix: passes with no `evidence`", out)
 
 	def test_pass_without_evidence_fails(self):
 		self.ledger([feature("country", passes=True)])
