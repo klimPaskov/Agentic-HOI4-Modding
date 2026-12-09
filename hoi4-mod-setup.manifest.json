@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "b7378f53cb600ff236f8014790695ac019e8a713",
+  "generated_for_revision": "ccc44b9b60629968ce7ff53ad1590d3d80e0de5d",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -394,8 +394,8 @@
         },
         {
           "path": ".tools/sync/README.md",
-          "sha256": "52388bca7677fe8f3ecefee236be7d4fd1062deb0a454fc22e6538618d39db3c",
-          "size": 9518
+          "sha256": "3e9ed78394a50ff5755408a8f3cf2e30520e0a3f196da0e75a75da5e9a86e79a",
+          "size": 9749
         },
         {
           "path": ".tools/sync/agent_profiles.json",
@@ -411,6 +411,11 @@
           "path": ".tools/sync/check_guidance_size.py",
           "sha256": "2630d293fbbf057f8a1350df838cf9cf0d5cb49f7d7a144ec33e531524614954",
           "size": 14667
+        },
+        {
+          "path": ".tools/sync/check_task_budget.py",
+          "sha256": "03795b9a6c92c805beb8c759917809b2809608ed958e4b7bc97cdffed362519d",
+          "size": 5077
         },
         {
           "path": ".tools/sync/generators.json",
@@ -429,8 +434,8 @@
         },
         {
           "path": ".tools/sync/read_limits.json",
-          "sha256": "a1917a8cbcc258cd9dddbe03cec5fae27712716266a400cc283dbd9d0d7b9442",
-          "size": 1880
+          "sha256": "c0dd7c336a5bb5eed3d3cfbfb97e2bf5903ce71f29caaa44262d2572abd69e16",
+          "size": 2832
         },
         {
           "path": ".tools/sync/sync_agents.py",
@@ -666,6 +671,11 @@
           "path": ".tools/tests/test_sync.py",
           "sha256": "6434d3de4b82f79f34e1c0e6cb21ebbca43c8f307cd907af79250863a1485ffe",
           "size": 33404
+        },
+        {
+          "path": ".tools/tests/test_task_budget.py",
+          "sha256": "34f9e0094afddca9d3c67c67d2a68476b8df6a56d2b7340bd912579f47f1c7ec",
+          "size": 3206
         },
         {
           "path": ".tools/tests/test_validate_scripts_mcp.py",
@@ -13475,8 +13485,8 @@
       "expected_files": [
         {
           "path": "README.md",
-          "sha256": "646871bac99ee3e086f1e1ff85ca6135ce8d48bac82faf041d7e3b0d1bd18c8d",
-          "size": 5968
+          "sha256": "32100ad05ba66b784958fb06e5b8d99e8e426ff20c8b8b687111f3c5e344d922",
+          "size": 6052
         }
       ]
     },
@@ -13600,8 +13610,8 @@
       "expected_files": [
         {
           "path": "docs/runtimes.md",
-          "sha256": "abb8556dece6bd9dc651e194c14ca6eccd2a93612a68c955a44de505743e237d",
-          "size": 24428
+          "sha256": "3d1c2797de9d09aef98110456c678737c773aaf3af20c8a3e510bbda3b4abfb5",
+          "size": 25566
         }
       ]
     },
