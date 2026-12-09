@@ -101,7 +101,7 @@ class PlanTest(unittest.TestCase):
 		code, out = self.plan("--start", "mod", "--name", "Atlantis")
 		self.assertEqual(code, 0, out)
 		self.assertIn("full round", out)
-		self.assertIn("Autonomy: interactive (the default)", out)
+		self.assertIn("Autonomy: checkpoints (the default)", out)
 		ledger = self.ledger()
 		self.assertEqual((ledger["state"], ledger["planning"]["tier"], ledger["scope"]["kind"]), ("planning", "full", "mod"))
 		self.assertIn("Make me an Atlantis mod.", (self.root / "docs/mod/research.md").read_text(encoding="utf-8"))
@@ -172,9 +172,9 @@ class PlanTest(unittest.TestCase):
 		self.write("docs/mod/vision.md", VISION)
 		self.assertEqual(len(self.gate_problems()), 1)
 
-	def test_addition_gets_the_light_round_and_balanced_lets_the_agent_choose_it(self):
-		self.say("Add a Hanseatic nation. Only ask me about big decisions.")
-		self.plan("--autonomy", "balanced", "--user-said", "Only ask me about big decisions")
+	def test_addition_gets_the_light_round_and_autonomous_lets_the_agent_choose_it(self):
+		self.say("Add a Hanseatic nation. Just build it.")
+		self.plan("--autonomy", "autonomous", "--user-said", "Just build it")
 		self.plan("--start", "addition", "--name", "Mod", "--request", "hansa")
 		self.write("docs/mod/research.md", "\n".join(RESEARCH.splitlines()[:5]) + "\n")
 		self.write("docs/mod/directions.md", directions_text(2))
@@ -183,13 +183,13 @@ class PlanTest(unittest.TestCase):
 		self.assertEqual(len(self.gate_problems()), 1, self.gate_problems())
 
 	def test_user_standing_preference_and_mod_words_take_precedence(self):
-		self.assertEqual(mod_plan.resolve_level(None)[0], "interactive")
+		self.assertEqual(mod_plan.resolve_level(None)[0], "checkpoints")
 		Path(self.home.name, "user.md").write_text("# User\n- [U-001] Autonomy: balanced. (origin: user, status: active)\n", encoding="utf-8")
-		self.assertEqual(mod_plan.resolve_level(None), ("balanced", "the user's standing preference"))
+		self.assertEqual(mod_plan.resolve_level(None), ("checkpoints", "the user's standing preference"))
 		ledger = {"planning": {"autonomy": {"level": "autonomous"}}}
 		self.assertEqual(mod_plan.resolve_level(ledger)[0], "autonomous")
 		Path(self.home.name, "user.md").write_text("- [U-001] Autonomy: balanced. (origin: user, status: archived)\n", encoding="utf-8")
-		self.assertEqual(mod_plan.resolve_level(None)[0], "interactive")
+		self.assertEqual(mod_plan.resolve_level(None)[0], "checkpoints")
 
 	def test_everywhere_stores_the_level_through_the_learning_system(self):
 		learn = Path(__file__).resolve().parents[1] / "learn" / "learn.py"
@@ -206,7 +206,7 @@ class PlanTest(unittest.TestCase):
 	def test_detection_of_stated_levels(self):
 		self.assertEqual(mod_plan.detect_level("just build it, no questions"), "autonomous")
 		self.assertEqual(mod_plan.detect_level("let me choose the details"), "interactive")
-		self.assertEqual(mod_plan.detect_level("only ask about big things"), "balanced")
+		self.assertEqual(mod_plan.detect_level("only ask about big things"), "checkpoints")
 		self.assertIsNone(mod_plan.detect_level("Make me an Atlantis mod."))
 		self.assertIsNone(mod_plan.detect_level("Fix the focus icon of ATL_navy."))
 
@@ -237,8 +237,10 @@ class PlanTest(unittest.TestCase):
 		self.assertEqual(self.plan("--review", "core", "--user-said", "Looks good, go on")[0], 0)
 		problems = mod_plan.plan_problems(self.root, self.ledger(), building=True)
 		self.assertIn("phase `late`", [p for p in problems if "has not seen" in p][0])
-		self.building(rows, level="balanced")
-		self.assertEqual(len([p for p in mod_plan.plan_problems(self.root, self.ledger(), building=True) if "has not seen" in p]), 1)
+		self.building(rows, level="checkpoints")
+		problems = mod_plan.plan_problems(self.root, self.ledger(), building=True)
+		self.assertEqual([p for p in problems if "has not seen" in p], [])
+		self.assertEqual(len([p for p in problems if "checkpoint `playable`" in p]), 1, problems)
 		self.building(rows, level="autonomous")
 		self.assertEqual([p for p in mod_plan.plan_problems(self.root, self.ledger(), building=True) if "has not seen" in p], [])
 
@@ -272,6 +274,96 @@ class PlanTest(unittest.TestCase):
 		self.assertIn("no `Verdict: pass`", "\n".join(mod_plan.plan_problems(self.root, self.ledger(), building=True)))
 		self.write("docs/mod/audits/tree.md", "Auditor: hoi4-focus-tree-auditor\nAuditor: hoi4-ai-probability-auditor\nVerdict: pass\n")
 		self.assertEqual([p for p in mod_plan.plan_problems(self.root, self.ledger(), building=True) if "audit" in p], [])
+
+	def clock(self):
+		"""A clock that moves one second per call, so a prompt before a stop is provably earlier than the stop."""
+		ticks = iter(range(1, 10000))
+		fake = lambda: f"2026-12-10T10:{next(ticks) // 60:02d}:{next(ticks) % 60:02d}+00:00"
+		for module in (mod_plan, mod_gate):
+			patcher = unittest.mock.patch.object(module, "now", fake)
+			patcher.start()
+			self.addCleanup(patcher.stop)
+
+	def open_checkpoints(self):
+		return [p for p in mod_plan.plan_problems(self.root, self.ledger(), building=True) if p.startswith("checkpoint `")]
+
+	def test_a_checkpoint_passes_only_with_a_recorded_stop_and_a_reply_after_it(self):
+		self.clock()
+		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"]}], level="checkpoints")
+		self.assertEqual([p.split("`")[1] for p in self.open_checkpoints()], ["concept", "ledger"])
+		self.say("Looks fine to me")
+		code, out = self.plan("--checkpoint", "concept", "--user-said", "Looks fine to me")
+		self.assertEqual(code, 1, out)
+		self.assertIn("no recorded stop", out)
+		self.assertEqual(self.plan("--checkpoint", "concept", "--shown", "Direction A, vision with three pillars")[0], 0)
+		self.assertIn("awaiting_user", self.ledger())
+		# The words were said before the stop, so they do not count.
+		self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", "Looks fine to me")[0], 1)
+		self.say("Concept approved, go on")
+		self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", "Concept approved, go on")[0], 0)
+		self.assertEqual([p.split("`")[1] for p in self.open_checkpoints()], ["ledger"])
+		self.plan("--checkpoint", "ledger", "--shown", "The ledger with two phases")
+		self.say("Ledger agreed")
+		self.assertEqual(self.plan("--checkpoint", "ledger", "--user-said", "Ledger agreed")[0], 0)
+		self.assertEqual(self.open_checkpoints(), [])
+
+	def test_the_playable_checkpoint_guards_the_later_phases(self):
+		self.clock()
+		rows = [{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"], "passes": True},
+			{"id": "b", "phase": "rivals", "vision": ["V-1"], "passes": True}]
+		self.building(rows, level="checkpoints")
+		self.assertIn("playable", [p.split("`")[1] for p in self.open_checkpoints()])
+		self.plan("--checkpoint", "playable", "--shown", "Phase core with previews")
+		self.say("I played it, fine")
+		self.plan("--checkpoint", "playable", "--user-said", "I played it, fine")
+		self.assertNotIn("playable", [p.split("`")[1] for p in self.open_checkpoints()])
+
+	def test_the_release_stop_and_the_decided_alone_list_end_the_run(self):
+		self.clock()
+		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"], "passes": True}], level="checkpoints")
+		problems = mod_plan.final_problems(self.root, self.ledger())
+		self.assertEqual([p.split("`")[1] for p in problems if p.startswith("checkpoint")], ["playable", "release"])
+		self.assertTrue(any("Decided alone" in p for p in problems))
+		self.write("docs/mod/decisions.md", "# Decisions\n\n## Decided alone\n- ids use the ATL_ prefix, because the brief says so\n")
+		self.plan("--checkpoint", "release", "--shown", "The finished mod and the decided-alone list")
+		self.say("Release it")
+		self.plan("--checkpoint", "release", "--user-said", "Release it")
+		self.assertEqual([p.split("`")[1] for p in mod_plan.final_problems(self.root, self.ledger()) if p.startswith("checkpoint")], ["playable"])
+		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"], "passes": True}], level="interactive")
+		self.assertEqual(mod_plan.final_problems(self.root, self.ledger()), [])
+		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"], "passes": True}], level="autonomous")
+		self.write("docs/mod/decisions.md", "# Decisions\n")
+		self.assertEqual(len(mod_plan.final_problems(self.root, self.ledger())), 1)
+
+	def test_the_other_levels_have_no_checkpoint_stops(self):
+		for level in ("interactive", "autonomous"):
+			self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"], "passes": True}], level=level)
+			self.assertEqual(self.open_checkpoints(), [], level)
+
+	def test_the_skill_text_defines_the_checkpoints_and_the_levels(self):
+		self.assertEqual(mod_plan.CHECKPOINTS, ("concept", "ledger", "playable", "release"))
+		self.assertEqual(mod_plan.skill_problems(Path(__file__).resolve().parents[2]), [])
+		self.assertEqual(mod_plan.DEFAULT_LEVEL, "checkpoints")
+		self.assertEqual(sorted(mod_plan.LEVELS), ["autonomous", "checkpoints", "interactive"])
+
+	def test_the_skill_check_fails_when_the_text_drifts(self):
+		source = Path(__file__).resolve().parents[2] / ".claude" / "skills" / "hoi4-new-mod"
+		for relative in ("SKILL.md", "references/planning-round.md"):
+			self.write(f".claude/skills/hoi4-new-mod/{relative}", (source / relative).read_text(encoding="utf-8"))
+		self.assertEqual(mod_plan.skill_problems(self.root), [])
+		rounds = self.root / ".claude/skills/hoi4-new-mod/references/planning-round.md"
+		text = rounds.read_text(encoding="utf-8")
+		for broken, expect in ((text.replace("4. **`release`**", "4. **`ship`**"), "must name exactly"),
+				(text.replace("Checkpoints (default)", "Checkpoints").replace("| Interactive |", "| Interactive (default) |"), "only `checkpoints`"),
+				(text.replace("| Autonomous |", "| Autonomous | Balanced |"), "exactly the columns"),
+				(text.replace("plan --checkpoint", "plan --stop"), "plan --checkpoint")):
+			rounds.write_text(broken, encoding="utf-8")
+			self.assertIn(expect, "\n".join(mod_plan.skill_problems(self.root)), expect)
+		rounds.write_text(text, encoding="utf-8")
+		skill = self.root / ".claude/skills/hoi4-new-mod/SKILL.md"
+		skill.write_text(skill.read_text(encoding="utf-8").replace("`playable`", "`first`"), encoding="utf-8")
+		self.assertIn("does not name the `playable` checkpoint", "\n".join(mod_plan.skill_problems(self.root)))
+		self.assertEqual(mod_plan.main(["--check-skill"], root=self.root), 1)
 
 	def test_session_start_prints_the_level(self):
 		self.building([{"id": "a", "phase": "core", "vision": ["V-1"]}])
