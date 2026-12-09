@@ -410,6 +410,13 @@ def write_static_textures(glb: Path, folder: Path) -> Dict[str, str]:
             written[role] = name
     if "diffuse" not in written:
         raise RuntimeError(f"{glb.name} embeds no base color map.")
+    missing = [role for role in ("normal", "specular") if role not in written]
+    if missing:
+        raise RuntimeError(
+            f"{glb.name} has only a colour map (no {' or '.join(['normal' if r == 'normal' else 'roughness' for r in missing])} map). "
+            "The kit packs PBR maps. On Tripo open the same model, press PBR in the left sidebar (Generate PBR, about 5 credits, read the "
+            "price on the button), then export the GLB again with Export Skeleton off, and run the intake on that file."
+        )
     return written
 
 
@@ -524,6 +531,12 @@ def run_intake(
         import shutil
 
         shutil.copy2(files["model"], base)
+        if run_pilot.tripo_quadruped(spec):
+            from lib import static_glb
+
+            mount_prepared = static_glb.prepare_mount_glb(base, bool((spec.get("tripo") or {}).get("load")))
+            print(f"Mount model: yaw {mount_prepared['yaw_degrees']} degrees{' (turned onto Y)' if mount_prepared['turned'] else ''}"
+                  f"{', the Tripo rig dropped (the kit rigs a mount itself)' if mount_prepared['rig_dropped'] else ''}", file=sys.stderr)
         write_static_textures(base, base.with_name(base.stem + "_textures"))
         outputs["generation"] = write_manifest(job, base, task_id, sources, textures=True)
         write_task(job, generation_stage, "image-to-3d", task_id, sources)

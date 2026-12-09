@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 3D mounts: the Tripo intake for a plain mount or beast model now refuses a colour-only export and says to press PBR (5 credits) and export again, drops a Tripo rig that came along, and turns an animal that stands off the X and Y axes (a three-quarter view from Smart Mesh) onto Y, so the landmark rules find its four feet (`lib/static_glb.py`, with tests). The guide's mount steps now say: PBR after Texture, never Auto Rig for a mount.
 - Live testing uses HOI4 Live Tools only. The retired external live-testing option is removed from the live-playtest skill, its setup guide, the README, the site and the docs, and its reference file is deleted. The setup manifest's provider table keeps its entry until a HOI4 Agentic Setup release no longer reads it.
 
 - HOI4 Mod Setup is now called HOI4 Agentic Setup. The README, the GitHub Pages site, the docs, the skills and agent guidance, the templates, the tool messages and the provider notes in the manifest use the new name. Kept as they are: the Setup repository and release URLs, `hoi4-mod-setup.manifest.json` and the schema files (their titles too, which the Setup app checks), `.hoi4-mod-setup/`, the `HOI4_MOD_SETUP` markers and environment variables, the client rule file names, the credential-store service id and the `HOI4 Mod Setup/runtimes` data folder of the Meshy runtime.
