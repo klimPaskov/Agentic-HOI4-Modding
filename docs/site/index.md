@@ -86,6 +86,6 @@ Back up and commit your mod work, then use the setup app to update or repair the
 
 ## Live-testing provider choice
 
-HOI4 Agentic Setup offers Clausewitz MCP (default), experimental HOI4 Live Tools, and manual testing. [Clausewitz MCP](https://github.com/smerss/Clausewitz-MCP) by smerss is MIT licensed and reads state directly from native Linux HOI4 **1.19.2 only**, without OCR or saves for those reads. Windows uses WSL; macOS uses SSH to Linux. Complete manual Linux/game/server setup and confirm the Linux game and server are ready in HOI4 Agentic Setup before registration.
+HOI4 Agentic Setup offers HOI4 Live Tools or manual testing. Use HOI4 Live Tools for live game testing.
 
 HOI4 Live Tools runs on Windows and macOS. It is experimental, slower and not thoroughly tested. The app installs its pinned runtime without global registration and manages project registrations for selected coding clients. Manual testing registers no server. Use update or repair to reselect the provider and clients, review changed guidance and registrations, and preserve custom instructions. Follow the selected server tool list; providers do not promise identical operations.
