@@ -7,9 +7,7 @@ description: Use for in-game Hearts of Iron IV tests through the selected live-t
 
 In-game testing is a normal step of the workflow, run as the user decided. The upfront consultation asks once whether to run in-game tests, how and when (`hoi4-feature-planning/references/consultation-questions.md`), and the answer is recorded in the feature's or the mod's `decisions.md` and, for a whole-mod build, in the ledger's `live_testing` (`hoi4-new-mod`). Launch the game only as that answer allows, or when the user asks for a live check. Without a recorded answer, ask the question at the next consultation; never launch on a guess.
 
-<!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:START -->
-Live-testing provider: manual until HOI4 Agentic Setup writes the selected route.
-<!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:END -->
+Live-testing provider: HOI4 Live Tools when HOI4 Agentic Setup installed it (Windows and macOS), otherwise manual testing.
 
 ## Previews
 
