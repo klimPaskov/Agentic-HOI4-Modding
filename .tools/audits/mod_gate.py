@@ -29,6 +29,9 @@ While the ledger's `state` is `building`, the gate fails when:
 - a feature passes on a plan alone: every `evidence` path is a spec, pilot, plan or request brief and none is a file of the
   built mod, a render, a capture or saved check output (a game-content row passes only on what landed in the mod);
 - the user's feedback is not mapped: every `feedback` entry names a feature row, or a recorded `reason` why it is not built;
+- no readiness stamp: when nothing else fails, the gate still requires `gate --ready` to have exited 0 on the current ledger
+  and mod files (the stamp is kept in `.tmp/mod-gate/state.json` and goes stale on any change to either). The Stop hook also
+  blocks once an answer that calls the build ready (play, test, review) while the stamp is missing or stale;
 - a known fault is open: a `faults` entry (found by an audit, a review or a check) is not `fixed`. `gate --ready` prints
   the same list and is the check to run before telling the user a build is ready to play or review;
 - a mod text file still carries a placeholder marker (TODO, FIXME, TBD or PLACEHOLDER in a script comment or a
@@ -711,6 +714,37 @@ def fingerprint(root: Path) -> str:
 	return digest.hexdigest()
 
 
+def content_mark(root: Path) -> str:
+	"""Changes with the ledger or any mod text file, and not with a commit or the gate's own state. A readiness stamp keeps this."""
+	digest = hashlib.sha256()
+	ledger = root / LEDGER
+	digest.update(ledger.read_bytes() if ledger.is_file() else b"")
+	for path in mod_text_files(root):
+		digest.update(path.relative_to(root).as_posix().encode("utf-8") + b"\x00" + path.read_bytes() + b"\x00")
+	return digest.hexdigest()
+
+
+def stamp_fresh(root: Path, state: Dict[str, Any]) -> bool:
+	stamp = state.get("ready")
+	return isinstance(stamp, dict) and stamp.get("mark") == content_mark(root)
+
+
+def stamp_problem(root: Path, state: Dict[str, Any]) -> Optional[str]:
+	if stamp_fresh(root, state):
+		return None
+	return ("no readiness stamp for the current ledger and files: run `python -B .tools/check.py gate --ready` and fix what it "
+		"lists; the stamp goes stale on any change to the ledger or a mod file, so run it again after the last edit")
+
+
+# An answer that tells the user the build can be played, tested or reviewed.
+READY_CLAIM = re.compile(r"(?i)\b(?:(?:is|are|now|it'?s|build|mod)\s+ready\b(?!\s+(?:to\s+(?:build|start|begin)))|ready\s+(?:to|for)\s+(?:play|playing|test|testing|review|try|load|use)\b|ready\s+for\s+you)")
+NOT_READY = re.compile(r"(?i)\b(?:not|isn'?t|never|n'?t)\s+(?:yet\s+)?ready\b")
+
+
+def claims_ready(text: str) -> bool:
+	return bool(READY_CLAIM.search(text)) and not NOT_READY.search(text)
+
+
 def mod_script_list(root: Path) -> Optional[Path]:
 	"""Write every script file of the mod (common/, events/, history/) to a list for the offline load check."""
 	files = sorted(path.relative_to(root).as_posix() for folder in SCRIPT_FOLDERS if (root / folder).is_dir()
@@ -958,9 +992,19 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	if ledger is not None and ledger.get("awaiting_user"):
 		return 0
 	state = load_state(root)
+	if ledger is not None and ledger.get("state") != "planning" and not payload.get("stop_hook_active") 			and claims_ready(last_assistant_text(rows)) and not stamp_fresh(root, state):
+		# Once per stop: the answer calls the build ready but `gate --ready` has not passed on the current files.
+		print(json.dumps({"decision": "block", "reason": "Your answer tells the user the build is ready, but `python -B .tools/check.py "
+			"gate --ready` has not exited 0 on the current ledger and files. Run it now. If it lists problems, fix them and say what "
+			"is open instead of calling the build ready."}))
+		return 0
 	sessions = state.setdefault("sessions", {})
 	record = sessions.setdefault(str(payload.get("session_id") or "unknown"), {"blocks": 0, "idle": 0, "mark": ""})
 	gate = evaluate(root, state)
+	if gate.active and not gate.problems and gate.ledger is not None and gate.ledger.get("state") == "building":
+		missing = stamp_problem(root, state)
+		if missing:
+			gate = Gate(True, [missing], gate.notes, gate.ledger)
 	if not gate.active or not gate.problems:
 		record.update(blocks=0, idle=0)
 		save_state(root, state)
@@ -1158,6 +1202,12 @@ def ready(root: Path) -> int:
 	if ledger.get("state") == "building":
 		gate = evaluate(root, load_state(root))
 		problems += [problem for problem in gate.problems if problem not in problems]
+	state = load_state(root)
+	if problems:
+		state.pop("ready", None)
+	else:
+		state["ready"] = {"mark": content_mark(root), "at": now()}
+	save_state(root, state)
 	for problem in problems:
 		print(f"ready: {problem}")
 	print(f"ready: NOT ready, {len(problems)} problem(s); fix them first and never list them beside an invitation to test"
@@ -1171,6 +1221,10 @@ def report(root: Path) -> int:
 	if gate.ledger is None and not gate.problems:
 		print(f"gate: no {LEDGER.as_posix()}, so there is no whole-mod build to check")
 		return 0
+	if gate.active and not gate.problems and gate.ledger is not None and gate.ledger.get("state") == "building":
+		missing = stamp_problem(root, state)
+		if missing:
+			gate = Gate(True, [missing], gate.notes, gate.ledger)
 	if gate.active:
 		save_state(root, state)
 	for problem in gate.problems:
