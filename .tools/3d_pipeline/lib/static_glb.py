@@ -122,8 +122,38 @@ def feet_yaw_degrees(points: np.ndarray, triangles: np.ndarray, load: bool) -> f
     return angle
 
 
-def rotate_and_strip(data: bytes, yaw_degrees: float) -> bytes:
-    """The GLB with its positions and normals turned by `yaw_degrees` about the vertical, counter-clockwise seen from above, and the rig and node tree removed."""
+def drop_degenerate_triangles(document: Dict[str, Any], binary: bytearray, tolerance: float = 1e-9) -> int:
+    """Remove the triangles whose area is at most `tolerance` (model units, a model about 1 tall) from every triangle index array, in place.
+
+    The Blender geometry gate blocks a candidate with "degenerate faces remain" and its own repair leaves one of a Tripo model's
+    zero-area slivers (two in the lancer on horse). The array is compacted in front and the accessor's count lowered."""
+
+    dropped = 0
+    for mesh in document["meshes"]:
+        for primitive in mesh["primitives"]:
+            if primitive.get("mode", 4) != 4 or "indices" not in primitive:
+                continue
+            positions = np.array(_view(document, binary, primitive["attributes"]["POSITION"]), dtype=float)
+            item = document["accessors"][primitive["indices"]]
+            view = document["bufferViews"][item["bufferView"]]
+            dtype = {5125: np.uint32, 5123: np.uint16}[item["componentType"]]
+            start = view.get("byteOffset", 0) + item.get("byteOffset", 0)
+            indices = np.frombuffer(binary, dtype, item["count"], start)
+            triangles = indices.reshape(-1, 3)
+            a, b, c = (positions[triangles[:, k].astype(np.int64)] for k in range(3))
+            keep = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1) > tolerance
+            if keep.all():
+                continue
+            kept = np.ascontiguousarray(triangles[keep]).reshape(-1).copy()
+            indices[: len(kept)] = kept
+            item["count"] = int(len(kept))
+            item["max"], item["min"] = [int(kept.max())], [int(kept.min())]
+            dropped += int((~keep).sum())
+    return dropped
+
+
+def rotate_and_strip(data: bytes, yaw_degrees: float) -> Tuple[bytes, int]:
+    """The GLB (and how many zero-area triangles it lost) with its positions and normals turned by `yaw_degrees` about the vertical, counter-clockwise seen from above, and the rig and node tree removed."""
 
     document, binary = split_glb(data)
     angle = math.radians(yaw_degrees)
@@ -146,16 +176,17 @@ def rotate_and_strip(data: bytes, yaw_degrees: float) -> bytes:
             accessor = document["accessors"][index]
             accessor["min"] = array.min(axis=0).astype(float).tolist()
             accessor["max"] = array.max(axis=0).astype(float).tolist()
+    dropped = drop_degenerate_triangles(document, binary)
     document.pop("skins", None)
     document.pop("animations", None)
     document["nodes"] = [{"name": f"mesh_{i}", "mesh": i} for i in range(len(document["meshes"]))]
     document["scenes"] = [{"nodes": list(range(len(document["meshes"])))}]
     document["scene"] = 0
-    return join_glb(document, binary)
+    return join_glb(document, binary), dropped
 
 
 def prepare_mount_glb(path: Path, load: bool) -> Dict[str, Any]:
-    """Rewrite a plain-model export in place for the mount route and report what changed (yaw in degrees, whether a rig was dropped)."""
+    """Rewrite a plain-model export in place for the mount route and report what changed (yaw in degrees, whether a rig was dropped, how many zero-area triangles went)."""
 
     path = Path(path)
     data = path.read_bytes()
@@ -164,6 +195,7 @@ def prepare_mount_glb(path: Path, load: bool) -> Dict[str, Any]:
     points, triangles = working_points(document, binary)
     yaw = feet_yaw_degrees(points, triangles, load)
     turned = abs(yaw) >= YAW_TOLERANCE_DEGREES
-    if turned or had_rig:
-        path.write_bytes(rotate_and_strip(data, yaw if turned else 0.0))
-    return {"yaw_degrees": round(yaw, 2), "turned": turned, "rig_dropped": had_rig}
+    rewritten, dropped = rotate_and_strip(data, yaw if turned else 0.0)
+    if turned or had_rig or dropped:
+        path.write_bytes(rewritten)
+    return {"yaw_degrees": round(yaw, 2), "turned": turned, "rig_dropped": had_rig, "degenerate_triangles_dropped": dropped}

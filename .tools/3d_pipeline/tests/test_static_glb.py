@@ -93,6 +93,22 @@ class StaticGlbTests(unittest.TestCase):
         self.assertNotIn("skins", document)
         self.assertEqual(document["nodes"], [{"name": "mesh_0", "mesh": 0}])
 
+    def test_zero_area_triangles_are_dropped(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "m.glb"
+        data = quadruped(0.0, rigged=False)
+        document, binary = static_glb.split_glb(data)
+        index = document["accessors"][2]
+        view = document["bufferViews"][2]
+        indices = np.frombuffer(binary, np.uint32, index["count"], view["byteOffset"])
+        indices[0:3] = [5, 5, 5]  # one triangle of a single point
+        path.write_bytes(static_glb.join_glb(document, bytes(binary)))
+        report = static_glb.prepare_mount_glb(path, False)
+        self.assertEqual(report["degenerate_triangles_dropped"], 1)
+        after, _ = static_glb.split_glb(path.read_bytes())
+        self.assertEqual(after["accessors"][2]["count"], index["count"] - 3)
+
     def test_the_turn_follows_the_sign_of_the_yaw(self):
         for yaw in (-35.0, 35.0):
             path, _ = self.prepare(yaw, rigged=False)

@@ -536,7 +536,8 @@ def run_intake(
 
             mount_prepared = static_glb.prepare_mount_glb(base, bool((spec.get("tripo") or {}).get("load")))
             print(f"Mount model: yaw {mount_prepared['yaw_degrees']} degrees{' (turned onto Y)' if mount_prepared['turned'] else ''}"
-                  f"{', the Tripo rig dropped (the kit rigs a mount itself)' if mount_prepared['rig_dropped'] else ''}", file=sys.stderr)
+                  f"{', the Tripo rig dropped (the kit rigs a mount itself)' if mount_prepared['rig_dropped'] else ''}"
+                  f"{', ' + str(mount_prepared['degenerate_triangles_dropped']) + ' zero-area triangles dropped' if mount_prepared['degenerate_triangles_dropped'] else ''}", file=sys.stderr)
         write_static_textures(base, base.with_name(base.stem + "_textures"))
         outputs["generation"] = write_manifest(job, base, task_id, sources, textures=True)
         write_task(job, generation_stage, "image-to-3d", task_id, sources)
