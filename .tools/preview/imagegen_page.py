@@ -53,12 +53,12 @@ EXTRA_STYLE = """
 .vanilla{background:#6a6f78}
 .batch{margin:56px 0 0;padding-top:10px;border-top:3px solid #3a414b}.batch:first-of-type{margin-top:28px}
 .batch>h2.title{font-size:22px;margin:18px 24px 4px}.batch>h2.title small{font-size:13px;font-weight:400;opacity:.7}
-.picks{position:sticky;bottom:0;z-index:3;margin:18px 24px 0;padding:12px 16px;background:#232a33;border:1px solid #555;border-radius:8px 8px 0 0;font-size:13px;box-shadow:0 -6px 14px #000a}
+.picks{margin:18px 24px 0;padding:12px 16px;background:#232a33;border:1px solid #555;border-radius:8px;font-size:13px}
 .picks h3{margin:0 0 6px;font-size:15px}.picks ol{margin:0;padding-left:20px}.picks li{margin:5px 0}
 .picks button,.regen button,.pickrow button{padding:4px 12px;border-radius:6px;border:1px solid #666;background:#2a3038;color:#eee;cursor:pointer;margin-right:6px}
 .picks button:disabled,.regen button:disabled{opacity:.4;cursor:not-allowed}.picks .count{margin-left:6px;opacity:.85}
 .picks .hint{color:#f0a060;margin-left:4px}.picks code{background:#0c0d10;padding:1px 5px;border-radius:3px}
-.picks textarea{display:none;width:100%;box-sizing:border-box;min-height:60px;max-height:26vh;margin-top:8px;background:#0c0d10;color:#cfd;border:1px solid #333;font:12px monospace}
+.picks textarea{display:none;width:100%;box-sizing:border-box;min-height:60px;max-height:40vh;margin-top:8px;background:#0c0d10;color:#cfd;border:1px solid #333;font:12px monospace}
 .picks textarea.has{display:block}
 .who{margin-left:10px;font-size:13px}.who input{background:#0c0d10;color:#eee;border:1px solid #555;border-radius:4px;padding:3px 6px;width:170px}
 .batch.error .msg{margin:12px 24px;padding:10px 14px;border:1px solid #a44;border-radius:8px;background:#2a1a1a}
@@ -110,6 +110,7 @@ function sync(){
       regen.querySelector('button.regen-btn').disabled=!typed&&!asking;
       regen.querySelector('button.regen-btn').textContent=asking?'New candidates requested (undo)':'Ask for new candidates';
       regen.querySelector('.need').textContent=typed||asking?'':'Type a reason to enable the button.';
+      const ms=sec.querySelector('.mstate');ms.textContent=c?ms.dataset.base.replace(/\\.$/,'')+' (apply your picks to record it).':ms.dataset.base;
       if(!c){head.textContent='';head.className='yourpick';return}
       const which=regen.querySelector('.which').value;
       if(c.action==='pick'){head.textContent='Your pick: '+c.cand;head.className='yourpick';entries.push({asset_id:asset,candidate_id:c.cand,action:'pick',picker:picker})}
@@ -122,7 +123,7 @@ function sync(){
     if(entries.length&&!picker)problems.push('Type your name in the name field at the top, once.');
     const out=batch.querySelector('textarea.out'),ready=entries.length>0&&!problems.length;
     out.value=entries.length?JSON.stringify(entries,null,2)+'\\n':'';out.classList.toggle('has',entries.length>0);
-    out.style.height='auto';if(entries.length)out.style.height=Math.min(out.scrollHeight+4,innerHeight*0.26)+'px';
+    out.style.height='auto';if(entries.length)out.style.height=Math.min(out.scrollHeight+4,innerHeight*0.4)+'px';
     batch.querySelector('.count').textContent=entries.length?entries.length+' choice'+(entries.length===1?'':'s'):'no choices yet';
     batch.querySelector('.hint').textContent=!entries.length?'Pick or regenerate something first.':problems.join(' ');
     batch.querySelectorAll('.picks button').forEach(b=>{b.disabled=!ready;b.title=ready?'':(entries.length?problems.join(' '):'Pick or regenerate something first')});
@@ -354,11 +355,11 @@ def item_section(batch: str, item: Dict[str, Any], pictures: Pictures, number: i
 		for r in item.get("regenerations") or [] if isinstance(r, dict))
 	history = f"<div class='history'>{history}</div>" if history else ""
 	picked = item.get("picked")
-	state = f"Picked in the manifest: {text(picked)}." if picked else "No candidate picked in the manifest yet."
+	state = f"The tool has recorded this pick: {text(picked)}." if picked else "The tool has no pick recorded yet."
 	return (
 		f"<section class='subject' data-asset='{text(asset)}'><h2>{text(asset)} <small>({text(item.get('family'))}, {text(item.get('canvas'))})</small>"
 		f"<span class='yourpick'></span></h2>"
-		f"<p class='ingame'>{text(item.get('brief'))}</p><p class='ingame'>{state}</p>{history}"
+		f"<p class='ingame'>{text(item.get('brief'))}</p><p class='ingame mstate' data-base='{text(state)}'>{state}</p>{history}"
 		f"<div class='natrow'><div class='lead'>Native size, side by side: the base game first, then the candidates (click a picture to enlarge)</div>{''.join(natives)}</div>"
 		f"<div class='rowlabel'>Base game, for comparison</div>{ref_row}"
 		f"<div class='rowlabel'>Candidates</div><div class='cards'>{''.join(cards)}</div>"
