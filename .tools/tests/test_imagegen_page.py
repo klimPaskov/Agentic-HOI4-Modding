@@ -80,12 +80,12 @@ class ImagegenPageTest(unittest.TestCase):
 			self.assertIn(f"<button data-kind='{status}'>", page)
 		self.assertIn("GENERATED ASSET", page)
 		self.assertIn("ALPHA_EDGE", page)
-		self.assertIn("Regenerated: replaced gate-c1, too dark", page)
+		self.assertIn("Regenerated earlier: replaced gate-c1, too dark", page)
 		self.assertIn("picked in the manifest", page)
 		self.assertIn(".hoi4-imagegen/batches/alpha.picks.json", page)
 		self.assertIn("apply_picks", page)
 		self.assertIn("a.download=name+'.picks.json'", page)
-		self.assertIn("No vanilla reference", page)  # beta's moon lists none
+		self.assertIn("lists no base game picture", page)  # beta's moon lists none
 
 	def test_every_img_src_is_relative_to_the_store_and_exists(self):
 		self.two_batches()
@@ -153,6 +153,29 @@ class ImagegenPageTest(unittest.TestCase):
 		self.run_page("--all")
 		self.assertIn("<div id='zoom'>", self.page())
 		self.assertIn("const buttons=", self.page())
+
+	def test_readable_times_counts_findings_and_pick_anyway(self):
+		self.two_batches()
+		self.run_page("--all")
+		page = self.page()
+		self.assertIn("made 10 Dec 2026 09:00 UTC", page)
+		self.assertIn("updated 10 Dec 2026 10:00 UTC", page)
+		self.assertEqual(imagegen_page.when("2026-12-10T20:00:00+02:00"), "10 Dec 2026 18:00 UTC")
+		self.assertEqual(imagegen_page.when("soon"), "soon")
+		self.assertIn("All (5)", page)
+		self.assertIn("Failed Validation (1)", page)
+		self.assertIn("the edge is not cleanly transparent", page)
+		self.assertIn("Pick anyway", page)
+		self.assertIn("Your name (saved with the picks)", page)
+		self.assertIn("Base game, for comparison", page)
+		self.assertIn("Not happy with these? Ask for new candidates", page)
+		self.assertIn("<li>Save the file as <code>.hoi4-imagegen/batches/alpha.picks.json</code>", page)
+		self.assertLess(page.index("data-asset='lamp'"), page.index("<div class='picks'>"))  # the picks box follows the assets
+
+	def test_finding_text_uses_the_manifest_message_then_the_kit_wording_then_the_code(self):
+		self.assertIn("custom words", imagegen_page.finding_line({"code": "X1", "message": "custom words"}))
+		self.assertIn("cut off", imagegen_page.finding_line("GFX-TRUNCATED"))
+		self.assertEqual(imagegen_page.finding_line("SOMETHING_NEW"), "SOMETHING_NEW")
 
 
 if __name__ == "__main__":
