@@ -19,8 +19,8 @@ route then makes it a burn on the exported files, which the game reads as vanill
    `wire_unit.py` from the plan this module writes beside the files (`<stem>_burn.json`).
 
 The checks for this death (`burn_findings`) replace the lying-body ones: BURN-STANDS, BURN-IN-PLACE, BURN-SHRINK, BURN-GROUNDED,
-BURN-HOVER, BURN-SINK, BURN-NO-FLYOFF, BURN-END, BURN-PARTICLE and BURN-WINGS. The kit's deformation checks read the clip up to the burn's start: after it the
-pose is held and only scaled.
+BURN-HOVER, BURN-SINK, BURN-NO-FLYOFF, BURN-END, BURN-KEPT (a part the job keeps, `kept_part`), BURN-PARTICLE and BURN-WINGS. The
+kit's deformation checks read the clip up to the burn's start: after it the pose is held and only scaled.
 """
 
 from __future__ import annotations
@@ -408,34 +408,85 @@ def _sink(mesh: pdx_deform.SkinnedMesh, channels, frames: int, ground: float, st
     return lift
 
 
-def keep_parts(mesh: pdx_deform.SkinnedMesh, channels, frames: int, start: int, ground: float, scale: np.ndarray, limb: np.ndarray,
-               keep: Sequence[str]) -> List[str]:
-    """Bones whose skin outlasts the burn (the job's `tripo.burn_keep`, the ZIN devil's skull, which his revival needs): each keeps its full
-    world size while the body shrinks under it (its scale divided by what the burn put on the bones above it), and comes down with the
-    body's burn until its lowest point rests on the ground. Returns the bones kept."""
+def kept_part(mesh: pdx_deform.SkinnedMesh, keep: Sequence[str]) -> List[str]:
+    """The bones a burn keeps, from the job's `tripo.burn_keep`: each named bone and the bones below it, except a limb or wing that is not
+    named itself, which burns as before. ValueError when the list cannot be done as written."""
 
-    kept = [name for name in keep if name in mesh.bones and name in channels]
+    if not keep:
+        return []
+    if not isinstance(keep, (list, tuple)) or not all(isinstance(name, str) for name in keep):
+        raise ValueError(f'tripo.burn_keep must be a list of bone names such as ["Head"], not {keep!r}')
+    unknown = [name for name in keep if name not in mesh.bones]
+    if unknown:
+        raise ValueError(f"tripo.burn_keep names no bone of the mesh: {', '.join(unknown)} (names are case sensitive, the bones are {', '.join(mesh.bones)})")
+    whole = [name for name in keep if name == HEAP_BONE or mesh.parents[mesh.bones.index(name)] < 0]
+    if whole:
+        raise ValueError(f"tripo.burn_keep cannot keep {', '.join(whole)}: the hips carry the whole body and {HEAP_BONE} is the ash heap itself")
+    named, roots = set(keep), set(limb_roots(mesh))
+
+    def kept(index: int) -> bool:
+        while index >= 0 and mesh.bones[index] not in named:
+            if mesh.bones[index] in roots:
+                return False
+            index = mesh.parents[index]
+        return index >= 0
+
+    return [name for index, name in enumerate(mesh.bones) if kept(index)]
+
+
+def _depth(mesh: pdx_deform.SkinnedMesh, index: int) -> int:
+    return 0 if mesh.parents[index] < 0 else 1 + _depth(mesh, mesh.parents[index])
+
+
+def _kept_groups(mesh: pdx_deform.SkinnedMesh, part: set) -> List[tuple]:
+    """The kept bones as connected pieces, parents first: (top bone, the piece's bones)."""
+
+    groups: Dict[int, List[int]] = {}
+    for index in sorted(part, key=lambda i: _depth(mesh, i)):
+        top = index
+        while mesh.parents[top] in part:
+            top = mesh.parents[top]
+        groups.setdefault(top, []).append(index)
+    return list(groups.items())
+
+
+def keep_parts(mesh: pdx_deform.SkinnedMesh, channels, frames: int, start: int, ground: float, whole: np.ndarray,
+               kept: Sequence[str]) -> Dict[str, Dict[str, list]]:
+    """Bones whose skin outlasts the burn (`kept_part`, the ZIN devil's skull, which his revival needs): each ends at the world size it had
+    before the burn (`whole`, (F, B)) while the body shrinks under it, and each connected piece comes down with the body's burn until its
+    lowest point rests on the ground. A limb or wing that hangs from a kept bone and is not kept burns to the size it would have had.
+    Returns the rest pose of any bone the clip did not key yet."""
+
+    part = {mesh.bones.index(name) for name in kept}
     roots = set(limb_roots(mesh))
+    burning = [i for i, name in enumerate(mesh.bones) if name in roots and i not in part and mesh.parents[i] in part]
+    anim = pdx_deform.Animation(30.0, frames, channels)
+    burnt = _world_scales(pdx_deform.skinning_matrices(mesh, anim), mesh)
+    added: Dict[str, Dict[str, list]] = {}
+    for index in sorted([*part, *burning], key=lambda i: _depth(mesh, i)):  # parents first: a child's size includes its parent's
+        name = mesh.bones[index]
+        if name not in channels:
+            t, q, s = _decompose(_rest_local(mesh, name))
+            channels[name] = {"t": np.tile(t, (frames, 1)), "q": np.tile(q, (frames, 1)), "s": np.full(frames, s)}
+            added[name] = {"t": t, "q": q, "s": [s]}
+        now = _world_scales(pdx_deform.skinning_matrices(mesh, anim), mesh)[:, index]
+        target = whole[:, index] if index in part else burnt[:, index]
+        channels[name]["s"] = channels[name]["s"] * target / np.maximum(now, 1e-9)
     dominant = pdx_deform.dominant_bones(mesh)
     lower = smoothstep(((np.arange(frames) - start) / float(BURN_FRAMES) - BODY_DELAY) / (1.0 - BODY_DELAY))
-    for name in kept:
-        index = mesh.bones.index(name)
-        above, parent = [], mesh.parents[index]
-        while parent >= 0:
-            above.append(mesh.bones[parent])
-            parent = mesh.parents[parent]
-        factor = scale * (limb if roots & set(above) else 1.0)
-        channels[name]["s"] = channels[name]["s"] / np.maximum(factor, 1e-6)
-        anim = pdx_deform.Animation(30.0, frames, channels)
+    for top, members in _kept_groups(mesh, part):
+        own = np.isin(dominant, members)
+        if not own.any():
+            raise ValueError(f"tripo.burn_keep keeps {mesh.bones[top]}, but no vertex mainly follows it or the bones below it: "
+                             "name the bone that carries that part's skin")
         skinning = pdx_deform.skinning_matrices(mesh, anim)
         world = skinning @ np.linalg.inv(mesh.inverse_bind)[None]
-        own = dominant == index
-        parent = mesh.parents[index]
+        parent = mesh.parents[top]
         for frame in range(start, frames):
             low = float(pdx_deform.skin(mesh, skinning[frame])[own, 1].min())
             drop = np.array([0.0, float(lower[frame]) * (ground - low), 0.0])
-            channels[name]["t"][frame] = channels[name]["t"][frame] + np.linalg.solve(world[frame, parent, :3, :3], drop)
-    return kept
+            channels[mesh.bones[top]]["t"][frame] = channels[mesh.bones[top]]["t"][frame] + np.linalg.solve(world[frame, parent, :3, :3], drop)
+    return added
 
 
 def burn_death(mesh_path: Path, anim_path: Path, keep: Sequence[str] = ()) -> dict:
@@ -456,6 +507,8 @@ def burn_death(mesh_path: Path, anim_path: Path, keep: Sequence[str] = ()) -> di
         channels[name] = held
     held_anim = pdx_deform.Animation(anim.fps, frames, channels)
     joints = pdx_motion.posed_joints(mesh, held_anim)
+    kept = kept_part(mesh, keep)
+    whole = _world_scales(pdx_deform.skinning_matrices(mesh, held_anim), mesh)  # before the burn scales anything
     ground = float(mesh.positions[:, 1].min())
     feet = [leg.ankle for leg in legs.legs]
     point = np.array([float(joints[start, feet, 0].mean()), ground, float(joints[start, feet, 2].mean())])
@@ -473,7 +526,7 @@ def burn_death(mesh_path: Path, anim_path: Path, keep: Sequence[str] = ()) -> di
     for name in limb_roots(mesh):
         channels[name]["s"] = channels[name]["s"] * limb
     channels[hips]["t"][:, 1] -= _sink(mesh, channels, frames, ground, start, t)
-    kept = keep_parts(mesh, channels, frames, start, ground, scale, limb, keep)
+    added = keep_parts(mesh, channels, frames, start, ground, whole, kept) if kept else {}
     rest_t, rest_q, rest_s = _decompose(_rest_local(mesh, HEAP_BONE))
     heap = {"t": np.tile(rest_t, (frames, 1)), "q": np.tile(rest_q, (frames, 1)), "s": np.full(frames, rest_s)}
     # From the burn's start the hidden heap moves from where the hips carry it to the ground point and turns upright (a smoothstep up to the
@@ -492,7 +545,7 @@ def burn_death(mesh_path: Path, anim_path: Path, keep: Sequence[str] = ()) -> di
         heap_world[:3, 3] = (1.0 - move[frame]) * (hips_world @ rest_local)[:3, 3] + move[frame] * point
         heap["t"][frame], heap["q"][frame], heap["s"][frame] = _decompose(np.linalg.inv(hips_world) @ heap_world)
     channels[HEAP_BONE] = heap
-    write_anim(anim_path, channels, frames, {HEAP_BONE: {"t": rest_t, "q": rest_q, "s": [rest_s]}})
+    write_anim(anim_path, channels, frames, {**added, HEAP_BONE: {"t": rest_t, "q": rest_q, "s": [rest_s]}})
     return {"kind": KIND, "burn_start": start, "burn_frames": BURN_FRAMES, "heap_start": int(start + round(HEAP_FROM * BURN_FRAMES)),
             "frames": frames, "fps": anim.fps, "end_scale": END_SCALE, "ground_point": [round(float(v), 4) for v in point], "kept": kept}
 
@@ -605,28 +658,60 @@ def _end_state(mesh, skinning, scales, plan, masks, end: int, start: int, hips: 
         out.append(_finding("BURN-END", clip, "the burn's end state is wrong: " + ", ".join(problems)))
 
 
-def _kept_state(mesh, skinning, scales, plan, kept, kept_bones, end: int, clip: str, out: List[dict], numbers: dict) -> None:
-    """BURN-KEPT: a part the burn keeps (the devil's skull) ends at its full size, resting on the ground, within the ash heap's reach of
-    where the body burnt."""
+def _kept_state(mesh, skinning, scales, plan, end: int, clip: str, out: List[dict], numbers: dict) -> None:
+    """BURN-KEPT: every bone the burn keeps (the devil's skull) ends at its full size, and each kept piece rests on the ground within the
+    ash heap's reach of where the body burnt."""
 
     height = max(mesh.height, 1e-6)
     ground = float(mesh.positions[:, 1].min())
-    last = pdx_deform.skin(mesh, skinning[end - 1])[kept]
-    size = float(scales[end - 1, kept_bones].min())
-    low = float(last[:, 1].min() - ground) / height
     point = np.asarray(plan["ground_point"], float)
-    reach = float(np.linalg.norm((last.mean(axis=0) - point)[[0, 2]]))
-    radius = float((plan.get("heap") or {}).get("radius", reach))
-    numbers.update(kept_scale=round(size, 3), kept_lowest=round(low, 4), kept_reach=round(reach, 4))
-    problems = []
-    if abs(size - 1.0) > 0.02:
-        problems.append(f"it is {size:.2f} of its size")
-    if abs(low) > GROUND_TOLERANCE:
-        problems.append(f"its lowest point is {low:.1%} of the height off the ground")
-    if reach > radius:
-        problems.append("it lies outside the ash heap")
+    part = {mesh.bones.index(name) for name in plan["kept"] if name in mesh.bones}
+    problems = [f"{name} is no bone of the mesh" for name in plan["kept"] if name not in mesh.bones]
+    if part:
+        order = sorted(part)
+        sizes = scales[end - 1, order]
+        worst = int(np.argmax(np.abs(sizes - 1.0)))
+        numbers["kept_scale"] = round(float(sizes[worst]), 3)
+        if abs(float(sizes[worst]) - 1.0) > 0.02:
+            problems.append(f"{mesh.bones[order[worst]]} is {float(sizes[worst]):.2f} of its size")
+    dominant = pdx_deform.dominant_bones(mesh)
+    posed = pdx_deform.skin(mesh, skinning[end - 1])
+    lows, reaches = [], []
+    for top, members in _kept_groups(mesh, part):
+        last = posed[np.isin(dominant, members)]
+        if not len(last):
+            problems.append(f"no vertex mainly follows {mesh.bones[top]}, so nothing of it is kept")
+            continue
+        lows.append(float(last[:, 1].min() - ground) / height)
+        reaches.append(float(np.linalg.norm((last.mean(axis=0) - point)[[0, 2]])))
+        if abs(lows[-1]) > GROUND_TOLERANCE:
+            problems.append(f"the lowest point of {mesh.bones[top]} is {lows[-1]:.1%} of the height off the ground")
+        if reaches[-1] > float((plan.get("heap") or {}).get("radius", reaches[-1])):
+            problems.append(f"{mesh.bones[top]} lies outside the ash heap")
+    if lows:
+        numbers.update(kept_lowest=round(max(lows, key=abs), 4), kept_reach=round(max(reaches), 4))
     if problems:
         out.append(_finding("BURN-KEPT", clip, "the part the burn keeps is wrong at the end: " + ", ".join(problems)))
+
+
+def _fire(plan: dict, locators: Sequence[str], clip: str, out: List[dict]) -> None:
+    """BURN-PARTICLE: the mesh has the plan's locator and its fire and smoke cover the burn."""
+
+    locator_ok = plan.get("locator") in set(locators)
+    timed = particles_cover(plan)
+    if not locator_ok or not timed:
+        out.append(_finding("BURN-PARTICLE", clip, f"the burn's locator {plan.get('locator')!r} is {'in' if locator_ok else 'missing from'} the mesh and its fire and smoke "
+                            f"{'cover' if timed else 'do not cover'} the burn"))
+
+
+def _wings(scales: np.ndarray, wing_bones: List[int], start: int, hips: int, clip: str, out: List[dict], numbers: dict) -> None:
+    """BURN-WINGS: no wing is larger in scale than the body during the burn."""
+
+    if wing_bones:
+        over = float((scales[start:][:, wing_bones] - scales[start:, hips][:, None]).max())
+        numbers["wing_over_body_scale"] = round(over, 4)
+        if over > 1e-3:
+            out.append(_finding("BURN-WINGS", clip, f"a wing is {over:.2f} larger in scale than the body during the burn: the wings shrink no later than the body"))
 
 
 def burn_findings(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, plan: dict, clip: str, locators: Sequence[str] = ()) -> tuple:
@@ -637,8 +722,8 @@ def burn_findings(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, plan
     start, end = int(plan["burn_start"]), anim.frames
     dominant = pdx_deform.dominant_bones(mesh)
     heap = dominant == (mesh.bones.index(HEAP_BONE) if HEAP_BONE in mesh.bones else -2)
-    wing_bones = [i for i, name in enumerate(mesh.bones) if name.startswith("Wing")]
     kept_bones = [mesh.bones.index(name) for name in plan.get("kept") or [] if name in mesh.bones]
+    wing_bones = [i for i, name in enumerate(mesh.bones) if name.startswith("Wing") and i not in kept_bones]  # a kept wing stays whole
     kept = np.isin(dominant, kept_bones)
     body = ~heap & ~kept
     legs = pdx_motion.find_legs(mesh)
@@ -662,6 +747,7 @@ def burn_findings(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, plan
     series: Dict[str, list] = {"tops": [], "cells": [], "reach": []}
     lows = []
     _heap_mask, _limb_mask, torso = body_masks(mesh)
+    torso = torso & ~kept  # a kept part lies on the ground by itself: it neither hides nor makes a hover or a sink
     settle_begins = start + int(round(SETTLE_FROM * BURN_FRAMES))
     settled = start + int(round(SETTLE_TO * BURN_FRAMES))
     resting, deepest = [], []
@@ -696,18 +782,10 @@ def burn_findings(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, plan
         if sunk > SINK_LIMIT:
             out.append(_finding("BURN-SINK", clip, f"the torso sinks {sunk:.1%} of the height under the ground (limit {SINK_LIMIT:.0%}): it vanishes into the ground", share=round(sunk, 4)))
     _end_state(mesh, skinning, scales, plan, (heap, body, np.isin(dominant, wing_bones)), end, start, hips, clip, out, numbers)
-    if kept_bones:
-        _kept_state(mesh, skinning, scales, plan, kept, kept_bones, end, clip, out, numbers)
-    locator_ok = plan.get("locator") in set(locators)
-    timed = particles_cover(plan)
-    if not locator_ok or not timed:
-        out.append(_finding("BURN-PARTICLE", clip, f"the burn's locator {plan.get('locator')!r} is {'in' if locator_ok else 'missing from'} the mesh and its fire and smoke "
-                            f"{'cover' if timed else 'do not cover'} the burn"))
-    if wing_bones:
-        over = float((scales[start:][:, wing_bones] - scales[start:, hips][:, None]).max())
-        numbers["wing_over_body_scale"] = round(over, 4)
-        if over > 1e-3:
-            out.append(_finding("BURN-WINGS", clip, f"a wing is {over:.2f} larger in scale than the body during the burn: the wings shrink no later than the body"))
+    if plan.get("kept"):
+        _kept_state(mesh, skinning, scales, plan, end, clip, out, numbers)
+    _fire(plan, locators, clip, out)
+    _wings(scales, wing_bones, start, hips, clip, out, numbers)
     return out, numbers
 
 
