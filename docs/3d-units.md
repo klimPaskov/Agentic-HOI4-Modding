@@ -10,7 +10,7 @@ Tripo is the default generator since November 2026 and the route this guide desc
 | Preset | For | Status |
 | --- | --- | --- |
 | `humanoid` | Humanoid, empty hands | An unarmed soldier-sized unit passed every check but still read as an ordinary soldier at map size (November 2026). Follow the map-read step (card step 7) with care. |
-| `armed_humanoid` | Humanoid with a weapon | Passed two fresh reviews on two units, one with a polearm and one with a glaive and a shield (November 2026). |
+| `armed_humanoid` | Humanoid with a weapon | Passed two fresh reviews on two units at the model and rig stage, one with a polearm and one with a glaive and a shield (November 2026). The weapon contract (the weapon held in place on its bone in every clip) is not verified yet, and no firearm unit has passed. Treat a weapon as the open part of this type. |
 | `large_creature` | Large creature on two legs | Passed two fresh reviews on one unit with a club (November 2026). Very long arms and fur are not proven yet. |
 | `winged_humanoid` | Winged humanoid | Passed two fresh reviews on one unit with membrane wings (November 2026). Very wide thin wings and feathered wings are not proven yet. |
 | `winged_quadruped` | Winged beast on four legs | Not proven: no winged four-legged unit has passed review yet (November 2026). Ask before you spend. |
@@ -18,11 +18,11 @@ Tripo is the default generator since November 2026 and the route this guide desc
 | `quadruped` | Beast on four legs | A heavy four-legged body passed on the same rig (November 2026). A slim runner is not proven yet. |
 | `rider` | Rider for a mount | Seat the rider with the kit (`rider_seat`, the `3d-horse` route), never with Tripo motions: in a blind trial (December 2026) Tripo's `sit` preset and a text-to-motion "rider astride a trotting horse" left the rider standing or sitting on a chair, over the horse's withers, and lost to the kit's seat. A seated Tripo rider is still not proven for every unit (November 2026). |
 | `tank` | Tank or armoured car | Proven on the M2A4 light tank (November 2026): every check, and two fresh reviews at the review bar in each of two runs, sized to vanilla's US light tank. Known limits of a Smart Mesh source in close-up, not cuts to the design: small hatch and flap blocks on the glacis, thin machine-gun barrels, fender flanges, open-edge marks, blotchy painted spokes, and track links that do not read at game size (as vanilla's). |
-| `artillery` | Towed gun | Not proven: only a procedural stand-in (box carriage, cylinder barrel, disc wheels) has passed the route's checks (December 2026). No Tripo gun has been made or reviewed yet. Ask before you spend. |
-| `plane` | Plane | Passed two fresh reviews (November 2026). |
-| `ship` | Ship | Passed two fresh reviews (November 2026). |
-| `building` | Building | Not proven: earlier passes were on simplified redraws and do not count (November 2026). |
-| `landmark` | Landmark | Not proven: earlier passes were on simplified redraws and do not count (November 2026). |
+| `artillery` | Towed gun | A heavy towed howitzer passed the checks and a fresh review offline (December 2026), sized to vanilla's artillery by footprint. Its barrel proportion is still open, and it has not been loaded in the game yet. |
+| `plane` | Plane | Passed two fresh reviews on a test plane made from a prompt (November 2026). That proves the route only: no plane made from a mod's detailed reference has passed yet, and none has been loaded in the game. |
+| `ship` | Ship | Passed two fresh reviews on a test ship made from a prompt (November 2026). That proves the route only: no ship made from a mod's detailed reference has passed yet, and none has been loaded in the game. |
+| `building` | Building | A coastal fortress casemate passed a fresh review offline, and a forge works loaded in the game on Linux (December 2026). Earlier passes on simplified redraws do not count. |
+| `landmark` | Landmark | A lighthouse with a keeper's cottage passed a fresh review offline (December 2026), not loaded in the game yet. Earlier passes on simplified redraws do not count. |
 <!-- PROVEN_TYPES:END -->
 
 ## How to use it
