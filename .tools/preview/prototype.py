@@ -17,6 +17,7 @@ Exit status: 0 ok, 1 the design has faults, 2 bad input.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import html
 import importlib
@@ -185,15 +186,35 @@ def resolve_assets(design: Dict[str, Any], mod_root: Path, out_dir: Path) -> Dic
 		skin = importlib.import_module("prototype_skin")
 	except ImportError:
 		return {}
-	return skin.resolve_assets(design, mod_root, out_dir)
+	return inline(skin.resolve_assets(design, mod_root, out_dir), out_dir)
 
 
-def page_html(design: Dict[str, Any], store: Path, assets: Dict[str, str]) -> str:
+def inline(assets: Dict[str, str], out_dir: Path) -> Dict[str, str]:
+	"""Each picture as a data URI, so the page is one self-contained file that opens anywhere, even as a snapshot or an attachment."""
+	result = {}
+	for name, relative in assets.items():
+		path = out_dir / relative
+		if path.is_file() and path.suffix.lower() == ".png":
+			result[name] = "data:image/png;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+	return result
+
+
+def skin_style(design: Dict[str, Any], mod_root: Path, out_dir: Path) -> str:
+	"""CSS that dresses the page in the game's own interface textures, empty when the game is not found."""
+	try:
+		skin = importlib.import_module("prototype_skin")
+	except ImportError:
+		return ""
+	return skin.skin_css(design, mod_root, out_dir) if hasattr(skin, "skin_css") else ""
+
+
+def page_html(design: Dict[str, Any], store: Path, assets: Dict[str, str], skin: str = "") -> str:
 	data = dict(design)
 	data["_hash"] = design_hash(design)
 	data["_assets"] = assets
+	data["_skinned"] = bool(skin)
 	kind = design["kind"]
-	style = asset("runtime.css") + asset(f"{kind}.css") + asset("skin.css")
+	style = asset("runtime.css") + asset(f"{kind}.css") + skin
 	script = f"const DESIGN = {embed(data)};\n" + asset("runtime.js") + "\n" + asset(f"{kind}.js") + "\nPROTO.start();\n"
 	sources = sorted({n["source"] for n in design.get("numbers") or []})
 	note = (f"<p class='proto-note'><b>Prototype.</b> A playable draft of the design, not the game. "
@@ -226,7 +247,7 @@ def build(design_path: Path, mod_root: Path, design: Dict[str, Any]) -> Path:
 	out_dir.mkdir(parents=True, exist_ok=True)
 	assets = resolve_assets(design, mod_root, out_dir)
 	target = out_dir / f"{design['slug']}.html"
-	target.write_text(page_html(design, store, assets), encoding="utf-8", newline="\n")
+	target.write_text(page_html(design, store, assets, skin_style(design, mod_root, out_dir)), encoding="utf-8", newline="\n")
 	manifest_path = out_dir / "index.json"
 	try:
 		entries = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else []
