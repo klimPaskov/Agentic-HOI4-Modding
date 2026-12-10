@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "a17214b1c8d4bb72494589ab174a69ee2775de0d",
+  "generated_for_revision": "6ee9e3a582bf8f85390774ff03aaeb1831816533",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -244,8 +244,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "ef59d5604b9efb96724fd9ed2c077dd3547abd6019546de87e7e901664c04930",
-          "size": 61894
+          "sha256": "ee465df665cd9a26da4531c014c1e1f700aae256975cca2c8b6395d668a61041",
+          "size": 64915
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -604,8 +604,8 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "0b5813749032499e6e6f95a9092acc3330d2f691b6c1aef95f80fc68b377fecc",
-          "size": 32732
+          "sha256": "66e9a46dc19012d727818eb7764abc2b36f7f2417e512d71519e1b194c46940f",
+          "size": 36633
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
@@ -6759,8 +6759,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
-          "size": 15570
+          "sha256": "c10ef9ff91b06ab938b54a6c9ae088de32f4aba7dfd532358ab8fec49a9b1d7e",
+          "size": 16080
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -12273,8 +12273,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
-          "size": 15570
+          "sha256": "c10ef9ff91b06ab938b54a6c9ae088de32f4aba7dfd532358ab8fec49a9b1d7e",
+          "size": 16080
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -13557,8 +13557,8 @@
         },
         {
           "path": "docs/3d-units.md",
-          "sha256": "807d09d75a186ac754a99364bdea58e815e0694acc8f710ed2b7005d777e0ccd",
-          "size": 390599
+          "sha256": "92c6a02901c387df19a1945478c8d59be88269b12d4badc129ff69858f324d5d",
+          "size": 391523
         }
       ]
     },
@@ -15722,6 +15722,11 @@
           "size": 29961
         },
         {
+          "path": ".tools/3d_pipeline/lib/static_glb.py",
+          "sha256": "9cfb3a68b179850ed55dbf44083ac3fe056d5204f89bf4393a05c66a6c590c59",
+          "size": 10041
+        },
+        {
           "path": ".tools/3d_pipeline/lib/static_kinds.py",
           "sha256": "cb6242ac26ed756c59f71e65ab191645da7045201d90852ab8efeca38dd4ff57",
           "size": 164080
@@ -17152,6 +17157,11 @@
           "size": 3011
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_static_glb.py",
+          "sha256": "39eb498384d83c8924a14f2e35d77a0f40515ba7ff94253f5d701f3e986510f2",
+          "size": 5496
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_static_kinds.py",
           "sha256": "4ffee036bf62b0239b4ee629e442743575f56fa20a18723a58c05c1bbc8a08fd",
           "size": 72770
@@ -17783,8 +17793,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo_intake.py",
-          "sha256": "a6a0b574b89118e843092fe4538c4c6c94806c7f75b7ce44467e99b08034bc1b",
-          "size": 34432
+          "sha256": "50cd8c4566e8c59f62351baecd59976e6307d88d74e648817bf9093817afa04e",
+          "size": 36036
         },
         {
           "path": ".tools/3d_pipeline/verify_environment.py",
@@ -25693,8 +25703,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
-          "size": 15570
+          "sha256": "c10ef9ff91b06ab938b54a6c9ae088de32f4aba7dfd532358ab8fec49a9b1d7e",
+          "size": 16080
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -31241,8 +31251,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
-          "size": 15570
+          "sha256": "c10ef9ff91b06ab938b54a6c9ae088de32f4aba7dfd532358ab8fec49a9b1d7e",
+          "size": 16080
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -36789,8 +36799,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
-          "size": 15570
+          "sha256": "c10ef9ff91b06ab938b54a6c9ae088de32f4aba7dfd532358ab8fec49a9b1d7e",
+          "size": 16080
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
