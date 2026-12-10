@@ -44,7 +44,7 @@ ROUTE_CONTRACT = tuple(sorted((
     "hoi4.country_write", "hoi4.common_write",
 )))
 # The core profile, which a stdio server lists when nothing chooses profiles (4.13.0, R-4).
-# HOI4 Mod Setup's health check starts the server with a cleared environment, so the manifest
+# HOI4 Agentic Setup's health check starts the server with a cleared environment, so the manifest
 # requires only these; the kit's client registrations set HOI4_AGENT_TOOLS_PROFILES=all.
 REQUIRED_TOOLS = tuple(sorted((
     "hoi4.skill", "hoi4.reference_search", "hoi4.reference_read", "hoi4.reference_context",

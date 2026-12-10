@@ -5,7 +5,7 @@
 
 The library is a separate, versioned download (D-192): `assets/motion/humanoid.json` names its version, URL, size and SHA-256. `fetch`
 downloads it (or takes `--zip`, a copy already downloaded), checks the SHA-256 and unpacks it into `lib/skin_stress.LIBRARY`
-(`assets/motion/humanoid/`, git-ignored). HOI4 Mod Setup offers the same step as a 3D sub-step. A run of the humanoid template needs it.
+(`assets/motion/humanoid/`, git-ignored). HOI4 Agentic Setup offers the same step as a 3D sub-step. A run of the humanoid template needs it.
 
 The library is the humanoid body plan's motion base (D-183) and the skin fit's training set (lib/skin_template.py). Each set is
 `<set>.skeleton.json` (bones, parents, inverse bind matrices and height, no vertices, D-191) plus the unit's `<stem>_<clip>.anim` files,

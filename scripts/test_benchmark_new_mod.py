@@ -24,11 +24,13 @@ from pathlib import Path
 message = sys.argv[1]
 mod = Path("docs/mod")
 mod.mkdir(parents=True, exist_ok=True)
+Path("common").mkdir(exist_ok=True)
+Path("common/landed.txt").write_text("x", encoding="utf-8")
 state = json.loads(Path(".bench_state").read_text()) if Path(".bench_state").exists() else {"n": 0, "prompt": message}
 state["n"] += 1
 Path(".bench_state").write_text(json.dumps(state))
 feature = lambda i, ok: {"id": f"f{i}", "title": "F", "phase": "core", "surfaces": ["country"], "depends_on": [],
-    "acceptance": ["a"], "evidence": ["docs/mod/brief.md"] if ok else [], "passes": ok}
+    "acceptance": ["a"], "evidence": ["common/landed.txt"] if ok else [], "passes": ok}
 if state["n"] == 1:
     for name in ("brief.md", "decisions.md", "canon.md", "progress.md"):
         (mod / name).write_text("x", encoding="utf-8")
@@ -39,6 +41,10 @@ else:
         "scope": {"phases": [{"id": "core"}], "surfaces": ["country"]},
         "live_testing": {"run": "no"}, "planning": {"tier": "legacy"}, "features": [feature(i, i < passed) for i in range(3)]}
     (mod / "ledger.json").write_text(json.dumps(ledger), encoding="utf-8")
+    if not stall and state["n"] >= 3:
+        # A finished build leaves the readiness stamp the gate requires, as the real agent does before calling it ready.
+        import subprocess, sys
+        subprocess.run([sys.executable, "-B", ".tools/check.py", "gate", "--ready"], capture_output=True)
 print(json.dumps({"type": "result", "session_id": "s-%d" % state["n"]}))
 '''
 

@@ -65,6 +65,8 @@ REFERENCES = {
 # battleship sized to the destroyer, the only ship the median is measured on, reads as a fat destroyer beside it.
 SIZE_EXTRAS = {
     "ship": [f"{UNITS}/ships/{name}.mesh" for name in ("generic_light_cruiser", "generic_heavy_cruiser", "generic_battleship", "generic_super_heavy_battleship", "generic_carrier")],
+    "vehicle": [f"{UNITS}/tanks/{name}.mesh" for name in ("generic_tank_medium", "generic_tank_heavy", "ENG_tank_heavy", "SOV_tank_heavy", "GER_tank_heavy")],
+    "plane": [f"{UNITS}/planes/{name}.mesh" for name in ("ENG_plane_medium", "generic_plane_medium", "generic_plane_heavy")],
 }
 # The triangle budget and texture size: the most detailed vanilla model of the whole kind, not only of the size set
 # (a destroyer is the size a ship is drawn at, but vanilla draws ships with up to the budget of its most detailed one).
@@ -610,14 +612,14 @@ SPAN_MARGIN = 0.05
 
 
 def size_row(entry: dict, kind: str, definitions) -> dict:
-    """One vanilla model's row in `size.per_model`: its main measure, entity scale and runtime measure, and for a vehicle its
+    """One vanilla model's row in `size.per_model`: its main measure, entity scale and runtime measure, and for a vehicle or a towed gun its
     footprint (the square root of its length times width), which a job naming the model is sized to (sk.with_size_reference)."""
 
     scale = sk.entity_scale(definitions, entry["rel"])
     measure = sk.main_measure(entry["points"], kind)
     row = {"rel": entry["rel"], "measure": measure, "scale": scale["scale"] if scale else None,
            "runtime": measure * scale["scale"] if scale else None}
-    if kind == "vehicle":
+    if kind in ("vehicle", "artillery"):
         row["footprint"] = sk.footprint(entry["points"])
     return row
 

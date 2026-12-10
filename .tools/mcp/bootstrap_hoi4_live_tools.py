@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install the pinned HOI4 Live Tools release for the current Windows or macOS user.
 
-HOI4 Mod Setup runs this script (``--quiet``) when the HOI4 Live Tools workflow is selected. It downloads the release
+HOI4 Agentic Setup runs this script (``--quiet``) when the HOI4 Live Tools workflow is selected. It downloads the release
 archive named below, checks its size and SHA-256 against the pinned values, extracts it into a private temporary folder
 (no absolute paths, parent references, links, or oversized members), runs that folder's ``install.py`` with the same
 Python, and removes the temporary folder. ``install.py`` creates ``%LOCALAPPDATA%\\hoi4-live-tools`` on Windows or

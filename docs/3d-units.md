@@ -16,7 +16,7 @@ Tripo is the default generator since November 2026 and the route this guide desc
 | `winged_quadruped` | Winged beast on four legs | Not proven: no winged four-legged unit has passed review yet (November 2026). Ask before you spend. |
 | `mount_with_rider` | Mount with a rider | A heavy mount with a load passed (November 2026). A slim mount with a seated rider is not proven yet. |
 | `quadruped` | Beast on four legs | A heavy four-legged body passed on the same rig (November 2026). A slim runner is not proven yet. |
-| `rider` | Rider for a mount | Not proven with a seated Tripo rider yet (November 2026). |
+| `rider` | Rider for a mount | Seat the rider with the kit (`rider_seat`, the `3d-horse` route), never with Tripo motions: in a blind trial (December 2026) Tripo's `sit` preset and a text-to-motion "rider astride a trotting horse" left the rider standing or sitting on a chair, over the horse's withers, and lost to the kit's seat. A seated Tripo rider is still not proven for every unit (November 2026). |
 | `tank` | Tank or armoured car | Proven on the M2A4 light tank (November 2026): every check, and two fresh reviews at the review bar in each of two runs, sized to vanilla's US light tank. Known limits of a Smart Mesh source in close-up, not cuts to the design: small hatch and flap blocks on the glacis, thin machine-gun barrels, fender flanges, open-edge marks, blotchy painted spokes, and track links that do not read at game size (as vanilla's). |
 | `artillery` | Towed gun | Not proven: only a procedural stand-in (box carriage, cylinder barrel, disc wheels) has passed the route's checks (December 2026). No Tripo gun has been made or reviewed yet. Ask before you spend. |
 | `plane` | Plane | Passed two fresh reviews (November 2026). |
@@ -27,7 +27,7 @@ Tripo is the default generator since November 2026 and the route this guide desc
 
 ## How to use it
 
-1. In HOI4 Mod Setup, tick **3D models workflow** (see [Setup](#setup)). Sign in to [Tripo Studio](https://studio.tripo3d.ai) in your browser.
+1. In HOI4 Agentic Setup, tick **3D models workflow** (see [Setup](#setup)). Sign in to [Tripo Studio](https://studio.tripo3d.ai) in your browser.
 2. Tell your coding agent: "Make a 3D unit for `<unit>` with the `hoi4-3d-model-pipeline` skill." That skill is the one entry point. It picks the [preset](#presets) for your kind of model, which holds every Tripo setting, so you never set one by hand.
 3. Approve the reference picture and the credit budget when it asks.
 4. Pick how Tripo is driven:
@@ -104,7 +104,7 @@ Units are rigged with Tripo's auto-rig and animated with its free preset library
 
 ## Setup
 
-[Set up the 3D workflow](3d-setup.md) has the steps for Windows, macOS (Apple Silicon) and Linux, and the `doctor.py` check that says what is missing. On Windows, tick **3D models workflow** in HOI4 Mod Setup. The setup installs, for your user only and checked against pinned SHA-256 digests:
+[Set up the 3D workflow](3d-setup.md) has the steps for Windows, macOS (Apple Silicon) and Linux, and the `doctor.py` check that says what is missing. On Windows, tick **3D models workflow** in HOI4 Agentic Setup. The setup installs, for your user only and checked against pinned SHA-256 digests:
 
 - The kit's 3D pipeline (`.tools/3d_pipeline/`) and the `hoi4-3d-model-pipeline` skill.
 - Blender 5.2.3 from blender.org, when no Blender 5.1 or 5.2 is installed. Set `BLENDER_EXE` to use a particular one.
@@ -113,7 +113,7 @@ Units are rigged with Tripo's auto-rig and animated with its free preset library
 
 The unrestricted Blender Lab MCP server is a development aid for kit maintainers. The setup installs it only with `--with-blender-lab`.
 
-A Meshy key is optional. HOI4 Mod Setup offers it as a sub-step of **3D models workflow**: add a key to use Meshy, leave it empty to use Tripo, which needs none. Without a key the setup prepares only the Blender stage, which is everything the Tripo route needs. With a key it also installs the pinned Meshy MCP server.
+A Meshy key is optional. HOI4 Agentic Setup offers it as a sub-step of **3D models workflow**: add a key to use Meshy, leave it empty to use Tripo, which needs none. Without a key the setup prepares only the Blender stage, which is everything the Tripo route needs. With a key it also installs the pinned Meshy MCP server.
 
 **The Tripo account.** A free account can try the route (about 13 models a month, public models, non-commercial use). A paid plan gives private models, commercial use and enough credits for a unit roster. You sign in yourself. The agent never types your password.
 
@@ -838,7 +838,7 @@ py -3.13 -B .tools/3d_pipeline/tripo/skin_stress.py <unit folder>/<unit>.mesh [-
 Every humanoid gets one skeleton and one skin method, so a new humanoid needs no rule of its own (`lib/skin_template.py`).
 
 - **Skeleton.** The 22 kit bones that both Tripo rigs map onto (`lib/tripo_rig.py`), plus the weapon bone when the unit holds a weapon and the chains its job names (a cloak, a robe's skirt, wings). `skin_template.skeleton_plan` names them.
-- **Motion library.** The humanoid's motion base and the skin fit's training set: clip sets exported from real units, each a `<set>.skeleton.json` (bones, parents, inverse bind matrices, height, no vertices) and its `.anim` files. It is a separate, versioned download. `assets/motion/humanoid.json` names its version, URL, size and SHA-256, and `py -3.13 -B .tools/3d_pipeline/tripo/motion_library.py fetch` downloads and checks it into `assets/motion/humanoid/`. HOI4 Mod Setup offers the same step. `motion_library.py add <unit>.mesh --name <set>` adds a set to a library folder.
+- **Motion library.** The humanoid's motion base and the skin fit's training set: clip sets exported from real units, each a `<set>.skeleton.json` (bones, parents, inverse bind matrices, height, no vertices) and its `.anim` files. It is a separate, versioned download. `assets/motion/humanoid.json` names its version, URL, size and SHA-256, and `py -3.13 -B .tools/3d_pipeline/tripo/motion_library.py fetch` downloads and checks it into `assets/motion/humanoid/`. HOI4 Agentic Setup offers the same step. `motion_library.py add <unit>.mesh --name <set>` adds a set to a library folder.
 - **Skin.** `tripo/skin_template.py <unit folder or .mesh> [--out ...]` starts from the unit's own exported skin and fits its standard-bone weights to the range of motion plus the library. It keeps at most 400 of the library's frames, picked as its most varied poses. The fit penalises the girdle's area growth as well as edge strain, because the gate's girdle tear is area growth. Rows on a weapon or chain bone keep their weights. It then runs the skin stress gate on the range of motion, every library set and the unit's own clips. Exit code 1 means the method failed on this body: report it, and never add a rule for one creature.
 - **Why this method.** A fit to the unit's own clips passes them and fails other motion. The bulky hobgoblin failed 13 of 24 other units' clips that way. A fit to varied whole-body motion keeps passing motion it never saw. A copied donor skin also passed, but it needs the donor's mesh, which the kit does not ship.
 - **Hard rounds.** When the first fit leaves clips failing, every second frame of each failing clip joins the training at three times the weight and the fit runs again from its own result, at most twice. A round is kept only when fewer clips fail. The limits never change. The unit's own exported clips (its made attack and death) train the fit too, because the unit plays them.
@@ -916,6 +916,18 @@ Tripo's rig bends a weapon modelled into the hand, and Tripo's clips animate an 
 6. Pick the clips (step 7) and write them into `tripo.roles`.
 7. Run `py -3.13 -B .tools/3d_pipeline/tripo/arm_unit.py --jobs-config <your 3d_jobs.json> <unit>`. It runs the grip stage with the job's hand, the weapon on its own `Weapon` bone, the hold in idle, move, defend and retreat, the hold fading as the attack starts, the drop at the death's fall and the clearance in every role, then the shield stage for the other hand when the job has `tripo.shield`. It writes `<job folder>/inbox/<asset>__rigged.glb` and the stage reports in `<job folder>/evidence`. `--dry-run` prints the commands and starts nothing.
 8. Go on with the intake (step 8), `run_pilot.py` and the checks, as for any unit.
+
+**The weapon kept in the body (`"source": "fused"`).** A second armed route keeps the weapon where the picture has it: modelled in the closed hand with Smart Mesh, rigged by Tripo with the body, and never taken out or gripped by the kit. In a side-by-side trial on one subject (a warrior with a one-handed great axe, 2026-12-05) four ways were rendered on one sheet and ranked blind by a fresh reviewer. Smart Mesh rigged whole ranked first with no major defect: the axe stayed straight and rigid with the picture's blade and head, the fingers closed round the haft, and the made attack read as a raise and a downward chop. The same picture as an HD Model rigged whole turned the axe into a thin staff swept flat. The HD Model cut apart with Segment and rigged lost the axe's shape. This route is not proven yet: it has not been carried to game files and through a fresh review at game size. The route above stays the default until it is.
+
+1. In the job write `"weapon": {"source": "fused", "hand": "<LeftHand or RightHand>", "name": "<weapon>"}`, with the hand by the rig's side as in step 1 above. Do not write `part`, `bone` or `grip_options`, and no `shield`: the job check refuses them. `make_card.py` writes no card for this route yet, so follow these steps.
+2. Keep the weapon in the picture. Do not redraw the body with empty hands. The picture must show the whole weapon in a closed hand, with its head and blade clear of the body.
+3. Make the model with Smart Mesh (**Clean Topology**, as for a static model), not HD Model. The website makes four variants. Pick the one whose weapon is straight and whole, has the picture's head and blade, and sits in a closed fist.
+4. Rig it with Tripo's biped rig (20) and apply the candidates, as in step 4 above. Write a made attack for the weapon (20). When the picture holds the weapon in one hand, say `in his own right hand only, the left arm held out to the side`: without it the trial's attack took the axe in both hands. Raise the weapon beside the shoulder rather than over the head, because an overhead raise carried the haft through the hair.
+5. Export the body as `<job folder>/armed/<asset>__body.glb`. A model from the Tripo MCP comes compressed: run `tripo/mcp_fetch.py` and the MCP route's in-place step on it first.
+6. Pick the clips (step 7 of the route), write them into `tripo.roles`, and run `tripo/arm_unit.py` as in step 7 above. With a fused weapon it runs no grip stage and copies the body to `<job folder>/inbox/<asset>__rigged.glb`. Go on with the intake, `run_pilot.py` and the checks.
+7. The weapon has no bone of its own, so TRIPO-WEAPON-IN-BODY, TRIPO-WEAPON-BELOW-GROUND and the grip checks do not run. A fresh reviewer judges the weapon on a sheet of the unit at map size, the holding hand close up, the weapon and arm, and consecutive attack frames. Fix what it finds before the unit goes on.
+
+`grip_weapon.py` refuses a hand whose finger has no skin of its own near its bones and names the finger. A body made with the weapon in its hand and then cut apart with Segment has a fist in one piece, so the stage has nothing to curl. Use this route for such a body, or make the body again with open, empty hands.
 
 **When the redraw drifts, stop redrawing.** An image tool redraws the whole figure for every edit, so taking the weapon out of the hand can move other parts away from the passed art. On a ZIN giant (2026-11-27) four redraws each failed a fresh picture review on something new: shorter arms, redder skin, a bodybuilder's chest, a shrunken cloak, blond hair. When the empty-hands picture fails the picture review twice and each redraw drifts, make no further redraw:
 
@@ -1124,7 +1136,12 @@ Mounts are built to vanilla's horse size on the map, which is smaller than vanil
 
 ### Tripo quadrupeds and mounts
 
-Tripo's rig is for humanoids. For a `mount` or `quadruped_beast`, export Tripo's plain textured model (not rigged) into the inbox as `<asset>__model.glb`. The intake records it, and `run_pilot.py` rigs and animates it with the kit's quadruped rules (`adapter/quadruped_layout.py`), with no Tripo rig or clips and no credits after the model. The job adds:
+Tripo's rig is for humanoids. For a `mount` or `quadruped_beast`, export Tripo's plain textured model (not rigged) into the inbox as `<asset>__model.glb`. Make it in this order and stop at the export:
+
+1. **Model** (HD Model, or Smart Mesh for a mount with a rider fused to it, then Texture). Texture on the website has no PBR switch, so:
+2. **Press PBR** (left sidebar, **Generate PBR**, 5 credits, read the price on the button). The kit packs the normal and roughness maps, and a colour-only export stops the intake with "has only a colour map" (found on a lancer on horse, 2026-12-09, after Texture had been pressed without it).
+3. **Never press Auto Rig for a mount.** The kit rigs it from the plain model, so a Tripo rig is 20 credits wasted. If the model already has one, export with **Export Skeleton** off. The intake also drops a rig that came along, and turns the animal onto the Y axis when the picture's three-quarter view left it standing 40 degrees off (Smart Mesh does that, `lib/static_glb.py`).
+4. **Export GLB** and put it in the inbox as `<asset>__model.glb`. The intake records it, and `run_pilot.py` rigs and animates it with the kit's quadruped rules (`adapter/quadruped_layout.py`), with no Tripo rig or clips and no credits after the model. The job adds:
 
 ```
 "unit_type": "mount", "provider": "tripo", "size_vs_horse": 1.7, "size_vs_horse_reason": "...",
@@ -1468,8 +1485,11 @@ Buildings, landmarks, ships, tanks, planes and towed guns have their own route. 
 
 ```
 py -3.13 -B .tools/3d_pipeline/tripo/static_model.py <inbox>/<name>.json --out <job folder>
+py -3.13 -B .tools/3d_pipeline/check_holes.py <job folder>/mod/gfx/models/<folder>/<name> --model-kind <kind> --out <job folder>/holes
 py -3.13 -B .tools/3d_pipeline/tripo/static_sheets.py <job folder>/mod/gfx/models/<folder>/<name> --model-kind <kind> --out <job folder>/review
 ```
+
+The route closes small openings itself, but a Smart Mesh roof can keep a gap the player sees from the map, so run the hole check before the sheets. Pass `--model-kind` to it, and to `repair_unit.py` when it names the repair, so both check the model by its kind's rules (a building's separate barrels and carts are not loose parts of a unit). When the repair's verdict says open loops longer than `--max-hole-edges` are left and the hole check still fails, repair again with the larger limit it names. The ZIN Guild Workshop's roof kept a 38-edge loop at the default 16, and closing it with 40 brought the worst hole from 313 to 12 pixels.
 
 **Check a Smart Mesh trial before you pay for its texture.** Smart Mesh makes untextured variants first, and its Texture button costs 20. Free first:
 
@@ -1591,8 +1611,15 @@ Ask where a unit stands at any time. This reads files only, costs nothing, and p
 py -3.13 -B .tools/3d_pipeline/run_pilot.py --jobs-config <your 3d_jobs.json> --status <unit>
 ```
 
+**A unit that fails its review: try other methods side by side before you repair again.**
+
+1. Before you repair, write down the other ways to make the failing part. List Tripo's own options first: rig topology and spec, Segment, Complete, generate in parts, text-to-motion in segments, Smart Mesh or HD Model. List the kit's repairs after them.
+2. Make two to four of them on the same unit with the same clips. Render each one with the same cameras and frames, one sheet per method: the unit at map size, the holding hand close up, the weapon and arm, and consecutive attack frames. Give a fresh reviewer the sheets, labelled by letter only, with criteria you wrote before the renders, and let it rank them.
+3. Keep the winner and write every method and its result in the job's evidence. Never repeat a method that failed twice.
+
 | Problem | What to do |
 | --- | --- |
+| `grip_weapon refused: the <finger> finger has no skin of its own` | The fist is one piece (a body made with the weapon in its hand and cut apart with Segment). Keep the weapon in the body (`"source": "fused"`, [Armed units](#armed-units)), or make the body again with open, empty hands |
 | Tripo's page looks signed out, or the sign-in code page vanishes | Tripo's service may be down for a few minutes. Wait, then load the page again. Nothing is lost: finished models stay in your Assets |
 | A paid Tripo button was pressed and nothing seems to happen | Do not press it again. Look at the Assets panel and the credit balance first. A new tile or a lower balance means the task started |
 | Tripo's Export button does nothing (no progress, no file) | It happened after many exports in one session. Do not keep pressing it. Look for a blocked-download icon in Chrome's address bar and for Tripo's export limit on your plan, then try again later. The model and its applied clips stay in your Assets |

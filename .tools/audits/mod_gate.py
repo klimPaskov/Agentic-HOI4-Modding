@@ -26,6 +26,14 @@ While the ledger's `state` is `building`, the gate fails when:
 - a feature is open: `passes` is false and it has no recorded `blocker`;
 - a feature passes without evidence: no `evidence` path, a path that does not exist, a dependency that has not passed,
   or one of its machine `checks` (`exists`, `contains`, `count`) failing;
+- a feature passes on a plan alone: every `evidence` path is a spec, pilot, plan or request brief and none is a file of the
+  built mod, a render, a capture or saved check output (a game-content row passes only on what landed in the mod);
+- the user's feedback is not mapped: every `feedback` entry names a feature row, or a recorded `reason` why it is not built;
+- no readiness stamp: when nothing else fails, the gate still requires `gate --ready` to have exited 0 on the current ledger
+  and mod files (the stamp is kept in `.tmp/mod-gate/state.json` and goes stale on any change to either). The Stop hook also
+  blocks once an answer that calls the build ready (play, test, review) while the stamp is missing or stale;
+- a known fault is open: a `faults` entry (found by an audit, a review or a check) is not `fixed`. `gate --ready` prints
+  the same list and is the check to run before telling the user a build is ready to play or review;
 - a mod text file still carries a placeholder marker (TODO, FIXME, TBD or PLACEHOLDER in a script comment or a
   localisation value, lorem ipsum, or a localisation value that only repeats its key), outside the paths the ledger
   lists under `placeholders_allowed` with a reason;
@@ -64,6 +72,9 @@ PROGRESS = Path("docs/mod/progress.md")
 LOCK = Path("docs/mod/ledger.lock.json")
 LOCK_SCHEMA = "hoi4-mod-lock/1"
 PROMPT_LIMIT = 40
+# Evidence that only plans: a spec, a pilot copy, a plan or a request brief proves a design, never the built feature.
+PLAN_EVIDENCE = re.compile(r"^docs/(specs|mod/requests)/|^docs/mod/(brief|canon|decisions|progress|vision|plan)[^/]*$|(^|[/_.\-])(pilot|plan|spec)s?([/_.\-]|$)", re.IGNORECASE)
+NON_GAME_SURFACES = {"docs", "research", "planning"}
 STATE = Path(".tmp/mod-gate/state.json")
 SCHEMA = "hoi4-mod-ledger/1"
 STATES = ("planning", "building", "paused", "complete")
@@ -87,6 +98,10 @@ LEARN_SCRIPT = Path(".tools") / "learn" / "learn.py"
 # without running `learn.py note`, so the hook says so the moment such a message arrives.
 CORRECTION = re.compile(r"(?i)\b(always|never|from now on|do not|don't|stop doing|i said|i told you|correction|corrections|"
 	r"in (?:any|every) (?:project|mod)|must have|that'?s wrong|you forgot)\b")
+FEEDBACK_HINT = ("If this message is feedback on the mod or asks for a change, however small, write one `feedback` entry per point in "
+	"docs/mod/ledger.json (`{\"id\": ..., \"said\": <their words>, \"feature\": <row id>}` or `{..., \"reason\": <why it is not built>}`), add a "
+	"feature row for each point you will build, and show the user the mapping (point, row or reason) in your reply. "
+	"A small request needs a row too. Do not tell them a build is ready until `python -B .tools/check.py gate --ready` exits 0.")
 CORRECTION_HINT = ("If this message corrects you or states a standing rule or preference, run `python -B .tools/learn/learn.py "
 	"note` for it now (`--scope user --origin user` for the person's own preference, `--scope project` for this mod) and say "
 	"so in one line. Saying you will remember is not enough: only a note reaches the next session.")
@@ -290,6 +305,54 @@ def run_machine_check(root: Path, check: Any) -> Optional[str]:
 	return f"`{check.get('text') or check.get('regex')}` occurs {count} time(s) in `{pattern}`, needs {need}"
 
 
+def landed_problem(row: Dict[str, Any]) -> Optional[str]:
+	"""A game-content row passes only on what landed: a mod file, a render, a capture or saved check output, not a plan."""
+	surfaces = row.get("surfaces")
+	if isinstance(surfaces, list) and surfaces and {str(item) for item in surfaces} <= NON_GAME_SURFACES:
+		return None
+	evidence = row.get("evidence")
+	if not isinstance(evidence, list) or not evidence:
+		return None
+	paths = [str(item).replace("\\", "/").lstrip("./") for item in evidence]
+	if all(PLAN_EVIDENCE.search(path) for path in paths):
+		return ("every `evidence` path is a spec, pilot, plan or request brief; add a file of the built mod, a render, a capture "
+			"or saved check output (`docs/mod/evidence/`), or set `passes` back to false")
+	return None
+
+
+def feedback_problems(ledger: Ledger) -> List[str]:
+	"""Every point of the user's feedback is a feature row or has a recorded reason."""
+	entries = ledger.get("feedback")
+	if entries is None:
+		return []
+	if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+		return ["ledger: `feedback` must be a list of objects"]
+	ids = {str(row.get("id")) for row in features_of(ledger)}
+	problems: List[str] = []
+	for index, entry in enumerate(entries, 1):
+		name = f"feedback {entry.get('id') or index}"
+		if not str(entry.get("said", "")).strip():
+			problems.append(f"{name}: `said` must hold the user's words for this point")
+		feature_id, reason = entry.get("feature"), str(entry.get("reason", "")).strip()
+		if feature_id is not None and str(feature_id) not in ids:
+			problems.append(f"{name}: `feature` `{feature_id}` is not a feature row")
+		elif feature_id is None and not reason:
+			problems.append(f"{name}: not mapped; give a `feature` row or a `reason` it is not built")
+	return problems
+
+
+def fault_problems(ledger: Ledger) -> List[str]:
+	"""A known fault (from an audit, a review or a check) is fixed before the build is called ready."""
+	entries = ledger.get("faults")
+	if entries is None:
+		return []
+	if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+		return ["ledger: `faults` must be a list of objects"]
+	return [f"fault {entry.get('id') or index} is open: {str(entry.get('text', '')).strip()[:160] or 'no text'}; fix it, then set `fixed` to true "
+		"with the evidence path in `evidence`" for index, entry in enumerate(entries, 1)
+		if entry.get("fixed") is not True or not entry.get("evidence")]
+
+
 def pass_problems(root: Path, row: Dict[str, Any], passed: Set[str]) -> List[str]:
 	"""Why a feature marked as passed has not earned it."""
 	issues: List[str] = []
@@ -301,6 +364,9 @@ def pass_problems(root: Path, row: Dict[str, Any], passed: Set[str]) -> List[str
 			path = inside(root, item)
 			if path is None or not path.exists():
 				issues.append(f"evidence `{item}` does not exist in the mod")
+	landed = landed_problem(row)
+	if landed:
+		issues.append(landed)
 	issues += [f"passes before its dependency `{d}`" for d in dependencies(row) if d not in passed]
 	checks = row.get("checks", [])
 	for check in checks if isinstance(checks, list) else [checks]:
@@ -648,6 +714,37 @@ def fingerprint(root: Path) -> str:
 	return digest.hexdigest()
 
 
+def content_mark(root: Path) -> str:
+	"""Changes with the ledger or any mod text file, and not with a commit or the gate's own state. A readiness stamp keeps this."""
+	digest = hashlib.sha256()
+	ledger = root / LEDGER
+	digest.update(ledger.read_bytes() if ledger.is_file() else b"")
+	for path in mod_text_files(root):
+		digest.update(path.relative_to(root).as_posix().encode("utf-8") + b"\x00" + path.read_bytes() + b"\x00")
+	return digest.hexdigest()
+
+
+def stamp_fresh(root: Path, state: Dict[str, Any]) -> bool:
+	stamp = state.get("ready")
+	return isinstance(stamp, dict) and stamp.get("mark") == content_mark(root)
+
+
+def stamp_problem(root: Path, state: Dict[str, Any]) -> Optional[str]:
+	if stamp_fresh(root, state):
+		return None
+	return ("no readiness stamp for the current ledger and files: run `python -B .tools/check.py gate --ready` and fix what it "
+		"lists; the stamp goes stale on any change to the ledger or a mod file, so run it again after the last edit")
+
+
+# An answer that tells the user the build can be played, tested or reviewed.
+READY_CLAIM = re.compile(r"(?i)\b(?:(?:is|are|now|it'?s|build|mod)\s+ready\b(?!\s+(?:to\s+(?:build|start|begin)))|ready\s+(?:to|for)\s+(?:play|playing|test|testing|review|try|load|use)\b|ready\s+for\s+you)")
+NOT_READY = re.compile(r"(?i)\b(?:not|isn'?t|never|n'?t)\s+(?:yet\s+)?ready\b")
+
+
+def claims_ready(text: str) -> bool:
+	return bool(READY_CLAIM.search(text)) and not NOT_READY.search(text)
+
+
 def mod_script_list(root: Path) -> Optional[Path]:
 	"""Write every script file of the mod (common/, events/, history/) to a list for the offline load check."""
 	files = sorted(path.relative_to(root).as_posix() for folder in SCRIPT_FOLDERS if (root / folder).is_dir()
@@ -722,6 +819,7 @@ def evaluate(root: Path, state: Optional[Dict[str, Any]] = None, run_static: boo
 		return Gate(True, ["ledger: no features yet; write the feature ledger before building (hoi4-new-mod)"], [], ledger)
 	open_problems, notes = feature_problems(root, ledger)
 	open_problems += phase_order_problems(ledger)
+	open_problems += feedback_problems(ledger) + fault_problems(ledger)
 	if isinstance(ledger.get("planning"), dict):
 		open_problems += mod_plan.plan_problems(root, ledger, building=True)
 		if ledger["planning"].get("tier") == "legacy":
@@ -875,7 +973,7 @@ def last_assistant_text(rows: Sequence[Dict[str, Any]]) -> str:
 
 def agent_tools_down_line(failure: str) -> str:
 	return (f"HOI4 Agent Tools is not connected this session ({failure}). Tell the user in your first answer, suggest restarting "
-		"the session or HOI4 Mod Setup's repair, and report every check it would run (script validation, inspect, lint) as "
+		"the session or HOI4 Agentic Setup's repair, and report every check it would run (script validation, inspect, lint) as "
 		"not run. A raw file read or a local check never replaces it and is never reported as that check passing.")
 
 
@@ -894,9 +992,19 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	if ledger is not None and ledger.get("awaiting_user"):
 		return 0
 	state = load_state(root)
+	if ledger is not None and ledger.get("state") != "planning" and not payload.get("stop_hook_active") 			and claims_ready(last_assistant_text(rows)) and not stamp_fresh(root, state):
+		# Once per stop: the answer calls the build ready but `gate --ready` has not passed on the current files.
+		print(json.dumps({"decision": "block", "reason": "Your answer tells the user the build is ready, but `python -B .tools/check.py "
+			"gate --ready` has not exited 0 on the current ledger and files. Run it now. If it lists problems, fix them and say what "
+			"is open instead of calling the build ready."}))
+		return 0
 	sessions = state.setdefault("sessions", {})
 	record = sessions.setdefault(str(payload.get("session_id") or "unknown"), {"blocks": 0, "idle": 0, "mark": ""})
 	gate = evaluate(root, state)
+	if gate.active and not gate.problems and gate.ledger is not None and gate.ledger.get("state") == "building":
+		missing = stamp_problem(root, state)
+		if missing:
+			gate = Gate(True, [missing], gate.notes, gate.ledger)
 	if not gate.active or not gate.problems:
 		record.update(blocks=0, idle=0)
 		save_state(root, state)
@@ -957,7 +1065,7 @@ def agent_tools_warning(root: Path) -> Optional[str]:
 		return None
 	return (f"HOI4 Agent Tools is registered in .mcp.json but `{command}` is not installed, so its lookups and validation "
 		"are unavailable this session. Tell the user before working without it, mark every check it would have run as "
-		"unavailable, and suggest HOI4 Mod Setup's repair or `python .tools/mcp/bootstrap_hoi4_agent_tools.py`.")
+		"unavailable, and suggest HOI4 Agentic Setup's repair or `python .tools/mcp/bootstrap_hoi4_agent_tools.py`.")
 
 
 def hook_session_start(root: Path) -> int:
@@ -1019,6 +1127,8 @@ def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 	text = str((payload or {}).get("prompt") or "").strip()
 	if routing_wanted(ledger) and not error and not gate_off():
 		print(ROUTING_HINT)
+	if text and ledger is not None and not error and ledger.get("state") in ("building", "complete", "paused") and not gate_off():
+		print(FEEDBACK_HINT)
 	if text and not gate_off() and CORRECTION.search(text) and (root / LEARN_SCRIPT).is_file():
 		print(CORRECTION_HINT)
 	stated = mod_plan.detect_level(text) if text and not gate_off() else None
@@ -1075,12 +1185,46 @@ def set_state(root: Path, action: str, value: Optional[str]) -> int:
 	return 0
 
 
+def ready(root: Path) -> int:
+	"""Exit 0 only when the build may be called ready to play or review: no open row, no unmapped feedback, no open fault."""
+	ledger, error = load_ledger(root)
+	if error or ledger is None:
+		print(f"ready: {error or 'no ' + LEDGER.as_posix()}")
+		return 2
+	rows = features_of(ledger)
+	problems = [f"feature `{row.get('id')}` is open: passes is false and no recorded blocker"
+		for row in rows if row.get("passes") is not True and not row.get("blocker")]
+	passed = {str(row.get("id")) for row in rows if row.get("passes") is True}
+	for row in rows:
+		if row.get("passes") is True:
+			problems += [f"{row.get('id')}: {issue}" for issue in pass_problems(root, row, passed)]
+	problems += feedback_problems(ledger) + fault_problems(ledger)
+	if ledger.get("state") == "building":
+		gate = evaluate(root, load_state(root))
+		problems += [problem for problem in gate.problems if problem not in problems]
+	state = load_state(root)
+	if problems:
+		state.pop("ready", None)
+	else:
+		state["ready"] = {"mark": content_mark(root), "at": now()}
+	save_state(root, state)
+	for problem in problems:
+		print(f"ready: {problem}")
+	print(f"ready: NOT ready, {len(problems)} problem(s); fix them first and never list them beside an invitation to test"
+		if problems else "ready: no open row, no unmapped feedback, no open fault")
+	return 1 if problems else 0
+
+
 def report(root: Path) -> int:
 	state = load_state(root)
 	gate = evaluate(root, state)
 	if gate.ledger is None and not gate.problems:
 		print(f"gate: no {LEDGER.as_posix()}, so there is no whole-mod build to check")
 		return 0
+	if gate.active and not gate.problems and gate.ledger is not None and gate.ledger.get("state") == "building":
+		missing = stamp_problem(root, state)
+		if missing:
+			gate = Gate(True, [missing], gate.notes, gate.ledger)
 	if gate.active:
 		save_state(root, state)
 	for problem in gate.problems:
@@ -1117,6 +1261,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 	group.add_argument("--resume", action="store_true", help="make the gate active again after --pause")
 	group.add_argument("--archive", action="store_true", help="move a complete ledger and its progress log to docs/mod/history/")
 	group.add_argument("--amend", metavar="TARGET", help="ask the user to change the agreed plan for a feature id or `scope`; with --approve, record their yes")
+	group.add_argument("--ready", action="store_true", help="exit 0 only when the build may be called ready to play or review")
 	group.add_argument("--hook", choices=("stop", "session-start", "prompt"), help="Claude Code hook adapter (reads the hook JSON)")
 	parser.add_argument("--reason", default="", help="with --amend: why the agreed text has to change")
 	parser.add_argument("--approve", action="store_true", help="with --amend: record that the user agreed")
@@ -1139,6 +1284,8 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 		return set_state(root, "pause", arguments.pause)
 	if arguments.resume:
 		return set_state(root, "resume", None)
+	if arguments.ready:
+		return ready(root)
 	if arguments.archive:
 		return archive(root)
 	if arguments.amend is not None:

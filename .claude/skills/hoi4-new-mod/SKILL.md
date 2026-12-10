@@ -24,7 +24,16 @@ Decide this before building, from the request and the mod's files, and never fro
 - **Big:** the request adds something new that has parts on two or more surfaces (map, country, history, ideas, characters, focus tree, events, decisions, units, technology, art, localisation, interface), such as a nation, a focus tree with its rewards, an event chain with its pictures and effects, or a mechanic with its decisions and screens; or you expect to build more than about five features, or to need more than one sitting.
 - **Small:** it changes something that exists or adds one self-contained thing on one surface: a fix, a rebalance, a rename, one event, one decision, one idea, one localisation block, one icon.
 
-A big request in an existing mod runs this workflow scaled to the request (below). A small one needs no brief, ledger or gate: do it directly with the owning skill. Record the size and the reason in `docs/mod/decisions.md` for a big request, and say it in one line for a small one. When a small request grows past the line while you work, stop and treat it as big.
+A big request in an existing mod runs this workflow scaled to the request (below). A small one in a mod without a `docs/mod/ledger.json` needs no brief, ledger or gate: do it directly with the owning skill. In a mod that has a ledger, a small request still gets its row (next section). Record the size and the reason in `docs/mod/decisions.md` for a big request, and say it in one line for a small one. When a small request grows past the line while you work, stop and treat it as big.
+
+## Feedback on a mod with a ledger
+
+When the user answers, reviews, plays or asks for anything on a mod that has `docs/mod/ledger.json`, before you change a file:
+
+1. Split the message into points, one per thing they said or asked, however small ("the flag is dull", "make the map bigger", "rename the faction").
+2. Write one `feedback` entry per point in the ledger: `{"id": "f1", "said": "<their words>", "feature": "<row id>"}`, or `{"id": "f2", "said": "...", "reason": "<why it is not built, or what you asked the user>"}`. A point you will build also gets a feature row (a small request needs a row today), with acceptance lines and `passes: false`. A ledger in state `complete` goes back to `building` when you add the row.
+3. Show the user the mapping in your reply: each point, then its row or its reason. A point with neither is a fault in your reply.
+4. `python -B .tools/check.py gate` fails while an entry names no row and gives no reason, and the prompt hook reminds you on every message once a ledger exists.
 
 ## Scaled to an existing mod
 
@@ -62,8 +71,9 @@ All of them live in `docs/mod/`, so every session and every client finds them in
 6. **Plan the whole mod (or the whole request) in phases.** The brief's build plan aims at the complete mod the idea implies, built in order: a playable core first (the country, its map presence, a focus tree and the first events), then each expansion. The mod is playable after every phase, and nothing is cut: an expansion is the next part of the same mod, never a later maybe. Shrinking the plan needs the user's approval.
 7. **Agree the art style early.** Make the ledger's first art feature the style round: a few pictures in the brief's style (a flag, a portrait, an icon), shown to the user once with `gate --wait`. Every feature that needs art depends on it, and after it each feature makes its own art.
 8. **Write the ledger.** Break the scope into features with `references/feature-ledger.md`: one row per buildable unit that covers every surface of `scope.surfaces`, each in its `phase`, with dependencies in build order, acceptance criteria, machine checks where a file or count proves part of it, the `vision` pillars it serves, and `passes: false`. Set `state` to `building` once the user has agreed the plan, or once you applied the suggestions because the user said to work without questions.
-9. **Build, one feature at a time.** Follow the session routine. For each feature open the owning skill (`hoi4-map-states`, `hoi4-focus-trees`, `hoi4-events`, `hoi4-decisions-missions`, `hoi4-characters-leaders`, `hoi4-imagegen` and the others in `CLAUDE.md`), write a feature spec with `hoi4-feature-planning` when the feature needs design depth, implement it completely, run its checks, have the matching specialist audit it (`references/feature-ledger.md`, Independent audit), and only then set `passes: true` with the evidence paths.
-10. **Finish at the gate.** `python -B .tools/check.py gate` passes only when every feature has passed with evidence or carries a recorded true blocker, no placeholder is left, and the static checks are clean. Then write the completion report that `CLAUDE.md` section 5 requires, set `state` to `complete`, and lead the report with what the user must do (for example enable the mod in the launcher).
+9. **Build, one feature at a time.** Follow the session routine. For each feature open the owning skill (`hoi4-map-states`, `hoi4-focus-trees`, `hoi4-events`, `hoi4-decisions-missions`, `hoi4-characters-leaders`, `hoi4-imagegen` and the others in `CLAUDE.md`), write a feature spec with `hoi4-feature-planning` when the feature needs design depth, implement it completely, run its checks (`hoi4.script_guard` on the files you wrote, `hoi4.package_check` on the feature's manifest, `hoi4.mechanic_test` for an effect that changes numbers or flags, `hoi4.unit_inspect` for units: `hoi4-project-rules` `mcp-usage.md`, Route notes), have the matching specialist audit it (`references/feature-ledger.md`, Independent audit), and only then set `passes: true` with the evidence paths. Evidence is what landed: a file of the built mod, a render, a capture or saved check output. A spec, a pilot copy or a plan is never evidence that a game-content feature passed, and the gate rejects a row whose evidence is only those.
+10. **Before you say it is ready.** Never tell the user a build is ready to play or review while a gate row is open or a review of yours found a fault. Record each fault from an audit, a review or a check in the ledger `faults` list (`{"id", "text", "found_by", "fixed": false}`), fix it, then set `fixed: true` with the proving path in `evidence`. A known fault is fixed first, never listed beside an invitation to test. Run `python -B .tools/check.py gate --ready` in the same turn: say "ready" only when it exits 0, and run `hoi4.mod_health` once before it (about 3 to 5 minutes on a large mod). A passing `--ready` leaves a readiness stamp that goes stale on any later change to the ledger or a mod file, so run it again after your last edit, and again after each user message that changed anything. The Stop hook blocks an answer that calls the build ready without a fresh stamp.
+11. **Finish at the gate.** `python -B .tools/check.py gate` passes only when `gate --ready` has exited 0 on the current files (the stamp), every feature has passed with evidence or carries a recorded true blocker, no placeholder is left, and the static checks are clean. Then write the completion report that `CLAUDE.md` section 5 requires, set `state` to `complete`, and lead the report with what the user must do (for example enable the mod in the launcher).
 
 ## Session routine
 
@@ -72,7 +82,7 @@ Every session, a resumed one and a new one after a context reset alike, starts t
 1. Read `docs/mod/progress.md`, the ledger, `brief.md` and `canon.md`.
 2. Run the baseline: `python -B .tools/check.py quick` (and `python -B .tools/check.py gate`). Fix a regression before new work.
 3. Take the next feature the gate names: the first open, unblocked feature of the earliest unfinished phase whose dependencies have passed.
-4. Build it, verify it, record `evidence` and set `passes`, append to `progress.md`, and commit the feature on its own.
+4. Build it, verify it, record `evidence` and set `passes`, append to `progress.md`, run `python -B .tools/check.py gate --ready` when it was the last open row and before any hand-over message, and commit the feature on its own.
 5. Run `python -B .tools/check.py gate` and continue with the next feature.
 
 One feature per step keeps each change reviewable and lets a new context pick up from the files alone. A subagent may research, audit or produce assets for a feature; the main agent still owns the feature's implementation, its evidence and its `passes` flag.
@@ -94,6 +104,7 @@ A blocker is only a true blocker: a decision, asset or approval only the user ca
 - `passes` changes to true only after the feature's acceptance criteria are met and its evidence files exist: check output, a spec section, a render, a log, a report. Never edit `acceptance` or remove a feature to make the gate pass; the gate fails on it. A change needs the user's approval through `gate --amend` and a line in `decisions.md`.
 - Keep established material apart from proposals as `canon.md` says. Write player-facing text only from established canon or from proposals the brief allows the agent to settle.
 - Record every default you apply in `decisions.md` and list it in the final report.
+- Never tell the user a build is ready to play or review unless `gate --ready` exited 0 on the current ledger and files (a stale stamp does not count).
 - Do not stop to ask routine questions. After the consultation, ask again only at the hard gates of `hoi4-feature-planning/references/consultation-questions.md`.
 
 ## References
@@ -102,4 +113,5 @@ A blocker is only a true blocker: a decision, asset or approval only the user ca
 - `references/creative-brief.md`: the brief template and the build plan in phases.
 - `references/mod-consultation.md`: the mod-defining questions with suggested answers, and how to record them.
 - `references/canon-policy.md`: established and proposed material, and how a proposal is promoted.
+- `references/new-country-load-package.md`: the name list, bookmark, descriptor version and idea rules a new country needs to load and show in the game. `.tools/audits/new_country.py` writes the name list and bookmark.
 - `references/feature-ledger.md`: the ledger format (including `scope.kind` and `scope.request` for a big request in an existing mod), the feature catalogue by surface, machine checks and blockers.

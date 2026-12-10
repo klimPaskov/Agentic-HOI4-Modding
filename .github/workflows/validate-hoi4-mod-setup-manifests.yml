@@ -1,4 +1,4 @@
-name: Validate HOI4 Mod Setup manifests
+name: Validate HOI4 Agentic Setup manifests
 
 on:
   workflow_dispatch:

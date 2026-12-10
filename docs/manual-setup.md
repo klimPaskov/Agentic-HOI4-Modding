@@ -1,6 +1,6 @@
 # Manual setup
 
-[HOI4 Mod Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest) does all of this for you, and can update, repair or remove it later. Use these steps only when you set up a mod without the app. Start from a clone of this repository or the [release ZIP](https://github.com/klimPaskov/Agentic-HOI4-Modding/releases/latest/download/Agentic-HOI4-Modding.zip).
+[HOI4 Agentic Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest) does all of this for you, and can update, repair or remove it later. Use these steps only when you set up a mod without the app. Start from a clone of this repository or the [release ZIP](https://github.com/klimPaskov/Agentic-HOI4-Modding/releases/latest/download/Agentic-HOI4-Modding.zip).
 
 ## Claude Code
 
@@ -9,7 +9,7 @@
    ```text
    name="My Mod"
    version="1.0"
-   supported_version="1.*"
+   supported_version="1.20.*"
    ```
 
    The game's launcher also needs a `my_mod.mod` file beside the mod folder, in `Documents/Paradox Interactive/Hearts of Iron IV/mod/` (on Linux `~/.local/share/Paradox Interactive/Hearts of Iron IV/mod/`), with the same lines plus `path="<full path of the mod folder>"`.
@@ -60,7 +60,7 @@ Clients with no skills target read `.claude/skills/` directly. Cline, Devin Desk
 
 ## Optional workflows
 
-- **Live testing:** choose a provider and follow the [live-testing setup guide](../.claude/skills/hoi4-live-playtest/references/setup.md). Clausewitz MCP needs a manual Linux game and server setup. HOI4 Live Tools uses its bootstrap on Windows and macOS.
+- **Live testing:** follow the [live-testing setup guide](../.claude/skills/hoi4-live-playtest/references/setup.md). HOI4 Live Tools uses its bootstrap on Windows and macOS.
 - **Portraits, 3D and Super Events:** copy the workflow's references, tools and runtime assets together. The [manifest](../hoi4-mod-setup.manifest.json) is the file inventory.
 - **ChatGPT project sources:** copy `.tools/package_chatgpt_project_sources.py` (and its Windows `.bat` launcher) and run it yourself. See the [packaging tool guide](../.tools/README.md#chatgpt-source-packaging).
 
@@ -68,4 +68,4 @@ The templates are starting points. Keep only the workflows your mod uses and add
 
 ## Updating
 
-Back up and commit your mod first. HOI4 Mod Setup's update and repair flow shows changes to managed files, keeps your local additions and updates the MCP registrations for the clients you choose. By hand, copy the new files over and run `python .tools/sync/generators.py`.
+Back up and commit your mod first. HOI4 Agentic Setup's update and repair flow shows changes to managed files, keeps your local additions and updates the MCP registrations for the clients you choose. By hand, copy the new files over and run `python .tools/sync/generators.py`.

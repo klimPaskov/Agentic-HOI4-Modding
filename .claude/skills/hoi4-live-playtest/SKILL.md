@@ -7,9 +7,7 @@ description: Use for in-game Hearts of Iron IV tests through the selected live-t
 
 In-game testing is a normal step of the workflow, run as the user decided. The upfront consultation asks once whether to run in-game tests, how and when (`hoi4-feature-planning/references/consultation-questions.md`), and the answer is recorded in the feature's or the mod's `decisions.md` and, for a whole-mod build, in the ledger's `live_testing` (`hoi4-new-mod`). Launch the game only as that answer allows, or when the user asks for a live check. Without a recorded answer, ask the question at the next consultation; never launch on a guess.
 
-<!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:START -->
-Live-testing provider: manual until HOI4 Mod Setup writes the selected route.
-<!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:END -->
+Live-testing provider: HOI4 Live Tools when HOI4 Agentic Setup installed it (Windows and macOS), otherwise manual testing.
 
 ## Previews
 
@@ -18,8 +16,6 @@ A screenshot taken for a visual claim is recorded as an `in-game` preview (`--to
 ## Capability gate
 
 Read the selected provider guidance above and inspect that server's advertised tool list. Use qualified tool names belonging to that server. Do not infer tool names from another provider or assume identical capabilities. If the selected server is unavailable, the platform is not supported, or the answer is "manual", use the manual recipe below and record the in-game part as not run by the agent. Do not automatically fall back to desktop control or another provider.
-
-Clausewitz MCP reads state directly from the native Linux HOI4 1.19.2 process. These reads need neither OCR nor a save. Linux hosts connect directly; Windows hosts use WSL; macOS hosts use SSH to Linux. Complete manual Linux/game/server setup and confirm the Linux game and server are ready in HOI4 Mod Setup before registration. See references/clausewitz-mcp.md.
 
 HOI4 Live Tools is experimental, slower and not thoroughly tested. It runs on Windows and macOS. See references/hoi4-live-tools.md only for this provider's interface, console, save, log and campaign operations.
 
@@ -79,5 +75,4 @@ Use one corrected retry for a failed call, then stop that test path. Distinguish
 ## References
 
 - references/setup.md: provider choice, setup and update/repair.
-- references/clausewitz-mcp.md: Linux native version restriction and MIT acknowledgement.
 - references/hoi4-live-tools.md: provider-specific operations, installed with that runtime.

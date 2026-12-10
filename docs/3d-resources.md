@@ -47,7 +47,7 @@ No Tripo account yet, or want to subscribe? Recommend the maintainer's invite li
 
 https://studio.tripo3d.ai/?utm_source=creator_invite&utm_medium=linkcopy&utm_campaign=referral_landing_page&invite_code=WZ7AIS&uid=2251799817726814
 
-This is the one place the kit keeps the link. Agents, HOI4 Mod Setup and the community bot read it from here.
+This is the one place the kit keeps the link. Agents, HOI4 Agentic Setup and the community bot read it from here.
 
 ## Routes and providers
 
@@ -59,4 +59,4 @@ This is the one place the kit keeps the link. Agents, HOI4 Mod Setup and the com
 
 ## Where an agent finds this
 
-The `hoi4-3d-model-pipeline` skill and agent point here. The kit's README links this page. HOI4 Mod Setup installs the 3D workflow from its **3D models workflow** option.
+The `hoi4-3d-model-pipeline` skill and agent point here. The kit's README links this page. HOI4 Agentic Setup installs the 3D workflow from its **3D models workflow** option.

@@ -251,3 +251,31 @@ class PivotTurn(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FingerSkin(unittest.TestCase):
+    """A finger's skin is found near its own bones, and a fist with a skinless finger is refused by name (the segmented Tripo
+    scavenger, 2026-12-05: numpy's argmax of an empty sequence, with no word of the cause)."""
+
+    chain = np.array([[0.0, 0.0, 0.0], [0.0, 0.02, 0.0], [0.0, 0.04, 0.0], [0.0, 0.06, 0.0], [0.0, 0.08, 0.0]])
+
+    def test_skin_along_the_bones_is_kept_with_its_levels(self) -> None:
+        coords = np.array([[0.0, 0.01, 0.0], [0.0, 0.07, 0.0], [0.5, 0.5, 0.5]])
+        stack = np.array([[1.0, 0.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+        index, level, dropped = G.finger_skin(stack, coords, self.chain, 1.0, "Index")
+        self.assertEqual(index.tolist(), [0, 1])
+        self.assertEqual(level.tolist(), [0, 3])
+        self.assertEqual(dropped, 1)  # the far vertex weighted to the base is a stray
+
+    def test_a_finger_with_only_strays_is_refused_by_name(self) -> None:
+        coords = np.array([[0.5, 0.5, 0.5]])
+        stack = np.array([[1.0], [0.0], [0.0], [0.0]])
+        with self.assertRaises(G.SkinlessFinger) as refused:
+            G.finger_skin(stack, coords, self.chain, 1.0, "Ring")
+        self.assertIn("Ring", str(refused.exception))
+        self.assertIn("fused", str(refused.exception))
+
+    def test_a_finger_with_no_weights_at_all_is_refused(self) -> None:
+        coords = np.zeros((4, 3))
+        with self.assertRaises(G.SkinlessFinger):
+            G.finger_skin(np.zeros((4, 4)), coords, self.chain, 1.0, "Pinky")

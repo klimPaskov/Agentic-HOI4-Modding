@@ -176,7 +176,7 @@ class PosixRoutes(unittest.TestCase):
 
 
 class SetupRunsAPrivateCopy(unittest.TestCase):
-    """HOI4 Mod Setup copies the bootstrap to a private folder and runs it with `python -I --project-root <mod>`."""
+    """HOI4 Agentic Setup copies the bootstrap to a private folder and runs it with `python -I --project-root <mod>`."""
 
     def run_copy(self, *args: str):
         import subprocess

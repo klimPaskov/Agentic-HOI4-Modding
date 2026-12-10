@@ -1,6 +1,6 @@
 """One-command preparation for `.tools/check.py setup`: make a mod ready for `check.py full`.
 
-Run once after installing or updating the tooling (HOI4 Mod Setup runs it), and again whenever `doctor`
+Run once after installing or updating the tooling (HOI4 Agentic Setup runs it), and again whenever `doctor`
 reports a gap. Each step is idempotent and reports what it did:
 
 1. install the Python packages in `.tools/requirements.txt` when one is missing (skip with `--no-install`).

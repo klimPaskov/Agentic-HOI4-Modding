@@ -17,7 +17,7 @@ This file is a router. It keeps what a super-event package is, when to use the s
 
 How to work:
 
-1. Use this skill only when the optional HOI4 Mod Setup super-event runtime is installed or the repository already has an accepted super-event architecture. Otherwise report that the workflow must be installed. Confirm the prefix and paths first ("Optional runtime and registration contract" below).
+1. Use this skill only when the optional HOI4 Agentic Setup super-event runtime is installed or the repository already has an accepted super-event architecture. Otherwise report that the workflow must be installed. Confirm the prefix and paths first ("Optional runtime and registration contract" below).
 2. Decide the super-event's role (section 4 below). The role sets the tone of title, image, quote and audio.
 3. For text, read [text-and-localisation](references/text-and-localisation.md), then [quotes-and-remarks](references/quotes-and-remarks.md) for the quote and the button remark.
 4. For audio, read [audio-research](references/audio-research.md) before searching, then [audio-implementation](references/audio-implementation.md) before converting and wiring.
@@ -141,7 +141,7 @@ The quote, remark, audio, and image subagents produce research notes, final file
 
 ## Optional runtime and registration contract
 
-Use this skill only when the optional HOI4 Mod Setup super-event runtime is installed or the repository already has an accepted super-event architecture. The upstream package uses `hoi4ms_*` only as stable source and manifest names. Installation adapts runtime filenames, scripted identifiers, namespace, sprites, localisation keys, flags, and example text to the confirmed `<mod_prefix>_*` and project name.
+Use this skill only when the optional HOI4 Agentic Setup super-event runtime is installed or the repository already has an accepted super-event architecture. The upstream package uses `hoi4ms_*` only as stable source and manifest names. Installation adapts runtime filenames, scripted identifiers, namespace, sprites, localisation keys, flags, and example text to the confirmed `<mod_prefix>_*` and project name.
 
 The optional package normally installs:
 

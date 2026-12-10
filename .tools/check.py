@@ -36,7 +36,8 @@ Checks (rule ids and levels are defined by each tool; see `.tools/lib/report.py`
 - asset-wiring     `audits/audit_asset_wiring_static.py`   sprite, texture and implicit GFX lookups
 - script-rules     `audits/audit_script_rules.py`          `<=`/`>=`, unary minus, scripted-localisation format codes
 - load-rules       `audits/audit_load_rules.py`            what the game rejects at load and the other checks pass: a byte order
-                   mark in a `common/` script file, scripted-effect or trigger arguments (`$NAME$`, `name = { A = 1 }`)
+                   mark in a `common/` script file, scripted-effect or trigger arguments (`$NAME$`, `name = { A = 1 }`),
+                   `supported_version="1.*"`, `hidden = yes` in an idea, a new country with no name list or bookmark
 - compat-rules     `audits/audit_compat_rules.py`          avoidable fragility beside other mods (warnings and review only): a copied
                    base-game file, a tag or state ID named without need, a vanilla ideology outside an adapter, a fixed grant
 - gui-rules        `audits/audit_gui_rules.py`             interface engine rules a render does not show: a text box
@@ -276,10 +277,10 @@ def finish_setup() -> int:
 
 
 def install_git_hook() -> int:
-	"""Write the optional pre-commit check (never through `core.hooksPath`, which HOI4 Mod Setup refuses)."""
+	"""Write the optional pre-commit check (never through `core.hooksPath`, which HOI4 Agentic Setup refuses)."""
 	hooks_path = subprocess.run(["git", "config", "core.hooksPath"], cwd=REPO_ROOT, capture_output=True, text=True)
 	if hooks_path.stdout.strip():
-		print("setup: git hook: core.hooksPath is set, so nothing was written; HOI4 Mod Setup does not support it")
+		print("setup: git hook: core.hooksPath is set, so nothing was written; HOI4 Agentic Setup does not support it")
 		return 1
 	found = subprocess.run(["git", "rev-parse", "--git-path", "hooks/pre-commit"], cwd=REPO_ROOT, capture_output=True, text=True)
 	if found.returncode != 0:
@@ -333,7 +334,7 @@ CHECKS = (
 		run_report_tool("asset-wiring", "audits/audit_asset_wiring_static.py")),
 	Check("script-rules", ("common/", "events/", "history/"), True,
 		run_report_tool("script-rules", "audits/audit_script_rules.py")),
-	Check("load-rules", ("common/", "events/", "history/"), True,
+	Check("load-rules", ("common/", "events/", "history/", "descriptor.mod"), True,
 		run_report_tool("load-rules", "audits/audit_load_rules.py")),
 	Check("compat-rules", ("common/", "events/", "history/", "interface/", "map/"), True,
 		run_report_tool("compat-rules", "audits/audit_compat_rules.py")),

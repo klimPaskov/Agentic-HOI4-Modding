@@ -206,7 +206,7 @@ def require_meshy_bootstrap(lock_path: Optional[Path] = None) -> None:
     if isinstance(route, dict) and route.get("verified") is False:
         print(
             "The 3D workflow was bootstrapped without Meshy, so Meshy jobs are blocked. Set MESHY_API_KEY, "
-            "restart the shell, and run .tools/3d_pipeline/bootstrap_3d_workflow.py again (through HOI4 Mod Setup)."
+            "restart the shell, and run .tools/3d_pipeline/bootstrap_3d_workflow.py again (through HOI4 Agentic Setup)."
         )
         raise SystemExit(2)
 

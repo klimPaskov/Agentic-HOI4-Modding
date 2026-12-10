@@ -495,7 +495,7 @@ def default_game_root() -> Path:
 
 def kit_game_dir(root: Path) -> Path:
     """The game folder by the kit's one rule (`.tools/lib/game.py`: HOI4_GAME_DIR, then the folder recorded by
-    `check.py setup --save-game-dir`, then the Steam libraries). Read from the selected project, because HOI4 Mod Setup
+    `check.py setup --save-game-dir`, then the Steam libraries). Read from the selected project, because HOI4 Agentic Setup
     runs a private copy of this script. HOI4_GAME_ROOT, the older name, still wins when set."""
     older = os.environ.get("HOI4_GAME_ROOT", "").strip()
     if older:
@@ -788,7 +788,7 @@ def mesh_y_tree_identity(root: Path) -> tuple[str, int]:
 
 
 def meshy_runtime_base() -> Path:
-    """The per-user folder that holds the Meshy runtime. HOI4 Mod Setup's launcher reads the same one on each platform."""
+    """The per-user folder that holds the Meshy runtime. HOI4 Agentic Setup's launcher reads the same one on each platform."""
 
     if WINDOWS:
         value = os.environ.get("LOCALAPPDATA", "").strip()
@@ -1969,7 +1969,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--motion-library",
         action="store_true",
-        help="Also download the humanoid motion library (about 6 MB, checked against its SHA-256). HOI4 Mod Setup ticks it by default.",
+        help="Also download the humanoid motion library (about 6 MB, checked against its SHA-256). HOI4 Agentic Setup ticks it by default.",
     )
     return parser
 
@@ -2042,7 +2042,7 @@ def write_config_texts(pipeline_root: Path, blender_mcp_project: Optional[Path],
 
 def load_heavy_job(pipeline_root: Path = PIPELINE_ROOT):
     """The machine-wide Blender gate (lib/heavy_job.py), read by its path: it needs nothing else, and the pipeline's `lib` package must not
-    join `sys.path` (the kit's own `.tools/lib` shares its name). HOI4 Mod Setup runs a private copy of this script, so the gate
+    join `sys.path` (the kit's own `.tools/lib` shares its name). HOI4 Agentic Setup runs a private copy of this script, so the gate
     is read from the selected project's pipeline, not from beside the script."""
 
     path = pipeline_root / "lib" / "heavy_job.py"
@@ -2070,7 +2070,7 @@ def main() -> int:
         if not (pipeline_root / "bootstrap_3d_workflow.py").is_file():
             raise SetupError(f"The selected project has no installed 3D workflow: {pipeline_root}")
         pipeline_root.joinpath("config").mkdir(parents=True, exist_ok=True)
-        # HOI4 Mod Setup runs a private copy with `python -I`, so the pipeline's helper modules are imported from the project.
+        # HOI4 Agentic Setup runs a private copy with `python -I`, so the pipeline's helper modules are imported from the project.
         if str(pipeline_root) not in sys.path:
             sys.path.insert(0, str(pipeline_root))
 

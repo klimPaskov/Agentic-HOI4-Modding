@@ -34,11 +34,9 @@ Work in this order: `startup-and-log-attribution` until the startup is clean, `l
 
 This skill defines a workflow. It does not install or grant computer-control capabilities.
 
-<!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:START -->
-Live-testing provider: manual until HOI4 Mod Setup writes the selected route.
-<!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:END -->
+Live-testing provider: HOI4 Live Tools when HOI4 Agentic Setup installed it (Windows and macOS), otherwise manual testing.
 
-Follow `hoi4-live-playtest` before any operation. Inspect the selected server tool list, use qualified tool names, and map each step below to an advertised capability. These recipes describe test goals; Windows desktop mechanics apply only to a provider that supports them. Clausewitz supports direct native Linux HOI4 1.19.2 state reads without OCR or saves, and does not promise the Live Tools launch, console, UI, or save operations. Report unsupported steps and request manual observations. Do not automatically fall back to desktop control. Manual desktop testing requires explicit user authorization and available controls.
+Follow `hoi4-live-playtest` before any operation. Inspect the selected server tool list, use qualified tool names, and map each step below to an advertised capability. These recipes describe test goals; Windows desktop mechanics apply only to a provider that supports them. Report unsupported steps and request manual observations. Do not automatically fall back to desktop control. Manual desktop testing requires explicit user authorization and available controls.
 
 ## 2. Required invocation contract
 

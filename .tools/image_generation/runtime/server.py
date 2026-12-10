@@ -1044,7 +1044,7 @@ class Server:
         if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 12000:
             raise ImageRouteError("Add a clear prompt before generating an image.")
         if "model" in args:
-            raise ImageRouteError("Choose the image model in HOI4 Mod Setup instead of the image prompt.")
+            raise ImageRouteError("Choose the image model in HOI4 Agentic Setup instead of the image prompt.")
         is_edit = bool(args.pop("_hoi4_edit_request", False))
         capabilities = _effective_capabilities(self.provider)
         if is_edit and not capabilities.get("image_edits"):

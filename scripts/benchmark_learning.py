@@ -5,7 +5,7 @@
 	python scripts/benchmark_learning.py ... --model haiku --turns 30 --arms learning,control
 	python scripts/benchmark_learning.py --report <run folder>        # summarise an earlier run again
 
-`--template` is a mod folder exactly as HOI4 Mod Setup's "Create new mod" leaves it (a Git repository). It is never
+`--template` is a mod folder exactly as HOI4 Agentic Setup's "Create new mod" leaves it (a Git repository). It is never
 changed: every arm gets its own copy under `<out>/<arm>/mod`. With `--kit`, the kit's current `.tools/`,
 `.claude/settings.json`, `.claude/skills/` and `.claude/agents/` are copied into each copy and section 9 of the copy's
 CLAUDE.md and AGENTS.md (from `## 9.` to the next `## ` heading) is replaced with section 9 of the kit's
@@ -487,7 +487,7 @@ def load_scenario(path: Path) -> Dict[str, Any]:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("--template", type=Path, help="a fresh mod folder made by HOI4 Mod Setup (never changed)")
+	parser.add_argument("--template", type=Path, help="a fresh mod folder made by HOI4 Agentic Setup (never changed)")
 	parser.add_argument("--scenario", type=Path, help="JSON file with the sessions, probes and store caps")
 	parser.add_argument("--out", type=Path, help="run folder; each arm gets <out>/<arm>/mod and <out>/<arm>/home")
 	parser.add_argument("--model", default="haiku", help="model alias passed to the client (default haiku)")
@@ -507,7 +507,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 		parser.error(f"--arms takes {' and '.join(ARMS)}")
 	try:
 		if not (arguments.template / ".git").exists():
-			raise SetupError(f"{arguments.template} is not a Git repository made by HOI4 Mod Setup")
+			raise SetupError(f"{arguments.template} is not a Git repository made by HOI4 Agentic Setup")
 		scenario = load_scenario(arguments.scenario)
 		arguments.out.mkdir(parents=True, exist_ok=True)
 		results = {name: run_arm(name, scenario, arguments) for name in arms}

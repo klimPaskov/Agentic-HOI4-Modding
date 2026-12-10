@@ -32,7 +32,7 @@ On Fedora the same libraries are `libX11 libXi libXxf86vm libXfixes libXrender l
 
 ## Windows
 
-**With HOI4 Mod Setup.** Tick **3D models workflow**. Its sub-steps are the humanoid motion library (ticked by default), the Tripo route (including Tripo Studio MCP for your coding client), and an optional Meshy key (leave it empty to use Tripo, which needs none). Setup copies the 3D tools into your mod and runs the setup below for you. Then run the check in step 3.
+**With HOI4 Agentic Setup.** Tick **3D models workflow**. Its sub-steps are the humanoid motion library (ticked by default), the Tripo route (including Tripo Studio MCP for your coding client), and an optional Meshy key (leave it empty to use Tripo, which needs none). Setup copies the 3D tools into your mod and runs the setup below for you. Then run the check in step 3.
 
 **By hand,** in PowerShell, from your mod folder (the folder with `.tools` in it):
 
@@ -56,7 +56,7 @@ On Fedora the same libraries are `libX11 libXi libXxf86vm libXfixes libXrender l
 
 ## macOS and Linux
 
-The 3D tools come with the kit. HOI4 Mod Setup installs the workflow on Windows, the tested platform. On macOS and Linux Setup does not offer it yet, so use these commands, which are also the Windows fallback when Setup cannot run the step. Run them from a terminal in your mod folder:
+The 3D tools come with the kit. HOI4 Agentic Setup installs the workflow on Windows, the tested platform. On macOS and Linux Setup does not offer it yet, so use these commands, which are also the Windows fallback when Setup cannot run the step. Run them from a terminal in your mod folder:
 
 A new Mac has no Python 3.13. Install it with [Homebrew](https://brew.sh) (`brew install python@3.13`), or without Homebrew through uv:
 

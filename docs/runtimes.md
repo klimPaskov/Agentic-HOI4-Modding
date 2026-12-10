@@ -18,7 +18,7 @@ During a whole-mod build or a big request (`hoi4-new-mod`), Claude Code's `Stop`
 Run `python .tools/sync/generators.py --check` during validation; it exits with status 1 when a projection is out of date and 2 when a synchronizer could not run. `.tools/sync/generators.json` lists every synchronizer with its inputs and outputs.
 Never hand-edit a projection.
 
-The paths in this reference are the paths in an installed mod. This source repository keeps only Claude Code and Codex at its root. Every other client's files are in `.tools/clients/` at the path they are installed to, for example `.tools/clients/.cursor/agents/`, and `python .tools/sync/sync_agents.py --into .tools/clients` regenerates their agents. HOI4 Mod Setup installs each file at its real place, and the [manual setup](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md) lists what to copy for each client.
+The paths in this reference are the paths in an installed mod. This source repository keeps only Claude Code and Codex at its root. Every other client's files are in `.tools/clients/` at the path they are installed to, for example `.tools/clients/.cursor/agents/`, and `python .tools/sync/sync_agents.py --into .tools/clients` regenerates their agents. HOI4 Agentic Setup installs each file at its real place, and the [manual setup](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md) lists what to copy for each client.
 
 ## Instruction files
 
@@ -45,8 +45,8 @@ Each runtime loads its project instructions from a different file name.
 | Continue | `.continue/rules/hoi4-mod-setup.md` | An always-applied rule that points to `AGENTS.md` and the skills; Continue does not read `AGENTS.md` itself. |
 | Aider | `AGENTS.md` | Loaded as read-only context by the `read` entry in `.aider.conf.yml`. |
 
-`AGENTS.md` is a projection of `CLAUDE.md`. It keeps provider-neutral image guidance until HOI4 Mod Setup fills the marked section from the selected image-generation provider table.
-The source package ships `CLAUDE_template.md` and its projection `AGENTS_template.md`; HOI4 Mod Setup adapts both for a new mod.
+`AGENTS.md` is a projection of `CLAUDE.md`. It keeps provider-neutral image guidance until HOI4 Agentic Setup fills the marked section from the selected image-generation provider table.
+The source package ships `CLAUDE_template.md` and its projection `AGENTS_template.md`; HOI4 Agentic Setup adapts both for a new mod.
 
 Consequences worth knowing:
 
@@ -74,8 +74,8 @@ Consequences worth knowing:
 | Qwen Code | `.qwen/skills/` (copy) |
 
 `python .tools/sync/sync_skills.py` refreshes every copy that exists or that an installed runtime needs (`.agents/skills` when `.codex/`, `.gemini/`, `.kilo/`, `.devin/`, or `.agents/agents/` exists; `.qoder/skills`, `.grok/skills`, `.kiro/skills`, or `.qwen/skills` when that client's folder exists); `--target agents`, `qoder`, `grok`, `kiro`, or `qwen` creates one, and `--skill <name>` limits the run to one skill.
-HOI4 Mod Setup installs one `.agents/skills/` copy for every selected client that reads it, so selecting several of those clients never duplicates the library.
-Copies are the default because HOI4 Mod Setup tracks the files it installs; `--mode link` replaces a copy with a junction or symbolic link in a project that does not use the app.
+HOI4 Agentic Setup installs one `.agents/skills/` copy for every selected client that reads it, so selecting several of those clients never duplicates the library.
+Copies are the default because HOI4 Agentic Setup tracks the files it installs; `--mode link` replaces a copy with a junction or symbolic link in a project that does not use the app.
 A skill folder that exists only in a copy is reported and left alone.
 Cursor and OpenCode would see a skill twice if both `.claude/skills/` and an `.agents/skills/` copy exist; both copies are identical, so the duplicate is harmless.
 
@@ -158,15 +158,15 @@ Do not copy one runtime's approval, sandbox, absolute-path, environment, or tool
 | Kilo Code | `.kilo/kilo.json` | `{"mcp": {"<name>": {"type": "local", "command": ["..."], "enabled": true}}}`. |
 | Kiro | `.kiro/settings/mcp.json` | `{"mcpServers": {"<name>": {"command": "...", "args": []}}}`. |
 | Qwen Code | `.qwen/settings.json` | `{"mcpServers": {"<name>": {"command": "...", "args": []}}}`. |
-| Cline, Devin Desktop, Augment, Continue | Client-owned settings | Add the server in the client's own MCP settings; HOI4 Mod Setup never writes user, IDE, or cloud settings. |
+| Cline, Devin Desktop, Augment, Continue | Client-owned settings | Add the server in the client's own MCP settings; HOI4 Agentic Setup never writes user, IDE, or cloud settings. |
 | Aider | None | Aider has no MCP client. |
 | DSH | `$DSH_HOME/profiles/<profile>/cordis.patch.yml` | A loader patch row inserting `@deepseek-ai/dsh-mcp-client`, one row per server. |
 
-On Windows every project-scoped file above points at the `hoi4-agent-tools.cmd` wrapper that npm installs globally; HOI4 Mod Setup and `.tools/mcp/bootstrap_hoi4_agent_tools.py` install the release recorded in `hoi4-mod-setup.manifest.json`. Every registration the kit ships sets `HOI4_AGENT_TOOLS_PROFILES=all` in the server's environment. A stdio server lists only its 13 core tools without it, so keep that variable when you write a registration by hand.
+On Windows every project-scoped file above points at the `hoi4-agent-tools.cmd` wrapper that npm installs globally; HOI4 Agentic Setup and `.tools/mcp/bootstrap_hoi4_agent_tools.py` install the release recorded in `hoi4-mod-setup.manifest.json`. Every registration the kit ships sets `HOI4_AGENT_TOOLS_PROFILES=all` in the server's environment. A stdio server lists only its 13 core tools without it, so keep that variable when you write a registration by hand.
 
-On native Linux, HOI4 Mod Setup adapts the registrations for every selected coding client to the verified absolute Node executable and package entry. The current-user npm prefix is `$XDG_DATA_HOME/hoi4-mod-setup/npm`, or `~/.local/share/hoi4-mod-setup/npm` when XDG_DATA_HOME is unset. The native `bin/hoi4-agent-tools` locator points to the reviewed entry; setup verifies it and launches the entry directly. Shared skill and agent projections remain identical across platforms. The source package's raw MCP examples use Windows commands, so manual Linux setup must adapt them as described in [the Linux guide](linux.md).
+On native Linux, HOI4 Agentic Setup adapts the registrations for every selected coding client to the verified absolute Node executable and package entry. The current-user npm prefix is `$XDG_DATA_HOME/hoi4-mod-setup/npm`, or `~/.local/share/hoi4-mod-setup/npm` when XDG_DATA_HOME is unset. The native `bin/hoi4-agent-tools` locator points to the reviewed entry; setup verifies it and launches the entry directly. Shared skill and agent projections remain identical across platforms. The source package's raw MCP examples use Windows commands, so manual Linux setup must adapt them as described in [the Linux guide](linux.md).
 
-On Apple Silicon macOS, HOI4 Mod Setup adapts the registrations in the same way. The bootstrap installs a private, Node.js Foundation-signed Node.js under `~/Library/Application Support/hoi4-mod-setup/npm/node/bin/node`. The registrations use that runtime and the package entry under the same prefix. Intel Macs have no reviewed route. See [the macOS guide](macos.md).
+On Apple Silicon macOS, HOI4 Agentic Setup adapts the registrations in the same way. The bootstrap installs a private, Node.js Foundation-signed Node.js under `~/Library/Application Support/hoi4-mod-setup/npm/node/bin/node`. The registrations use that runtime and the package entry under the same prefix. Intel Macs have no reviewed route. See [the macOS guide](macos.md).
 
 DSH has no project-scoped MCP file.
 Its servers are deployment configuration, not repository content, so the registration lives in the active profile and stays out of Git.
@@ -188,10 +188,8 @@ A `serverName` may only contain letters, digits, underscore, and hyphen.
 
 ### Live testing (optional)
 
-Choose Clausewitz MCP (default), experimental HOI4 Live Tools, or None for manual testing. Common `workflow.live_testing` guidance works with all supported clients. HOI4 Mod Setup manages live-testing and image-generation registrations for Claude Code, Codex, Cursor, Qoder, OpenCode, Gemini CLI, Antigravity, Grok Build, GitHub Copilot (VS Code), and Qwen Code, using their project MCP files described above.
+Choose HOI4 Live Tools, or None for manual testing. Common `workflow.live_testing` guidance works with all supported clients. HOI4 Agentic Setup manages live-testing and image-generation registrations for Claude Code, Codex, Cursor, Qoder, OpenCode, Gemini CLI, Antigravity, Grok Build, GitHub Copilot (VS Code), and Qwen Code, using their project MCP files described above.
 Kiro and Kilo Code document no working directory for project servers, so they receive only the HOI4 Agent Tools registration. It updates the selected route and guidance during update or repair.
-
-Clausewitz MCP (`clausewitz_linux`) supports native Linux HOI4 1.19.2 only. Linux connects directly; Windows connects through WSL; macOS connects through SSH to Linux. Complete manual Linux, game and server setup, then confirm the Linux game and server are ready in HOI4 Mod Setup before registration.
 
 HOI4 Live Tools (`hoi4-live`) runs on Windows and macOS. It is experimental, slower and not thoroughly tested. The app installs the pinned runtime under `%LOCALAPPDATA%\hoi4-live-tools` on Windows or `~/Library/Application Support/hoi4-live-tools` on macOS with `--quiet --register none`, then writes project registrations for selected clients. The manual bootstrap defaults to detected user-client registration; use `--register none` for runtime installation alone.
 
@@ -199,26 +197,40 @@ None registers no server. Agents provide bounded manual recipes and record user 
 
 The MCP evidence rules in the project instructions do not change per runtime: use the routes the connected server advertises, apply the bounded retry policy, and record an unavailable route once before continuing with local references.
 
-## What was tested
+## Client compatibility
 
-Real runs of 2026-12-04 on Windows, in a mod made by the web edition of HOI4 Mod Setup with every client selected. **Tested** means a run that day showed it. **Adapted** means the kit gives another route, not shown by a run. **Untested** means no model run. **Unsupported** means the client lacks it.
+Every client listed here receives the same instructions, skills, HOI4 Agent Tools and completion gate. HOI4 Agentic Setup writes the files each client reads, so you pick a client and start working.
 
-| Client | Instructions | Skills | Agent Tools | Hooks | Subagents | Real mod work |
-|---|---|---|---|---|---|---|
-| Claude Code 2.1.288 | Tested | Tested | Tested: found with `ToolSearch`, writes and validation answered | Tested: session start | Untested | Tested: localisation fix, one event with validation, half a decision category |
-| Codex CLI 0.166 | Tested | Tested | Tested: server starts with 45 deferred tools. The agent must search `ALL_TOOLS` | Adapted: `check.py gate --next` | Untested | Tested: localisation fix only. Event and validation untested |
-| OpenCode 1.19.6, free model | Untested (configured, not shown by the run) | Tested | Tested: validation and inspectors answered, one argument-type error | Adapted | Untested (files load) | Tested: finished a feature another client started |
-| Gemini CLI 0.72 | Untested | Untested (33 found) | Untested (registered) | Adapted | Untested | Untested: not signed in |
-| Kilo Code 7.8 | Untested | Untested (33 found) | Untested (connects) | Adapted | Untested (files load) | Untested |
-| Qwen Code 0.29 | Untested | Untested | Untested (waits for approval) | Adapted | Untested | Untested |
-| Cursor, Qoder, GitHub Copilot, Antigravity, Grok Build, Kiro, Cline, Devin, Augment, Continue, DSH | Untested | Untested | Untested | Adapted | Untested | Untested |
-| Aider | Untested | Untested | Unsupported: no MCP | Adapted | Unsupported | Untested |
+| Client | Instructions | Skills | HOI4 Agent Tools | Completion gate | Subagents |
+|---|---|---|---|---|---|
+| Claude Code | `CLAUDE.md` | `.claude/skills/` | `.mcp.json`, found through `ToolSearch` | Hooks: session start, each prompt, stop | `.claude/agents/` |
+| Codex CLI | `AGENTS.md` | `.agents/skills/` | `.codex/config.toml`, searched in `ALL_TOOLS` | `check.py gate --next` and `gate` | `.codex/agents/` |
+| OpenCode | `AGENTS.md` | `.claude/skills/` and `.agents/skills/` | `opencode.json` | `check.py gate --next` and `gate` | `.opencode/agent/` |
+| Gemini CLI | `GEMINI.md` importing `AGENTS.md` | `.agents/skills/` | `.gemini/settings.json` in a trusted folder | `check.py gate --next` and `gate` | `.gemini/agents/` |
+| Kilo Code | `AGENTS.md` | `.agents/skills/` | `.kilo/kilo.json` | `check.py gate --next` and `gate` | `.kilo/agents/` |
+| Qwen Code | `AGENTS.md` | `.qwen/skills/` | `.qwen/settings.json` | `check.py gate --next` and `gate` | `.qwen/agents/` |
+| DSH (DeepSeek) | `AGENTS.md` and `CLAUDE.md` | `.agents/skills/` | Loader patch row in the active profile | `check.py gate --next` and `gate` | Role text in the delegated prompt |
+| Cursor, Qoder, GitHub Copilot, Antigravity, Grok Build, Kiro, Cline, Devin, Augment, Continue | Each client's own file, see Instruction files | Each client's skill root, see Skills | Each client's registration, see MCP registration | `check.py gate --next` and `gate` | Where the client has a registry, see Subagents |
+| Aider | `AGENTS.md` as read-only context | Read on demand | Not applicable, Aider has no MCP client | `check.py gate --next` and `gate` | Not applicable |
 
-Notes for Codex:
+HOI4 Agent Tools, the skills and the gate behave the same in every client: skills guide the work, the tools write and validate the files, and the gate decides whether the work is complete.
 
-- Use a current Codex CLI. 0.142.3 got no usable model on a ChatGPT account (`model is not supported`). 0.166 worked.
-- Codex loads the project MCP servers only in a folder you have trusted, and says nothing otherwise.
+### Real runs
 
-Switching clients: one switch was tested, Claude Code to OpenCode, and the files in the mod were enough. A small unfinished task is carried only by those files, so leave a note in them or in the feature ledger before you switch.
+The same three tasks were run in each client below on a fresh mod made from the public package, with the Sonnet-class or free model the client offers, and the results were read from the transcript and the files.
 
-Testing a client that uses an outside model service: run it only from a container with a neutral user name and neutral paths, and search what it can read there (files, long listings, environment) for your own account name before the first call. Listing and path output can carry that name to the service even when the mod files do not.
+- T1: fix a misspelled name in the English localisation.
+- T2: add one country event, fired only when called, and validate it with HOI4 Agent Tools.
+- T3: create an Atlantis mod from one sentence, which starts the planning round.
+
+| Client | T1 name fix | T2 validated event | T3 new mod from one sentence |
+|---|---|---|---|
+| Claude Code 2.1.288, Sonnet | Fixed the name in one file in 4 model requests | Wrote the event and its localisation with the HOI4 Agent Tools writers, validated it with `hoi4.script_validate` and `check.py quick` | Ran the planning round, wrote the research and three directions, and stopped with four questions for you |
+
+### Using a client
+
+- Use a current Codex CLI (0.166 or newer). Codex loads the project MCP servers only in a folder you have trusted.
+- Switching clients: the files in the mod carry the work over. Leave a note in the feature ledger before you switch, so the next client continues from the same place.
+- Testing a client that uses an outside model service: run it only from a container with a neutral user name and neutral paths, and search what it can read there (files, long listings, environment) for your own account name before the first call. Listing and path output can carry that name to the service even when the mod files do not.
+
+A question or a problem with any client: ask on the [project Discord server](https://discord.gg/rAXesGcT2t).

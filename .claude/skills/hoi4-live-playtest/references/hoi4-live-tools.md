@@ -10,7 +10,7 @@ Live testing runs as the user decided. Use this provider when the recorded in-ga
 
 ## Before the first call
 
-1. Confirm the server is connected: the `hoi4_*` tools are listed. If not, the user installs it with HOI4 Mod Setup or `python install.py` from the release (see `references/setup.md`); tell them and stop the live part. Do not script the desktop yourself.
+1. Confirm the server is connected: the `hoi4_*` tools are listed. If not, the user installs it with HOI4 Agentic Setup or `python install.py` from the release (see `references/setup.md`); tell them and stop the live part. Do not script the desktop yourself.
 2. Call `hoi4_status` once. It reports the process, window, playset, session mode (`test` or `campaign`), lock holder, recent saves, screen, date and open popups. Everything that follows starts from it.
 3. Check the playset: the mod under test must be enabled. The game reads mods only at launch, so a changed playset needs a restart.
 4. Take the desktop lock for a multi-step run: `hoi4_lock action=acquire purpose=<short text>`; release it when you finish or fail. If another holder has it, wait or report; never break a live holder's lock.
@@ -81,7 +81,7 @@ State which cases ran live, the saves and marks used, the observed popups, value
 
 ## Reference map
 
-- `references/setup.md`: install, register, upgrade and troubleshoot the server (the HOI4 Mod Setup app does this for you).
+- `references/setup.md`: install, register, upgrade and troubleshoot the server (the HOI4 Agentic Setup app does this for you).
 
 
 ## Installation
@@ -102,7 +102,7 @@ It is separate from HOI4 Agent Tools (`hoi4_agent_tools`), which works on source
 
 ## Install
 
-**With HOI4 Mod Setup.** Select **HOI4 Live Tools** under the optional workflows. The app installs the common skill and this provider reference, then runs the pinned bootstrap with `--register none`, verifies the release SHA-256 and installs the runtime for the current user. The app manages project registrations for the selected clients. The project readiness page shows **ready**, or **incomplete** with the reason.
+**With HOI4 Agentic Setup.** Select **HOI4 Live Tools** under the optional workflows. The app installs the common skill and this provider reference, then runs the pinned bootstrap with `--register none`, verifies the release SHA-256 and installs the runtime for the current user. The app manages project registrations for the selected clients. The project readiness page shows **ready**, or **incomplete** with the reason.
 
 **By hand.** Download `hoi4-live-tools-<version>.zip` from <https://github.com/klimPaskov/HOI4-Live-Tools/releases>, unpack it anywhere and run `python install.py` on Windows or `python3 install.py` on macOS.
 
