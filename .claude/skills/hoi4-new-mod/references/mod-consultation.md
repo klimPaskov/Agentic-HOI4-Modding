@@ -18,7 +18,7 @@ Ask each one that the request and the files do not already answer. Give the sugg
 | Tone and limits | Which tone, and which subjects need care? | The tone the request implies; real atrocities, living people and religions handled with care |
 | Visual style | Which art direction for portraits, flags, icons and event pictures? | A period style that matches the start date and the setting, in the project's configured image route |
 | In-game testing | Run in-game tests at all, how (the live-testing provider or a manual recipe; any limits on when the game may start) and when (after each feature, at milestones, at the end)? | With HOI4 Live Tools installed and supported here, a smoke test after each finished phase and before the mod is called done (`when: phases`); otherwise a short manual check at the same points. Record it in `decisions.md` and the ledger's `live_testing` (`hoi4-live-playtest`) |
-| Autonomy | How much do you want to steer: interactive (you pick the direction, answer the questions and look at each phase), balanced (only the big decisions and the finished core) or autonomous? | Ask only when the user has not stated a level: the level in force (`check.py plan --level`), interactive unless they said otherwise. Record their answer with `check.py plan --autonomy` |
+| Autonomy | How much do you want to steer: checkpoints (you decide at four stops: concept, ledger, first playable, release), interactive (you decide every design choice) or autonomous (it runs to the end and reports)? | Do not ask this on its own: the level in force (`check.py plan --level`) is checkpoints unless the user said otherwise. When they state a level, record it with `check.py plan --autonomy` |
 
 Then add the feature-level questions that are genuine (`consultation-questions.md`): fallback policy, asset sources, spend for paid operations, audio, world iteration, animation.
 
@@ -40,6 +40,7 @@ Write every answer and default into `docs/mod/decisions.md`, in the format of `c
 | ID | Item | Decision | Origin | Date | Basis |
 | --- | --- | --- | --- | --- | --- |
 | M-01 | Map position | New island west of Portugal | user | 2026-01-01 | Consultation answer |
+| M-03 | Art route | Vanilla art now, their own pictures later (only when Setup installed no image route) | user | 2026-01-01 | Consultation answer |
 | M-02 | Start date | 1936.1.1 | agent default | 2026-01-01 | User said "use your suggestions" |
 
 Then update `brief.md` so it says the same, and mark it agreed.

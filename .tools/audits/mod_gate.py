@@ -830,6 +830,8 @@ def evaluate(root: Path, state: Optional[Dict[str, Any]] = None, run_static: boo
 	lock_issues, lock_notes = lock_problems(root, ledger)
 	open_problems += lock_issues
 	notes += lock_notes
+	if not open_problems and isinstance(ledger.get("planning"), dict):
+		open_problems += mod_plan.final_problems(root, ledger)
 	in_game, in_game_notes = live_problems(root, ledger, not open_problems)
 	problems = open_problems + in_game + placeholder_problems(root, ledger)
 	notes += in_game_notes
@@ -1201,7 +1203,8 @@ def ready(root: Path) -> int:
 	problems += feedback_problems(ledger) + fault_problems(ledger)
 	if ledger.get("state") == "building":
 		gate = evaluate(root, load_state(root))
-		problems += [problem for problem in gate.problems if problem not in problems]
+		# The `release` checkpoint is the stop made after the build is ready, so `--ready` does not wait for its reply.
+		problems += [problem for problem in gate.problems if problem not in problems and not problem.startswith("checkpoint `release`")]
 	state = load_state(root)
 	if problems:
 		state.pop("ready", None)
