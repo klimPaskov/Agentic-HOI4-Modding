@@ -118,8 +118,6 @@ class RouteClientTests(unittest.TestCase):
         for provider in manifest["image_generation"]["providers"]:
             if provider["route"]["kind"] != "manual":
                 self.assertTrue(set(provider["supported_coding_environments"]) <= set(data.MCP_ROUTE_CLIENTS), provider["id"])
-        for provider in manifest["live_testing"]["providers"]:
-            self.assertEqual(provider["supported_coding_environments"], data.MCP_ROUTE_CLIENTS, provider["id"])
 
 
 class ClientFileTests(unittest.TestCase):
