@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "f72ddb279d7028584a29cc325d959d776970e34a",
+  "generated_for_revision": "4bfbbfd223bebcd82767ec0f05de6fd9f85e0888",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -58,8 +58,8 @@
       "expected_files": [
         {
           "path": "AGENTS_template.md",
-          "sha256": "165b74c28da88a64b170cc669b55e94623503274c096b93b88552cdf71c71977",
-          "size": 15997
+          "sha256": "bbe50f05a7a421c02c7a69ca092b62061a4aed339a3b181adb72113a0b2262cc",
+          "size": 15959
         }
       ]
     },
@@ -108,8 +108,8 @@
       "expected_files": [
         {
           "path": "CLAUDE_template.md",
-          "sha256": "0b055c3e8c64da3655bd6af5c8de0b7b5529ff2c98594a73570789feaceeb1a2",
-          "size": 15997
+          "sha256": "ec9f594e679ecaa02b56613f2f6d3aa3b40b2d418b041e8fc62c5c89e74a34d8",
+          "size": 15959
         }
       ]
     },
@@ -244,8 +244,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "9f77bb317feb83ec37aa0911ff429ed53b18b31e2ea76fbd2cb73a214ebceecc",
-          "size": 61677
+          "sha256": "ee465df665cd9a26da4531c014c1e1f700aae256975cca2c8b6395d668a61041",
+          "size": 64915
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -394,8 +394,8 @@
         },
         {
           "path": ".tools/sync/README.md",
-          "sha256": "52388bca7677fe8f3ecefee236be7d4fd1062deb0a454fc22e6538618d39db3c",
-          "size": 9518
+          "sha256": "3e9ed78394a50ff5755408a8f3cf2e30520e0a3f196da0e75a75da5e9a86e79a",
+          "size": 9749
         },
         {
           "path": ".tools/sync/agent_profiles.json",
@@ -411,6 +411,11 @@
           "path": ".tools/sync/check_guidance_size.py",
           "sha256": "2630d293fbbf057f8a1350df838cf9cf0d5cb49f7d7a144ec33e531524614954",
           "size": 14667
+        },
+        {
+          "path": ".tools/sync/check_task_budget.py",
+          "sha256": "03795b9a6c92c805beb8c759917809b2809608ed958e4b7bc97cdffed362519d",
+          "size": 5077
         },
         {
           "path": ".tools/sync/generators.json",
@@ -429,8 +434,8 @@
         },
         {
           "path": ".tools/sync/read_limits.json",
-          "sha256": "a1917a8cbcc258cd9dddbe03cec5fae27712716266a400cc283dbd9d0d7b9442",
-          "size": 1880
+          "sha256": "c0dd7c336a5bb5eed3d3cfbfb97e2bf5903ce71f29caaa44262d2572abd69e16",
+          "size": 2832
         },
         {
           "path": ".tools/sync/sync_agents.py",
@@ -599,8 +604,8 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "f47a959604a9585bc4940018ac66eec8c261fb02938e130f052c523897d9eef9",
-          "size": 32451
+          "sha256": "66e9a46dc19012d727818eb7764abc2b36f7f2417e512d71519e1b194c46940f",
+          "size": 36633
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
@@ -666,6 +671,11 @@
           "path": ".tools/tests/test_sync.py",
           "sha256": "6434d3de4b82f79f34e1c0e6cb21ebbca43c8f307cd907af79250863a1485ffe",
           "size": 33404
+        },
+        {
+          "path": ".tools/tests/test_task_budget.py",
+          "sha256": "34f9e0094afddca9d3c67c67d2a68476b8df6a56d2b7340bd912579f47f1c7ec",
+          "size": 3206
         },
         {
           "path": ".tools/tests/test_validate_scripts_mcp.py",
@@ -2029,8 +2039,8 @@
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/SKILL.md",
-          "sha256": "13ce01cecfa62e00d6bbe9468448e08d38937a0519e4c4113c4c4270ea74e5d7",
-          "size": 9716
+          "sha256": "67a89415d6942a378189bd058e45c2978eddafa454b4a1791f2c621588200ebd",
+          "size": 9492
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/references/defects-evidence-and-report.md",
@@ -6749,8 +6759,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
-          "size": 15570
+          "sha256": "c10ef9ff91b06ab938b54a6c9ae088de32f4aba7dfd532358ab8fec49a9b1d7e",
+          "size": 16080
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -7543,8 +7553,8 @@
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/SKILL.md",
-          "sha256": "13ce01cecfa62e00d6bbe9468448e08d38937a0519e4c4113c4c4270ea74e5d7",
-          "size": 9716
+          "sha256": "67a89415d6942a378189bd058e45c2978eddafa454b4a1791f2c621588200ebd",
+          "size": 9492
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/references/defects-evidence-and-report.md",
@@ -12263,8 +12273,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
-          "size": 15570
+          "sha256": "c10ef9ff91b06ab938b54a6c9ae088de32f4aba7dfd532358ab8fec49a9b1d7e",
+          "size": 16080
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -13063,8 +13073,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "54b88acdb0c71b4676ec7bda7f7920eec6e59c5aaf546699191918b76d8413ca",
-          "size": 7228
+          "sha256": "36c8fb64005c684c29d3ea0034c7f32111d6918c9ac6f5e55304ba7d4a3d03a9",
+          "size": 7167
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -13475,8 +13485,8 @@
       "expected_files": [
         {
           "path": "README.md",
-          "sha256": "646871bac99ee3e086f1e1ff85ca6135ce8d48bac82faf041d7e3b0d1bd18c8d",
-          "size": 5968
+          "sha256": "32100ad05ba66b784958fb06e5b8d99e8e426ff20c8b8b687111f3c5e344d922",
+          "size": 6052
         }
       ]
     },
@@ -13600,8 +13610,8 @@
       "expected_files": [
         {
           "path": "docs/runtimes.md",
-          "sha256": "abb8556dece6bd9dc651e194c14ca6eccd2a93612a68c955a44de505743e237d",
-          "size": 24428
+          "sha256": "3d1c2797de9d09aef98110456c678737c773aaf3af20c8a3e510bbda3b4abfb5",
+          "size": 25566
         }
       ]
     },
@@ -18568,8 +18578,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "54b88acdb0c71b4676ec7bda7f7920eec6e59c5aaf546699191918b76d8413ca",
-          "size": 7228
+          "sha256": "36c8fb64005c684c29d3ea0034c7f32111d6918c9ac6f5e55304ba7d4a3d03a9",
+          "size": 7167
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -20963,8 +20973,8 @@
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/SKILL.md",
-          "sha256": "13ce01cecfa62e00d6bbe9468448e08d38937a0519e4c4113c4c4270ea74e5d7",
-          "size": 9716
+          "sha256": "67a89415d6942a378189bd058e45c2978eddafa454b4a1791f2c621588200ebd",
+          "size": 9492
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/references/defects-evidence-and-report.md",
@@ -25683,8 +25693,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
-          "size": 15570
+          "sha256": "c10ef9ff91b06ab938b54a6c9ae088de32f4aba7dfd532358ab8fec49a9b1d7e",
+          "size": 16080
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -26343,8 +26353,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "54b88acdb0c71b4676ec7bda7f7920eec6e59c5aaf546699191918b76d8413ca",
-          "size": 7228
+          "sha256": "36c8fb64005c684c29d3ea0034c7f32111d6918c9ac6f5e55304ba7d4a3d03a9",
+          "size": 7167
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -26511,8 +26521,8 @@
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/SKILL.md",
-          "sha256": "13ce01cecfa62e00d6bbe9468448e08d38937a0519e4c4113c4c4270ea74e5d7",
-          "size": 9716
+          "sha256": "67a89415d6942a378189bd058e45c2978eddafa454b4a1791f2c621588200ebd",
+          "size": 9492
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/references/defects-evidence-and-report.md",
@@ -31231,8 +31241,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
-          "size": 15570
+          "sha256": "c10ef9ff91b06ab938b54a6c9ae088de32f4aba7dfd532358ab8fec49a9b1d7e",
+          "size": 16080
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -31891,8 +31901,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "54b88acdb0c71b4676ec7bda7f7920eec6e59c5aaf546699191918b76d8413ca",
-          "size": 7228
+          "sha256": "36c8fb64005c684c29d3ea0034c7f32111d6918c9ac6f5e55304ba7d4a3d03a9",
+          "size": 7167
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -32059,8 +32069,8 @@
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/SKILL.md",
-          "sha256": "13ce01cecfa62e00d6bbe9468448e08d38937a0519e4c4113c4c4270ea74e5d7",
-          "size": 9716
+          "sha256": "67a89415d6942a378189bd058e45c2978eddafa454b4a1791f2c621588200ebd",
+          "size": 9492
         },
         {
           "path": ".claude/skills/hoi4-debug-playtest/references/defects-evidence-and-report.md",
@@ -36779,8 +36789,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "9f438caecfd003f3042af2e031c935d42e1bda6adeba1716e826393259287600",
-          "size": 15570
+          "sha256": "c10ef9ff91b06ab938b54a6c9ae088de32f4aba7dfd532358ab8fec49a9b1d7e",
+          "size": 16080
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -37439,8 +37449,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "54b88acdb0c71b4676ec7bda7f7920eec6e59c5aaf546699191918b76d8413ca",
-          "size": 7228
+          "sha256": "36c8fb64005c684c29d3ea0034c7f32111d6918c9ac6f5e55304ba7d4a3d03a9",
+          "size": 7167
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -40984,154 +40994,6 @@
           "alpha_verification": "Open the saved PNG and check its alpha channel before treating it as transparent.",
           "fallback_if_no_alpha": "Use a selected background-removal route and verify alpha; if none is configured, ask the maintainer for another route.",
           "fallback_if_no_edits": "Create or edit the image yourself and add it to the project."
-        }
-      }
-    ]
-  },
-  "live_testing": {
-    "default_provider": "clausewitz_mcp",
-    "providers": [
-      {
-        "id": "clausewitz_mcp",
-        "display_name": "Clausewitz MCP",
-        "description": "Direct state reads from native Linux Hearts of Iron IV 1.19.2.",
-        "requirements": [
-          "Linux native HOI4 1.19.2 only",
-          "Manual Linux, game and Clausewitz server setup",
-          "Native Linux host, Windows WSL or macOS SSH to Linux",
-          "Confirm the Linux game and server are ready in HOI4 Agentic Setup before registration"
-        ],
-        "documentation_url": "https://github.com/smerss/Clausewitz-MCP",
-        "supported_platforms": [
-          "windows",
-          "macos",
-          "linux"
-        ],
-        "supported_coding_environments": [
-          "claude_code",
-          "codex",
-          "cursor",
-          "qoder",
-          "opencode",
-          "gemini_cli",
-          "antigravity",
-          "grok_build",
-          "github_copilot",
-          "qwen_code"
-        ],
-        "experimental": false,
-        "route": {
-          "kind": "external_stdio",
-          "server_id": "clausewitz_linux",
-          "component_id": "workflow.live_testing",
-          "source_repository": "smerss/Clausewitz-MCP",
-          "source_revision": "97c85437081904d5ad07bae1623ec58d1c0a5b9e"
-        },
-        "guidance": [
-          "Use the connected clausewitz_linux server and its advertised tool list with qualified tool names.",
-          "Only Linux native HOI4 1.19.2 is supported; Linux connects directly, Windows uses WSL and macOS uses SSH to Linux.",
-          "Complete manual Linux/game/server setup and confirm the Linux game and server are ready in HOI4 Agentic Setup before registration.",
-          "Read state directly from the game process; OCR and saving are not needed for these reads.",
-          "Check advertised capabilities before attempting actions; do not assume HOI4 Live Tools operation parity.",
-          "Clausewitz MCP by smerss is MIT licensed: https://github.com/smerss/Clausewitz-MCP."
-        ],
-        "supported_game_version": "1.19.2",
-        "attribution": {
-          "author": "smerss",
-          "url": "https://github.com/smerss/Clausewitz-MCP",
-          "license": "MIT",
-          "license_url": "https://github.com/smerss/Clausewitz-MCP/blob/97c85437081904d5ad07bae1623ec58d1c0a5b9e/LICENSE"
-        }
-      },
-      {
-        "id": "hoi4_live_tools",
-        "display_name": "HOI4 Live Tools (experimental)",
-        "description": "Game interface, console, log and save tools on Windows and macOS; slower and not thoroughly tested.",
-        "requirements": [
-          "Windows or macOS",
-          "Python 3.9 or newer",
-          "Installed Hearts of Iron IV"
-        ],
-        "documentation_url": "https://github.com/klimPaskov/HOI4-Live-Tools",
-        "supported_platforms": [
-          "windows",
-          "macos"
-        ],
-        "supported_coding_environments": [
-          "claude_code",
-          "codex",
-          "cursor",
-          "qoder",
-          "opencode",
-          "gemini_cli",
-          "antigravity",
-          "grok_build",
-          "github_copilot",
-          "qwen_code"
-        ],
-        "experimental": true,
-        "route": {
-          "kind": "local_install",
-          "server_id": "hoi4-live",
-          "component_id": "workflow.live_tools",
-          "source_repository": "klimPaskov/HOI4-Live-Tools",
-          "source_revision": "v1.4.2"
-        },
-        "guidance": [
-          "Use the connected hoi4-live server and its advertised tools with qualified tool names.",
-          "It runs on Windows and macOS. On macOS the app that starts the server needs Screen Recording and Accessibility permission.",
-          "This provider is experimental, slower and not thoroughly tested.",
-          "Follow references/hoi4-live-tools.md for provider-specific operations and setup."
-        ],
-        "supported_game_version": "Not pinned; verify against your installed game",
-        "attribution": {
-          "author": "klimPaskov",
-          "url": "https://github.com/klimPaskov/HOI4-Live-Tools",
-          "license": "Apache-2.0",
-          "license_url": "https://github.com/klimPaskov/HOI4-Live-Tools/blob/v1.4.2/LICENSE"
-        }
-      },
-      {
-        "id": "none",
-        "display_name": "None",
-        "description": "Run the requested checks yourself and report observations.",
-        "requirements": [],
-        "documentation_url": "https://klimpaskov.github.io/Agentic-HOI4-Modding/",
-        "supported_platforms": [
-          "windows",
-          "macos",
-          "linux"
-        ],
-        "supported_coding_environments": [
-          "claude_code",
-          "codex",
-          "cursor",
-          "qoder",
-          "opencode",
-          "gemini_cli",
-          "antigravity",
-          "grok_build",
-          "github_copilot",
-          "qwen_code"
-        ],
-        "experimental": false,
-        "route": {
-          "kind": "manual",
-          "server_id": null,
-          "component_id": null,
-          "source_repository": null,
-          "source_revision": null
-        },
-        "guidance": [
-          "Live testing is manual. Ask the user to run checks and supply observations.",
-          "Do not launch the game or automatically fall back to desktop control."
-        ],
-        "supported_game_version": "User managed",
-        "attribution": {
-          "author": "klimPaskov",
-          "url": "https://klimpaskov.github.io/Agentic-HOI4-Modding/",
-          "license": "Apache-2.0",
-          "license_url": null
         }
       }
     ]

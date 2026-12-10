@@ -50,9 +50,7 @@ Repo skills are required implementation guidance. Open the matching one before t
 <!-- HOI4_MOD_SETUP:COMPONENT:workflow.live_testing:START -->
 ### Live testing (optional)
 
-<!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:START -->
-Provider: manual until setup selects a route.
-<!-- HOI4_MOD_SETUP:LIVE_TESTING_PROVIDER:END -->
+Provider: HOI4 Live Tools when HOI4 Agentic Setup installed it (Windows and macOS), otherwise manual testing.
 
 - Follow `hoi4-live-playtest`.
 - Use advertised, qualified tool names and report gaps.

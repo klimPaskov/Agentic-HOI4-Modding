@@ -75,15 +75,14 @@
       "properties": {
         "default_provider": {
           "enum": [
-            "clausewitz_mcp",
             "hoi4_live_tools",
             "none"
           ]
         },
         "providers": {
           "type": "array",
-          "minItems": 3,
-          "maxItems": 3,
+          "minItems": 2,
+          "maxItems": 2,
           "items": {
             "type": "object",
             "additionalProperties": false,

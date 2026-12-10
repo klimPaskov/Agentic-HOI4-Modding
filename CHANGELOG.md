@@ -3,7 +3,10 @@
 ## Unreleased
 
 - 3D mounts: the Tripo intake for a plain mount or beast model now refuses a colour-only export and says to press PBR (5 credits) and export again, drops a Tripo rig that came along, and turns an animal that stands off the X and Y axes (a three-quarter view from Smart Mesh) onto Y, so the landmark rules find its four feet (`lib/static_glb.py`, with tests). The guide's mount steps now say: PBR after Texture, never Auto Rig for a mount.
-- Live testing uses HOI4 Live Tools only. The retired external live-testing option is removed from the live-playtest skill, its setup guide, the README, the site and the docs, and its reference file is deleted. The setup manifest's provider table keeps its entry until a HOI4 Agentic Setup release no longer reads it.
+- Mod gate: `gate --ready` now leaves a readiness stamp that goes stale on any change to the ledger or a mod file. `gate` stays red until the stamp is fresh, and the Stop hook blocks once an answer that calls the build ready (play, test, review) while the stamp is missing or stale.
+- Context budget per task: `check_task_budget.py` reads the transcript of a Claude Code run and fails when the task used more model requests or input tokens than its budget in `read_limits.json` (`task_budgets`: T1 a one-line fix, T2 one validated event, T3 the planning turn of a new mod). The limits come from runs on a fresh mod made from the public package, with headroom for the spread between runs. The always-loaded guidance measured 7,511 of 7,600 tokens (template 3,769, 41 skill descriptions 1,994, 23 agent descriptions 1,748), checked by `check_guidance_size.py` as before.
+- Docs: a new page, `docs/learning.md`, explains what the agent remembers for you and how to see it. The coding client table in `docs/runtimes.md` now lists, for each client, where its instructions, skills, tools, completion gate and subagents live, with the real runs of the same three tasks. The Codex line moved out of the known limits.
+- Live testing uses HOI4 Live Tools only. The retired external live-testing option is removed from the live-playtest skill, its setup guide, the README, the site and the docs, and its reference file is deleted. The setup manifest no longer carries a live-testing provider table: HOI4 Agentic Setup treats a manifest without one as offering HOI4 Live Tools or manual testing, so older Setup versions keep working and the guidance blocks the table used to fill are plain text.
 
 - HOI4 Mod Setup is now called HOI4 Agentic Setup. The README, the GitHub Pages site, the docs, the skills and agent guidance, the templates, the tool messages and the provider notes in the manifest use the new name. Kept as they are: the Setup repository and release URLs, `hoi4-mod-setup.manifest.json` and the schema files (their titles too, which the Setup app checks), `.hoi4-mod-setup/`, the `HOI4_MOD_SETUP` markers and environment variables, the client rule file names, the credential-store service id and the `HOI4 Mod Setup/runtimes` data folder of the Meshy runtime.
 - 3D armed units: a second route keeps the weapon in the body (`tripo.weapon.source` `"fused"`). The model is made with the weapon in a closed hand by Smart Mesh and rigged whole by Tripo. `arm_unit.py` then runs no grip stage and copies the body to the inbox, and the intake binds no rigid part. In a blind side-by-side trial on one subject (December 2026) it ranked first of four Tripo methods. It is not yet carried to game files, so the separate-weapon route stays the default. `make_card.py` writes no card for it yet, and docs/3d-units.md (Armed units) gives its steps. The weapon has no bone of its own, so the weapon checks do not run on it.
@@ -329,12 +332,12 @@ Package release `package-2026-11-05`. hoi4-imagegen stays on v0.3.2 in this rele
 ## 2026-10-13
 
 - Add native Linux Agent Tools installation with exact platform trees and reviewed link targets in schema 5, keeping one canonical manifest route.
-- Support native Linux client registration, direct Clausewitz connections and Secret Service image credentials; document Windows-only 3D and Live Tools boundaries.
+- Support native Linux client registration and Secret Service image credentials; document Windows-only 3D and Live Tools boundaries.
 
 - Pin HOI4 Agent Tools 4.0.3 and Meshy MCP 0.6.2 with verified public package integrity and complete runtime identities.
 - Refresh GPTImage to the latest reviewed source, add reference-image discovery, and fix direct npm startup on Windows.
 - Give GPTImage separate empty npm user and global configuration files; a fresh real installation now reaches `ready` instead of npm's double-loading configuration error.
-- Freeze Blender MCP to its reviewed source commit; retain the verified Live Tools 1.1.0, Clausewitz native Linux HOI4 1.19.2, and io_pdx_mesh 0.91 pins.
+- Freeze Blender MCP to its reviewed source commit; retain the verified Live Tools 1.1.0 and io_pdx_mesh 0.91 pins.
 - Verify specialist model tiers and efforts, and expand the reference-tools workflow for nested definitions, diagnostics and continuation reads.
 - Keep every guidance file below its single-read ceiling and preserve generated client projections.
 
