@@ -18,7 +18,7 @@ pieces, so the box can be measured from a first run.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 import numpy as np
 
@@ -98,12 +98,13 @@ def _heaviest(skin: Any, mask: np.ndarray) -> Dict[str, float]:
     return {name: round(value / carried, 2) for name, value in sorted(total.items(), key=lambda item: -item[1])[:2]}
 
 
-def _validate(rules: Any, names: List[str]) -> List[Dict[str, Any]]:
+def _validate(rules: Any, names: List[str], fixed: Sequence[str] = ()) -> List[Dict[str, Any]]:
     if not isinstance(rules, list) or not 1 <= len(rules) <= 8:
         raise PartsError("bind_parts needs 1 to 8 rules.")
+    bones = [name for name in names if name not in fixed]
     for rule in rules:
-        if not isinstance(rule, dict) or rule.get("bone") not in names:
-            raise PartsError(f"A bind_parts rule names a bone of the rig: {names}.")
+        if not isinstance(rule, dict) or rule.get("bone") not in bones:
+            raise PartsError(f"A bind_parts rule names a deforming bone of the rig: {bones}.")
         box = rule.get("box")
         if not isinstance(box, dict) or set(box) - set(AXES):
             raise PartsError("A bind_parts rule's box has x, y and z ranges.")
@@ -115,10 +116,11 @@ def _validate(rules: Any, names: List[str]) -> List[Dict[str, Any]]:
 
 
 def bind_parts(points: np.ndarray, triangles: np.ndarray, names: List[str], rules: Any, landmarks: Dict[str, Any],
-               indices: np.ndarray, weights: np.ndarray) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
-    """Give every loose piece inside a rule's box wholly to that rule's bone. Returns the new (indices, weights) and a report."""
+               indices: np.ndarray, weights: np.ndarray, fixed: Sequence[str] = ()) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
+    """Give every loose piece inside a rule's box wholly to that rule's bone, the first rule that holds it. Returns the new (indices, weights)
+    and a report. `fixed` names the bones that do not deform (Root, Saddle_Node), which no rule may name."""
 
-    rules = _validate(rules, names)
+    rules = _validate(rules, names, fixed)
     labels = piece_labels(points, triangles)
     origin, height = _frame(landmarks, points)
     counts = np.bincount(labels)
@@ -132,15 +134,17 @@ def bind_parts(points: np.ndarray, triangles: np.ndarray, names: List[str], rule
         mask = labels == piece
         mine = (points[mask] - origin) / height
         lows, highs = mine.min(axis=0), mine.max(axis=0)
-        for number, rule in enumerate(rules):
-            box = rule["box"]
-            if all(box.get(axis, [-10.0, 10.0])[0] <= lows[i] and highs[i] <= box.get(axis, [-10.0, 10.0])[1] for i, axis in enumerate(AXES)):
-                matched[number] += 1
-                out_i[mask] = names.index(rule["bone"])
-                out_w[mask] = 0.0
-                out_w[mask, 0] = 1.0
-                bound.append({"vertices": int(mask.sum()), "bone": rule["bone"]})
-                break
+        holding = [number for number, rule in enumerate(rules)
+                   if all(rule["box"].get(axis, [-10.0, 10.0])[0] <= lows[i] and highs[i] <= rule["box"].get(axis, [-10.0, 10.0])[1]
+                          for i, axis in enumerate(AXES))]
+        for number in holding:
+            matched[number] += 1
+        if holding:
+            bone = rules[holding[0]]["bone"]
+            out_i[mask] = names.index(bone)
+            out_w[mask] = 0.0
+            out_w[mask, 0] = 1.0
+            bound.append({"vertices": int(mask.sum()), "bone": bone})
     if len(bound) > MAX_BOUND_PIECES:
         raise PartsError(f"bind_parts matched {len(bound)} pieces; at most {MAX_BOUND_PIECES}. Narrow the boxes.")
     missing = [number for number, count in enumerate(matched) if count == 0]
@@ -150,7 +154,8 @@ def bind_parts(points: np.ndarray, triangles: np.ndarray, names: List[str], rule
 
 
 LIMB_PREFIXES = ("Tail_", "Front_Left_", "Front_Right_", "Rear_Left_", "Rear_Right_")
-LIMB_MAJORITY = 0.5  # a loose piece belongs to the limb that holds more than this share of its limb weight
+LIMB_MAJORITY = 0.5  # a loose piece belongs to the limb that holds more than this share of all its weight
+DONOR_BLOCK = 4_000_000  # coordinates per block of the nearest-vertex search, about 32 MB
 FOREIGN_SHARE = 0.5  # a vertex is foreign when this share of its weight is on another limb
 
 
@@ -168,8 +173,8 @@ def unify_limbs(points: np.ndarray, triangles: np.ndarray, names: List[str], ind
 
     The weights go by where a vertex lies, so a tail's end that hangs beside a hind leg was skinned to the leg. The leg swing then tore
     that end from the rest of the tail (the ZIN lancer's horse, UNIT-LOOSE-PART, 2026-12-10). A piece's limb is the one holding most of its
-    limb weight (the tail, a leg), body bones (Pelvis, Spine, Chest, the neck) count for no limb, and the largest piece (the body) is
-    never touched. A piece with no limb majority is left as it is."""
+    weight (the tail, a leg). Body bones (Pelvis, Spine, Chest, the neck) count for no limb but do count in the whole, so barding or a mane
+    that lies mostly on the body is left as it is. The largest piece (the body) is never touched."""
 
     limb_of_bone = np.array([_limb_of(name) for name in names])
     labels = piece_labels(points, triangles)
@@ -185,7 +190,7 @@ def unify_limbs(points: np.ndarray, triangles: np.ndarray, names: List[str], ind
             continue
         mask = np.flatnonzero(labels == piece)
         share = limb_weight[mask].sum(axis=0)
-        if share.sum() <= 0 or share.max() <= LIMB_MAJORITY * share.sum():
+        if share.max() <= LIMB_MAJORITY * max(float(weights[mask].sum()), 1e-9):
             continue
         limb = int(np.argmax(share))
         total = weights[mask].sum(axis=1)
@@ -194,8 +199,9 @@ def unify_limbs(points: np.ndarray, triangles: np.ndarray, names: List[str], ind
         if not foreign.any() or not own.any():
             continue
         targets, donors = mask[foreign], mask[own]
-        for start in range(0, len(targets), 256):
-            chunk = targets[start:start + 256]
+        block = max(1, DONOR_BLOCK // (3 * len(donors)))
+        for start in range(0, len(targets), block):
+            chunk = targets[start:start + block]
             nearest = donors[np.argmin(np.linalg.norm(points[chunk][:, None] - points[donors][None], axis=2), axis=1)]
             out_i[chunk], out_w[chunk] = indices[nearest], weights[nearest]
         fixed.append({"vertices": int(foreign.sum()), "limb": LIMB_PREFIXES[limb].rstrip("_")})

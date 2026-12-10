@@ -290,6 +290,15 @@ class LooseParts(unittest.TestCase):
         narrowed = pdx_motion._own_limb_skin(mesh, np.array([4]), np.array([4]), np.array([0, 1, 2, 3]), 1.0)
         self.assertEqual(narrowed.tolist(), [0, 1, 2, 3])
 
+    def test_skin_of_the_limbs_parent_is_not_its_own_limb(self) -> None:
+        """A part weighted to the right leg that touches only skin of the Hips (the leg's parent) keeps the whole body as its skin."""
+
+        mesh = self.own_limb_mesh(0.5)
+        mesh.joints[2, 0] = 0  # one vertex of skin on the Hips, beside the part; the left leg keeps vertex 3
+        mesh.positions[2, 0] = 0.51
+        narrowed = pdx_motion._own_limb_skin(mesh, np.array([4]), np.array([4]), np.array([0, 1, 2, 3]), 1.0)
+        self.assertEqual(narrowed.tolist(), [0, 1, 2, 3])
+
     def test_a_part_weighted_to_one_leg_that_touches_only_the_other_still_drifts(self) -> None:
         loose, _facts = findings([cube((0.09, 0.5, 0.0), 0.04, [("RightLeg", 1.0)])])
         self.assertEqual(len(loose), 1)

@@ -143,6 +143,35 @@ class UnifyLimbsTests(unittest.TestCase):
         self.assertEqual(report["unified_pieces"], [])
         self.assertTrue((out_i == indices).all())
 
+    def test_a_piece_that_lies_mostly_on_the_body_is_left_alone(self):
+        """Barding or a mane: mostly Spine, a little tail and leg weight. Body weight counts in the whole, so no limb holds a majority."""
+
+        points, triangles, indices, weights, start = limb_scene()
+        indices[start:start + 9] = 1  # nine of twelve vertices on the Spine
+        indices[start + 9:start + 11] = 3
+        indices[start + 11:] = 2
+        out_i, _w, report = qparts.unify_limbs(points, triangles, TAIL_NAMES, indices, weights)
+        self.assertEqual(report["unified_pieces"], [])
+        self.assertTrue((out_i == indices).all())
+
+
+class BindPartsRuleTests(unittest.TestCase):
+    def test_a_rule_whose_pieces_an_earlier_rule_took_still_counts_as_matched(self):
+        points, triangles, indices, weights = scene()
+        everything = {"x": [-1.0, 1.0], "y": [-1.0, 1.0], "z": [0.0, 1.0]}
+        wisp = {"x": [0.0, 0.3], "y": [0.3, 0.6], "z": [0.0, 0.2]}
+        rules = [{"box": everything, "bone": "Tail_03"}, {"box": wisp, "bone": "Rear_Left_Hoof"}]
+        out_i, _w, report = qparts.bind_parts(points, triangles, NAMES, rules, LANDMARKS, indices, weights)
+        self.assertTrue((out_i[points[:, 1] > 0.3] == 2).all())  # the first rule that holds a piece wins
+        self.assertEqual(len(report["bound_pieces"]), 2)
+
+    def test_a_bone_that_does_not_deform_is_refused(self):
+        points, triangles, indices, weights = scene()
+        rule = {"box": {"x": [-1.0, 1.0], "y": [-1.0, 1.0], "z": [0.0, 1.0]}, "bone": "Root"}
+        with self.assertRaises(qparts.PartsError) as caught:
+            qparts.bind_parts(points, triangles, NAMES, [rule], LANDMARKS, indices, weights, fixed=["Root"])
+        self.assertIn("deforming bone", str(caught.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

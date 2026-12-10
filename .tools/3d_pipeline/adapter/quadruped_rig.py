@@ -212,7 +212,8 @@ def _ear_and_part_weights(points, triangles, layout: ql.Layout, landmarks: Dict[
     indices, weights = qears.ear_weights(points, triangles, layout, ear_masks, indices, weights, ring=qload.RING_SHARE * float(landmarks["height"]))
     indices, weights, report = qparts.unify_limbs(points, triangles, layout.names(), indices, weights)
     if options.get("bind_parts"):
-        indices, weights, bound = qparts.bind_parts(points, triangles, layout.names(), options["bind_parts"], landmarks, indices, weights)
+        indices, weights, bound = qparts.bind_parts(points, triangles, layout.names(), options["bind_parts"], landmarks, indices, weights,
+                                                   fixed=[bone.name for bone in layout.bones if not bone.deform])
         report.update(bound)
     return indices, weights, report
 

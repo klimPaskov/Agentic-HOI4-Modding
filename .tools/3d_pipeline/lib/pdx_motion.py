@@ -688,8 +688,11 @@ def _surface_gap(mesh: SkinnedMesh, mine: np.ndarray, others: np.ndarray) -> flo
 def _own_limb_skin(mesh: SkinnedMesh, part: np.ndarray, sample: np.ndarray, others: np.ndarray, height: float) -> np.ndarray:
     """`others` narrowed to the skin of the part's own limb when the part touches it at rest (OWN_LIMB_CONTACT), else unchanged.
 
-    The part's own limb is the bones that carry at least OWN_LIMB_SHARE of its skin weight, their parents and their children. `part` is
-    empty for a held prop, and `others` is then unchanged."""
+    The part's own limb is the bones that carry at least OWN_LIMB_SHARE of its skin weight and their children, not their parents: a tail
+    wisp weighted to a hind leg that lies against the rump stays judged against the whole body, so its drift from the tail shows. `part`
+    is empty for a held prop, and `others` is then unchanged. A part weighted to one limb that touches both its own limb and a skin it
+    should follow instead (a wisp beside both the leg and the tail) is judged against its limb: the rig's own weights must be right there
+    (quadruped_parts.unify_limbs)."""
 
     if not len(part) or not mesh.skinned:
         return others
@@ -700,10 +703,6 @@ def _own_limb_skin(mesh: SkinnedMesh, part: np.ndarray, sample: np.ndarray, othe
     carried = sum(totals.values())
     limb = {bone for bone, total in totals.items() if total >= OWN_LIMB_SHARE * carried}
     for bone in list(limb):
-        node = mesh.parents[bone]
-        while node >= 0:
-            limb.add(node)
-            node = mesh.parents[node]
         limb |= {index for index in range(len(mesh.parents)) if mesh.parents[index] == bone}
     best = np.argmax(mesh.weights[others], axis=1)
     owner = mesh.joints[others, best]
