@@ -46,6 +46,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import layout_check
+import frame
 
 SCHEMA = "hoi4-previews/1"
 STORE = ".hoi4-agent/previews"
@@ -897,36 +898,8 @@ def command_build(args: argparse.Namespace, root: Path) -> int:
 
 # --- gallery ----------------------------------------------------------------------------------------
 
-STYLE = """
-body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#15181d;color:#e8e6e1}
-header{padding:16px 24px;border-bottom:1px solid #333;position:sticky;top:0;background:#15181d;z-index:2}
-h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;margin:28px 24px 8px}
-.filters button{margin:0 6px 6px 0;padding:4px 10px;border-radius:14px;border:1px solid #555;background:#222;color:#eee;cursor:pointer}
-.filters button.on{background:#e8e6e1;color:#15181d}
-.legend span{margin-right:14px;font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px;padding:0 24px}
-.card{background:#1e2228;border:1px solid #333;border-radius:8px;overflow:hidden}
-.card img{width:100%;max-height:520px;object-fit:contain;display:block;background:#0c0d10;cursor:zoom-in}
-a{color:#8cc8ff}
-.card .body{padding:10px 12px}.kind{display:inline-block;font-weight:700;font-size:12px;padding:2px 8px;border-radius:4px;color:#fff}
-.concept{background:#965ac8}.generated{background:#2882a0}.rendered{background:#c88c1e}.in-game{background:#28964a}
-.status{float:right;font-size:12px;opacity:.85}.meta{font-size:12px;opacity:.7;margin-top:4px}
-ul.expect{margin:6px 0 0;padding-left:0;list-style:none}.mark{display:inline-block;width:1.2em;font-weight:700}
-li.ok .mark{color:#6c6}li.no .mark{color:#e66}li.open .mark{color:#aaa}.card.superseded{opacity:.6}.fixed{font-size:13px;margin-top:6px;color:#8cc8ff}.note{opacity:.75}.fb{font-size:13px;border-left:3px solid #555;padding-left:8px;margin-top:6px}
-.review{font-size:13px;margin-top:8px;font-weight:600}.compare{font-size:13px;margin-top:6px}.compare img.before{width:45%;max-height:200px;margin-top:4px;opacity:.9}.ingame{margin:0 24px;font-size:13px;opacity:.85}
-#zoom{display:none;position:fixed;inset:0;background:#000d;z-index:9;overflow:auto;align-items:flex-start;justify-content:center;cursor:zoom-out}
-#zoom img{max-width:none;margin:2vh auto}#empty{display:none;margin:28px 24px}
-"""
-
-SCRIPT = """
-const buttons=[...document.querySelectorAll('.filters button')];
-buttons.forEach(b=>b.onclick=()=>{buttons.forEach(x=>x.classList.remove('on'));b.classList.add('on');
-document.querySelectorAll('.card').forEach(c=>{c.style.display=(b.dataset.kind==='all'||c.dataset.kind===b.dataset.kind)?'':'none'});
-let any=false;document.querySelectorAll('section.subject').forEach(s=>{const v=[...s.querySelectorAll('.card')].some(c=>c.style.display!=='none');s.style.display=v?'':'none';any=any||v});
-document.getElementById('empty').style.display=any?'none':'block'});
-const zoom=document.getElementById('zoom');document.querySelectorAll('.card img').forEach(i=>i.onclick=()=>{zoom.firstChild.src=i.src;zoom.firstChild.style.maxWidth=(i.naturalWidth>innerWidth*0.96?'none':'96vw');zoom.style.display='flex';zoom.scrollTo(0,0)});
-zoom.onclick=()=>zoom.style.display='none';
-"""
+STYLE = frame.STYLE
+SCRIPT = frame.SCRIPT
 
 
 def card(record: Dict[str, Any], earlier: Optional[Dict[str, Any]] = None, later: Optional[str] = None) -> str:
@@ -1002,13 +975,10 @@ def write_gallery(root: Path, data: Dict[str, Any]) -> None:
 	legend = "".join(f"<span><span class='kind {kind}'>{label}</span> {html.escape(meaning)}</span>" for kind, (label, meaning) in KINDS.items())
 	filters = "<button class='on' data-kind='all'>All</button>" + "".join(
 		f"<button data-kind='{kind}'>{label.title()}</button>" for kind, (label, _) in KINDS.items())
-	page = (
-		"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>Mod previews</title>"
-		f"<style>{STYLE}</style></head><body><header><h1>Previews</h1><div class='filters'>{filters}</div>"
-		f"<div class='legend'>{legend}</div></header>{''.join(sections) or '<p class=ingame>No previews yet.</p>'}"
-		"<p id='empty'>No previews of this kind yet.</p>"
-		f"<div id='zoom'><img alt=''></div><script>{SCRIPT}</script></body></html>\n"
-	)
+	body = (f"{''.join(sections) or '<p class=ingame>No previews yet.</p>'}"
+		"<p id='empty'>No previews of this kind yet.</p><div id='zoom'><img alt=''></div>")
+	page = frame.page("Mod previews", "index.html", body, store=store_root(root), heading="Previews",
+		header=f"<div class='filters'>{filters}</div><div class='legend'>{legend}</div>")
 	(store_root(root) / "index.html").write_text(page, encoding="utf-8", newline="\n")
 
 
