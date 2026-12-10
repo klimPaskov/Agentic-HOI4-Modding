@@ -2,7 +2,13 @@
 
 Part of the [hoi4-new-mod](../SKILL.md) skill. Read before the country-package feature of a mod that adds a tag. Found by loading the Atlantis proof mod in game 1.20.1: the kit passed it, and the game logged errors and did not list the country. `check.py` check `load-rules` now fails each item below (`.tools/audits/country_rules.py`).
 
-A new playable country needs all of these, in addition to the tag file, the country file, the colours and the history file:
+A new playable country needs all of these, in addition to the tag file, the country file, the colours and the history file.
+
+Do not hand-write items 1 and 2. Once the tag and history files exist, run this once per new tag. It writes both and the bookmark's localisation from names and texts you take from the mod's setting, and it never overwrites a file:
+
+```text
+python -B .tools/audits/new_country.py <TAG> --male "A,B" --female "C,D" --surnames "E,F" --title "..." --desc "..." --country-desc "..." [--ideas id,id] [--focuses id,id] [--date 1936.1.1.12]
+```
 
 1. **A name list.** `common/names/<TAG>_names.txt` with a block named by the tag, male names and surnames at least. Without it the game logs `Failed to generate a name for a character of origins <country>` whenever it makes an officer or a leader. Rule `LOAD-COUNTRY-NAMES`.
 
