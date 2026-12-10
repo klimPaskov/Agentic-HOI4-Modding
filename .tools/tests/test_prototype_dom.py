@@ -20,7 +20,7 @@ from typing import Optional
 
 PREVIEW = Path(__file__).resolve().parents[1] / "preview"
 sys.path.insert(0, str(PREVIEW))
-import prototype  # noqa: E402
+import prototype
 
 SELFTEST = (PREVIEW / "prototype_assets" / "selftest.js").read_text(encoding="utf-8")
 

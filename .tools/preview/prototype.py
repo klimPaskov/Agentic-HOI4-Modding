@@ -26,7 +26,7 @@ import re
 import sys
 import webbrowser
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -121,15 +121,12 @@ def number_faults(design: Dict[str, Any]) -> List[str]:
 	return faults
 
 
-def check(design: Any) -> List[str]:
-	"""Every fault of a design, generic and of its kind. An empty list means it builds."""
-	if not isinstance(design, dict):
-		return ["the design must be a JSON object"]
+def header_faults(design: Dict[str, Any]) -> List[str]:
+	"""Faults of the generic fields: schema, kind, slug, title and loop."""
 	faults: List[str] = []
 	if design.get("schema") != SCHEMA:
 		faults.append(f"schema must be '{SCHEMA}'")
-	kind = design.get("kind")
-	if kind not in KINDS:
+	if design.get("kind") not in KINDS:
 		faults.append(f"kind must be one of {', '.join(KINDS)}")
 	if not isinstance(design.get("slug"), str) or not SLUG.match(design.get("slug", "")):
 		faults.append("slug must be lower case letters, digits, '-' and '_'")
@@ -140,18 +137,13 @@ def check(design: Any) -> List[str]:
 		faults.append("loop must state the core loop in one paragraph (what the player does, decides and pays, and what changes)")
 	elif "\n\n" in loop.strip():
 		faults.append("loop must be one paragraph")
-	faults += number_faults(design)
-	resources = design.get("resources") or []
-	resource_ids = set()
-	for index, resource in enumerate(resources):
-		if not isinstance(resource, dict) or not isinstance(resource.get("id"), str) or not ID.match(resource["id"]):
-			faults.append(f"resources[{index}]: needs an id of lower case letters, digits and underscores")
-			continue
-		if resource["id"] in resource_ids:
-			faults.append(f"resources[{index}]: id '{resource['id']}' is used twice")
-		resource_ids.add(resource["id"])
-		if not isinstance(resource.get("label"), str) or not resource["label"].strip():
-			faults.append(f"resources[{index}]: needs a label")
+	return faults
+
+
+def reference_faults(design: Dict[str, Any], resource_ids: set) -> List[str]:
+	"""Faults of expressions and of `$number` and `@resource` references anywhere in the design."""
+	faults: List[str] = []
+	kind = design.get("kind")
 	number_ids = {n.get("id") for n in design.get("numbers") or [] if isinstance(n, dict)}
 	for path, text in strings({k: v for k, v in design.items() if k not in ("loop", "title")}):
 		if text.startswith("="):
@@ -164,6 +156,17 @@ def check(design: Any) -> List[str]:
 					faults.append(f"{path}: ${name} is not a number of the design")
 				if sigil == "@" and name not in resource_ids:
 					faults.append(f"{path}: @{name} is not a resource of the design")
+	return faults
+
+
+def check(design: Any) -> List[str]:
+	"""Every fault of a design, generic and of its kind. An empty list means it builds."""
+	if not isinstance(design, dict):
+		return ["the design must be a JSON object"]
+	faults = header_faults(design) + number_faults(design)
+	resource_faults, resource_ids = check_resources(design)
+	faults += resource_faults + reference_faults(design, resource_ids)
+	kind = design.get("kind")
 	if kind in KINDS:
 		section = design.get(kind)
 		if not isinstance(section, dict):
@@ -171,6 +174,23 @@ def check(design: Any) -> List[str]:
 		else:
 			faults += kind_module(kind).validate(design, section)
 	return faults
+
+
+def check_resources(design: Dict[str, Any]) -> Tuple[List[str], set]:
+	"""Faults of the resources, and the set of their ids."""
+	faults: List[str] = []
+	resources = design.get("resources") or []
+	resource_ids: set = set()
+	for index, resource in enumerate(resources):
+		if not isinstance(resource, dict) or not isinstance(resource.get("id"), str) or not ID.match(resource["id"]):
+			faults.append(f"resources[{index}]: needs an id of lower case letters, digits and underscores")
+			continue
+		if resource["id"] in resource_ids:
+			faults.append(f"resources[{index}]: id '{resource['id']}' is used twice")
+		resource_ids.add(resource["id"])
+		if not isinstance(resource.get("label"), str) or not resource["label"].strip():
+			faults.append(f"resources[{index}]: needs a label")
+	return faults, resource_ids
 
 
 def kind_module(kind: str) -> Any:
@@ -309,7 +329,7 @@ def load_design(args: argparse.Namespace) -> Tuple[Path, Any]:
 		return path, json.loads(path.read_text(encoding="utf-8"))
 	except (OSError, json.JSONDecodeError) as error:
 		print(f"Cannot read {path}: {error}", file=sys.stderr)
-		raise SystemExit(2)
+		raise SystemExit(2) from None
 
 
 def command_check(args: argparse.Namespace) -> int:
