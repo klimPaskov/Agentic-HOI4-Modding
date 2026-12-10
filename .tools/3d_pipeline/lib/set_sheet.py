@@ -107,7 +107,7 @@ def _draw_row(image: Image.Image, draw: ImageDraw.ImageDraw, row: Row, top: int,
         label = f"{item['rule']} {item['message']}".strip()
         y = _text(draw, (x["findings"], y), label, small, 310, SEVERITY.get(item["severity"], MUTED), 4) + 2
     run = row.run
-    _text(draw, (x["run"], top + 8), f"{run.get('state')}: exit {run.get('exit')}, {run.get('stage')}", small, 160,
+    _text(draw, (x["run"], top + 8), (f"{run.get('state')}, {run.get('stage')}" if run.get("exit") is None else f"{run.get('state')}: exit {run.get('exit')}, {run.get('stage')}"), small, 160,
           SEVERITY["error"] if run.get("state") == "failed" else INK)
 
 
