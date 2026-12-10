@@ -1,0 +1,93 @@
+"""Every prototype kind played in a real headless browser: every control clicked, every slider moved, Reset clicked.
+
+Needs Chrome, Chromium or Edge (`PROTOTYPE_BROWSER` names one). Without a browser the test is skipped on a
+developer machine and fails under CI, so the check never passes by not running.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Optional
+
+PREVIEW = Path(__file__).resolve().parents[1] / "preview"
+sys.path.insert(0, str(PREVIEW))
+import prototype  # noqa: E402
+
+SELFTEST = (PREVIEW / "prototype_assets" / "selftest.js").read_text(encoding="utf-8")
+
+
+def browser() -> Optional[str]:
+	named = os.environ.get("PROTOTYPE_BROWSER")
+	if named:
+		return named
+	for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome", "msedge"):
+		found = shutil.which(name)
+		if found:
+			return found
+	for path in (
+		r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+		r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+		r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+		"/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+	):
+		if Path(path).is_file():
+			return path
+	return None
+
+
+def run_page(exe: str, page: Path, profile: Path) -> dict:
+	args = [exe, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+		f"--user-data-dir={profile}", "--virtual-time-budget=20000", "--dump-dom", page.resolve().as_uri()]
+	if sys.platform.startswith("linux"):
+		args.insert(1, "--no-sandbox")
+	result = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+	# The last match: the script's own comment names the element too.
+	found = re.findall(r'<pre id="selftest">(\{.*?)</pre>', result.stdout, re.S)
+	if not found:
+		raise AssertionError(f"{page.name}: no self-test result (exit {result.returncode}): {result.stderr[-800:]}")
+	return json.loads(html.unescape(found[-1]))
+
+
+class EveryKindInABrowser(unittest.TestCase):
+	def test_controls_play_and_reset_returns_to_the_start(self) -> None:
+		exe = browser()
+		if not exe:
+			if os.environ.get("CI"):
+				self.fail("no headless browser found: set PROTOTYPE_BROWSER (the DOM check must run in CI)")
+			self.skipTest("no Chrome, Chromium or Edge found (set PROTOTYPE_BROWSER)")
+		with tempfile.TemporaryDirectory() as folder:
+			root = Path(folder)
+			for path in sorted(prototype.SAMPLES.glob("*.json")):
+				design = json.loads(path.read_text(encoding="utf-8"))
+				with self.subTest(sample=path.stem):
+					page = prototype.build(path, root, design)
+					text = page.read_text(encoding="utf-8").replace("</body>", f"<script>{SELFTEST}</script></body>", 1)
+					test_page = page.with_name(f"{design['slug']}-selftest.html")
+					test_page.write_text(text, encoding="utf-8")
+					profile = root / f"profile-{design['slug']}"
+					out = run_page(exe, test_page, profile)
+					shutil.rmtree(profile, ignore_errors=True)
+					self.assertEqual(out["errors"], [], f"{path.stem}: script errors")
+					self.assertIn("date", out["changed"], f"{path.stem}: the clock did not move")
+					self.assertTrue(set(out["changed"]) - {"date", "log"}, f"{path.stem}: playing changed nothing but the date")
+					self.assertTrue(out["oneClickKeepsState"], f"{path.stem}: one click on Reset already reset")
+					self.assertNotEqual(out["armedText"], "Reset", f"{path.stem}: the first click does not ask for a second")
+					self.assertTrue(out["otherClickDisarms"], f"{path.stem}: Reset stayed armed through another click")
+					self.assertTrue(out["pauseResumes"], f"{path.stem}: the pause button does not resume at the last speed")
+					self.assertEqual(out["resetDiff"], [], f"{path.stem}: Reset left state behind")
+					self.assertEqual(out["logAfterReset"], out["logAtStart"], f"{path.stem}: the log was not cleared")
+					self.assertEqual(out["buttonText"], "Reset")
+
+
+if __name__ == "__main__":
+	unittest.main()

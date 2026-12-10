@@ -1,0 +1,140 @@
+"""Tests of the prototype pages: design checks, the built page and the kit samples."""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PREVIEW = Path(__file__).resolve().parents[1] / "preview"
+sys.path.insert(0, str(PREVIEW))
+import prototype  # noqa: E402
+
+
+def sample(name: str) -> dict:
+	return json.loads((prototype.SAMPLES / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def page_script(page: str) -> str:
+	return re.findall(r"<script>(.*?)</script>", page, re.S)[-1]
+
+
+class SamplesBuild(unittest.TestCase):
+	def test_every_sample_has_no_fault_and_builds(self) -> None:
+		names = sorted(p.stem for p in prototype.SAMPLES.glob("*.json"))
+		self.assertIn("atlantis-focus-tree", names)
+		with tempfile.TemporaryDirectory() as folder:
+			root = Path(folder)
+			for name in names:
+				design = sample(name)
+				self.assertEqual(prototype.check(design), [], name)
+				target = prototype.build(prototype.SAMPLES / f"{name}.json", root, design)
+				page = target.read_text(encoding="utf-8")
+				self.assertIn("const DESIGN = ", page)
+				self.assertIn(f"PROTO.register(\"{design['kind']}\"", page)
+				self.assertNotIn("</script><", page_script(page) + "<")
+			index = (root / prototype.STORE / "prototypes.html").read_text(encoding="utf-8")
+			for name in names:
+				self.assertIn(f"prototypes/{sample(name)['slug']}.html", index)
+
+	@unittest.skipUnless(shutil.which("node"), "node is not installed")
+	def test_every_sample_page_script_parses(self) -> None:
+		with tempfile.TemporaryDirectory() as folder:
+			root = Path(folder)
+			for path in sorted(prototype.SAMPLES.glob("*.json")):
+				design = json.loads(path.read_text(encoding="utf-8"))
+				page = prototype.build(path, root, design).read_text(encoding="utf-8")
+				script = root / f"{design['slug']}.js"
+				script.write_text(page_script(page), encoding="utf-8")
+				result = subprocess.run(["node", "--check", str(script)], capture_output=True, text=True)
+				self.assertEqual(result.returncode, 0, f"{path.name}: {result.stderr}")
+
+
+class DesignChecks(unittest.TestCase):
+	def setUp(self) -> None:
+		self.design = sample("atlantis-focus-tree")
+
+	def faults(self) -> str:
+		return "\n".join(prototype.check(self.design))
+
+	def test_a_number_without_its_source_is_a_fault(self) -> None:
+		del self.design["numbers"][0]["source"]
+		self.assertIn("source must be one of", self.faults())
+		self.design = sample("atlantis-focus-tree")
+		self.design["numbers"][0]["ref"] = ""
+		self.assertIn("ref must say where the number comes from", self.faults())
+
+	def test_a_value_outside_its_slider_is_a_fault(self) -> None:
+		self.design["numbers"][0]["value"] = 99
+		self.assertIn("outside", self.faults())
+
+	def test_an_unknown_number_or_resource_is_a_fault(self) -> None:
+		self.design["focus_tree"]["focuses"][0]["days"] = "= $no_such * 7"
+		self.design["focus_tree"]["focuses"][1]["effects"] = [{"add": {"gold": 5}}]
+		text = self.faults()
+		self.assertIn("$no_such is not a number", text)
+		self.assertIn("'gold', which is not a resource", text)
+
+	def test_a_bad_expression_is_a_fault(self) -> None:
+		self.design["focus_tree"]["focuses"][0]["days"] = "= ($focus_weeks * 7"
+		self.assertIn("unbalanced brackets", self.faults())
+		self.design["focus_tree"]["focuses"][0]["days"] = "= $focus_weeks ^ 2"
+		self.assertIn("unknown part", self.faults())
+
+	def test_the_loop_must_be_one_real_paragraph(self) -> None:
+		self.design["loop"] = "Short."
+		self.assertIn("core loop", self.faults())
+		self.design["loop"] = "x" * 50 + "\n\n" + "y" * 50
+		self.assertIn("one paragraph", self.faults())
+
+	def test_focus_tree_structure_faults(self) -> None:
+		focuses = self.design["focus_tree"]["focuses"]
+		focuses[2]["prerequisites"] = [["nowhere"]]
+		focuses[3]["x"], focuses[3]["y"] = focuses[4]["x"], focuses[4]["y"]
+		focuses[15]["mutually_exclusive"] = ["trade_with_the_surface"]
+		focuses[1]["prerequisites"] = [["harbors_of_poseidonis"]]
+		text = self.faults()
+		self.assertIn("prerequisite 'nowhere' is not a focus", text)
+		self.assertIn("sits on the same place", text)
+		self.assertIn("must list 'neutral_waters' as mutually exclusive too", text)
+		self.assertIn("must sit above it", text)
+
+	def test_unknown_kind_and_schema(self) -> None:
+		bad = copy.deepcopy(self.design)
+		bad["schema"] = "x"
+		bad["kind"] = "map"
+		text = "\n".join(prototype.check(bad))
+		self.assertIn("schema must be", text)
+		self.assertIn("kind must be one of", text)
+
+
+class Command(unittest.TestCase):
+	def test_build_refuses_a_design_with_faults(self) -> None:
+		with tempfile.TemporaryDirectory() as folder:
+			design = sample("atlantis-focus-tree")
+			design["numbers"][0]["source"] = "guess"
+			path = Path(folder) / "d.json"
+			path.write_text(json.dumps(design), encoding="utf-8")
+			self.assertEqual(prototype.main(["--root", folder, "build", str(path)]), 1)
+			self.assertFalse((Path(folder) / prototype.STORE / "prototypes").exists())
+
+	def test_build_adds_the_prototypes_tab_to_the_gallery_frame(self) -> None:
+		with tempfile.TemporaryDirectory() as folder:
+			self.assertEqual(prototype.main(["--root", folder, "build", "--sample", "atlantis-focus-tree"]), 0)
+			store = Path(folder) / prototype.STORE
+			(store / "index.html").write_text("x", encoding="utf-8")
+			prototype.main(["--root", folder, "build", "--sample", "atlantis-focus-tree"])
+			page = (store / "prototypes" / "atlantis-focus-tree.html").read_text(encoding="utf-8")
+			self.assertIn("href='../index.html'", page)
+			self.assertIn("href='../prototypes.html' class='on'", page)
+			self.assertTrue((store / ".gitignore").is_file())
+
+
+if __name__ == "__main__":
+	unittest.main()

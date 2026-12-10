@@ -1,0 +1,58 @@
+/* Balance of power draft: the long bar of the game's balance of power window, coloured segments, a diamond marker, steel panels below. */
+.bop-window .bop-readout{padding:7px 14px;border-bottom:1px solid #05080a;background:#0f151a;min-height:20px}
+.bop-window .bop-readout .lbl{color:var(--hoi-dim)}.bop-window .bop-readout b{color:#fff;font-size:15px}
+.bop-row{display:flex;align-items:flex-start;gap:12px;padding:16px 14px 8px;background:radial-gradient(ellipse at 50% 0%,#24313a55,transparent 70%),#11181e}
+.bop-side{flex:0 0 112px;display:flex;flex-direction:column;align-items:center;gap:4px;outline:none}
+.bop-side .icon{width:64px;height:64px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 3px #000a)}
+.bop-side .icon img{max-width:64px;max-height:64px}
+.bop-side .glyph{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 28px/1 Georgia,serif;color:#f6efd4;border:3px solid #a89464;box-shadow:inset 0 0 0 2px #0008,0 0 0 2px #0009}
+.bop-side.left .glyph{background:radial-gradient(circle at 35% 30%,#fff3,var(--left) 55%,#000a)}
+.bop-side.right .glyph{background:radial-gradient(circle at 35% 30%,#fff3,var(--right) 55%,#000a)}
+.bop-side .plate{width:108px;padding:3px 6px;box-sizing:border-box;text-align:center;font-size:12px;line-height:1.15;color:#ece6d2;text-shadow:0 1px 1px #000;
+	background:linear-gradient(180deg,#38423f,#1f2625 55%,#191f1e);border:1px solid #05080a;box-shadow:inset 0 0 0 1px #6b7a7166,0 2px 3px #0008;border-radius:2px}
+.bop-side.left .plate{border-bottom:3px solid var(--left)}.bop-side.right .plate{border-bottom:3px solid var(--right)}
+.bop-barwrap{flex:1;min-width:0;position:relative;padding-top:6px}
+.bop-bar{position:relative;display:flex;height:58px;border:2px solid #05080a;box-shadow:0 0 0 1px var(--hoi-edge),0 3px 8px #000b;background:#05080a}
+.bop-bar .seg{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:default;outline:none;background:var(--c);border-left:1px solid #05080a}
+.bop-bar .seg:first-child{border-left:0}
+.bop-bar .seg::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#fff3,transparent 45%,#0006),rgba(0,0,0,var(--dark))}
+.bop-bar .seg span{position:relative;padding:0 4px;font-size:11.5px;letter-spacing:.03em;text-transform:uppercase;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bop-bar .seg.here{box-shadow:inset 0 0 0 2px var(--hoi-gold)}
+.bop-bar .seg:hover,.bop-bar .seg:focus-visible{box-shadow:inset 0 0 0 2px #fff9}
+.bop-bar .marker{position:absolute;top:-8px;bottom:-8px;width:0;transition:left .35s ease;z-index:3;outline:none}
+.bop-bar .marker .line{position:absolute;left:-1px;top:8px;bottom:8px;width:2px;background:#fff;box-shadow:0 0 4px #000}
+.bop-bar .marker .diamond{position:absolute;left:-10px;top:50%;margin-top:-10px;width:20px;height:20px;transform:rotate(45deg) scale(.8);background:linear-gradient(135deg,#f6e6a8,#c39b3c 60%,#7c5e1a);border:2px solid #0a0d0d;box-shadow:0 0 0 1px #f3e3a8,0 2px 6px #000c}
+.bop-bar .marker:hover .diamond,.bop-bar .marker:focus-visible .diamond{box-shadow:0 0 0 2px #fff,0 0 10px #e3c77a}
+.bop-ticks{position:relative;height:16px;margin-top:3px;font-size:10.5px;color:var(--hoi-dim)}
+.bop-ticks span{position:absolute;top:0;transform:translateX(-50%)}
+.bop-ticks span.first{transform:none}.bop-ticks span.last{transform:translateX(-100%)}
+.bop-trend{position:absolute;top:100%;margin-top:-14px;transform:translateX(-50%);white-space:nowrap;padding:1px 8px;font-size:12px;color:var(--hoi-text);background:#0b1014e6;border:1px solid #2c363d;border-radius:2px;transition:left .35s ease;outline:none}
+.bop-trend .arrow{letter-spacing:-3px;margin-right:4px}
+.bop-trend.right .arrow{color:var(--right)}.bop-trend.left .arrow{color:var(--left)}.bop-trend.steady .arrow{color:var(--hoi-dim);letter-spacing:0}
+.bop-row{padding-bottom:30px}
+.bop-lower{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#05080a;border-top:1px solid #05080a}
+@media (max-width:900px){.bop-lower{grid-template-columns:1fr}.bop-side{flex-basis:80px}.bop-side .plate{width:78px}}
+.bop-lower section{background:var(--hoi-panel2);min-width:0}
+.bop-lower h4{margin:0;padding:4px 10px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--hoi-gold);background:#161e24;border-bottom:1px solid #05080a}
+.bop-lower .body{padding:8px 10px}
+.bop-current .name{font-size:16px;font-weight:700;text-shadow:0 1px 1px #000}
+.bop-current .meta{color:var(--hoi-dim);font-size:11.5px;margin-bottom:4px}
+.bop-current p{margin:4px 0}
+.bop-current .mod-line{margin-top:6px;padding:4px 8px;background:#0b1014;border:1px solid #2c363d;border-radius:2px}
+.bop-current .mod-line b{color:var(--hoi-gold)}.bop-current .mod-line.none{color:var(--hoi-dim)}
+.src-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid #ffffff0d;cursor:default}
+.src-row.off .n{color:var(--hoi-dim)}.src-row.off .w{color:var(--hoi-dim)}
+.src-row .w.right{color:var(--right)}.src-row .w.left{color:var(--left)}
+.src-row.net{margin-top:4px;border-bottom:0;border-top:1px solid #4f5d66;font-weight:700}
+.bop-actions .body{display:flex;flex-direction:column;gap:6px}
+.bop-action{display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:left;padding:5px 9px}
+.bop-action .top{display:flex;justify-content:space-between;gap:8px}
+.bop-action .push{white-space:nowrap}
+.bop-action.to-left .push{color:var(--left)}.bop-action.to-right .push{color:var(--right)}
+.bop-action .cost{font-size:11.5px;color:var(--hoi-dim)}
+.bop-action .cd{font-size:11.5px;color:var(--hoi-red)}
+.bop-action.disabled{opacity:.5;cursor:not-allowed}
+.bop-action.disabled:hover{background:linear-gradient(180deg,#46524f,#2b3433 52%,#232b2a);color:var(--hoi-text)}
+.src-row.off .w.right,.src-row.off .w.left{color:var(--hoi-dim)}
+.bop-bar .seg{align-items:flex-end;padding-bottom:5px;box-sizing:border-box}
+.bop-bar{height:62px}
