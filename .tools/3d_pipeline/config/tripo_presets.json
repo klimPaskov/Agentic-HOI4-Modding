@@ -8,7 +8,7 @@
     "preset_clip": {"credits": 0, "what": "Animate, Preset tile, or a clip this account made before"},
     "text_to_motion": {"credits": 20, "what": "Animate, text to motion, one clip up to 5 seconds, prompt under 266 characters"},
     "smart_mesh": {"credits": 100, "what": "Smart Mesh, 4 variants, Triangle, at the polycount the preset names. A Smart Mesh trial makes it free while the button shows Trial"},
-    "smart_mesh_texture": {"credits": 20, "what": "Texture on the chosen Smart Mesh variant"},
+    "smart_mesh_texture": {"credits": 20, "what": "Texture on the chosen Smart Mesh variant, from the bottom bar. The Texture page at 2K reads 10"},
     "export": {"credits": 0, "what": "Export, GLB, 2K"}
   },
   "steps": {
