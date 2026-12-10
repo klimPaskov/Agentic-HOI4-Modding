@@ -735,6 +735,8 @@ To give any unit a burn death, follow these steps:
 6. Run `wire_unit.py` on the mod. It writes the two particle events into the entity's death state and the files `gfx/particles/<stem>_fire.asset`, `gfx/particles/<stem>_smoke.asset` and `gfx/entities/<stem>_burn_particles.gfx`. The game must be installed, since the particles are copied from its `gfx/particles/environment/building_fire.asset` and `city_smoke.asset`.
 7. Ask for the in-game checks listed at the end of this section.
 
+**A part that outlasts the burn.** Set `"burn_keep": ["Head"]` in the job's `tripo` block to keep a bone's skin when the rest burns away. The ZIN devil leaves his skull on the ground, because his revival needs it (ZIN card 46). A named bone is kept with the bones below it. A limb or wing below it still burns unless it is named too. The kept part ends at the full size it had before the burn and comes down until its lowest point rests on the ground, inside the ash heap (`lib/tripo_burn.keep_parts`). The step stops with a message when the value is not a list of bone names of the mesh, when it names the hips or the heap, or when no vertex mainly follows the kept part. BURN-KEPT fails a kept part that ends at another size, off the ground or outside the heap. The shrink and wing rules leave it out, and the standing rule judges the torso by the bone below it.
+
 What vanilla shows that this rests on:
 
 - **Particles in a death state.** GER rifle infantry's death state fires `blood_particle` at its `head` locator at `time = 0`. Ship deaths fire `ship_explosion_particle` at `hit_effect_locator` locators, and plane crashes fire `explosion_particle`.
@@ -755,6 +757,7 @@ The kit writes and reads the PDX files itself for this (`lib/pdx_write.py`, whic
 | BURN-END | In the last 15 frames the body is over 0.07 of its size, or the heap is not grown, not on the ground or wider than the standing body |
 | BURN-PARTICLE | The mesh lacks the locator, or the fire does not start by the burn or the smoke does not last past the clip |
 | BURN-WINGS | A wing is larger in scale than the body during the burn |
+| BURN-KEPT | A bone named in `burn_keep` ends at another size, or its kept part ends off the ground, outside the ash heap or without any skin |
 
 The kit's deformation checks (`check_unit_files.py`) and the other Tripo checks read this death up to the burn's start, since after it the pose is held and only scaled.
 

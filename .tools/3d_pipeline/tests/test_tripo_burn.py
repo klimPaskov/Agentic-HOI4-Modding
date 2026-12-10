@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import math
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -19,10 +20,14 @@ import check_unit_files
 import test_deformation_checks as TD
 from lib import pdx_deform, pdx_write, tripo_burn as B, unit_wiring as W
 from lib.pdx_binary import read
-from test_tripo_chain_lift import NAMES, WingedBiped, local
+from test_tripo_chain_lift import BONES, NAMES, WingedBiped, local
 from test_tripo_pose_upper import turn
 
 GAME = Path(r"C:/Program Files (x86)/Steam/steamapps/common/Hearts of Iron IV")
+
+
+def local_parent(name: str) -> int:
+    return BONES[NAMES.index(name)][1]
 
 
 class Writer(WingedBiped):
@@ -69,6 +74,17 @@ class Heap(unittest.TestCase):
         np.testing.assert_array_equal(B.held_point(feet, near, rest_hips), feet, "hips close to the feet keep the point under the feet")
 
 
+class Rules(unittest.TestCase):
+    def test_every_burn_rule_is_in_the_docs_table_and_the_module_text(self) -> None:
+        source = Path(B.__file__).read_text(encoding="utf-8")
+        docs = (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8")
+        rules = set(re.findall(r'_finding\("(BURN-[A-Z-]+)"', source))
+        self.assertIn("BURN-KEPT", rules)
+        for rule in sorted(rules):
+            self.assertIn(f"| {rule} |", docs, rule)
+            self.assertIn(rule, B.__doc__, rule)
+
+
 class Burn(WingedBiped):
     def bowed(self, frames: int = 30, lie: bool = False):
         """A standing reaction: the spine bows 30 degrees by frame 12 and straightens again (or the body tips over and lies)."""
@@ -105,6 +121,101 @@ class Burn(WingedBiped):
         self.assertEqual(found, [], numbers)
         self.assertAlmostEqual(numbers["end_scale"], B.END_SCALE, places=3)
         self.assertIn(B.HEAP_BONE, pdx_deform.load_anim(idle).channels, "every clip keys the heap's bone")
+
+    def test_a_kept_skull_stays_full_size_on_the_ground_and_the_rest_burns(self) -> None:
+        death, idle = self.bowed()
+        heap = B.add_heap(self.mesh_path, None)
+        B.add_rest_joint(self.mesh_path, idle)
+        plan = B.write_plan(self.folder, "unit", heap, B.burn_death(self.mesh_path, death, keep=["Head"]))
+        self.assertEqual(plan["kept"], ["Head"])
+        mesh = pdx_deform.load_mesh(self.mesh_path)
+        found, numbers = B.burn_findings(mesh, pdx_deform.load_anim(death), plan, "unit_death", B.mesh_locators(self.mesh_path))
+        self.assertEqual(found, [], numbers)
+        self.assertAlmostEqual(numbers["kept_scale"], 1.0, places=2)
+        self.assertLessEqual(abs(numbers["kept_lowest"]), B.GROUND_TOLERANCE)
+        self.assertAlmostEqual(numbers["end_scale"], B.END_SCALE, places=3)
+
+    def test_a_kept_part_that_shrinks_fails(self) -> None:
+        plan, death, _idle = self.burnt()
+        plan["kept"] = ["Head"]
+        found, _numbers = B.burn_findings(pdx_deform.load_mesh(self.mesh_path), pdx_deform.load_anim(death), plan, "unit_death",
+                                          B.mesh_locators(self.mesh_path))
+        self.assertIn("BURN-KEPT", [item["rule"] for item in found])
+
+    def kept(self, keep):
+        death, idle = self.bowed()
+        heap = B.add_heap(self.mesh_path, None)
+        B.add_rest_joint(self.mesh_path, idle)
+        plan = B.write_plan(self.folder, "unit", heap, B.burn_death(self.mesh_path, death, keep=keep))
+        mesh = pdx_deform.load_mesh(self.mesh_path)
+        anim = pdx_deform.load_anim(death)
+        found, numbers = B.burn_findings(mesh, anim, plan, "unit_death", B.mesh_locators(self.mesh_path))
+        sizes = B._world_scales(pdx_deform.skinning_matrices(mesh, anim), mesh)[-1]
+        return plan, [item["rule"] for item in found], numbers, dict(zip(mesh.bones, sizes))
+
+    def test_linked_kept_bones_are_each_full_size(self) -> None:
+        neck = NAMES[local_parent("Head")]
+        plan, found, numbers, sizes = self.kept([neck, "Head"])
+        self.assertEqual(plan["kept"], [neck, "Head"])
+        for name in (neck, "Head"):
+            self.assertAlmostEqual(float(sizes[name]), 1.0, places=2, msg=name)
+        self.assertNotIn("BURN-KEPT", found, numbers)
+
+    def test_a_kept_bone_keeps_the_bones_below_it_but_not_its_limbs(self) -> None:
+        plan, found, numbers, sizes = self.kept(["Spine02"])
+        self.assertIn("Head", plan["kept"])
+        self.assertNotIn("LeftArm", plan["kept"])
+        self.assertAlmostEqual(float(sizes["Head"]), 1.0, places=2)
+        self.assertLessEqual(float(sizes["LeftArm"]), B.LIMB_SCALE, "an arm below a kept bone still burns")
+        self.assertNotIn("BURN-WINGS", found, numbers)
+
+    def test_a_kept_arm_ends_at_full_size(self) -> None:
+        plan, found, numbers, sizes = self.kept(["LeftArm"])
+        self.assertAlmostEqual(float(sizes["LeftArm"]), 1.0, places=2)
+        self.assertLessEqual(float(sizes["RightArm"]), B.END_SCALE)
+        self.assertAlmostEqual(numbers["kept_scale"], 1.0, places=2)
+        self.assertLessEqual(abs(numbers["kept_lowest"]), B.GROUND_TOLERANCE)
+        self.assertNotIn("BURN-SHRINK", found, numbers)
+
+    def test_a_kept_wing_is_not_a_wing_that_failed_to_shrink(self) -> None:
+        _plan, found, numbers, sizes = self.kept(["WingL1_1"])
+        self.assertAlmostEqual(float(sizes["WingL1_1"]), 1.0, places=2)
+        self.assertNotIn("BURN-WINGS", found, numbers)
+
+    def test_one_shrunk_bone_among_kept_ones_fails(self) -> None:
+        plan, death, _idle = self.burnt()
+        plan["kept"] = ["Hips", "Head"]  # the hips shrink to the ash: a full-size neighbour must not hide it
+        found, _numbers = B.burn_findings(pdx_deform.load_mesh(self.mesh_path), pdx_deform.load_anim(death), plan, "unit_death",
+                                          B.mesh_locators(self.mesh_path))
+        self.assertIn("BURN-KEPT", [item["rule"] for item in found])
+
+    def test_a_wrong_keep_list_is_refused(self) -> None:
+        death, _idle = self.bowed()
+        B.add_heap(self.mesh_path, None)
+        before = death.read_bytes()
+        for keep, said in ((["head"], "names no bone"), ("Head", "must be a list"), (["Hips"], "cannot keep"), ([B.HEAP_BONE], "cannot keep")):
+            with self.subTest(keep=keep), self.assertRaisesRegex(ValueError, said):
+                B.burn_death(self.mesh_path, death, keep=keep)
+        self.assertEqual(death.read_bytes(), before, "a refused list leaves the clip as it was")
+
+    def test_a_kept_bone_without_skin_is_said_plainly(self) -> None:
+        death, _idle = self.bowed()
+        heap = B.add_heap(self.mesh_path, None)
+        original = pdx_deform.dominant_bones
+
+        def without_head(skinned):
+            out = original(skinned)
+            return np.where(out == skinned.bones.index("Head"), skinned.bones.index("Hips"), out)
+
+        B.pdx_deform.dominant_bones = without_head
+        self.addCleanup(setattr, B.pdx_deform, "dominant_bones", original)
+        with self.assertRaisesRegex(ValueError, "no vertex mainly follows"):
+            B.burn_death(self.mesh_path, death, keep=["Head"])
+        plan = B.write_plan(self.folder, "unit", heap, B.burn_death(self.mesh_path, death))
+        plan["kept"] = ["Head"]
+        found, _numbers = B.burn_findings(pdx_deform.load_mesh(self.mesh_path), pdx_deform.load_anim(death), plan, "unit_death",
+                                          B.mesh_locators(self.mesh_path))
+        self.assertTrue(any("no vertex mainly follows" in item["message"] for item in found), found)
 
     def test_the_heap_is_its_own_stream_with_its_own_ash_maps(self) -> None:
         self.burnt()
