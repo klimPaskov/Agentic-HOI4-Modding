@@ -280,7 +280,7 @@ def build_steps(args: argparse.Namespace, run: Path, manifest: Dict[str, dict]) 
         if not seated(job):
             steps.append(Step("motion_base", tool("tripo", "motion_base.py") + [
                 str(files), "--unit", unit, "--unit-type", unit_type, "--own", str(root / "runtime" / "files"), "--record", str(record),
-                *reskin, "--json", str(run / "motion_base_report.json")], cwd=REPO))
+                *reskin, "--skin-report", str(run / "skin_template.json"), "--json", str(run / "motion_base_report.json")], cwd=REPO))
     steps += [
         Step("tripo_checks", tool("tripo", "tripo_checks.py") + [str(files), *weapon, "--jobs-config", str(jobs), "--slug", unit,
                                                                    "--json", str(run / "tripo_checks.json")], cwd=REPO),

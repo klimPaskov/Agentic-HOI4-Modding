@@ -7,7 +7,9 @@ The unit's `.mesh` is the exported runtime mesh (a folder holding exactly one `.
 name). `tripo/unit_run.py` reads the pilot's runtime files and writes the run's `unit_files`, so running the step again starts from the
 export's own skin, never from a fitted one. Its standard-bone weights are fitted to the range of motion plus the motion library, the
 result is written to `--out` (default: the `.mesh` itself), and the gate plays the range of motion, every library set and the unit's own
-clips (`<stem>_<clip>.anim` beside the input) on the new skin. Exit code 0 when the new skin holds, 1 when the gate fails it
+clips (`<stem>_<clip>.anim` beside the input) on the new skin. A bulky build whose skin fails only some library sets leaves those sets
+out (D-210): `left_out` in the JSON lists each failing clip (set, clip, numbers), the rest of the gate must pass, and `tripo/unit_run.py`
+hands the list to the motion base. Exit code 0 when the new skin holds, 1 when the gate fails it
 (TRIPO-SKIN-STRESS: the template's method is at fault, so report it, never patch one unit), 2 when the tool cannot run. About 5 to 12
 minutes on a 15,000-vertex unit, numpy only, no Blender: take a heavy slot only when the machine is short of memory.
 """
@@ -51,22 +53,32 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         mesh = pdx_deform.load_mesh(args.mesh)
         own = [args.mesh] if any(args.mesh.parent.glob(args.mesh.stem + "_*.anim")) else []
-        fitted = T.fit_skin(mesh, sets, iterations=args.iterations, own=own, rounds=args.rounds, log=lambda line: print(line, flush=True))
+        result = T.fit_skin_result(mesh, sets, iterations=args.iterations, own=own, rounds=args.rounds,
+                                   log=lambda line: print(line, flush=True))
+        fitted = result.mesh
     except (T.TemplateError, S.StressError) as error:
         print(f"skin template: refused: {error}")
         return 2
     out = args.out or args.mesh
     stretch_smooth.write_weights(args.mesh, out, fitted.joints, fitted.weights, fitted.bones)
-    report = S.stress(pdx_deform.load_mesh(out), [*sets, *own], rom=True)
+    dropped = sorted({row["set"] for row in result.left_out})
+    kept = [p for p in sets if S._set_stem(p) not in dropped]
+    report = S.stress(pdx_deform.load_mesh(out), [*kept, *own], rom=True)
+    for row in result.left_out:
+        print(f"left out {row['set']}:{row['clip']}: girdle {row['girdle']:.3f} swell {row['swell']:.3f}  {', '.join(row['failures'])}")
     findings = S.findings(report)
     for row in report.rows:
         print(f"{row.source}:{row.clip}: girdle {row.girdle:.3f} swell {row.swell:.3f} edges {row.stretched_share:.4f}"
               + (f"  FAIL {', '.join(row.failures())}" if row.failures() else ""))
     if args.json:
         args.json.write_text(json.dumps({"mesh": str(out), "sets": [p.name for p in sets], "own_clips": bool(own),
-                                         "findings": findings}, indent=1) + "\n", encoding="utf-8", newline="\n")
+                                         "start": result.start, "left_out": result.left_out,
+                                         "note": result.note, "findings": findings}, indent=1) + "\n", encoding="utf-8", newline="\n")
+    if result.note:
+        print(f"skin template: {result.note}")
     print(f"skin template: {len(findings)} of {len(report.rows)} stress clips fail" if findings else
-          f"skin template: the skin holds on all {len(report.rows)} stress clips")
+          f"skin template: the skin holds on all {len(report.rows)} stress clips"
+          + (f", with {len(dropped)} library sets left out ({', '.join(dropped)})" if dropped else ""))
     return 1 if findings else 0
 
 
