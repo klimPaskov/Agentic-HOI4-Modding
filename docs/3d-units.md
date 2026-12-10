@@ -124,13 +124,17 @@ The setup prints a JSON record, and two lines in it are expected on a machine wi
 
 ## What a unit costs
 
-Tripo prices its steps in credits. These were read from the app on a Pro plan in November 2026, with the settings in [Tripo settings](#tripo-settings). Check the number on the button before you press it.
+Tripo prices its steps in credits. These were read from the app on a Pro plan in November 2026 (the 2K Texture price and PBR in December), with the settings in [Tripo settings](#tripo-settings). Check the number on the button before you press it.
 
 | Step | Credits |
 | --- | --- |
 | 3D-ready picture in Tripo's image tool (Nano Banana 2) | free within the monthly quota (100 on Pro) |
 | Model from one picture | 30 |
 | Auto-rig | 20 |
+| Smart Mesh, four untextured variants in one press | 100 |
+| Texture on a Smart Mesh variant | 10 on the Texture page at 2K, 20 at 4K or from the bottom bar |
+| PBR maps for a textured Smart Mesh | 5 |
+| Segment | 40 |
 | Preset animations (96 in the library), and your own earlier clips applied to a new model | free |
 | Text-to-motion, one clip of up to 5 seconds | 20 |
 | Export | free |
@@ -428,7 +432,8 @@ A pause, a crash or a restart can stop a run at any step. Run the same command a
 - **It records each finished step** in `<run folder>/run_state.json`, only after the step ends, so a step that was stopped half way runs again. A second intake of the same files does nothing (its receipt), so the intake can always run again. `--status` lists the steps, finished or to run. `--again <step>` runs that step and every later one again.
 - **`<run folder>/STATUS.md` says whether the run is live.** It names the next step until the run ends and then says `finished`. Never move or delete a run folder whose STATUS.md does not say `finished`.
 - **A check with findings is a finished step.** Its report (`tripo_checks.json`, `check_unit_files.json`) is the result to read. Any other failure stops the run at that step, with its log in `<run folder>/logs/`.
-- **A machine's own gate.** Every step that starts Blender waits for the machine by itself (below). A machine with its own gate script passes it once, `--gate "<command prefix>"` or the `HOI4_KIT_GATE` variable, and the tool puts it before every heavy step and nothing else.
+- **A machine's own gate.** Every step that starts Blender waits for the machine by itself (below). A machine with its own gate script passes it once, `--gate "<command prefix>"` or the `HOI4_KIT_GATE` variable, and the tool puts it before every heavy step and nothing else. Give that script a wait of several hours: another job can hold a machine for more than one, and a gate that gives up fails the step. The next start runs it again.
+- **One run in a job folder.** `unit_run.py`, `tripo_intake.py` and `run_pilot.py` refuse to start while another live run holds the unit's job folder, and name its process (`lib/job_lock.py`). Never delete or move a job folder under a running run. A script that deletes one for a fresh start asks first: `py -3.13 -B .tools/3d_pipeline/lib/job_lock.py <job folder>` exits 1 while a run holds it.
 
 The steps below are what the run does, one by one. Run them by hand only to repeat one step.
 
@@ -918,7 +923,7 @@ Tripo's rig bends a weapon modelled into the hand, and Tripo's clips animate an 
 
 1. In the job write `"weapon": {"source": "fused", "hand": "<LeftHand or RightHand>", "name": "<weapon>"}`, with the hand by the rig's side as in step 1 above. Do not write `part`, `bone` or `grip_options`, and no `shield`: the job check refuses them. `make_card.py` writes no card for this route yet, so follow these steps.
 2. Keep the weapon in the picture. Do not redraw the body with empty hands. The picture must show the whole weapon in a closed hand, with its head and blade clear of the body.
-3. Make the model with Smart Mesh (**Clean Topology**, as for a static model), not HD Model. The website makes four variants. Pick the one whose weapon is straight and whole, has the picture's head and blade, and sits in a closed fist.
+3. Make the model with Smart Mesh (**Clean Topology**, as for a static model), not HD Model. The website makes four variants. Pick the one whose weapon is straight and whole, has the picture's head and blade, and sits in a closed fist. Texture it, then press **Generate PBR** (5), because the website's Texture has no PBR switch and the intake refuses an export with only a colour map.
 4. Rig it with Tripo's biped rig (20) and apply the candidates, as in step 4 above. Write a made attack for the weapon (20). When the picture holds the weapon in one hand, say `in his own right hand only, the left arm held out to the side`: without it the trial's attack took the axe in both hands. Raise the weapon beside the shoulder rather than over the head, because an overhead raise carried the haft through the hair.
 5. Export the body as `<job folder>/armed/<asset>__body.glb`. A model from the Tripo MCP comes compressed: run `tripo/mcp_fetch.py` and the MCP route's in-place step on it first.
 6. Pick the clips (step 7 of the route), write them into `tripo.roles`, and run `tripo/arm_unit.py` as in step 7 above. With a fused weapon it runs no grip stage and copies the body to `<job folder>/inbox/<asset>__rigged.glb`. Go on with the intake, `run_pilot.py` and the checks.
@@ -1032,6 +1037,7 @@ These gave the best result for the price in the kit's own tests (an orc and a zo
 | --- | --- |
 | HD Model as on this card (Ultra Mesh off, 2K, Triangle, 20,000) | 30 |
 | The same with Ultra Mesh on | 45 |
+| The card's settings with AI model H3.5 Preview (December 2026) | 45 |
 | Ultra Mesh on, 4K texture, 2,000,000 polygons (found saved on the account in November 2026) | 55 |
 
 If the button shows anything other than the card's price, a setting is still off the card: find it before you press. Write the price you read in the ledger row.
@@ -1051,9 +1057,10 @@ The agent works in your Chrome through Claude in Chrome, on the tab where you ar
 - **It records each model's asset id.** The first time it opens a model's page it writes the asset id from the address (`studio.tripo3d.ai/workspace/generate/<asset id>`) into the job's `tripo` block as `"tripo_asset"` (the job's own `asset_id` names the kit job, not the Tripo model). A later made clip or export then opens the right model by its address instead of searching the model list.
 - It opens pages by their address when it knows it: the image tool at `studio.tripo3d.ai/workspace/generate-image` and a model's Animate page at `studio.tripo3d.ai/workspace/animate/<asset id>` (see steps 1 and 5).
 - It loads `.tools/3d_pipeline/tripo/tripo_studio.js` into the page. The helpers read the credit balance and the price on each button and refuse to press Generate when the price differs from the card. On the Animate page it types each preset's name into the search box (`TS.search`) and clicks the tile it finds (`TS.presetPoint`).
-- It uploads the picture with the extension's file upload, never through a file dialog.
+- It uploads the picture with the extension's file upload, never through a file dialog. It uploads on a freshly loaded page, before it sets anything else, and checks that the box shows the picture: after a tab switch or a redraw of the page the upload can report success while the page ignores it.
 - To rig a model again on a fresh asset, it uploads the model's own export (**Upload 3D Model**, free). Tripo then shows **Find the Best Angle** with the model seen from its side. Confirm it unchanged: turning it there rotated the ZIN devil's mesh a quarter turn against the skeleton Tripo then built (2026-11-22).
 - It presses each paid button once, then waits for the new task. A second press starts a second paid task.
+- When Smart Mesh variants fail, Tripo can give part of the price back, and the library does not update live. The agent reloads a model's page, reads the real charge from the header, and checks the variant that did finish before it thinks of another press.
 - It never reloads the Tripo page in the middle of a paid step.
 - Exports go to your Downloads folder. The agent moves them into the inbox and renames them. It takes only a file created after its own click (newer than a marker file it touches first), never "the newest file of that type", because Downloads also holds your own files and a blocked download leaves an old file the newest.
 - Chrome lets one page start one download on its own. A second export from the same tab is blocked without a message, so the agent opens a fresh tab for each further download. A multi-view group's download button saves only its first view.
@@ -1095,7 +1102,7 @@ Mounts are built to vanilla's horse size on the map, which is smaller than vanil
 
 Tripo's rig is for humanoids. For a `mount` or `quadruped_beast`, export Tripo's plain textured model (not rigged) into the inbox as `<asset>__model.glb`. Make it in this order and stop at the export:
 
-1. **Model** (HD Model, or Smart Mesh for a mount with a rider fused to it, then Texture). Texture on the website has no PBR switch, so:
+1. **Model** (HD Model, or Smart Mesh for a mount with a rider fused to it, then Texture). Smart Mesh makes four variants and the page shows one of them selected: export all four (free) and compare them side by side before you texture one. Texture on the website has no PBR switch, so:
 2. **Press PBR** (left sidebar, **Generate PBR**, 5 credits, read the price on the button). The kit packs the normal and roughness maps, and a colour-only export stops the intake with "has only a colour map" (found on a lancer on horse, 2026-12-09, after Texture had been pressed without it).
 3. **Never press Auto Rig for a mount.** The kit rigs it from the plain model, so a Tripo rig is 20 credits wasted. If the model already has one, export with **Export Skeleton** off. The intake also drops a rig that came along, and turns the animal onto the Y axis when the picture's three-quarter view left it standing 40 degrees off (Smart Mesh does that, `lib/static_glb.py`).
 4. **Export GLB** and put it in the inbox as `<asset>__model.glb`. The intake records it, and `run_pilot.py` rigs and animates it with the kit's quadruped rules (`adapter/quadruped_layout.py`), with no Tripo rig or clips and no credits after the model. The job adds:
@@ -1448,7 +1455,7 @@ py -3.13 -B .tools/3d_pipeline/tripo/static_sheets.py <job folder>/mod/gfx/model
 
 The route closes small openings itself, but a Smart Mesh roof can keep a gap the player sees from the map, so run the hole check before the sheets. Pass `--model-kind` to it, and to `repair_unit.py` when it names the repair, so both check the model by its kind's rules (a building's separate barrels and carts are not loose parts of a unit). When the repair's verdict says open loops longer than `--max-hole-edges` are left and the hole check still fails, repair again with the larger limit it names. The ZIN Guild Workshop's roof kept a 38-edge loop at the default 16, and closing it with 40 brought the worst hole from 313 to 12 pixels.
 
-**Check a Smart Mesh trial before you pay for its texture.** Smart Mesh makes untextured variants first, and its Texture button costs 20. Free first:
+**Check a Smart Mesh trial before you pay for its texture.** Smart Mesh makes untextured variants first, and its Texture button costs 20 (the Texture page at 2K reads 10). Free first:
 
 1. On the Model page, Smart Mesh, open **Topology**, pick Triangle and turn off **Use Same Polygon Count**. Give the four variants four counts up to the kind's budget (a building: 6,000, 8,000, 10,000 and 12,000), so one paid texture can go to the count that came out cleanest.
 2. Export each untextured variant (free, GLB), each from its own browser tab.
