@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import struct
 import sys
 import tempfile
 import unittest
@@ -14,7 +13,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from lib import mount_size, static_glb  # noqa: E402
+from lib import mount_size, static_glb
 
 
 def quadruped(yaw_degrees: float, rigged: bool) -> bytes:

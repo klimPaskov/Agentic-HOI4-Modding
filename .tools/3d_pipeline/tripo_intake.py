@@ -470,6 +470,22 @@ def check_receipt(receipt_path: Path, sources: List[Dict[str, Any]], slug: str, 
     return None
 
 
+def prepare_mount_model(spec: Dict[str, Any], base: Path) -> None:
+    """A plain Tripo mount or beast model is made fit for the kit's own quadruped rig, and what changed is printed (lib/static_glb)."""
+
+    if not run_pilot.tripo_quadruped(spec):
+        return
+    from lib import static_glb
+
+    report = static_glb.prepare_mount_glb(base, bool((spec.get("tripo") or {}).get("load")))
+    notes = [f"yaw {report['yaw_degrees']} degrees" + (" (turned onto Y)" if report["turned"] else "")]
+    if report["rig_dropped"]:
+        notes.append("the Tripo rig dropped (the kit rigs a mount itself)")
+    if report["degenerate_triangles_dropped"]:
+        notes.append(f"{report['degenerate_triangles_dropped']} zero-area triangles dropped")
+    print("Mount model: " + ", ".join(notes), file=sys.stderr)
+
+
 def run_intake(
     spec: Dict[str, Any],
     inbox: Path,
@@ -531,13 +547,7 @@ def run_intake(
         import shutil
 
         shutil.copy2(files["model"], base)
-        if run_pilot.tripo_quadruped(spec):
-            from lib import static_glb
-
-            mount_prepared = static_glb.prepare_mount_glb(base, bool((spec.get("tripo") or {}).get("load")))
-            print(f"Mount model: yaw {mount_prepared['yaw_degrees']} degrees{' (turned onto Y)' if mount_prepared['turned'] else ''}"
-                  f"{', the Tripo rig dropped (the kit rigs a mount itself)' if mount_prepared['rig_dropped'] else ''}"
-                  f"{', ' + str(mount_prepared['degenerate_triangles_dropped']) + ' zero-area triangles dropped' if mount_prepared['degenerate_triangles_dropped'] else ''}", file=sys.stderr)
+        prepare_mount_model(spec, base)
         write_static_textures(base, base.with_name(base.stem + "_textures"))
         outputs["generation"] = write_manifest(job, base, task_id, sources, textures=True)
         write_task(job, generation_stage, "image-to-3d", task_id, sources)
