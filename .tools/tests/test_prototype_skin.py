@@ -242,7 +242,7 @@ spriteTypes = {
 
 KINDS = {
 	"decisions": (".dec-window{", ".sec-head{", ".dec-row,.mis-row{", ".dec-row.done,.mis-row.failed{"),
-	"balance_of_power": (".bop-row{", ".bop-bar{", ".bop-bar .marker .diamond{"),
+	"balance_of_power": (".bop-row{", ".bop-frame{", ".bop-bar{", ".bop-bar .marker .diamond{", ".bop-action{"),
 	"tech_tree": (".tech-window{", ".tech{", ".tech.done{", ".tech-window .slot{", ".tech-window .tab{", ".tech-window .tab.on{"),
 	"balance_sheet": (".ledger,.sheet-chart{", ".ledger tr.head th,.sheet-chart h4{"),
 }

@@ -14,7 +14,7 @@ from pathlib import Path
 
 PREVIEW = Path(__file__).resolve().parents[1] / "preview"
 sys.path.insert(0, str(PREVIEW))
-import prototype  # noqa: E402
+import prototype
 
 
 def sample(name: str) -> dict:
@@ -112,6 +112,41 @@ class DesignChecks(unittest.TestCase):
 		text = "\n".join(prototype.check(bad))
 		self.assertIn("schema must be", text)
 		self.assertIn("kind must be one of", text)
+
+
+class FocusTreeLayout(unittest.TestCase):
+	def setUp(self) -> None:
+		self.design = sample("atlantis-focus-tree")
+		self.focuses = {f["id"]: f for f in self.design["focus_tree"]["focuses"]}
+
+	def test_exclusive_pairs_sit_side_by_side(self) -> None:
+		for focus in self.focuses.values():
+			for other in focus.get("mutually_exclusive", []):
+				partner = self.focuses[other]
+				self.assertEqual(focus["y"], partner["y"])
+				self.assertEqual(abs(focus["x"] - partner["x"]), 2, "no focus may sit between an exclusive pair")
+
+	def test_political_power_is_capped_at_the_game_limit(self) -> None:
+		resource = next(r for r in self.design["resources"] if r["id"] == "political_power")
+		self.assertEqual(resource.get("max"), 2000)
+
+	def test_the_tree_is_compact(self) -> None:
+		xs = [f["x"] for f in self.focuses.values()]
+		self.assertLessEqual((max(xs) - min(xs)) * 66 + 124, 1200)
+
+	def test_the_page_pans_by_dragging_and_a_drag_never_starts_a_focus(self) -> None:
+		script = (PREVIEW / "prototype_assets" / "focus_tree.js").read_text(encoding="utf-8")
+		self.assertIn("R.treeView(", script)
+		self.assertIn('nodeSelector: ".focus"', script)  # a drag on a focus moves it, elsewhere it pans
+		view = (PREVIEW / "prototype_assets" / "treeview.js").read_text(encoding="utf-8")
+		self.assertIn("stopPropagation", view)  # the click that ends a drag is swallowed
+		self.assertIn("closest(opts.nodeSelector)", view)
+		css = (PREVIEW / "prototype_assets" / "focus_tree.css").read_text(encoding="utf-8")
+		self.assertIn("::-webkit-scrollbar-thumb", css)
+
+	def test_a_refused_click_answers_with_its_reason(self) -> None:
+		script = (PREVIEW / "prototype_assets" / "focus_tree.js").read_text(encoding="utf-8")
+		self.assertIn("R.refuse(", script)
 
 
 class Command(unittest.TestCase):

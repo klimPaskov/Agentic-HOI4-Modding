@@ -4,7 +4,7 @@
  "slug": "atlantis-surface-and-deep",
  "title": "The Surface and the Deep",
  "start_date": "1936-01-01",
- "loop": "Atlantis is pulled two ways: the surface faction wants trade and the British envoy, the deep faction wants the temples and the tide. The balance drifts a little each day, the Deep Tide above half pulls it toward the deep, and the court of the envoy pulls it toward the surface while the Archon holds political power. The player pays political power for the Tide Rite, the envoy's audience and the Deep Current surge to push the balance, and each range of the bar gives its own daily gains and losses, so a faction that wins too far starts to cost the state something.",
+ "loop": "Atlantis is pulled two ways: the surface faction wants trade and the British envoy, the deep faction wants the temples and the tide. The balance drifts a little each day, the Deep Tide above half pulls it toward the deep, and the court of the envoy pulls it toward the surface while the Archon holds political power. The player pays political power for the Tide Rite, the envoy's audience and the Deep Current surge to push the balance, and each range of the bar gives its own daily gains and losses, so a faction that wins too far starts to cost the state something and the other side pushes back.",
  "numbers": [
   {"id": "pp_per_day", "label": "Political power gain", "value": 2, "min": 0.5, "max": 4, "step": 0.25, "unit": "a day", "source": "vanilla", "ref": "base political power gain of a country in the base game, 2 a day before modifiers"},
   {"id": "tide_daily", "label": "Deep Tide daily gain", "value": 0.12, "min": 0, "max": 0.5, "step": 0.01, "unit": "a day", "source": "mod", "ref": "common/scripted_effects/ATL_dynamic_effects.txt, @ATL_tide_daily_gain_x100 = 12 (0.12 a day)"},
@@ -12,8 +12,9 @@
   {"id": "low_tide", "label": "Tide that is low", "value": 20, "min": 5, "max": 40, "step": 5, "source": "design", "ref": "a chosen threshold: below a fifth of the store the surface faction says the temples have failed"},
   {"id": "envoy_pp_floor", "label": "Power the envoy needs", "value": 60, "min": 20, "max": 120, "step": 10, "source": "design", "ref": "the envoy only gains ground while the Archon has political power in hand to hear him; 60 is about thirty days of income"},
   {"id": "drift_pts", "label": "Daily drift", "value": -0.1, "min": -0.5, "max": 0.5, "step": 0.05, "unit": "points a day", "source": "estimate", "ref": "to be tested: a small constant lean toward the surface, because nothing in the mod yet pulls the other way when the tide is low"},
-  {"id": "tide_pull", "label": "Pull of the full tide", "value": 0.4, "min": 0, "max": 1.5, "step": 0.1, "unit": "points a day", "source": "design", "ref": "1 point is 0.01 of the -1..1 bar; 0.4 a day moves the marker about 12 points a month"},
+  {"id": "tide_pull", "label": "Pull of the full tide", "value": 0.6, "min": 0, "max": 1.5, "step": 0.1, "unit": "points a day", "source": "design", "ref": "1 point is 0.01 of the -1..1 bar; 0.6 a day moves the marker about 18 points a month. Tuned so that no mix of pulls cancels to zero with the design values"},
   {"id": "envoy_pull", "label": "Pull of the envoy's court", "value": 0.3, "min": 0, "max": 1.5, "step": 0.1, "unit": "points a day", "source": "design", "ref": "a little weaker than the tide, so the player must keep spending power to hold the surface side"},
+  {"id": "backlash_pull", "label": "Pull back from an extreme", "value": 0.35, "min": 0, "max": 1.5, "step": 0.05, "unit": "points a day", "source": "design", "ref": "when one side wins too far the other side pushes back, so the bar does not sit at an end for ever"},
   {"id": "ebb_pull", "label": "Pull of the ebbing tide", "value": 0.2, "min": 0, "max": 1.5, "step": 0.1, "unit": "points a day", "source": "design", "ref": "a low tide slowly discredits the temples"},
   {"id": "rite_pp", "label": "Tide Rite cost", "value": 25, "min": 10, "max": 60, "step": 5, "unit": "political power", "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_rite_pp_cost = 25"},
   {"id": "rite_cooldown", "label": "Tide Rite cooldown", "value": 60, "min": 20, "max": 120, "step": 5, "unit": "days", "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_rite_cooldown = 60"},
@@ -29,7 +30,7 @@
   {"id": "surge_push", "label": "Surge push", "value": 15, "min": 0, "max": 40, "step": 1, "unit": "points", "source": "design", "ref": "the surge spends a quarter of the tide, so it is the strongest push of the three"}
  ],
  "resources": [
-  {"id": "political_power", "label": "Political power", "icon": "⚖", "start": 50, "per_day": "$pp_per_day", "description": "Spent on the rite, the envoy and the surge."},
+  {"id": "political_power", "label": "Political power", "icon": "⚖", "start": 50, "max": 2000, "per_day": "$pp_per_day", "description": "Spent on the rite, the envoy and the surge."},
   {"id": "deep_tide", "label": "Deep Tide", "icon": "≈", "start": 25, "min": 0, "max": 100, "per_day": "$tide_daily", "description": "Atlantis's own store, 0 to 100. It rises each day and with the rite, and pays for the surge."}
  ],
  "balance_of_power": {
@@ -49,7 +50,8 @@
     "modifier": {"name": "Trading Houses", "text": "+0.25 political power a day", "per_day": {"political_power": 0.25}}},
    {"id": "even_keel", "name": "Even Keel", "min": -0.2, "max": 0.2, "side": "center",
     "description": "Neither faction can speak for the islands.",
-    "effects_text": "No bonus and no penalty."},
+    "effects_text": "A quiet Council: a little power and a little tide.",
+    "modifier": {"name": "Quiet Council", "text": "+0.1 political power a day, +0.05 Deep Tide a day", "per_day": {"political_power": 0.1, "deep_tide": 0.05}}},
    {"id": "deep_leaning", "name": "Deep Leaning", "min": 0.2, "max": 0.6, "side": "right",
     "description": "The temple keepers are heard in the Council.",
     "effects_text": "The tide rises faster.",
@@ -60,9 +62,11 @@
     "modifier": {"name": "Rule of the Tide", "text": "+0.25 Deep Tide a day, -0.3 political power a day", "per_day": {"deep_tide": 0.25, "political_power": -0.3}}}
   ],
   "sources": [
-   {"id": "tide_full", "name": "The tide stands high", "per_day": "= $tide_pull / 100", "active": {"resource": "deep_tide", "op": ">=", "value": "$tide_half"}},
+   {"id": "tide_full", "name": "The tide stands high", "per_day": "= $tide_pull / 100", "active": {"resource": "deep_tide", "op": ">", "value": "$tide_half"}},
    {"id": "envoy_court", "name": "The envoy's court", "per_day": "= -$envoy_pull / 100", "active": {"resource": "political_power", "op": ">=", "value": "$envoy_pp_floor"}},
-   {"id": "tide_ebbing", "name": "The tide ebbs", "per_day": "= -$ebb_pull / 100", "active": {"resource": "deep_tide", "op": "<", "value": "$low_tide"}}
+   {"id": "tide_ebbing", "name": "The tide ebbs", "per_day": "= -$ebb_pull / 100", "active": {"resource": "deep_tide", "op": "<", "value": "$low_tide"}},
+   {"id": "surface_backlash", "name": "The surface pushes back", "per_day": "= -$backlash_pull / 100", "active": {"range": "deep_ascendant"}},
+   {"id": "temple_backlash", "name": "The temples push back", "per_day": "= $backlash_pull / 100", "active": {"range": "surface_ascendant"}}
   ],
   "actions": [
    {"id": "tide_rite", "name": "Hold the Tide Rite", "description": "The temples draw the deep current closer and the deep faction gains standing.",

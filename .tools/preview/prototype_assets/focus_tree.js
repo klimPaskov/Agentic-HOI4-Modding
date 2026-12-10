@@ -2,7 +2,7 @@
 PROTO.register("focus_tree", (() => {
 	const R = PROTO;
 	const T = R.D.focus_tree;
-	const XU = 96, YU = 130, NODE_W = 172, ICON = 74;
+	const XU = 66, YU = 100, NODE_W = 124, ICON = 56, NODE_H = 78, PAD_BOTTOM = 70;
 	const byId = Object.fromEntries(T.focuses.map(f => [f.id, f]));
 	let els = {};
 	let stage = null;
@@ -44,8 +44,16 @@ PROTO.register("focus_tree", (() => {
 		return lines.join("<br>");
 	}
 
+	// The one place a focus goes: its grid place (a place moved on the page overrides the design's), in pixels.
+	const place = f => R.layoutPos(f.id, { x: f.x, y: f.y });
+	let minX = 0;
+	function bounds() {
+		const ps = T.focuses.map(place);
+		return { minX: Math.floor(Math.min(...ps.map(p => p.x))), maxX: Math.ceil(Math.max(...ps.map(p => p.x))), maxY: Math.ceil(Math.max(...ps.map(p => p.y))) };
+	}
 	function position(f) {
-		return { left: (f.x - T.min_x) * XU + T.pad, top: f.y * YU + 20 };
+		const p = place(f);
+		return { left: (p.x - minX) * XU + T.pad, top: p.y * YU + 16 };
 	}
 
 	function drawLines(svg, width, height) {
@@ -59,9 +67,9 @@ PROTO.register("focus_tree", (() => {
 					const p = byId[id];
 					if (!p) continue;
 					const from = position(p);
-					const x1 = from.left + NODE_W / 2, y1 = from.top + ICON + 34;
+					const x1 = from.left + NODE_W / 2, y1 = from.top + NODE_H;
 					const x2 = to.left + NODE_W / 2, y2 = to.top + 4;
-					const mid = y2 - 18;
+					const mid = y2 - 14;
 					const cls = `link ${group.length > 1 ? "or" : ""} ${done(id) ? "lit" : ""}`;
 					parts.push(`<path class="${cls}" d="M${x1},${y1} V${mid} H${x2} V${y2}"/>`);
 				}
@@ -82,16 +90,24 @@ PROTO.register("focus_tree", (() => {
 
 	function render() {
 		const svg = stage.querySelector("svg.links");
-		const maxX = Math.max(...T.focuses.map(f => f.x)), maxY = Math.max(...T.focuses.map(f => f.y));
-		drawLines(svg, (maxX - T.min_x) * XU + NODE_W + T.pad * 2, (maxY + 1) * YU + 40);
+		const b = bounds();
+		minX = b.minX;
+		const w = (b.maxX - b.minX) * XU + NODE_W + T.pad * 2, h = (b.maxY + 1) * YU + PAD_BOTTOM;
+		const tree = stage.querySelector(".tree");
+		tree.style.width = w + "px";
+		tree.style.height = h + "px";
+		drawLines(svg, w, h);
 		for (const f of T.focuses) {
 			const el = els[f.id];
+			const p = position(f);
+			el.style.left = p.left + "px";
+			el.style.top = p.top + "px";
 			const s = state(f);
 			el.className = `focus ${s} has-tip`;
 			el.setAttribute("aria-disabled", s === "open" ? "false" : "true");
-			const bar = el.querySelector(".bar i");
-			if (s === "current") bar.style.width = Math.min(100, 100 * st().progress / Math.max(1, R.num(f.days))) + "%";
-			else bar.style.width = s === "done" ? "100%" : "0";
+			const bar = el.querySelector(".bar");
+			bar.style.display = s === "current" ? "" : "none";
+			if (s === "current") bar.querySelector("i").style.width = Math.min(100, 100 * st().progress / Math.max(1, R.num(f.days))) + "%";
 		}
 		const cur = st().current ? byId[st().current] : null;
 		const panel = stage.querySelector(".current-bar");
@@ -105,15 +121,35 @@ PROTO.register("focus_tree", (() => {
 		}
 	}
 
+	function why(f, s) {
+		if (s === "current") return `<b>${R.esc(f.name)}</b> is already in progress`;
+		if (s === "done") return `<b>${R.esc(f.name)}</b> is already completed`;
+		if (s === "excluded") return `Excluded: ${R.esc((f.mutually_exclusive || []).map(id => byId[id]?.name || id).join(", "))} was chosen`;
+		if (s === "locked") return "Needs " + (f.prerequisites || []).filter(g => !g.some(done)).map(g => g.map(id => R.esc(byId[id]?.name || id)).join(" or ")).join(" and ");
+		return "Its conditions are not met yet";
+	}
 	function start(f) {
 		const s = state(f);
-		if (s !== "open") return;
-		if (st().current) { R.log(`Already working on <b>${R.esc(byId[st().current].name)}</b>. Cancel it first.`); R.changed(); return; }
+		if (s !== "open") { R.refuse(els[f.id], why(f, s)); return; }
+		if (st().current) { R.refuse(els[f.id], `Already working on ${R.esc(byId[st().current].name)}`); return; }
 		st().current = f.id;
 		st().progress = 0;
 		R.log(`Started <b>${R.esc(f.name)}</b>.`);
 		R.changed();
+		refreshTip(els[f.id]);
 	}
+	// A tooltip shown at the click would keep its old text, so ask the runtime to draw it again.
+	function refreshTip(el) {
+		const box = el.getBoundingClientRect();
+		if (el.matches(":hover")) el.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 }));
+	}
+	// Pan, zoom and moving focuses come from the shared tree view (treeview.js). A drag never starts a focus.
+	const ancestors = (id, out = new Set()) => {
+		if (out.has(id)) return out;
+		out.add(id);
+		for (const group of byId[id]?.prerequisites || []) for (const p of group) ancestors(p, out);
+		return out;
+	};
 
 	return {
 		mount(root) {
@@ -122,15 +158,10 @@ PROTO.register("focus_tree", (() => {
 			T.pad = 12;
 			root.innerHTML = `<div class="hoi-panel focus-window"><h3>${R.esc(T.title || R.D.title)}</h3><div class="current-bar"></div><div class="tree-scroll"><div class="tree"><svg class="links" aria-hidden="true"></svg></div></div></div>`;
 			const tree = root.querySelector(".tree");
-			const maxX = Math.max(...T.focuses.map(f => f.x)), maxY = Math.max(...T.focuses.map(f => f.y));
-			tree.style.width = (maxX - T.min_x) * XU + NODE_W + T.pad * 2 + "px";
-			tree.style.height = (maxY + 1) * YU + 40 + "px";
 			els = {};
 			for (const f of T.focuses) {
 				const el = document.createElement("div");
-				const p = position(f);
-				el.style.left = p.left + "px";
-				el.style.top = p.top + "px";
+				el.dataset.id = f.id;
 				el.tabIndex = 0;
 				el.setAttribute("role", "button");
 				el.setAttribute("aria-label", f.name);
@@ -142,6 +173,28 @@ PROTO.register("focus_tree", (() => {
 				els[f.id] = el;
 			}
 			R.onChange(render);
+			const scroller = root.querySelector(".tree-scroll");
+			const view = R.treeView({
+				scroller,
+				canvas: tree,
+				grid: { x: XU, y: YU },
+				nodeSelector: ".focus",
+				idOf: el => el.dataset.id,
+				basePos: id => ({ x: byId[id].x, y: byId[id].y }),
+				allIds: () => T.focuses.map(f => f.id),
+				minX: () => T.min_x - 6,
+				redraw: render,
+				pathOf: id => [...ancestors(id)],
+				nameOf: id => byId[id]?.name || id,
+				applyLayout: (design, places) => {
+					for (const f of design.focus_tree.focuses) {
+						if (!R.isMoved(f.id)) continue;
+						f.x = places[f.id].x;
+						f.y = places[f.id].y;
+					}
+				},
+			});
+			requestAnimationFrame(() => { scroller.scrollLeft = Math.max(0, (scroller.scrollWidth - scroller.clientWidth) / 2); view.refresh(); });
 		},
 		tick() {
 			const s = st();
@@ -154,6 +207,7 @@ PROTO.register("focus_tree", (() => {
 				s.progress = 0;
 				R.apply(f.effects, f.name);
 				R.log(`Completed <b>${R.esc(f.name)}</b>.`);
+				for (const e of f.effects || []) if (e.text && /^event:/i.test(e.text)) R.log(`Event fires: <b>${R.esc(e.text.replace(/^event:\s*/i, ""))}</b>`);
 				if (T.pause_on_complete !== false) R.pause();
 			}
 		},

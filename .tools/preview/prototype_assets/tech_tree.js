@@ -3,7 +3,7 @@
 PROTO.register("tech_tree", (() => {
 	const R = PROTO;
 	const T = R.D.tech_tree;
-	const BW = 178, BH = 62, XU = 216, YU = 84, PAD = 22;
+	const BW = 183, BH = 84, XU = 217, PADX = 24, HEAD = 36, MINROW = 108, MAXROW = 156;
 	const byId = Object.fromEntries(T.techs.map(t => [t.id, t]));
 	const folderById = Object.fromEntries(T.folders.map(f => [f.id, f]));
 	const folderIndex = Object.fromEntries(T.folders.map((f, i) => [f.id, i]));
@@ -11,7 +11,66 @@ PROTO.register("tech_tree", (() => {
 	let els = {};
 	let tabs = {};
 	let stage = null;
-	let flash = 0;
+	let cols = {}, yearStart = {}, yearWidth = {}, totalCols = 0, rowPitch = MINROW;
+
+	// Columns follow the year, as in the game: a year is a block, and a prerequisite of the same year and folder pushes right.
+	(() => {
+		const sub = {};
+		const depth = (t, seen) => {
+			if (sub[t.id] !== undefined) return sub[t.id];
+			let best = 0;
+			if (!seen.has(t.id)) for (const id of t.prerequisites || []) {
+				const p = byId[id];
+				if (p && p.folder === t.folder && p.year === t.year) best = Math.max(best, depth(p, new Set([...seen, t.id])) + 1);
+			}
+			return (sub[t.id] = best);
+		};
+		T.techs.forEach(t => depth(t, new Set()));
+		const years = T.techs.map(t => t.year);
+		for (let y = Math.min(...years); y <= Math.max(...years); y++) yearWidth[y] = 1;
+		for (const t of T.techs) yearWidth[t.year] = Math.max(yearWidth[t.year], sub[t.id] + 1);
+		let at = 0;
+		for (const y of Object.keys(yearWidth).map(Number).sort((a, b) => a - b)) { yearStart[y] = at; at += yearWidth[y]; }
+		totalCols = at;
+		for (const t of T.techs) cols[t.id] = Number.isInteger(t.x) ? t.x : yearStart[t.year] + sub[t.id];
+		totalCols = Math.max(totalCols, ...T.techs.map(t => cols[t.id] + 1));
+	})();
+
+	// Live values in player text: {$number_id} shows the number as it is now. No raw $ or id may reach the page.
+	const live = text => String(text ?? "").replace(/\{\$(\w+)\}/g, (m, id) => R.fmt(R.num("$" + id)));
+	const resolved = effects => (effects || []).map(e => {
+		const c = { ...e };
+		if (c.text !== undefined) c.text = live(c.text);
+		if (c.modifier) c.modifier = { ...c.modifier, name: live(c.modifier.name), text: live(c.modifier.text) };
+		return c;
+	});
+	// Every bonus a technology gives is kept as a modifier, so Active effects lists all of them alike.
+	const kept = t => {
+		const out = [];
+		for (const e of resolved(t.effects)) {
+			if (e.text !== undefined) out.push({ modifier: { name: t.name, text: e.text } });
+			else if (e.add_slot !== undefined) out.push(e, { modifier: { name: t.name, text: `Research slots: +${R.fmt(R.num(e.add_slot))}` } });
+			else out.push(e);
+		}
+		return out;
+	};
+	// A pair (or group) of exclusive technologies can give only one: count what can be researched.
+	const reachable = list => {
+		const ids = new Set(list.map(t => t.id)), seen = new Set();
+		let lost = 0;
+		for (const t of list) {
+			if (seen.has(t.id)) continue;
+			const group = [], stack = [t.id];
+			while (stack.length) {
+				const id = stack.pop();
+				if (seen.has(id) || !ids.has(id)) continue;
+				seen.add(id); group.push(id);
+				stack.push(...(byId[id].xor || []));
+			}
+			lost += group.length - 1;
+		}
+		return list.length - lost;
+	};
 
 	const st = () => (R.S.kind.tech ||= { done: {}, active: [], prog: {}, extra: 0, folder: T.folders[0].id });
 	const done = id => st().done[id] !== undefined;
@@ -23,7 +82,7 @@ PROTO.register("tech_tree", (() => {
 	const plainDays = t => Math.max(1, R.num(T.base_days) * R.num(t.cost));
 	const needDays = t => plainDays(t) * (1 + penaltyOf(t));
 	const progress = t => st().prog[t.id] || 0;
-	const daysLeft = t => Math.ceil((1 - progress(t)) * needDays(t));
+	const daysLeft = t => Math.max(0, Math.ceil((1 - progress(t)) * needDays(t) - 1e-6));
 	const excluded = t => (t.xor || []).some(id => done(id) || researching(id));
 	const prereqsMet = t => (t.prerequisites || []).every(done);
 
@@ -48,7 +107,7 @@ PROTO.register("tech_tree", (() => {
 		for (const e of t.effects || []) {
 			if (e.add_slot !== undefined) lines.push(`Research slots: <span class="pos">+${R.fmt(R.num(e.add_slot))}</span>`);
 		}
-		const rest = R.describeEffects((t.effects || []).filter(e => e.add_slot === undefined));
+		const rest = R.describeEffects(resolved(t.effects).filter(e => e.add_slot === undefined));
 		return (rest ? [rest] : []).concat(lines).join("<br>");
 	}
 
@@ -82,7 +141,10 @@ PROTO.register("tech_tree", (() => {
 		return lines.join("<br>");
 	}
 
-	function pos(t) { return { left: t.x * XU + PAD, top: t.y * YU + PAD }; }
+	// The one place a technology goes: its grid place (column from the year, row) in pixels. Lines and boxes both use it.
+	// A place moved on the page (the shared tree view) overrides the design's.
+	const place = t => R.layoutPos(t.id, { x: cols[t.id], y: t.y });
+	function pos(t) { const p = place(t); return { left: p.x * XU + PADX, top: p.y * rowPitch + (rowPitch - BH) / 2 }; }
 
 	function folderTechs() { return T.techs.filter(t => t.folder === st().folder); }
 
@@ -100,7 +162,7 @@ PROTO.register("tech_tree", (() => {
 				const cls = `link ${done(id) ? "lit" : ""}`;
 				if (to.left > from.left) {
 					const x1 = from.left + BW, y1 = from.top + BH / 2, x2 = to.left, y2 = to.top + BH / 2;
-					const mid = x2 - (XU - BW) / 2;
+					const mid = x2 - (XU - BW) / 2 + 1;
 					parts.push(`<path class="${cls}" d="M${x1},${y1} H${mid} V${y2} H${x2}"/>`);
 				} else {
 					const x1 = from.left + BW / 2, y1 = from.top + BH, x2 = to.left + BW / 2, y2 = to.top;
@@ -130,7 +192,7 @@ PROTO.register("tech_tree", (() => {
 				const need = needDays(t);
 				html += `<div class="slot busy has-tip f${folderIndex[t.folder] % 3}" data-id="${t.id}" tabindex="0"><div class="sicon">${iconHtml(t)}</div><div class="sbody"><b>${R.esc(t.name)}</b><span class="sleft">${daysLeft(t)} days left${ahead(t) ? `, +${Math.round(penaltyOf(t) * 100)}% ahead` : ""}</span><span class="pbar"><i style="width:${Math.min(100, 100 * progress(t))}%"></i></span></div><button class="hoi-btn cancel" title="Cancel, the progress is kept" aria-label="Cancel ${R.esc(t.name)}">x</button></div>`;
 			} else {
-				html += `<div class="slot free${flash ? " nope" : ""}"><div class="sicon"></div><div class="sbody"><span class="dim">Free slot</span><span class="sleft">Pick an open technology.</span></div></div>`;
+				html += `<div class="slot free"><div class="sicon"></div><div class="sbody"><span class="dim">Free slot</span><span class="sleft">Pick an open technology.</span></div></div>`;
 			}
 		}
 		box.innerHTML = html;
@@ -144,11 +206,11 @@ PROTO.register("tech_tree", (() => {
 	function renderTabs() {
 		for (const f of T.folders) {
 			const list = T.techs.filter(t => t.folder === f.id);
-			const n = list.filter(t => done(t.id)).length;
+			const n = list.filter(t => done(t.id)).length, can = reachable(list);
 			const busy = list.filter(t => researching(t.id)).length;
 			const tab = tabs[f.id];
 			tab.classList.toggle("on", st().folder === f.id);
-			tab.querySelector(".count").textContent = `${n}/${list.length}${busy ? " *" : ""}`;
+			tab.querySelector(".count").textContent = `${n}/${can}${busy ? " *" : ""}`;
 		}
 	}
 
@@ -157,9 +219,15 @@ PROTO.register("tech_tree", (() => {
 		renderTabs();
 		const list = folderTechs();
 		const svg = stage.querySelector("svg.links");
-		const maxX = Math.max(...list.map(t => t.x)), maxY = Math.max(...list.map(t => t.y));
-		const w = maxX * XU + BW + PAD * 2, h = maxY * YU + BH + PAD * 2;
+		// Keep room for a node dragged one row below or one column right of the rest.
+		const maxY = Math.max(...list.map(t => Math.ceil(place(t).y)));
+		const maxX = Math.max(totalCols - 1, ...list.map(t => Math.ceil(place(t).x)));
+		const scroll = stage.querySelector(".tree-scroll");
+		const avail = Math.max(240, scroll.clientHeight - HEAD);
+		rowPitch = Math.max(MINROW, Math.min(MAXROW, Math.floor(avail / (maxY + 1))));
+		const w = (maxX + 1) * XU - (XU - BW) + PADX * 2, h = Math.max(avail, (maxY + 1) * rowPitch);
 		const tree = stage.querySelector(".tree");
+		stage.querySelector(".years").style.width = w + "px";
 		tree.style.width = w + "px";
 		tree.style.height = h + "px";
 		drawLines(svg, w, h);
@@ -168,6 +236,9 @@ PROTO.register("tech_tree", (() => {
 			const here = t.folder === st().folder;
 			el.style.display = here ? "" : "none";
 			if (!here) continue;
+			const p = pos(t);
+			el.style.left = p.left + "px";
+			el.style.top = p.top + "px";
 			const s = state(t);
 			const isAhead = ahead(t) > 0 && !done(t.id);
 			el.className = `tech has-tip f${folderIndex[t.folder] % 3} ${s}${isAhead ? " ahead" : ""}`;
@@ -177,7 +248,7 @@ PROTO.register("tech_tree", (() => {
 			note.textContent = s === "done" ? "Researched" : s === "researching" ? `${daysLeft(t)} days left` : s === "excluded" ? "Excluded" : s === "locked" ? "Locked" : isAhead ? `+${Math.round(penaltyOf(t) * 100)}% ahead` : s === "unavailable" ? "Unavailable" : "Open";
 			el.querySelector(".bar i").style.width = s === "done" ? "100%" : Math.min(100, 100 * progress(t)) + "%";
 		}
-		const total = T.techs.length, count = Object.keys(st().done).length;
+		const total = reachable(T.techs), count = Object.keys(st().done).length;
 		stage.querySelector(".summary").textContent = `${count} of ${total} researched, ${year()} now`;
 	}
 
@@ -188,15 +259,23 @@ PROTO.register("tech_tree", (() => {
 		R.changed();
 	}
 
-	function start(t) {
+	function start(t, el) {
 		const s = state(t);
 		if (s === "researching") { stop(t); return; }
-		if (s !== "open") return;
+		if (s === "done") { R.refuse(el, `${R.esc(t.name)} is already researched.`); return; }
+		if (s === "excluded") {
+			const by = (t.xor || []).map(id => byId[id]).filter(o => o && (done(o.id) || researching(o.id)));
+			R.refuse(el, `Excluded by ${by.map(o => R.esc(o.name)).join(", ")}.`);
+			return;
+		}
+		if (s === "locked") {
+			const need = (t.prerequisites || []).filter(id => !done(id)).map(id => R.esc(byId[id]?.name || id));
+			R.refuse(el, `Needs ${need.join(", ")} first.`);
+			return;
+		}
+		if (s === "unavailable") { R.refuse(el, `Not available yet: ${R.met(t.available)}`); return; }
 		if (st().active.length >= capacity()) {
-			R.log(`No free research slot for <b>${R.esc(t.name)}</b>. Take another technology out of its slot first.`);
-			flash = 1;
-			R.changed();
-			flash = 0;
+			R.refuse(el, `No free research slot (${st().active.length} of ${capacity()} in use). Take a technology out of its slot first.`);
 			return;
 		}
 		st().active.push(t.id);
@@ -213,7 +292,16 @@ PROTO.register("tech_tree", (() => {
 			root.innerHTML = `<div class="hoi-panel tech-window"><h3>${R.esc(T.title || R.D.title)}</h3>
 				<div class="slots"></div>
 				<div class="tabs-row"><div class="tabs" role="tablist"></div><span class="summary"></span></div>
-				<div class="tree-scroll"><div class="tree"><svg class="links" aria-hidden="true"></svg></div></div></div>`;
+				<div class="tree-scroll"><div class="tree-canvas"><div class="years"></div><div class="tree"><svg class="links" aria-hidden="true"></svg></div></div></div></div>`;
+			const years = root.querySelector(".years");
+			for (const y of Object.keys(yearWidth).map(Number).sort((a, b) => a - b)) {
+				const h = document.createElement("span");
+				h.textContent = y;
+				h.style.left = (yearStart[y] * XU + PADX) + "px";
+				h.style.width = (yearWidth[y] * XU - (XU - BW)) + "px";
+				years.appendChild(h);
+			}
+			window.addEventListener("resize", () => R.changed());
 			const tabBox = root.querySelector(".tabs");
 			T.folders.forEach((f, i) => {
 				const b = document.createElement("button");
@@ -233,14 +321,45 @@ PROTO.register("tech_tree", (() => {
 				el.tabIndex = 0;
 				el.setAttribute("role", "button");
 				el.setAttribute("aria-label", `${t.name}, ${t.year}`);
+				el.dataset.id = t.id;
 				el.innerHTML = `<div class="icon">${iconHtml(t)}</div><div class="txt"><span class="nm">${R.esc(t.name)}</span><span class="meta"><span class="yr"></span> <span class="note"></span></span></div><div class="bar"><i></i></div>`;
+				el.draggable = false;
 				R.setTip(el, () => tipFor(t));
-				el.onclick = () => start(t);
-				el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); start(t); } };
+				el.onclick = () => start(t, el);
+				el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); start(t, el); } };
 				tree.appendChild(el);
 				els[t.id] = el;
 			}
 			R.onChange(render);
+			// Free roam and basic layout handling, shared with the focus tree.
+			const ancestors = (id, out = new Set()) => {
+				if (out.has(id)) return out;
+				out.add(id);
+				for (const p of byId[id]?.prerequisites || []) ancestors(p, out);
+				return out;
+			};
+			R.treeView({
+				scroller: root.querySelector(".tree-scroll"),
+				canvas: root.querySelector(".tree-canvas"),
+				grid: { x: XU, y: rowPitch },
+				get gridY() { return rowPitch; },
+				nodeSelector: ".tech",
+				idOf: el => el.dataset.id,
+				basePos: id => ({ x: cols[id], y: byId[id].y }),
+				allIds: () => folderTechs().map(t => t.id),
+				minX: () => 0,
+				redraw: render,
+				pathOf: id => [...ancestors(id)],
+				nameOf: id => byId[id]?.name || id,
+				applyLayout: (design, places) => {
+					for (const t of design.tech_tree.techs) {
+						const p = places[t.id];
+						if (!p || !R.isMoved(t.id)) continue;
+						t.x = p.x;
+						t.y = p.y;
+					}
+				},
+			});
 		},
 		tick() {
 			const s = st();
@@ -251,7 +370,7 @@ PROTO.register("tech_tree", (() => {
 					s.prog[id] = 1;
 					s.done[id] = R.S.day;
 					s.active = s.active.filter(x => x !== id);
-					R.apply(t.effects, t.name);
+					R.apply(kept(t), t.name);
 					R.log(`Researched <b>${R.esc(t.name)}</b>.`);
 					if (T.pause_on_complete !== false) R.pause();
 				}

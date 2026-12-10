@@ -38,6 +38,36 @@ class Design(unittest.TestCase):
 		sources = {n["source"] for n in self.design["numbers"]}
 		self.assertTrue({"mod", "design"} <= sources)
 
+	def test_every_range_has_an_effect_and_no_mix_of_pulls_cancels(self) -> None:
+		for r in self.section["ranges"]:
+			self.assertTrue(r.get("modifier") and r.get("effects_text"), r["id"])
+		numbers = {n["id"]: n["value"] for n in self.design["numbers"]}
+		def value(expr: str) -> float:
+			for key, v in numbers.items():
+				expr = expr.replace("$" + key, str(v))
+			return eval(expr.lstrip("= "), {"__builtins__": {}})  # the design's own arithmetic: numbers, + - * /
+		sources = self.section["sources"]
+		pulls = [value(s["per_day"]) for s in sources]
+		exclusive = [{"tide_full", "tide_ebbing"}, {"surface_backlash", "temple_backlash"}]  # never active together
+		# Any other mix of sources may be active at once, and drift always acts: none may add up to a stall.
+		for mask in range(1 << len(sources)):
+			on = {s["id"] for i, s in enumerate(sources) if mask >> i & 1}
+			if any(pair <= on for pair in exclusive):
+				continue
+			total = value(self.section["drift_per_day"]) + sum(p for i, p in enumerate(pulls) if mask >> i & 1)
+			self.assertGreater(abs(total), 1e-9, f"{sorted(on)} cancel the drift")
+
+	def test_the_tide_source_agrees_with_its_text(self) -> None:
+		source = next(s for s in self.section["sources"] if s["id"] == "tide_full")
+		self.assertEqual(source["active"]["op"], ">")  # "above half", so exactly half does not count
+		self.assertIn("Deep Tide above half", self.design["loop"])
+
+	def test_the_shared_atlantis_rules(self) -> None:
+		self.assertEqual(next(r for r in self.design["resources"] if r["id"] == "political_power")["max"], 2000)
+		rite = next(a for a in self.section["actions"] if a["id"] == "tide_rite")
+		self.assertEqual(rite["available"], {"resource": "deep_tide", "op": "<", "value": 85})
+		self.assertEqual(rite["effects"], [{"add": {"deep_tide": "$rite_tide"}}])
+
 	def test_a_gap_between_ranges_is_a_fault(self) -> None:
 		self.section["ranges"][1]["max"] = -0.3
 		self.assertIn("gap between 'surface_leaning'", self.faults())
@@ -116,6 +146,12 @@ class Page(unittest.TestCase):
 		self.assertIn("Surface Ascendant", page)
 		self.assertIn("hoi4-prototype/1", page)
 
+	def test_a_refused_click_and_the_whole_numbers_use_the_shared_helpers(self) -> None:
+		script = (prototype.ASSETS / "balance_of_power.js").read_text(encoding="utf-8")
+		self.assertIn("R.refuse(btn", script)
+		self.assertIn("R.whole(", script)
+		self.assertNotIn("<span>${R.esc(r.name)}</span></div>", script)  # range names are not printed in the bar
+
 	def test_the_command_builds_the_sample(self) -> None:
 		with tempfile.TemporaryDirectory() as folder:
 			self.assertEqual(prototype.main(["--root", folder, "build", "--sample", NAME]), 0)
@@ -153,6 +189,11 @@ out.logged = P.S.log.some(l => /Surface Leaning/.test(l.text));
 P.advance(2000);
 out.clamped = bop().value >= -1 && bop().value <= 1;
 out.floor = bop().value; out.finalMods = P.S.modifiers.filter(m => m.source === "bop").map(m => m.name);
+// Left alone from the start, the balance keeps moving: no day stalls inside the bar.
+P.S.kind.bop = { value: 0.1, range: "even_keel", cd: {} }; P.S.res.political_power = 50; P.S.res.deep_tide = 25;
+let stalled = 0;
+for (let i = 0; i < 900; i++) { const v0 = bop().value; P.advance(1); if (Math.abs(bop().value - v0) < 1e-12 && Math.abs(bop().value) < 1) stalled++; }
+out.stalled = stalled; out.pp = P.S.res.political_power;
 console.log(JSON.stringify(out));
 """
 		with tempfile.TemporaryDirectory() as folder:
@@ -167,7 +208,7 @@ console.log(JSON.stringify(out));
 			out = json.loads(result.stdout.strip().splitlines()[-1])
 		self.assertAlmostEqual(out["start"], 0.1)
 		self.assertTrue(out["startRange"])
-		self.assertEqual(out["mods0"], 0)
+		self.assertEqual(out["mods0"], 1)
 		self.assertTrue(out["leftRange"], out)
 		self.assertEqual(out["leftMods"], ["Trading Houses"])
 		self.assertTrue(out["bopCond"])
@@ -175,6 +216,8 @@ console.log(JSON.stringify(out));
 		self.assertTrue(out["clamped"])
 		self.assertEqual(out["floor"], -1)
 		self.assertEqual(out["finalMods"], ["Open Harbours"])
+		self.assertEqual(out["stalled"], 0)
+		self.assertLessEqual(out["pp"], 2000)
 
 
 if __name__ == "__main__":

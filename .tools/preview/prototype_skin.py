@@ -380,7 +380,8 @@ DECISION = {"window": "GFX_tiled_window2_1b_border", "title": "GFX_header_bg", "
 	"category": "GFX_category_header_bg", "item": "GFX_decision_item_bg"}
 DECISION_BARS = {"good": "gfx/interface/decisionview/decision_progress_good.dds", "bad": "gfx/interface/decisionview/decision_progress_bad.dds",
 	"bg": "gfx/interface/decisionview/decision_progress_bg.dds"}
-POWER = {"background": "GFX_bop_background", "frame": "GFX_bop_bar_frame", "splitter": "GFX_bop_splitter", "needle": "GFX_bop_needle"}
+POWER = {"background": "GFX_bop_background", "frame": "GFX_bop_bar_frame", "splitter": "GFX_bop_splitter", "needle": "GFX_bop_needle",
+	"item": "GFX_decision_item_bg"}
 TECH = {"window": "GFX_tiled_window_2b_border", "field": "GFX_tiled_plain_bg2", "available": "GFX_technology_available_item_bg",
 	"unavailable": "GFX_technology_unavailable_item_bg", "researched": "GFX_technology_researched_item_bg", "slot": "GFX_research_line_bg",
 	"tabs": "GFX_techtree_tabs"}
@@ -426,17 +427,30 @@ def _decisions_css(skin: "Skin", css: List[str]) -> None:
 def _power_css(skin: "Skin", css: List[str]) -> None:
 	img = {key: skin.image(name) for key, name in POWER.items()}
 	if img["background"]:
-		css.append(f".bop-row{{background:{_u(img['background'])} center bottom/100% auto no-repeat,#0b0b0b}}\n")
+		# The art is 540x160 and already holds the plate for the range name. The bar goes in the frame, as in the game's window.
+		w, h = img["background"][1]
+		css.append(f".bop-row{{width:{w}px;height:{h}px;border:0;background:{_u(img['background'])} 0 0/{w}px {h}px no-repeat,#0b0b0b}}\n"
+			".bop-plate{border:0;background:none;border-radius:0}\n")
 	if img["frame"]:
-		css.append(f".bop-bar{{border:6px solid transparent;border-image:{_u(img['frame'])} 6/6px stretch;box-shadow:none;background:#05080a}}\n")
+		w, h = img["frame"][1]
+		css.append(f".bop-frame{{width:{w}px;height:{h}px;border:0;border-radius:0;background:{_u(img['frame'])} 0 0/{w}px {h}px no-repeat}}\n"
+			f".bop-frame .bop-bar{{left:4px;top:4px;width:{w - 8}px;height:{h - 8}px;border:0;box-shadow:none;background:#05080a}}\n"
+			f".bop-bar{{border:0;box-shadow:none;background:#05080a}}\n")
 	if img["splitter"]:
-		css.append(".bop-bar .seg{border-left:0}\n.bop-bar .seg:not(:first-of-type)::after{content:\"\";position:absolute;left:-4px;top:0;bottom:0;width:8px;"
-			f"background:{_u(img['splitter'])} center/8px 100% no-repeat;z-index:2}}\n")
+		w, h = img["splitter"][1]  # the splitter is taller than the bar and sits across the frame
+		css.append(".bop-bar .seg{border-left:0}\n"
+			f".bop-bar .seg:not(:first-of-type)::after{{content:\"\";position:absolute;left:-{w // 2}px;top:-{(h - 16) // 2}px;width:{w}px;height:{h}px;"
+			f"background:{_u(img['splitter'])} 0 0/{w}px {h}px no-repeat;z-index:2;pointer-events:none}}\n")
 	if img["needle"]:
 		w, h = img["needle"][1]
 		css.append(f".bop-bar .marker .diamond{{left:-{w // 2}px;margin-top:-{h // 2}px;width:{w}px;height:{h}px;transform:none;border:0;box-shadow:none;"
 			f"background:{_u(img['needle'])} center/{w}px {h}px no-repeat}}\n"
+			".bop-bar .marker .line{display:none}\n"
 			".bop-bar .marker:hover .diamond,.bop-bar .marker:focus-visible .diamond{box-shadow:none;filter:brightness(1.4)}\n")
+	item = img["item"]
+	if item:
+		css.append(f".bop-action{{border:0;box-shadow:none;border-radius:0;padding:5px 14px;background:{_u(item)} 0 0/100% 100% no-repeat}}\n"
+			".bop-action:hover{filter:brightness(1.3)}\n.bop-actions .body{background:#0f0f0d}\n")
 
 
 def _tech_css(skin: "Skin", css: List[str]) -> None:
@@ -446,7 +460,7 @@ def _tech_css(skin: "Skin", css: List[str]) -> None:
 	if img["field"]:
 		css.append(_frame_rule(".tech-window .tree-scroll", img["field"], skin.sprites[TECH["field"]][3], "background:#1b1812;"))
 	if img["available"] and img["unavailable"] and img["researched"]:
-		base = "border:0;border-radius:0;box-shadow:none;padding:6px 10px 12px 8px;"
+		base = "border:0;border-radius:0;box-shadow:none;padding:7px 8px 14px 10px;"
 		css.append(f".tech{{{_stretch(img['available'], base)}}}\n"
 			f".tech.researching{{{_stretch(img['available'], 'box-shadow:0 0 9px 1px #b9d58a;')}}}\n"
 			f".tech.done{{{_stretch(img['researched'], 'box-shadow:none;')}}}\n"
@@ -457,7 +471,8 @@ def _tech_css(skin: "Skin", css: List[str]) -> None:
 			".tech.locked .nm,.tech.unavailable .nm,.tech.excluded .nm{color:#f2f2f2;text-shadow:0 1px 2px #000,0 0 3px #000}.tech.locked .meta,.tech.unavailable .meta,.tech.excluded .meta,.tech.locked .yr,.tech.unavailable .yr,.tech.excluded .yr{color:#dcdcdc;text-shadow:0 1px 2px #000}\n"
 			".tech.open:hover,.tech.open:focus-visible,.tech.researching:hover{box-shadow:0 0 8px #e3c77a;filter:brightness(1.1)}\n"
 			".tech.open .nm,.tech.researching .nm{color:#120c02;font-weight:600;text-shadow:0 1px 0 #ffffff55}\n"
-			".tech .icon{background:#0a0f12}\n")
+			".tech.open .meta,.tech.researching .meta,.tech.open .yr,.tech.researching .yr,.tech.ahead.open .yr,.tech.ahead.researching .note,.tech.open .note,.tech.researching .note{color:#120c02;font-weight:700;text-shadow:0 1px 0 #ffffff66}\n"
+			".tech.ahead.open .yr{color:#5a1d00}\n")
 	if img["slot"]:
 		css.append(f".tech-window .slot{{border:0;box-shadow:none;border-radius:0;padding:4px 18px 4px 14px;{_stretch(img['slot'])}}}\n"
 			f".tech-window .slot.free{{border:0;background:linear-gradient(#000a,#000a),{_u(img['slot'])} 0 0/100% 100% no-repeat}}\n"
@@ -479,7 +494,9 @@ def _ledger_css(skin: "Skin", css: List[str]) -> None:
 		css.append(f".ledger,.sheet-chart{{{frame}background:none}}\n.ledger table{{border:0;box-shadow:none;background:none}}\n"
 			".sheet-chart{padding:0}\n.sheet-chart svg{background:none}\n")
 	if band:
-		css.append(f".ledger tr.head th,.sheet-chart h4{{border:0;{_stretch(band, 'padding:9px 12px;color:#f0e6c4;')}}}\n")
+		# The header texture ends in a square plate for a button. A ledger band has no button, so the texture is
+		# drawn wider than the band and the plate lies outside it.
+		css.append(f".ledger tr.head th,.sheet-chart h4{{border:0;background:{_u(band)} 0 0/125% 100% no-repeat;padding:9px 12px;color:#f0e6c4;}}\n")
 
 
 _KIND_BUILDERS = {"decisions": _decisions_css, "balance_of_power": _power_css, "tech_tree": _tech_css, "balance_sheet": _ledger_css}
@@ -514,13 +531,13 @@ def skin_css(design: Dict[str, Any], mod_root: Path, out_dir: Path, *,
 				image = plates[key]
 				w, h = image[1]  # type: ignore[index]
 				css.append(f"{selector}{{background:url({image[0]}) 0 0/100% 100% no-repeat;"  # type: ignore[index]
-					f"width:{w}px;height:{h}px;margin-top:-14px;padding:5px 12px 0;border:0;box-shadow:none;border-radius:0;{extra}}}\n")
+					f"width:{w}px;height:{h}px;margin-top:-14px;padding:5px 12px 0;border:0;box-shadow:none;border-radius:0;zoom:.74;{extra}}}\n")
 			plate(".focus .plate", "unavailable")
 			plate(".focus.open .plate", "can_start")
 			plate(".focus.current .plate", "can_start", "box-shadow:none;")
 			plate(".focus.done .plate", "completed")
 			plate(".focus.locked .plate,.focus.unavailable .plate,.focus.excluded .plate", "unavailable")
-			css.append(".focus .plate span{font-size:13px;color:#fff;text-shadow:0 1px 1px #000}\n"
+			css.append(".focus .plate span{font-size:15px;color:#fff;text-shadow:0 1px 1px #000}\n"
 				".focus.current .plate span{color:#d8f0b8}\n"
 				".focus.locked .plate span,.focus.unavailable .plate span,.focus.excluded .plate span{color:#a9a496}\n"
 				".focus.open:hover .plate,.focus.open:focus-visible .plate{box-shadow:none;filter:brightness(1.3)}\n")
@@ -532,7 +549,7 @@ def skin_css(design: Dict[str, Any], mod_root: Path, out_dir: Path, *,
 		bar, back = skin.file(PROGRESS_BAR), skin.file(PROGRESS_BG)
 		if bar and back:
 			css.append(f".focus .bar,.focus-window .pbar{{background:url({back[0]}) 0 0/100% 100% no-repeat;border:0;height:8px}}\n"
-				f".focus .bar i,.focus-window .pbar i{{background:url({bar[0]}) 0 0/150px 100% no-repeat}}\n")
+				f".focus .bar i,.focus-window .pbar i{{background:url({bar[0]}) 0 0/110px 100% no-repeat}}\n")
 		marker = skin.image(EXCLUSIVE)
 		if marker:  # the marker is an SVG group, which a background cannot reach: expose the texture for a script hook
 			css.append(f".tree{{--skin-exclusive:url({marker[0]})}}\n")

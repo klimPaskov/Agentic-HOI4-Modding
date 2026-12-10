@@ -21,6 +21,8 @@ const PROTO = (() => {
 			modifiers: [],
 			log: [],
 			kind: {},
+			layout: {},
+			layoutUndo: [],
 			started: false,
 		};
 	}
@@ -257,7 +259,12 @@ const PROTO = (() => {
 		pause();
 		const badge = document.querySelector(".clock .restored");
 		if (badge) badge.hidden = true;
+		// Reset starts the game again; the arranged layout stays until "Reset layout".
+		const layout = S.layout, layoutUndo = S.layoutUndo;
 		S = fresh();
+		S.layout = layout || {};
+		S.layoutUndo = layoutUndo || [];
+		pinned = null;
 		initResources();
 		for (const kind of Object.values(kinds)) if (kind.reset) kind.reset();
 		log("Started.");
@@ -295,6 +302,17 @@ const PROTO = (() => {
 		root.addEventListener("focusout", hideTip);
 	}
 	function setTip(el, fn) { el._tip = fn; el.classList.add("has-tip"); }
+
+	// A click on anything with a tooltip in the stage also pins its details in the side panel, kept up to date.
+	let pinned = null;
+	function pin(fn) { pinned = fn; renderPinned(); }
+	function renderPinned() {
+		if (!chrome) return;
+		const box = chrome.app.querySelector(".pinned");
+		const html = pinned ? pinned() : "";
+		box.hidden = !html;
+		box.querySelector(".pinned-body").innerHTML = html || "";
+	}
 
 	// A refused click answers at the click, as the game does: a short red note beside the control, and a log line.
 	const refusal = document.createElement("div");
@@ -337,6 +355,7 @@ const PROTO = (() => {
 			<div class="proto-main">
 				<div class="proto-stage"></div>
 				<aside class="proto-side">
+					<section class="hoi-panel pinned" hidden><h3>Selected <button class="pin-close" title="Close" aria-label="Close the selected details">×</button></h3><div class="pinned-body"></div></section>
 					<section class="hoi-panel loop"><h3>Core loop</h3><p></p></section>
 					<section class="hoi-panel mods"><h3>Active effects</h3><div class="modlist"></div></section>
 					<section class="hoi-panel log"><h3>Log</h3><ol></ol></section>
@@ -380,6 +399,11 @@ const PROTO = (() => {
 		document.addEventListener("keydown", ev => {
 			if (ev.target.closest("input, textarea, select")) return;
 			if (ev.code === "Space") { ev.preventDefault(); toggleClock(); }
+		});
+		app.querySelector(".pin-close").onclick = () => pin(null);
+		chrome.stage.addEventListener("click", ev => {
+			const el = ev.target.closest(".has-tip");
+			if (el && el._tip) pin(el._tip);
 		});
 		buildSliders();
 		document.body.appendChild(tip);
@@ -438,6 +462,7 @@ const PROTO = (() => {
 			el.innerHTML = `<b>${esc(m.name)}</b>${m.until !== null ? ` <span class="left">${m.until - S.day} days</span>` : ""}${m.text ? `<div>${esc(m.text)}</div>` : ""}`;
 			chrome.mods.appendChild(el);
 		}
+		renderPinned();
 		chrome.log.innerHTML = S.log.slice(0, 60).map(l => `<li><span class="when">${esc(l.date)}</span> ${l.text}</li>`).join("");
 	}
 
@@ -463,7 +488,7 @@ const PROTO = (() => {
 
 	return {
 		D, register, start, onChange, changed, advance, pause, log, apply, test, met, num, evalExpr,
-		describeCond, describeEffects, esc, fmt, whole, signed, label, setTip, addRes, refuse,
+		describeCond, describeEffects, esc, fmt, whole, signed, label, setTip, addRes, refuse, pin,
 		get S() { return S; },
 		get day() { return S.day; },
 	};

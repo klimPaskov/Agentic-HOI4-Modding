@@ -82,12 +82,12 @@ class TechTreeFaults(unittest.TestCase):
 
 	def test_two_techs_on_one_place_in_one_folder(self) -> None:
 		a, b = tech(self.design, "deep_sonar"), tech(self.design, "pressure_hulls")
-		b["x"], b["y"] = a["x"], a["y"]
+		b["year"], b["y"] = a["year"], a["y"]
 		self.assertIn("sits on the same place as deep_sonar in folder 'naval'", self.faults())
 
 	def test_the_same_place_in_another_folder_is_fine(self) -> None:
 		a, b = tech(self.design, "drowned_codices"), tech(self.design, "orichalcum_smelting")
-		self.assertEqual((a["x"], a["y"]), (b["x"], b["y"]))
+		self.assertEqual((a["year"], a["y"]), (b["year"], b["y"]))
 		self.assertEqual(self.faults(), "")
 
 	def test_a_prerequisite_in_a_later_year(self) -> None:
@@ -105,6 +105,47 @@ class TechTreeFaults(unittest.TestCase):
 	def test_a_tech_that_requires_its_xor_partner(self) -> None:
 		tech(self.design, "abyss_mines")["prerequisites"] = ["deep_sonar", "trident_torpedoes"]
 		self.assertIn("which excludes it", self.faults())
+
+	def test_a_raw_template_or_id_in_player_text(self) -> None:
+		tech(self.design, "deep_sonar")["effects"] = [{"modifier": {"name": "Sonar", "text": "Deep Tide +$archive_tide a day"}}]
+		self.assertIn("raw $, @ or brace", self.faults())
+		tech(self.design, "deep_sonar")["effects"] = [{"text": "Gain @deep_tide now"}]
+		self.assertIn("raw $, @ or brace", self.faults())
+		tech(self.design, "deep_sonar")["effects"] = [{"text": "Costs archive_tide each day"}]
+		self.assertIn("shows the id 'archive_tide'", self.faults())
+		tech(self.design, "deep_sonar")["description"] = "Needs {$nowhere} a day"
+		self.assertIn("{$nowhere} is not a number", self.faults())
+
+	def test_a_live_value_template_is_allowed(self) -> None:
+		tech(self.design, "deep_sonar")["effects"] = [{"modifier": {"name": "Sonar", "text": "Deep Tide +{$archive_tide} a day"}}]
+		self.assertEqual(self.faults(), "")
+
+	def test_the_sample_text_shows_no_raw_value(self) -> None:
+		from prototype_kinds import tech_tree
+		design = sample()
+		numbers = {n["id"] for n in design["numbers"]}
+		for t in design["tech_tree"]["techs"]:
+			for effect in t.get("effects", []):
+				text = (effect.get("modifier") or effect).get("text", "")
+				self.assertNotRegex(tech_tree.TEMPLATE.sub("", text), r"[$@{}]")
+				self.assertTrue(set(tech_tree.TEMPLATE.findall(text)) <= numbers)
+
+	def test_columns_follow_the_year(self) -> None:
+		from prototype_kinds import tech_tree
+		techs = sample()["tech_tree"]["techs"]
+		cols = tech_tree.layout(techs)
+		by_id = {t["id"]: t for t in techs}
+		for t in techs:
+			for pid in t.get("prerequisites", []):
+				if by_id[pid]["folder"] == t["folder"]:
+					self.assertLess(cols[pid], cols[t["id"]])
+		years = sorted({t["year"] for t in techs})
+		for a, b in zip(years, years[1:]):
+			self.assertLess(max(cols[t["id"]] for t in techs if t["year"] == a), min(cols[t["id"]] for t in techs if t["year"] == b))
+
+	def test_political_power_has_the_game_cap(self) -> None:
+		pp = next(r for r in sample()["resources"] if r["id"] == "political_power")
+		self.assertEqual(pp["max"], 2000)
 
 	def test_numeric_fields_and_effects(self) -> None:
 		self.design["tech_tree"]["slots"] = "two"

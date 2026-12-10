@@ -15,15 +15,15 @@
 .tree .link.lit{stroke:#e6d08c;opacity:1}
 .tree .excl-line{stroke:#b4473f;stroke-width:2;stroke-dasharray:3 4}
 .tree .excl circle{fill:#2a0f0d;stroke:#d75a50;stroke-width:2}.tree .excl path{stroke:#f1b3ac;stroke-width:2}
-.focus{position:absolute;width:172px;display:flex;flex-direction:column;align-items:center;cursor:pointer;outline:none;user-select:none}
-.focus .icon{width:74px;height:74px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 3px #000a)}
-.focus .icon img{max-width:96px;max-height:74px;image-rendering:auto}
-.focus .glyph{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 22px/1 Georgia,serif;color:#f3e7bf;
+.focus{position:absolute;width:124px;display:flex;flex-direction:column;align-items:center;cursor:pointer;outline:none;user-select:none}
+.focus .icon{width:56px;height:56px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 3px #000a)}
+.focus .icon img{max-width:80px;max-height:56px;image-rendering:auto}
+.focus .glyph{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 18px/1 Georgia,serif;color:#f3e7bf;
 	background:radial-gradient(circle at 35% 30%,#5f7f8f,#2a3e4a 60%,#16222a);border:3px solid #a89464;box-shadow:inset 0 0 0 2px #0008,0 0 0 2px #0009}
-.focus .plate{margin-top:2px;width:164px;min-height:26px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 6px;box-sizing:border-box;
+.focus .plate{margin-top:2px;width:120px;min-height:26px;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px 6px;box-sizing:border-box;
 	background:linear-gradient(180deg,#38423f,#1f2625 55%,#191f1e);border:1px solid #05080a;box-shadow:inset 0 0 0 1px #6b7a7166,0 2px 3px #0008;border-radius:2px}
-.focus .plate span{font-size:12px;line-height:1.15;color:#ece6d2;text-shadow:0 1px 1px #000}
-.focus .bar{width:150px;height:4px;margin-top:2px;background:#0008}.focus .bar i{display:block;height:100%;width:0;background:#8fcf6f}
+.focus .plate span{font-size:11px;line-height:1.15;color:#ece6d2;text-shadow:0 1px 1px #000}
+.focus .bar{width:110px;height:5px;margin-top:2px;background:#0008}.focus .bar i{display:block;height:100%;width:0;background:#8fcf6f}
 .focus.open:hover .plate,.focus.open:focus-visible .plate{box-shadow:inset 0 0 0 1px var(--hoi-gold),0 0 10px #e3c77a66}
 .focus.open:focus-visible .icon{outline:2px solid var(--hoi-gold);outline-offset:2px;border-radius:50%}
 .focus.current .plate{background:linear-gradient(180deg,#4d5a35,#2e3a1f 55%,#26301a);box-shadow:inset 0 0 0 1px #b9d58a,0 0 10px #9fcf6f66}
@@ -34,3 +34,11 @@
 .focus.locked .plate span,.focus.unavailable .plate span{color:#9c9a92}
 .focus.excluded{cursor:not-allowed;opacity:.45}
 .focus.excluded .icon{filter:grayscale(1) brightness(.5)}
+/* Dragging the background pans the tree. */
+.tree-scroll{cursor:grab;scrollbar-width:thin;scrollbar-color:#7d8a92 #0d1215}
+.tree-scroll.panning{cursor:grabbing}.tree-scroll.panning .focus{pointer-events:none}
+.tree-scroll::-webkit-scrollbar{width:14px;height:14px}
+.tree-scroll::-webkit-scrollbar-track{background:#0d1215;border:1px solid #05080a}
+.tree-scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#a3adb3,#6b777f 50%,#59646b);border:1px solid #1b2327;border-radius:2px;box-shadow:inset 0 0 0 1px #c9d0d455}
+.tree-scroll::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#c0c9ce,#85929a 50%,#6d7981)}
+.tree-scroll::-webkit-scrollbar-corner{background:#0d1215}

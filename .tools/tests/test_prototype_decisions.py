@@ -117,6 +117,54 @@ class DecisionsDesign(unittest.TestCase):
 		self.assertIn("hold_days needs a complete condition", self.faults())
 
 
+class DecisionsSampleRules(unittest.TestCase):
+	"""The shared Atlantis rules and the faults a reviewer found in the sample."""
+
+	def setUp(self) -> None:
+		self.design = sample()
+		self.numbers = {n["id"]: n for n in self.design["numbers"]}
+		self.decisions = {d["id"]: d for d in self.design["decisions"]["decisions"]}
+		self.missions = {m["id"]: m for m in self.design["decisions"]["missions"]}
+
+	def test_political_power_has_the_base_game_cap(self) -> None:
+		power = next(r for r in self.design["resources"] if r["id"] == "political_power")
+		self.assertEqual(power["max"], 2000)
+
+	def test_archives_has_a_120_day_cooldown_key_number(self) -> None:
+		self.assertEqual(self.numbers["archives_cooldown"]["value"], 120)
+		self.assertEqual(self.decisions["awaken_the_archives"]["cooldown"], "$archives_cooldown")
+
+	def test_the_timed_effect_is_named_tidal_surge(self) -> None:
+		text = json.dumps(self.design)
+		self.assertNotIn("Tide Blessing", text)
+		self.assertEqual(self.decisions["tidal_surge"]["effects"][0]["modifier"]["name"], "Tidal Surge")
+
+	def test_descriptions_follow_the_key_numbers(self) -> None:
+		self.assertNotIn("15 Deep Tide", self.decisions["tide_rite"]["description"])
+		self.assertIn("{$rite_gain}", self.decisions["tide_rite"]["description"])
+
+	def test_the_vigil_can_be_won_with_two_tide_rites(self) -> None:
+		n = {k: v["value"] for k, v in self.numbers.items()}
+		tide = n["deep_tide_start"] if "deep_tide_start" in n else 25
+		rite_days = [0, n["rite_cooldown"]]
+		self.assertLessEqual(rite_days[1], n["vigil_days"])
+		reached = tide + 2 * n["rite_gain"] + n["tide_daily"] * rite_days[1]
+		self.assertGreaterEqual(reached, n["vigil_tide"])
+		self.assertLess(tide + n["rite_gain"] + n["tide_daily"] * n["vigil_days"], n["vigil_tide"], "one rite must not be enough")
+		self.assertEqual(self.missions["tidal_vigil"]["success_effects"], [{"add": {"political_power": "$vigil_reward_pp"}}])
+
+
+class DecisionsScript(unittest.TestCase):
+	def test_rows_keep_their_tooltip_class_when_they_redraw(self) -> None:
+		script = (PREVIEW / "prototype_assets" / "decisions.js").read_text(encoding="utf-8")
+		self.assertIn("dec-row ${s} has-tip", script)
+		self.assertIn("mis-row ${s} has-tip", script)
+
+	def test_every_refused_click_calls_refuse(self) -> None:
+		script = (PREVIEW / "prototype_assets" / "decisions.js").read_text(encoding="utf-8")
+		self.assertGreaterEqual(script.count("R.refuse("), 4)
+
+
 class DecisionsPage(unittest.TestCase):
 	def test_the_built_page_holds_the_kind(self) -> None:
 		with tempfile.TemporaryDirectory() as folder:

@@ -124,6 +124,33 @@ class BalanceSheetChecks(unittest.TestCase):
 		self.sheet["totals"][0]["id"] = "period"
 		self.assertIn("'period' is reserved", self.faults())
 
+	def test_the_sample_follows_the_shared_atlantis_rules(self) -> None:
+		d = self.design
+		numbers = {n["id"]: n for n in d["numbers"]}
+		power = next(r for r in d["resources"] if r["id"] == "political_power")
+		self.assertEqual(power["max"], 2000)
+		self.assertEqual((numbers["archives_tide"]["value"], numbers["archives_pp"]["value"], numbers["archives_cooldown"]["value"]), (30, 30, 120))
+		self.assertEqual(numbers["rite_cooldown"]["value"], 60)
+		self.assertEqual(numbers["rite_pp"]["value"], 25)
+		self.assertTrue(numbers["temple_taken"].get("toggle"))
+		self.assertIn("use_archives", numbers)
+		decision = {x["id"]: x for x in self.sheet["decisions"]}
+		self.assertIn("archives", decision)
+		self.assertEqual(decision["rite"]["while"]["value"], "$rite_max_tide")
+
+	def test_a_decision_needs_known_resources_and_rows_name_real_decisions(self) -> None:
+		self.sheet["decisions"][0]["pays"] = {"gold": 5}
+		self.sheet["decisions"][1]["cooldown"] = "$no_number"
+		self.row("tide_surge")["decision"] = "no_such_decision"
+		text = self.faults()
+		self.assertIn("resource 'gold' is not a resource", text)
+		self.assertIn("$no_number is not a number", text)
+		self.assertIn("decision 'no_such_decision' is not a decision", text)
+
+	def test_a_decision_row_matches_its_decision(self) -> None:
+		for row_id, decision in (("tide_archives", "archives"), ("pp_archives", "archives"), ("tide_rite", "rite")):
+			self.assertEqual(self.row(row_id)["decision"], decision)
+
 	def test_the_sheet_needs_sections(self) -> None:
 		self.sheet["sections"] = []
 		self.assertIn("sections must list", self.faults())

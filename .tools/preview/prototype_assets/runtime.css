@@ -20,6 +20,24 @@ body>header{position:static}
 .clock .speed{padding-bottom:3px}
 .clock .speed.on{background:linear-gradient(180deg,#6a5a2a,#3e3418)}.clock .speed.on i{background:var(--hoi-gold)}
 .clock .restored{font-size:11px;color:var(--hoi-dim);border:1px solid #2c363d;padding:1px 6px;border-radius:2px;margin-right:6px;cursor:help}
+/* Pinned details of the last clicked element. */
+.pinned h3{display:flex;justify-content:space-between;align-items:center}
+.pin-close{background:none;border:0;color:var(--hoi-dim);font-size:16px;cursor:pointer;padding:0 2px;line-height:1}.pin-close:hover{color:#fff}
+.pinned-body{padding:8px 10px;font-size:13.5px}.pinned-body b{color:var(--hoi-gold)}
+/* The shared tree view (treeview.js). */
+.tv-bar{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:6px 8px;background:#0b1014;border-bottom:1px solid #05080a}
+.tv-bar .tv-zoom{min-width:44px;text-align:center;color:var(--hoi-dim);font-size:12px}
+.tv-bar .tv-sep{width:12px}
+.tv-scroller{cursor:grab;outline:none}.tv-scroller:focus-visible{box-shadow:inset 0 0 0 2px var(--hoi-gold)}
+.tv-scroller.tv-panning{cursor:grabbing;user-select:none}
+.tv-scroller.tv-dragging{cursor:move;user-select:none}
+.tv-sizer{position:relative}
+.tv-pathing .tv-on-path{filter:brightness(1.25) drop-shadow(0 0 6px #e3c77aaa)}
+.tv-export-box{position:fixed;inset:0;background:#000a;z-index:70;display:flex;align-items:center;justify-content:center}
+.tv-export-box .hoi-panel{width:min(760px,92vw);color:var(--hoi-text);font:14px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+.tv-export-box p{margin:8px 12px}.tv-export-box b{color:var(--hoi-gold)}
+.tv-export-box textarea{display:block;box-sizing:border-box;width:calc(100% - 24px);height:50vh;margin:0 12px;background:#0b1014;color:#d8e0d0;border:1px solid #2c363d;font:12px/1.4 Consolas,monospace}
+.tv-export-actions{display:flex;gap:6px;justify-content:flex-end;padding:10px 12px}
 .numbers .hint{font-size:12px;color:var(--hoi-dim);padding:6px 10px 0}
 .hoi-panel{background:linear-gradient(180deg,var(--hoi-panel),var(--hoi-panel2));border:1px solid #05080a;box-shadow:inset 0 0 0 1px var(--hoi-edge),inset 0 1px 0 1px #ffffff14,0 2px 6px #0009;border-radius:3px}
 .hoi-panel h3{margin:0;padding:5px 10px;font-size:13px;letter-spacing:.04em;color:var(--hoi-gold);text-transform:uppercase;background:linear-gradient(180deg,#2a343c,#1b2329);border-bottom:1px solid #05080a;text-shadow:0 1px 1px #000}

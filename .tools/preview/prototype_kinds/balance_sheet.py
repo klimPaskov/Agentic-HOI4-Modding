@@ -115,6 +115,42 @@ def numeric_values(cond: Any, where: str, faults: List[str]) -> None:
 			numeric_values(cond["not"], f"{where}.not", faults)
 
 
+def check_decisions(items: Any, faults: List[str], numbers: Set[str], resources: Set[str]) -> Set[str]:
+	"""Decisions the clock takes on their cooldown: `cooldown` days, `use` (0 to 1), what it `pays` and `gives`, and an optional `while` rule.
+
+	The clock takes a decision on the day it is ready and only when every cost is in store. A row with a `decision` id is
+	the decision's average over the period, for the table, and does not move the store itself."""
+	if items is None:
+		return set()
+	if not isinstance(items, list):
+		faults.append("balance_sheet.decisions must be a list")
+		return set()
+	names = common.ids([d for d in items if isinstance(d, dict)], "balance_sheet.decisions", faults)
+	for index, item in enumerate(items):
+		where = f"balance_sheet.decisions[{index}]"
+		if not isinstance(item, dict):
+			faults.append(f"{where}: must be an object")
+			continue
+		if not isinstance(item.get("label"), str) or not item["label"].strip():
+			faults.append(f"{where}: needs a label")
+		for key in ("cooldown", "use"):
+			check_formula(item.get(key), f"{where}.{key}", faults, numbers, resources, set())
+		for key in ("pays", "gives"):
+			amounts = item.get(key, {})
+			if not isinstance(amounts, dict):
+				faults.append(f"{where}.{key}: must map a resource to an amount")
+				continue
+			for resource, amount in amounts.items():
+				if resource not in resources:
+					faults.append(f"{where}.{key}: resource '{resource}' is not a resource of the design")
+				check_formula(amount, f"{where}.{key}.{resource}", faults, numbers, resources, set())
+		if not item.get("pays") and not item.get("gives"):
+			faults.append(f"{where}: needs pays or gives")
+		if "while" in item:
+			common.condition(item["while"], f"{where}.while", faults, {}, resources)
+	return names
+
+
 def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
 	faults: List[str] = []
 	if section.get("period") not in PERIODS:
@@ -125,6 +161,7 @@ def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
 	resources = common.resource_ids(design)
 	numbers = {n.get("id") for n in design.get("numbers") or [] if isinstance(n, dict)}
 	common.ids(sections, "balance_sheet.sections", faults)
+	decision_ids = check_decisions(section.get("decisions"), faults, numbers, resources)
 	rows: List[Dict[str, Any]] = []
 	for s_index, sec in enumerate(sections):
 		where = f"balance_sheet.sections[{s_index}]"
@@ -164,6 +201,11 @@ def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
 			if row.get("kind") not in ROW_KINDS:
 				faults.append(f"{where}: kind must be one of {', '.join(ROW_KINDS)}")
 			check_formula(row.get("value"), f"{where}.value", faults, numbers, resources, names)
+			if "decision" in row:
+				if row["decision"] not in decision_ids:
+					faults.append(f"{where}: decision '{row['decision']}' is not a decision of balance_sheet.decisions")
+				elif row.get("kind") == "stat":
+					faults.append(f"{where}: a stat row has no decision")
 			if "tooltip" in row and not isinstance(row["tooltip"], str):
 				faults.append(f"{where}: tooltip must be text")
 			resource = row.get("resource")

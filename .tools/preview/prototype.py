@@ -44,6 +44,7 @@ KINDS: Dict[str, str] = {
 	"balance_sheet": "Balance sheet",
 }
 KIND_ORDER = list(KINDS)
+TREE_KINDS = ("focus_tree", "tech_tree")
 SOURCES = ("vanilla", "mod", "design", "estimate")
 # The words the page shows for each source, the same in the note and on every slider (runtime.js SOURCE_TEXT).
 SOURCE_TEXT: Dict[str, str] = {"vanilla": "base game", "mod": "this mod's files", "design": "design choice",
@@ -247,7 +248,9 @@ def page_html(design: Dict[str, Any], store: Path, assets: Dict[str, str], skin:
 	data["_skinned"] = bool(skin)
 	kind = design["kind"]
 	style = asset("runtime.css") + asset(f"{kind}.css") + skin
-	script = f"const DESIGN = {embed(data)};\n" + asset("runtime.js") + "\n" + asset(f"{kind}.js") + "\nPROTO.start();\n"
+	# The tree view (pan, zoom, moving nodes, export) is shared by the kinds whose content is a tree.
+	tree = asset("treeview.js") + "\n" if kind in TREE_KINDS else ""
+	script = f"const DESIGN = {embed(data)};\n" + asset("runtime.js") + "\n" + tree + asset(f"{kind}.js") + "\nPROTO.start();\n"
 	used = {n["source"] for n in design.get("numbers") or []}
 	sources = [text for key, text in SOURCE_TEXT.items() if key in used]
 	note = (f"<p class='proto-note'><b>Prototype.</b> A playable draft of the design, not the game. "
