@@ -47,7 +47,8 @@ SOURCES = ("vanilla", "mod", "design", "estimate")
 ID = re.compile(r"^[a-z0-9_]+$")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 REF = re.compile(r"([$@])([a-z0-9_]+)")
-EXPR_TOKEN = re.compile(r"\s*([0-9]*\.?[0-9]+|\$[a-z0-9_]+|@[a-z0-9_]+|min|max|clamp|round|[-+*/(),])")
+# `#row` names a row of a balance sheet, checked by that kind.
+EXPR_TOKEN = re.compile(r"\s*([0-9]*\.?[0-9]+|\$[a-z0-9_]+|@[a-z0-9_]+|#[a-z0-9_]+|min|max|clamp|round|[-+*/(),])")
 
 
 # --- checks -----------------------------------------------------------------------------------------
@@ -146,6 +147,8 @@ def check(design: Any) -> List[str]:
 	for path, text in strings({k: v for k, v in design.items() if k not in ("loop", "title")}):
 		if text.startswith("="):
 			faults += expression_faults(text, path)
+			if "#" in text and kind != "balance_sheet":
+				faults.append(f"{path}: '#row' names a balance sheet row, which a {kind} design has none of")
 		if text.startswith("=") or re.fullmatch(r"[$@][a-z0-9_]+", text):
 			for sigil, name in REF.findall(text):
 				if sigil == "$" and name not in number_ids:

@@ -1,0 +1,72 @@
+{
+ "schema": "hoi4-prototype/1",
+ "kind": "balance_sheet",
+ "slug": "atlantis-tide-budget",
+ "title": "Deep Tide budget",
+ "start_date": "1936-01-01",
+ "loop": "The Deep Tide is a store of up to 100 that Atlantis fills a little every day, with the Tide Rite and with the Tide Temples focus, and drains with the Deep Current decisions: Tidal Surge, Fog of the Deep and Raise the Dockyards. Each decision also costs political power. The player decides how often to use each decision, so the sheet shows whether taking everything the day its cooldown ends runs the tide dry, and when.",
+ "numbers": [
+  {"id": "tide_daily", "label": "Deep Tide daily gain", "value": 0.12, "min": 0, "max": 0.5, "step": 0.01, "unit": "a day", "source": "mod", "ref": "common/scripted_effects/ATL_dynamic_effects.txt, @ATL_tide_daily_gain_x100 = 12 divided by @ATL_tide_percent = 100 in ATL_tide_tick"},
+  {"id": "rite_gain", "label": "Tide Rite tide", "value": 15, "min": 0, "max": 30, "step": 1, "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_rite_gain = 15"},
+  {"id": "rite_cooldown", "label": "Tide Rite cooldown", "value": 60, "min": 20, "max": 120, "step": 5, "unit": "days", "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_rite_cooldown = 60"},
+  {"id": "rite_pp", "label": "Tide Rite political power", "value": 25, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_rite_pp_cost = 25"},
+  {"id": "surge_tide", "label": "Tidal Surge tide cost", "value": 25, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_surge_tide_cost = 25"},
+  {"id": "surge_cooldown", "label": "Tidal Surge cooldown", "value": 90, "min": 30, "max": 180, "step": 5, "unit": "days", "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_surge_cooldown = 90"},
+  {"id": "surge_pp", "label": "Tidal Surge political power", "value": 25, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_surge_pp_cost = 25"},
+  {"id": "fog_tide", "label": "Fog of the Deep tide cost", "value": 20, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_fog_tide_cost = 20"},
+  {"id": "fog_cooldown", "label": "Fog of the Deep cooldown", "value": 75, "min": 30, "max": 180, "step": 5, "unit": "days", "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_fog_cooldown = 75"},
+  {"id": "fog_pp", "label": "Fog of the Deep political power", "value": 20, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_fog_pp_cost = 20"},
+  {"id": "dock_tide", "label": "Raise the Dockyards tide cost", "value": 35, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_dockyard_tide_cost = 35"},
+  {"id": "dock_cooldown", "label": "Raise the Dockyards cooldown", "value": 180, "min": 60, "max": 360, "step": 10, "unit": "days", "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_dockyard_cooldown = 180"},
+  {"id": "dock_pp", "label": "Raise the Dockyards political power", "value": 50, "min": 0, "max": 100, "step": 5, "source": "mod", "ref": "common/decisions/ATL_deep_current.txt, @ATL_dockyard_pp_cost = 50"},
+  {"id": "pp_per_day", "label": "Political power gain", "value": 2, "min": 0.5, "max": 4, "step": 0.25, "unit": "a day", "source": "vanilla", "ref": "base political power gain of a country in the base game, 2 a day before modifiers"},
+  {"id": "temple_tide", "label": "Tide Temples tide", "value": 20, "min": 0, "max": 50, "step": 5, "source": "mod", "ref": "common/national_focus/ATL_focus_tree.txt, ATL_tide_temples completion_reward, ATL_tide_amount = 20"},
+  {"id": "temple_taken", "label": "Tide Temples focus taken", "value": 1, "min": 0, "max": 1, "step": 1, "unit": "1 = yes", "source": "design", "ref": "the focus pays once, so the sheet counts it only when the player takes it"},
+  {"id": "temple_spread", "label": "Tide Temples spread over", "value": 180, "min": 30, "max": 720, "step": 30, "unit": "days", "source": "design", "ref": "a one-off reward counted as a steady gain over half a year, so it fits a ledger"},
+  {"id": "use_rite", "label": "Tide Rite used", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "% of cooldowns", "source": "design", "ref": "100 means the player takes it the day its cooldown ends, the heaviest use the sheet tests"},
+  {"id": "use_surge", "label": "Tidal Surge used", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "% of cooldowns", "source": "design", "ref": "100 means taken the day its cooldown ends"},
+  {"id": "use_fog", "label": "Fog of the Deep used", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "% of cooldowns", "source": "design", "ref": "100 means taken the day its cooldown ends"},
+  {"id": "use_dock", "label": "Raise the Dockyards used", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "% of cooldowns", "source": "estimate", "ref": "a player needs a free coastal slot, so real use is probably lower than 100"}
+ ],
+ "resources": [
+  {"id": "deep_tide", "label": "Deep Tide", "icon": "≈", "start": 25, "min": 0, "max": 100, "description": "Atlantis's own store, 0 to 100 (start 25 in ATL_dynamic_effects.txt). The sheet's rows fill and drain it every day."},
+  {"id": "political_power", "label": "Political power", "icon": "⚖", "start": 50, "min": 0, "description": "Spent on the Deep Current decisions."}
+ ],
+ "balance_sheet": {
+  "title": "Deep Tide and political power, all decisions on cooldown",
+  "period": "month",
+  "sections": [
+   {"id": "tide", "name": "Deep Tide", "rows": [
+    {"id": "tide_daily_gain", "label": "Daily gain", "kind": "income", "resource": "deep_tide", "value": "$tide_daily * #period", "tooltip": "ATL_tide_tick adds this every day."},
+    {"id": "tide_rite", "label": "Tide Rite", "kind": "income", "resource": "deep_tide", "value": "$rite_gain * $use_rite / 100 * #period / $rite_cooldown", "tooltip": "The rite gives tide each time its cooldown ends."},
+    {"id": "tide_temples", "label": "Tide Temples focus", "kind": "income", "resource": "deep_tide", "value": "$temple_tide * $temple_taken * #period / $temple_spread", "tooltip": "A one-off reward of the focus, spread over a stretch of days."},
+    {"id": "tide_surge", "label": "Tidal Surge", "kind": "expense", "resource": "deep_tide", "value": "$surge_tide * $use_surge / 100 * #period / $surge_cooldown"},
+    {"id": "tide_fog", "label": "Fog of the Deep", "kind": "expense", "resource": "deep_tide", "value": "$fog_tide * $use_fog / 100 * #period / $fog_cooldown"},
+    {"id": "tide_dock", "label": "Raise the Dockyards", "kind": "expense", "resource": "deep_tide", "value": "$dock_tide * $use_dock / 100 * #period / $dock_cooldown"},
+    {"id": "tide_store", "label": "Tide in store now", "kind": "stat", "value": "@deep_tide", "tooltip": "The store the clock is filling or draining."}
+   ]},
+   {"id": "power", "name": "Political power", "rows": [
+    {"id": "pp_gain", "label": "Daily gain", "kind": "income", "resource": "political_power", "value": "$pp_per_day * #period"},
+    {"id": "pp_rite", "label": "Tide Rite", "kind": "expense", "resource": "political_power", "value": "$rite_pp * $use_rite / 100 * #period / $rite_cooldown"},
+    {"id": "pp_surge", "label": "Tidal Surge", "kind": "expense", "resource": "political_power", "value": "$surge_pp * $use_surge / 100 * #period / $surge_cooldown"},
+    {"id": "pp_fog", "label": "Fog of the Deep", "kind": "expense", "resource": "political_power", "value": "$fog_pp * $use_fog / 100 * #period / $fog_cooldown"},
+    {"id": "pp_dock", "label": "Raise the Dockyards", "kind": "expense", "resource": "political_power", "value": "$dock_pp * $use_dock / 100 * #period / $dock_cooldown"},
+    {"id": "pp_store", "label": "Political power now", "kind": "stat", "value": "@political_power"}
+   ]}
+  ],
+  "totals": [
+   {"id": "tide_in", "label": "Tide earned", "value": "#tide_daily_gain + #tide_rite + #tide_temples"},
+   {"id": "tide_out", "label": "Tide spent", "value": "#tide_surge + #tide_fog + #tide_dock"},
+   {"id": "tide_net", "label": "Deep Tide net", "value": "#tide_in - #tide_out", "tooltip": "Below zero, the decisions use more tide than the Deep Tide earns."},
+   {"id": "pp_out", "label": "Political power spent", "value": "#pp_rite + #pp_surge + #pp_fog + #pp_dock"},
+   {"id": "pp_net", "label": "Political power net", "value": "#pp_gain - #pp_out"}
+  ],
+  "warnings": [
+   {"when": {"total": "tide_net", "op": "<", "value": 0}, "level": "bad", "text": "The decisions spend more tide than the Deep Tide earns, so the store runs dry. See the projection."},
+   {"when": {"resource": "deep_tide", "op": "<", "value": "$surge_tide"}, "level": "warn", "text": "Not enough tide for a Tidal Surge right now."},
+   {"when": {"resource": "deep_tide", "op": ">=", "value": 100}, "level": "warn", "text": "The tide is full, so any further gain is wasted."},
+   {"when": {"total": "pp_net", "op": "<", "value": 0}, "level": "bad", "text": "The decisions cost more political power than the country earns."}
+  ],
+  "projection": {"resource": "deep_tide", "weeks": 26, "label": "Deep Tide over the next 26 weeks"}
+ }
+}

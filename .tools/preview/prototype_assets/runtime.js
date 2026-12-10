@@ -94,6 +94,7 @@ const PROTO = (() => {
 	function test(cond) {
 		if (!cond) return true;
 		if (Array.isArray(cond)) return cond.every(test);
+		if (cond.text !== undefined) return true;
 		if (cond.all) return cond.all.every(test);
 		if (cond.any) return cond.any.some(test);
 		if (cond.not) return !test(cond.not);

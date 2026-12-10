@@ -72,7 +72,9 @@ PROTO.register("focus_tree", (() => {
 				const y = to.top + ICON / 2;
 				const xa = Math.min(to.left, o.left) + NODE_W / 2 + ICON / 2 + 6, xb = Math.max(to.left, o.left) + NODE_W / 2 - ICON / 2 - 6;
 				const cx = (xa + xb) / 2;
-				parts.push(`<path class="excl-line" d="M${xa},${y} H${xb}"/><g class="excl" transform="translate(${cx},${y})"><circle r="9"/><path d="M-4,-4 L4,4 M4,-4 L-4,4"/></g>`);
+				const skin = (getComputedStyle(svg.parentNode).getPropertyValue("--skin-exclusive").match(/url\(["']?(data:[^"')]+)/) || [])[1];
+				const mark = skin ? `<image href="${skin}" x="-16" y="-16" width="32" height="32"/>` : `<circle r="9"/><path d="M-4,-4 L4,4 M4,-4 L-4,4"/>`;
+				parts.push(`<path class="excl-line" d="M${xa},${y} H${xb}"/><g class="excl" transform="translate(${cx},${y})">${mark}</g>`);
 			}
 		}
 		svg.innerHTML = parts.join("");
@@ -85,14 +87,14 @@ PROTO.register("focus_tree", (() => {
 		for (const f of T.focuses) {
 			const el = els[f.id];
 			const s = state(f);
-			el.className = `focus ${s}`;
+			el.className = `focus ${s} has-tip`;
 			el.setAttribute("aria-disabled", s === "open" ? "false" : "true");
 			const bar = el.querySelector(".bar i");
 			if (s === "current") bar.style.width = Math.min(100, 100 * st().progress / Math.max(1, R.num(f.days))) + "%";
 			else bar.style.width = s === "done" ? "100%" : "0";
 		}
 		const cur = st().current ? byId[st().current] : null;
-		const panel = stage.querySelector(".current");
+		const panel = stage.querySelector(".current-bar");
 		if (cur) {
 			const days = Math.max(1, Math.round(R.num(cur.days)));
 			panel.innerHTML = `<span class="lbl">Current focus</span> <b>${R.esc(cur.name)}</b> <span class="days">${Math.max(0, days - st().progress)} days left</span><span class="pbar"><i style="width:${Math.min(100, 100 * st().progress / days)}%"></i></span> <button class="hoi-btn cancel">Cancel</button>`;
@@ -118,7 +120,7 @@ PROTO.register("focus_tree", (() => {
 			stage = root;
 			T.min_x = Math.min(...T.focuses.map(f => f.x));
 			T.pad = 12;
-			root.innerHTML = `<div class="hoi-panel focus-window"><h3>${R.esc(T.title || R.D.title)}</h3><div class="current"></div><div class="tree-scroll"><div class="tree"><svg class="links" aria-hidden="true"></svg></div></div></div>`;
+			root.innerHTML = `<div class="hoi-panel focus-window"><h3>${R.esc(T.title || R.D.title)}</h3><div class="current-bar"></div><div class="tree-scroll"><div class="tree"><svg class="links" aria-hidden="true"></svg></div></div></div>`;
 			const tree = root.querySelector(".tree");
 			const maxX = Math.max(...T.focuses.map(f => f.x)), maxY = Math.max(...T.focuses.map(f => f.y));
 			tree.style.width = (maxX - T.min_x) * XU + NODE_W + T.pad * 2 + "px";

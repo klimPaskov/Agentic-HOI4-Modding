@@ -1,7 +1,7 @@
 /* Focus tree draft: icons above name plates on the dark, faintly lined backdrop of the game's focus window. */
-.focus-window .current{display:flex;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid #05080a;background:#0f151a;min-height:24px}
-.focus-window .current .lbl{color:var(--hoi-dim)}.focus-window .current b{color:var(--hoi-gold)}
-.focus-window .current .days{color:var(--hoi-dim);margin-left:auto}
+.focus-window .current-bar{display:flex;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid #05080a;background:#0f151a;min-height:24px}
+.focus-window .current-bar .lbl{color:var(--hoi-dim)}.focus-window .current-bar b{color:var(--hoi-gold)}
+.focus-window .current-bar .days{color:var(--hoi-dim);margin-left:auto}
 .focus-window .pbar{display:inline-block;width:160px;height:8px;background:#05080a;border:1px solid #3a464d}
 .focus-window .pbar i{display:block;height:100%;background:linear-gradient(180deg,#9ad27f,#4f8f3a)}
 .tree-scroll{overflow:auto;max-height:calc(100vh - 190px);background:
