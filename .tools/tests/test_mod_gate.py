@@ -218,6 +218,63 @@ class GateTest(unittest.TestCase):
 		self.assertEqual(code, 1, "a row that passed with no evidence is not ready, even in a complete ledger")
 		self.assertIn("small-fix: passes with no `evidence`", out)
 
+	def stamped_build(self):
+		self.write("docs/evidence.md", "ok")
+		self.write("events/a.txt", "country_event = { id = a.1 }")
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])])
+		self.assertEqual(self.run_main("--ready")[0], 0)
+
+	def test_gate_needs_a_fresh_readiness_stamp_and_it_goes_stale_on_any_change(self):
+		self.write("docs/evidence.md", "ok")
+		self.write("events/a.txt", "country_event = { id = a.1 }")
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])])
+		self.assertTrue(any("no readiness stamp" in p for p in [mod_gate.stamp_problem(self.root, mod_gate.load_state(self.root)) or ""]))
+		self.assertEqual(self.run_main()[0], 1)
+		self.assertEqual(self.stop()["decision"], "block", "the Stop hook holds a passing ledger that was never stamped")
+		self.assertEqual(self.run_main("--ready")[0], 0)
+		self.assertEqual(self.run_main()[0], 0)
+		self.assertEqual(self.stop(), {})
+		self.write("events/a.txt", "country_event = { id = a.2 }")
+		self.assertEqual(self.run_main()[0], 1, "a mod file changed after the stamp")
+		self.assertEqual(self.run_main("--ready")[0], 0)
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])], feedback=[{"id": "f1", "said": "dull", "reason": "asked"}])
+		self.assertEqual(self.run_main()[0], 1, "a ledger change (new feedback) after the stamp")
+
+	def test_a_failed_ready_removes_the_stamp(self):
+		self.stamped_build()
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"]), feature("flag")])
+		self.assertEqual(self.run_main("--ready")[0], 1)
+		self.assertNotIn("ready", mod_gate.load_state(self.root))
+
+	def test_the_stamp_survives_a_commit(self):
+		self.stamped_build()
+		subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", "-A"], cwd=self.root, check=True)
+		subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "feature"], cwd=self.root, check=True)
+		self.assertEqual(self.run_main()[0], 0)
+
+	def test_stop_hook_blocks_a_ready_claim_without_a_fresh_stamp_once(self):
+		self.write("docs/evidence.md", "ok")
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])], state="complete")
+		claim = self.transcript(self.said("Done. The mod is ready to play, enable it in the launcher."))
+		blocked = self.stop_with({"transcript_path": claim})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("gate --ready", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": claim, "stop_hook_active": True}), {}, "it blocks once, never in a loop")
+		honest = self.transcript(self.said("The flag is still open, so the build is not ready yet."))
+		self.assertEqual(self.stop_with({"transcript_path": honest}), {})
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("Renamed the faction."))}), {})
+		self.assertEqual(self.run_main("--ready")[0], 0)
+		claim = self.transcript(self.said("Done. The mod is ready to play, enable it in the launcher."))
+		self.assertEqual(self.stop_with({"transcript_path": claim}), {}, "a fresh stamp lets the claim through")
+		self.write("localisation/english/a_l_english.yml", 'l_english: KEY:0 "x"')
+		self.assertEqual(self.stop_with({"transcript_path": claim}).get("decision"), "block", "a file changed after the stamp")
+
+	def test_ready_claim_wording(self):
+		for text in ("The mod is ready to play.", "Your build is now ready for testing.", "It's ready.", "Ready to review!"):
+			self.assertTrue(mod_gate.claims_ready(text), text)
+		for text in ("The mod is not ready yet.", "Ready to build the next feature.", "Added the event."):
+			self.assertFalse(mod_gate.claims_ready(text), text)
+
 	def test_pass_without_evidence_fails(self):
 		self.ledger([feature("country", passes=True)])
 		self.assertTrue(any("passes with no `evidence`" in problem for problem in self.problems()))
@@ -301,6 +358,7 @@ class GateTest(unittest.TestCase):
 		gate = mod_gate.evaluate(self.root, {})
 		self.assertEqual(gate.problems, [])
 		self.assertTrue(any("could not run" in note for note in gate.notes))
+		self.run_main("--ready")
 		output = io.StringIO()
 		with contextlib.redirect_stdout(output):
 			mod_gate.report(self.root)
@@ -384,6 +442,8 @@ class GateTest(unittest.TestCase):
 		self.assertEqual(self.run_main()[0], 1)
 		self.write("docs/evidence.md", "ok")
 		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])])
+		self.assertEqual(self.run_main()[0], 1, "a passing ledger still needs the readiness stamp")
+		self.assertEqual(self.run_main("--ready")[0], 0)
 		code, out = self.run_main()
 		self.assertEqual(code, 0, out)
 		self.assertIn("every feature passed", out)

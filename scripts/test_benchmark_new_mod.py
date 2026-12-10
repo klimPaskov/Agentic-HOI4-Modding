@@ -41,6 +41,10 @@ else:
         "scope": {"phases": [{"id": "core"}], "surfaces": ["country"]},
         "live_testing": {"run": "no"}, "planning": {"tier": "legacy"}, "features": [feature(i, i < passed) for i in range(3)]}
     (mod / "ledger.json").write_text(json.dumps(ledger), encoding="utf-8")
+    if not stall and state["n"] >= 3:
+        # A finished build leaves the readiness stamp the gate requires, as the real agent does before calling it ready.
+        import subprocess, sys
+        subprocess.run([sys.executable, "-B", ".tools/check.py", "gate", "--ready"], capture_output=True)
 print(json.dumps({"type": "result", "session_id": "s-%d" % state["n"]}))
 '''
 
