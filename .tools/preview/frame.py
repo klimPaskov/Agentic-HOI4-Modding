@@ -72,8 +72,11 @@ def tab_bar(store: Optional[Path], active: str, prefix: str = "") -> str:
 
 def page(title: str, active: str, body: str, *, store: Optional[Path] = None, header: str = "",
 		extra_style: str = "", script: str = SCRIPT, prefix: str = "", heading: Optional[str] = None,
-		head_extra: Sequence[str] = ()) -> str:
-	"""One page of the gallery frame. `header` is placed under the heading (filters, legend, controls)."""
+		head_extra: Sequence[str] = (), extra_script: str = "") -> str:
+	"""One page of the gallery frame. `header` is placed under the heading (filters, legend, controls).
+
+	`script` replaces the frame's script; `extra_script` runs after it, for a page that keeps the frame's filters and zoom."""
+	script = script + ("\n" + extra_script if extra_script else "")
 	return (
 		"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
 		"<meta name='viewport' content='width=device-width,initial-scale=1'>"

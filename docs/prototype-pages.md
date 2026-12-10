@@ -2,6 +2,8 @@
 
 A prototype page is a playable draft of a design, made before any script is written. It runs in the browser from the preview gallery, under its Prototypes tab. It holds state, reacts to clicks, shows tooltips and lets every key number move on a slider. It is a draft of the design, never the game. The render of the real files by HOI4 Agent Tools stays the next step.
 
+The page is for two things. The modder sees a design and its numbers before the script: its layout, its tooltips, its effects and how the numbers play over time. The agent gets a checked design file to build the real files from. The page is not an editor. Nodes cannot be moved and no layout is exported. A change goes into the design file, and the page is built again. A tree larger than its panel scrolls and pans, so nothing is cut off.
+
 ## When to make one
 
 Offer a page for a design with a layout, a state or choices. That covers:
@@ -38,6 +40,7 @@ One JSON object, schema `hoi4-prototype/1`:
 | `slug`, `title` | the file name and the heading |
 | `loop` | the core loop in one paragraph: what the player does, decides and pays, and what changes |
 | `start_date` | optional, `YYYY-MM-DD`, the date the clock starts from (default 1 January 1936) |
+| `end_date` | optional, `YYYY-MM-DD`, the date the clock stops at (default ten years after the start) |
 | `numbers` | the key numbers, each on a slider |
 | `resources` | the stores the page tracks (political power, a custom resource) |
 | `<kind>` | the object of the kind, described below |
@@ -58,7 +61,7 @@ Every number says where it comes from:
 - `design`: a choice made for the design, with its reason in `ref`
 - `estimate`: a guess still to test
 
-`slider: false` keeps a number fixed. The page marks every number whose slider has moved from its design value.
+`slider: false` keeps a number fixed. `toggle: true` shows a yes or no number (`min` 0, `max` 1) as a checkbox. The page marks every number whose control has moved from its design value.
 
 ### Numeric fields
 
@@ -153,4 +156,8 @@ A kind's script registers itself with `PROTO.register("<kind>", {mount(root), ti
 - the clock (`advance`, `pause`) and the state (`PROTO.S.kind`)
 - `num`, `test`, `met`, `apply`, `describeCond` and `describeEffects`
 - tooltips (`setTip(el, () => html)`) and the log (`log(html)`)
+- `refuse(el, html)`, which answers a click the game would refuse beside the control, with the reason, and logs it
+- `whole(v)` for a stored amount shown as the game shows it, and `fmt(v)` and `signed(v)` for rates and costs
 - `changed()`, which redraws the page after a state change
+
+Every page shows its stage as the game would: a refused click always says why, a tooltip always shows live values, and a stored amount never shows decimals. `.tools/tests/test_prototype_dom.py` plays every sample in a headless browser: it clicks every control, moves every slider, runs the clock and checks that Reset returns the page to its first state.

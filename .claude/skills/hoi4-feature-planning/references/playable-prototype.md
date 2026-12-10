@@ -1,6 +1,8 @@
 # Playable prototype
 
-A playable prototype is a web page where the user can play a design before any script exists. The page lets them click, watch time pass, read tooltips and move the key numbers on sliders. It shows whether a mechanic is a real decision before hours go into script. `docs/prototype-pages.md` holds the full file format and `.tools/preview/prototype.py` builds the page.
+A playable prototype is a web page where the user can play a design before any script exists. The page lets them click, watch time pass, read tooltips and move the key numbers on sliders. It shows whether a mechanic is a real decision before hours go into script.
+
+The page is for seeing a design and its numbers before the script: its layout, its tooltips, its effects and how the numbers play over time. It also gives the agent a checked design file to build from. It is not an editor. The user cannot move nodes or arrange a tree on it. Changes go back into the design file, and the page is built again. `docs/prototype-pages.md` holds the full file format and `.tools/preview/prototype.py` builds the page.
 
 ## When to offer it
 
