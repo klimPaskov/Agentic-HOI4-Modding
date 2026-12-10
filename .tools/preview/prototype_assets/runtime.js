@@ -309,7 +309,22 @@ const PROTO = (() => {
 		app.querySelector(".pause").onclick = pause;
 		app.querySelectorAll(".speed").forEach(b => b.onclick = () => play(Number(b.dataset.speed)));
 		app.querySelectorAll(".step").forEach(b => b.onclick = () => { pause(); advance(Number(b.dataset.days)); });
-		app.querySelector(".reset").onclick = () => { if (confirm("Start again from the design's values?")) reset(); };
+		// Two clicks, no browser dialog: a page opened inside an app or a preview pane often has confirm() switched off, and Reset then did nothing.
+		const resetButton = app.querySelector(".reset");
+		let armed = null;
+		resetButton.onclick = () => {
+			if (armed) {
+				clearTimeout(armed);
+				armed = null;
+				resetButton.textContent = "Reset";
+				resetButton.classList.remove("armed");
+				reset();
+				return;
+			}
+			resetButton.textContent = "Click again to reset";
+			resetButton.classList.add("armed");
+			armed = setTimeout(() => { armed = null; resetButton.textContent = "Reset"; resetButton.classList.remove("armed"); }, 4000);
+		};
 		document.addEventListener("keydown", ev => {
 			if (ev.target.closest("input, textarea, select")) return;
 			if (ev.code === "Space") { ev.preventDefault(); timer ? pause() : play(3); }

@@ -8,6 +8,7 @@ body{background:var(--hoi-bg)}
 .hoi-btn:hover:not(:disabled){background:linear-gradient(180deg,#5a6863,#37423f 52%,#2b3533);color:#fff}
 .hoi-btn:active:not(:disabled){transform:translateY(1px)}
 .hoi-btn:disabled{opacity:.45;cursor:not-allowed}
+.hoi-btn.reset.armed{color:#fff;box-shadow:inset 0 0 0 1px var(--hoi-red);filter:none;background:linear-gradient(180deg,#7a3430,#4e1f1c)}
 .hoi-btn.on{box-shadow:inset 0 0 0 1px var(--hoi-gold);color:var(--hoi-gold)}
 .hoi-btn:focus-visible,.has-tip:focus-visible{outline:2px solid var(--hoi-gold);outline-offset:1px}
 .proto-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px 16px;padding:6px 10px}
