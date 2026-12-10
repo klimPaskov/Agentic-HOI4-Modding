@@ -43,7 +43,11 @@ KINDS: Dict[str, str] = {
 	"tech_tree": "Research tree",
 	"balance_sheet": "Balance sheet",
 }
+KIND_ORDER = list(KINDS)
 SOURCES = ("vanilla", "mod", "design", "estimate")
+# The words the page shows for each source, the same in the note and on every slider (runtime.js SOURCE_TEXT).
+SOURCE_TEXT: Dict[str, str] = {"vanilla": "base game", "mod": "this mod's files", "design": "design choice",
+	"estimate": "estimate, to be tested"}
 ID = re.compile(r"^[a-z0-9_]+$")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 REF = re.compile(r"([$@])([a-z0-9_]+)")
@@ -105,6 +109,11 @@ def number_faults(design: Dict[str, Any]) -> List[str]:
 		step = number.get("step", 1)
 		if not isinstance(step, (int, float)) or step <= 0:
 			faults.append(f"{where}: step must be a positive number")
+		if "toggle" in number:
+			if not isinstance(number["toggle"], bool):
+				faults.append(f"{where}: toggle must be true or false")
+			elif number["toggle"] and (number.get("min"), number.get("max")) != (0, 1):
+				faults.append(f"{where}: a toggle is a yes or no number, so min must be 0 and max 1")
 		if number.get("source") not in SOURCES:
 			faults.append(f"{where}: source must be one of {', '.join(SOURCES)} (where the number comes from)")
 		if not isinstance(number.get("ref"), str) or len(number.get("ref", "").strip()) < 4:
@@ -219,27 +228,44 @@ def page_html(design: Dict[str, Any], store: Path, assets: Dict[str, str], skin:
 	kind = design["kind"]
 	style = asset("runtime.css") + asset(f"{kind}.css") + skin
 	script = f"const DESIGN = {embed(data)};\n" + asset("runtime.js") + "\n" + asset(f"{kind}.js") + "\nPROTO.start();\n"
-	sources = sorted({n["source"] for n in design.get("numbers") or []})
+	used = {n["source"] for n in design.get("numbers") or []}
+	sources = [text for key, text in SOURCE_TEXT.items() if key in used]
 	note = (f"<p class='proto-note'><b>Prototype.</b> A playable draft of the design, not the game. "
-		f"Every key number names where it comes from ({', '.join(html.escape(s) for s in sources) or 'no numbers'}); "
-		"hover a number or a control for details. The render of the real files comes next.</p>")
+		f"Every key number names where it comes from ({', '.join(html.escape(s) for s in sources) or 'no numbers'}). "
+		"Hover a number or a control for details. The render of the real files comes next.</p>")
 	body = f"{note}<div id='proto'></div>"
 	return frame.page(f"{design['title']} (prototype)", "prototypes.html", body, store=store, prefix="../",
 		heading=f"{KINDS[kind]}: {design['title']}", extra_style=style, script=script)
 
 
+INDEX_STYLE = """
+.protos{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;padding:4px 24px 24px}
+a.proto-card{display:flex;flex-direction:column;gap:6px;padding:12px 14px;text-decoration:none;color:#dcd8cc;
+background:linear-gradient(180deg,#1a232b,#121920);border:1px solid #05080a;border-radius:3px;
+box-shadow:inset 0 0 0 1px #4f5d66,inset 0 1px 0 1px #ffffff14,0 2px 6px #0009}
+a.proto-card:hover,a.proto-card:focus-visible{box-shadow:inset 0 0 0 1px #e3c77a,0 2px 10px #000c;outline:none}
+.proto-card .pk{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8f969a}
+.proto-card .pt{font-size:17px;font-weight:700;color:#e3c77a;text-shadow:0 1px 1px #000}
+.proto-card .pl{font-size:13.5px;line-height:1.45;flex:1}
+.proto-card .pm{font-size:12px;color:#8f969a;border-top:1px solid #ffffff12;padding-top:6px}
+.proto-card .open{color:#e3c77a;font-size:13px}
+"""
+
+
 def index_html(store: Path, entries: List[Dict[str, Any]]) -> str:
 	cards = []
-	for entry in sorted(entries, key=lambda e: e["built"], reverse=True):
+	for entry in sorted(entries, key=lambda e: (KIND_ORDER.index(e["kind"]) if e["kind"] in KIND_ORDER else 99, e["title"])):
 		cards.append(
-			f"<div class='card'><div class='body'><span class='kind concept'>PROTOTYPE</span>"
-			f"<span class='status'>{html.escape(KINDS.get(entry['kind'], entry['kind']))}</span>"
-			f"<div><b><a href='prototypes/{html.escape(entry['slug'])}.html'>{html.escape(entry['title'])}</a></b></div>"
-			f"<div class='meta'>{html.escape(entry['loop'])}</div>"
-			f"<div class='meta'>Design: {html.escape(entry['design'])} · built {html.escape(entry['built'])}</div></div></div>")
-	body = (f"<p class='ingame'>Playable drafts of designs, made before the script. Each is a draft, never the game.</p>"
-		f"<div class='grid' style='margin-top:12px'>{''.join(cards) or '<p>No prototypes yet.</p>'}</div>")
-	return frame.page("Prototypes", "prototypes.html", body, store=store, script="")
+			f"<a class='proto-card' href='prototypes/{html.escape(entry['slug'])}.html'>"
+			f"<span class='pk'>{html.escape(KINDS.get(entry['kind'], entry['kind']))}</span>"
+			f"<span class='pt'>{html.escape(entry['title'])}</span>"
+			f"<span class='pl'>{html.escape(entry['loop'])}</span>"
+			f"<span class='pm'>Built {html.escape(entry['built'])} from {html.escape(entry['design'])}"
+			f"<span class='open' style='float:right'>Play ›</span></span></a>")
+	body = (f"<p class='ingame'>Playable drafts of designs, made before the script. Each is a draft, never the game. "
+		"Open one, click its controls and run the clock to feel how the mechanic plays.</p>"
+		f"<div class='protos' style='margin-top:12px'>{''.join(cards) or '<p>No prototypes yet.</p>'}</div>")
+	return frame.page("Prototypes", "prototypes.html", body, store=store, script="", extra_style=INDEX_STYLE)
 
 
 def build(design_path: Path, mod_root: Path, design: Dict[str, Any]) -> Path:

@@ -124,6 +124,8 @@ const PROTO = (() => {
 		const n = Math.round(v * 100) / 100;
 		return (Math.abs(n) >= 1000 ? n.toFixed(0) : String(n));
 	}
+	// Whole numbers, as the game shows a stored amount (political power, a meter). Rates and costs keep fmt().
+	function whole(v) { return String(Math.round(v)); }
 	function signed(v) { return (v > 0 ? "+" : "") + fmt(v); }
 	function label(id) {
 		if (resourceById[id]) return resourceById[id].label;
@@ -175,8 +177,17 @@ const PROTO = (() => {
 
 	// --- clock --------------------------------------------------------------------------------------
 	let timer = null;
+	let lastSpeed = 3;
+	// The clock stops at the design's end_date, or ten years after the start.
+	function endDay() {
+		const start = Date.parse((D.start_date || "1936-01-01") + "T12:00:00Z");
+		const end = D.end_date ? Date.parse(D.end_date + "T12:00:00Z") : (() => { const e = new Date(start); e.setUTCFullYear(e.getUTCFullYear() + 10); return e.getTime(); })();
+		return Math.round((end - start) / 86400000);
+	}
 	function advance(days) {
+		const last = endDay();
 		for (let d = 0; d < days; d++) {
+			if (S.day >= last) { pause(); log(`The prototype ends here, on ${dateText()}. Reset starts again.`); break; }
 			S.day += 1;
 			for (const r of D.resources || []) {
 				let gain = r.per_day !== undefined ? num(r.per_day) : 0;
@@ -193,15 +204,28 @@ const PROTO = (() => {
 	}
 	function play(speed) {
 		pause();
+		lastSpeed = speed;
 		const delays = { 1: 700, 2: 350, 3: 160, 4: 70, 5: 25 };
 		timer = setInterval(() => advance(1), delays[speed] || 350);
 		document.querySelectorAll(".clock .speed").forEach(b => b.classList.toggle("on", Number(b.dataset.speed) === speed));
+		showRunning();
 	}
 	function pause() {
 		if (timer) clearInterval(timer);
 		timer = null;
 		document.querySelectorAll(".clock .speed").forEach(b => b.classList.remove("on"));
+		showRunning();
 	}
+	// The pause button shows the clock's state and toggles it, as the game's does.
+	function showRunning() {
+		const b = document.querySelector(".clock .pause");
+		if (!b) return;
+		b.classList.toggle("paused", !timer);
+		b.textContent = timer ? "❚❚" : "▶";
+		b.title = timer ? "Pause (space)" : `Paused. Resume at speed ${lastSpeed} (space)`;
+		b.setAttribute("aria-label", timer ? "Pause" : "Resume");
+	}
+	function toggleClock() { timer ? pause() : play(lastSpeed); }
 
 	function dateText() {
 		const start = D.start_date ? new Date(D.start_date + "T12:00:00Z") : new Date(Date.UTC(1936, 0, 1, 12));
@@ -231,6 +255,8 @@ const PROTO = (() => {
 	}
 	function reset() {
 		pause();
+		const badge = document.querySelector(".clock .restored");
+		if (badge) badge.hidden = true;
 		S = fresh();
 		initResources();
 		for (const kind of Object.values(kinds)) if (kind.reset) kind.reset();
@@ -270,6 +296,26 @@ const PROTO = (() => {
 	}
 	function setTip(el, fn) { el._tip = fn; el.classList.add("has-tip"); }
 
+	// A refused click answers at the click, as the game does: a short red note beside the control, and a log line.
+	const refusal = document.createElement("div");
+	refusal.id = "proto-refusal";
+	refusal.setAttribute("role", "alert");
+	let refusalTimer = null;
+	function refuse(el, html) {
+		hideTip();
+		refusal.innerHTML = html;
+		refusal.style.display = "block";
+		const box = el && el.getBoundingClientRect ? el.getBoundingClientRect() : { left: innerWidth / 2, bottom: innerHeight / 2, top: innerHeight / 2 };
+		const w = refusal.offsetWidth, h = refusal.offsetHeight;
+		refusal.style.left = Math.max(8, Math.min(box.left, innerWidth - w - 8)) + "px";
+		refusal.style.top = (box.bottom + 6 + h > innerHeight ? Math.max(8, box.top - h - 6) : box.bottom + 6) + "px";
+		if (el && el.classList) { el.classList.remove("refused"); void el.offsetWidth; el.classList.add("refused"); }
+		clearTimeout(refusalTimer);
+		refusalTimer = setTimeout(() => { refusal.style.display = "none"; if (el && el.classList) el.classList.remove("refused"); }, 2600);
+		log(`<span class="neg">${html}</span>`);
+		changed();
+	}
+
 	// --- chrome: top bar, numbers panel, loop, log ------------------------------------------------
 	let chrome = null;
 	function buildChrome() {
@@ -279,8 +325,9 @@ const PROTO = (() => {
 				<div class="res-bar"></div>
 				<div class="clock">
 					<span class="date"></span>
-					<button class="hoi-btn pause" title="Pause (space)">❚❚</button>
-					${[1, 2, 3, 4, 5].map(s => `<button class="hoi-btn speed" data-speed="${s}" title="Speed ${s}">${"›".repeat(s)}</button>`).join("")}
+					<span class="restored" hidden title="This page keeps your progress in the browser. Reset starts again from the design's values.">Saved progress</span>
+					<button class="hoi-btn pause" title="Pause (space)" aria-label="Pause">❚❚</button>
+					<span class="speeds" role="group" aria-label="Game speed">${[1, 2, 3, 4, 5].map(s => `<button class="hoi-btn speed" data-speed="${s}" title="Play at speed ${s}" aria-label="Speed ${s}">${"<i></i>".repeat(s)}</button>`).join("")}</span>
 					<button class="hoi-btn step" data-days="1" title="Advance one day">+1 day</button>
 					<button class="hoi-btn step" data-days="7" title="Advance one week">+1 week</button>
 					<button class="hoi-btn step" data-days="30" title="Advance thirty days">+30 days</button>
@@ -291,9 +338,9 @@ const PROTO = (() => {
 				<div class="proto-stage"></div>
 				<aside class="proto-side">
 					<section class="hoi-panel loop"><h3>Core loop</h3><p></p></section>
-					<section class="hoi-panel numbers"><h3>Key numbers</h3><div class="sliders"></div></section>
 					<section class="hoi-panel mods"><h3>Active effects</h3><div class="modlist"></div></section>
 					<section class="hoi-panel log"><h3>Log</h3><ol></ol></section>
+					<section class="hoi-panel numbers"><h3>Key numbers</h3><p class="hint">Move a slider to try another value. The label says where the value comes from.</p><div class="sliders"></div></section>
 				</aside>
 			</div>`;
 		chrome = {
@@ -306,31 +353,37 @@ const PROTO = (() => {
 			log: app.querySelector(".log ol"),
 		};
 		app.querySelector(".loop p").textContent = D.loop;
-		app.querySelector(".pause").onclick = pause;
+		app.querySelector(".pause").onclick = toggleClock;
 		app.querySelectorAll(".speed").forEach(b => b.onclick = () => play(Number(b.dataset.speed)));
 		app.querySelectorAll(".step").forEach(b => b.onclick = () => { pause(); advance(Number(b.dataset.days)); });
 		// Two clicks, no browser dialog: a page opened inside an app or a preview pane often has confirm() switched off, and Reset then did nothing.
+		// The button keeps its width while armed, so nothing beside it moves, and any other click disarms it.
 		const resetButton = app.querySelector(".reset");
 		let armed = null;
-		resetButton.onclick = () => {
-			if (armed) {
-				clearTimeout(armed);
-				armed = null;
-				resetButton.textContent = "Reset";
-				resetButton.classList.remove("armed");
-				reset();
-				return;
-			}
-			resetButton.textContent = "Click again to reset";
-			resetButton.classList.add("armed");
-			armed = setTimeout(() => { armed = null; resetButton.textContent = "Reset"; resetButton.classList.remove("armed"); }, 4000);
+		const disarm = () => {
+			clearTimeout(armed);
+			armed = null;
+			resetButton.textContent = "Reset";
+			resetButton.classList.remove("armed");
+			resetButton.setAttribute("aria-label", "Reset: start again from the design's values");
 		};
+		disarm();
+		resetButton.onclick = ev => {
+			ev.stopPropagation();
+			if (armed) { disarm(); reset(); return; }
+			resetButton.textContent = "Sure?";
+			resetButton.classList.add("armed");
+			resetButton.setAttribute("aria-label", "Click again to reset. Everything starts again from the design's values.");
+			armed = setTimeout(disarm, 4000);
+		};
+		document.addEventListener("click", ev => { if (armed && !resetButton.contains(ev.target)) disarm(); }, true);
 		document.addEventListener("keydown", ev => {
 			if (ev.target.closest("input, textarea, select")) return;
-			if (ev.code === "Space") { ev.preventDefault(); timer ? pause() : play(3); }
+			if (ev.code === "Space") { ev.preventDefault(); toggleClock(); }
 		});
 		buildSliders();
 		document.body.appendChild(tip);
+		document.body.appendChild(refusal);
 		bindTips(app);
 	}
 
@@ -343,18 +396,23 @@ const PROTO = (() => {
 			const fixed = n.slider === false;
 			row.innerHTML = `
 				<label><span class="name">${esc(n.label)}</span> <span class="val"></span>${n.unit ? ` <span class="unit">${esc(n.unit)}</span>` : ""}</label>
-				${fixed ? "" : `<input type="range" min="${n.min}" max="${n.max}" step="${n.step || 1}" aria-label="${esc(n.label)}">`}
+				${fixed ? "" : n.toggle ? `<input type="checkbox" class="toggle" aria-label="${esc(n.label)}">` : `<input type="range" min="${n.min}" max="${n.max}" step="${n.step || 1}" aria-label="${esc(n.label)}">`}
 				<span class="src src-${esc(n.source)}">${esc(SOURCE_TEXT[n.source] || n.source)}</span>`;
 			setTip(row, () => `<b>${esc(n.label)}</b><br>Design value: ${fmt(n.value)}${n.unit ? " " + esc(n.unit) : ""}<br>From: ${esc(SOURCE_TEXT[n.source] || n.source)}<br>${esc(n.ref)}${n.note ? "<br><i>" + esc(n.note) + "</i>" : ""}`);
 			const input = row.querySelector("input");
-			if (input) {
+			if (input && n.toggle) {
+				// A yes or no number (0 or 1) is a checkbox.
+				input.checked = !!S.numbers[n.id];
+				input.onchange = () => { S.numbers[n.id] = input.checked ? 1 : 0; changed(); };
+			} else if (input) {
 				input.value = S.numbers[n.id];
 				input.oninput = () => { S.numbers[n.id] = Number(input.value); changed(); };
 			}
 			row._update = () => {
-				row.querySelector(".val").textContent = fmt(S.numbers[n.id]);
+				row.querySelector(".val").textContent = n.toggle ? (S.numbers[n.id] ? "yes" : "no") : fmt(S.numbers[n.id]);
 				row.classList.toggle("moved", S.numbers[n.id] !== n.value);
-				if (input && Number(input.value) !== S.numbers[n.id]) input.value = S.numbers[n.id];
+				if (input && n.toggle) input.checked = !!S.numbers[n.id];
+				else if (input && Number(input.value) !== S.numbers[n.id]) input.value = S.numbers[n.id];
 			};
 			chrome.sliders.appendChild(row);
 		}
@@ -368,8 +426,8 @@ const PROTO = (() => {
 			const el = document.createElement("span");
 			el.className = "res";
 			const gain = (r.per_day !== undefined ? num(r.per_day) : 0) + S.modifiers.reduce((a, m) => a + (m.per_day && m.per_day[r.id] !== undefined ? num(m.per_day[r.id]) : 0), 0);
-			el.innerHTML = `${r.icon ? `<span class="ico">${esc(r.icon)}</span>` : ""}<span class="lbl">${esc(r.label)}</span> <b>${fmt(S.res[r.id])}</b>${r.max !== undefined ? `<span class="max">/${fmt(num(r.max))}</span>` : ""}`;
-			setTip(el, () => `<b>${esc(r.label)}</b>${r.description ? "<br>" + esc(r.description) : ""}<br>Daily change: <span class="${gain >= 0 ? "pos" : "neg"}">${signed(gain)}</span>`);
+			el.innerHTML = `${r.icon ? `<span class="ico">${esc(r.icon)}</span>` : ""}<span class="lbl">${esc(r.label)}</span> <b>${whole(S.res[r.id])}</b>${r.max !== undefined ? `<span class="max">/${whole(num(r.max))}</span>` : ""}`;
+			setTip(el, () => `<b>${esc(r.label)}</b>${r.description ? "<br>" + esc(r.description) : ""}<br>Now: ${fmt(S.res[r.id])}<br>Daily change: <span class="${gain >= 0 ? "pos" : "neg"}">${signed(gain)}</span>`);
 			chrome.res.appendChild(el);
 		}
 		chrome.sliders.querySelectorAll(".slider-row").forEach(row => row._update && row._update());
@@ -396,12 +454,16 @@ const PROTO = (() => {
 		if (!S.kind || !restored) S.kind = {};
 		kind.mount(chrome.stage);
 		if (!restored) log("Started.");
+		else {
+			chrome.app.querySelector(".clock .restored").hidden = false;
+			log("Continued the progress saved in this browser. Reset starts again from the design's values.");
+		}
 		changed();
 	}
 
 	return {
 		D, register, start, onChange, changed, advance, pause, log, apply, test, met, num, evalExpr,
-		describeCond, describeEffects, esc, fmt, signed, label, setTip, addRes,
+		describeCond, describeEffects, esc, fmt, whole, signed, label, setTip, addRes, refuse,
 		get S() { return S; },
 		get day() { return S.day; },
 	};

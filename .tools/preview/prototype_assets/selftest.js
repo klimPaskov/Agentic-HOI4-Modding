@@ -28,19 +28,31 @@
 			await wait(0);
 		}
 		for (const input of app.querySelectorAll(".sliders input")) {
+			if (input.type === "checkbox") { input.click(); continue; }
 			input.value = input.max;
 			input.dispatchEvent(new Event("input", { bubbles: true }));
 		}
 		step(7);
 		app.querySelector('.speed[data-speed="5"]').click();
 		await wait(200);
-		app.querySelector(".pause").click();
+		const pauseButton = app.querySelector(".pause");
+		pauseButton.click();
+		// The pause button also resumes, at the last speed.
+		const pausedDate = snap().date;
+		pauseButton.click();
+		await wait(200);
+		out.pauseResumes = snap().date !== pausedDate && app.querySelector('.speed[data-speed="5"]').classList.contains("on");
+		pauseButton.click();
 		const played = snap();
 		out.changed = Object.keys(first).filter(k => first[k] !== played[k]);
 		reset.click();
 		out.armedText = reset.textContent;
 		const afterOneClick = snap();
 		out.oneClickKeepsState = afterOneClick.date === played.date;
+		// Another click disarms Reset: the next click on Reset only arms it again.
+		step(1);
+		reset.click();
+		out.otherClickDisarms = snap().date !== first.date;
 		reset.click();
 		await wait(50);
 		const after = snap();

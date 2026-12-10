@@ -66,7 +66,8 @@ def tab_bar(store: Optional[Path], active: str, prefix: str = "") -> str:
 			continue
 		state = " class='on' aria-current='page'" if name == active else ""
 		links.append(f"<a href='{html.escape(prefix + name)}'{state}>{html.escape(label)}</a>")
-	return f"<nav class='tabs'>{''.join(links)}</nav>" if len(links) > 1 else ""
+	# A page in a subfolder (a prototype) always shows the bar, so there is a way back to its gallery tab.
+	return f"<nav class='tabs'>{''.join(links)}</nav>" if len(links) > 1 or prefix else ""
 
 
 def page(title: str, active: str, body: str, *, store: Optional[Path] = None, header: str = "",

@@ -1,13 +1,34 @@
 /* Shared look of the prototype pages: the dark steel panels, gold headings and bevelled buttons of the game's interface. */
 :root{--hoi-bg:#0d1217;--hoi-panel:#1a232b;--hoi-panel2:#121920;--hoi-edge:#4f5d66;--hoi-edge-hi:#7d8c93;--hoi-gold:#e3c77a;--hoi-text:#dcd8cc;--hoi-dim:#8f969a;--hoi-green:#7fc86a;--hoi-red:#e0605a;--hoi-blue:#6ab0e0}
 body{background:var(--hoi-bg)}
-#proto{color:var(--hoi-text);font:13px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+#proto{color:var(--hoi-text);font:14px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+/* The page header scrolls away; the resource and clock bar stays, as the game's top bar does. */
+body>header{position:static}
+#proto .proto-top{position:sticky;top:0;z-index:20}
+/* The game's thin steel scrollbars, not the browser's. */
+#proto,#proto *{scrollbar-width:thin;scrollbar-color:#5b6a70 #0b1014}
+#proto ::-webkit-scrollbar{width:10px;height:10px}#proto ::-webkit-scrollbar-track{background:#0b1014}
+#proto ::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#4a585e,#6b7b80,#4a585e);border:1px solid #05080a;border-radius:2px}
+#proto ::-webkit-scrollbar-corner{background:#0b1014}
+#proto-refusal{display:none;position:fixed;z-index:60;max-width:320px;padding:6px 10px;font:13px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#ffd9d6;background:#2a0f0ef2;border:1px solid #05080a;box-shadow:inset 0 0 0 1px var(--hoi-red),0 4px 14px #000c;border-radius:2px;pointer-events:none}
+.refused{animation:proto-refused .45s}
+@keyframes proto-refused{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.clock .speeds{display:inline-flex;gap:2px}
+.clock .speed{min-width:0;width:34px;height:24px;padding:0 4px;display:inline-flex;align-items:flex-end;justify-content:center;gap:2px;letter-spacing:0}
+.clock .speed i{display:block;width:3px;background:#7d8c93}
+.clock .speed i:nth-child(1){height:6px}.clock .speed i:nth-child(2){height:9px}.clock .speed i:nth-child(3){height:12px}.clock .speed i:nth-child(4){height:15px}.clock .speed i:nth-child(5){height:18px}
+.clock .speed{padding-bottom:3px}
+.clock .speed.on{background:linear-gradient(180deg,#6a5a2a,#3e3418)}.clock .speed.on i{background:var(--hoi-gold)}
+.clock .restored{font-size:11px;color:var(--hoi-dim);border:1px solid #2c363d;padding:1px 6px;border-radius:2px;margin-right:6px;cursor:help}
+.numbers .hint{font-size:12px;color:var(--hoi-dim);padding:6px 10px 0}
 .hoi-panel{background:linear-gradient(180deg,var(--hoi-panel),var(--hoi-panel2));border:1px solid #05080a;box-shadow:inset 0 0 0 1px var(--hoi-edge),inset 0 1px 0 1px #ffffff14,0 2px 6px #0009;border-radius:3px}
 .hoi-panel h3{margin:0;padding:5px 10px;font-size:13px;letter-spacing:.04em;color:var(--hoi-gold);text-transform:uppercase;background:linear-gradient(180deg,#2a343c,#1b2329);border-bottom:1px solid #05080a;text-shadow:0 1px 1px #000}
 .hoi-btn{font:inherit;color:var(--hoi-text);background:linear-gradient(180deg,#46524f,#2b3433 52%,#232b2a);border:1px solid #0a0d0d;box-shadow:inset 0 1px 0 #8a9a9455,inset 0 0 0 1px #5a6a6544;border-radius:2px;padding:3px 9px;cursor:pointer;text-shadow:0 1px 1px #000}
 .hoi-btn:hover:not(:disabled){background:linear-gradient(180deg,#5a6863,#37423f 52%,#2b3533);color:#fff}
 .hoi-btn:active:not(:disabled){transform:translateY(1px)}
 .hoi-btn:disabled{opacity:.45;cursor:not-allowed}
+.hoi-btn.reset{width:64px;padding-left:0;padding-right:0;text-align:center}
+.hoi-btn.pause{width:34px;padding-left:0;padding-right:0}.hoi-btn.pause.paused{color:var(--hoi-gold);box-shadow:inset 0 0 0 1px var(--hoi-gold)}
 .hoi-btn.reset.armed{color:#fff;box-shadow:inset 0 0 0 1px var(--hoi-red);filter:none;background:linear-gradient(180deg,#7a3430,#4e1f1c)}
 .hoi-btn.on{box-shadow:inset 0 0 0 1px var(--hoi-gold);color:var(--hoi-gold)}
 .hoi-btn:focus-visible,.has-tip:focus-visible{outline:2px solid var(--hoi-gold);outline-offset:1px}
@@ -17,7 +38,6 @@ body{background:var(--hoi-bg)}
 .res b{color:#fff}.res .lbl{color:var(--hoi-dim)}.res .max{color:var(--hoi-dim);font-size:11px}.res .ico{font-size:14px}
 .clock{display:flex;gap:4px;align-items:center}
 .clock .date{min-width:150px;text-align:right;margin-right:8px;color:var(--hoi-gold);font-weight:700;text-shadow:0 1px 1px #000}
-.clock .speed{min-width:30px;letter-spacing:-2px}
 .proto-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;margin:0 16px 24px;align-items:start}
 @media (max-width:1100px){.proto-main{grid-template-columns:1fr}}
 .proto-stage{min-width:0}
@@ -28,13 +48,14 @@ body{background:var(--hoi-bg)}
 .slider-row label{display:block}.slider-row .name{color:var(--hoi-text)}.slider-row .val{color:#fff;font-weight:700}.slider-row .unit{color:var(--hoi-dim)}
 .slider-row.moved .val{color:var(--hoi-gold)}
 .slider-row input{width:100%;accent-color:var(--hoi-gold)}
+.slider-row input.toggle{width:auto;margin:4px 8px 0 0;vertical-align:middle}
 .src{display:inline-block;font-size:10px;padding:0 5px;border-radius:2px;text-transform:uppercase;letter-spacing:.05em}
 .src-vanilla{background:#2c4a63;color:#cfe5f7}.src-mod{background:#3c5a2c;color:#dcf0cf}.src-design{background:#5a4a20;color:#f5e6bd}.src-estimate{background:#5a2c2c;color:#f6d2d2}
 .mod{padding:4px 0;border-bottom:1px solid #ffffff0d}.mod .left{color:var(--hoi-dim);font-size:11px}.none{color:var(--hoi-dim);margin:0}
 .log ol{list-style:none;margin:0;padding:6px 10px;max-height:220px;overflow:auto;font-size:12px}
 .log li{padding:2px 0;border-bottom:1px solid #ffffff0a}.log .when{color:var(--hoi-dim);margin-right:4px}
-#proto-tip{display:none;position:fixed;z-index:50;max-width:340px;padding:7px 10px;font:12.5px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--hoi-text);background:#0b1014f2;border:1px solid #05080a;box-shadow:inset 0 0 0 1px var(--hoi-edge),0 4px 14px #000c;border-radius:2px;pointer-events:none}
+#proto-tip{display:none;position:fixed;z-index:50;max-width:360px;padding:7px 10px;font:13.5px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--hoi-text);background:#0b1014f2;border:1px solid #05080a;box-shadow:inset 0 0 0 1px var(--hoi-edge),0 4px 14px #000c;border-radius:2px;pointer-events:none}
 #proto-tip b{color:var(--hoi-gold)}#proto-tip .met{color:var(--hoi-green)}#proto-tip .unmet{color:var(--hoi-red)}
 .pos{color:var(--hoi-green)}.neg{color:var(--hoi-red)}.met{color:var(--hoi-green)}.unmet{color:var(--hoi-red)}
-.proto-note{margin:0 16px 10px;font-size:12px;color:var(--hoi-dim)}
+.proto-note{margin:0 16px 10px;font-size:13px;color:var(--hoi-dim)}
 .proto-note b{color:var(--hoi-gold)}

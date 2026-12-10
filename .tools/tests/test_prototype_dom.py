@@ -82,6 +82,8 @@ class EveryKindInABrowser(unittest.TestCase):
 					self.assertTrue(set(out["changed"]) - {"date", "log"}, f"{path.stem}: playing changed nothing but the date")
 					self.assertTrue(out["oneClickKeepsState"], f"{path.stem}: one click on Reset already reset")
 					self.assertNotEqual(out["armedText"], "Reset", f"{path.stem}: the first click does not ask for a second")
+					self.assertTrue(out["otherClickDisarms"], f"{path.stem}: Reset stayed armed through another click")
+					self.assertTrue(out["pauseResumes"], f"{path.stem}: the pause button does not resume at the last speed")
 					self.assertEqual(out["resetDiff"], [], f"{path.stem}: Reset left state behind")
 					self.assertEqual(out["logAfterReset"], out["logAtStart"], f"{path.stem}: the log was not cleared")
 					self.assertEqual(out["buttonText"], "Reset")
