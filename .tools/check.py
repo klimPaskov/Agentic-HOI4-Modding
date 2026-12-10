@@ -334,7 +334,7 @@ CHECKS = (
 		run_report_tool("asset-wiring", "audits/audit_asset_wiring_static.py")),
 	Check("script-rules", ("common/", "events/", "history/"), True,
 		run_report_tool("script-rules", "audits/audit_script_rules.py")),
-	Check("load-rules", ("common/", "events/", "history/"), True,
+	Check("load-rules", ("common/", "events/", "history/", "descriptor.mod"), True,
 		run_report_tool("load-rules", "audits/audit_load_rules.py")),
 	Check("compat-rules", ("common/", "events/", "history/", "interface/", "map/"), True,
 		run_report_tool("compat-rules", "audits/audit_compat_rules.py")),

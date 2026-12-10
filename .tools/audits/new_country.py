@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the name list and the bookmark entry a new country needs to load (`country_rules.py` fails a mod without them).
+"""Write the name list and the bookmark entry a new country needs to load (`country_rules.py` reports a mod without them).
 
 Add the tag and the history file first, then run once per tag from the mod root:
 
@@ -63,9 +63,11 @@ def bookmark_file(args: argparse.Namespace, ideology: str) -> str:
 	tag = args.tag
 	lists = "".join(f"\t\t\t{key} = {{ {' '.join(values)} }}\n" for key, values in (("ideas", args.ideas), ("focuses", args.focuses)) if values)
 	seed = int.from_bytes(tag.encode("ascii"), "big") % 90000 + 10000  # each bookmark has its own weather seed
+	minor = "\t\t\tminor = yes\n" if args.minor else ""
 	return (f'bookmarks = {{\n\tbookmark = {{\n\t\tname = "{tag}_BOOKMARK_NAME"\n\t\tdesc = "{tag}_BOOKMARK_DESC"\n'
 		f'\t\tdate = {args.date}\n\t\tpicture = "GFX_select_date_1936"\n\t\tdefault_country = "{tag}"\n'
-		f'\t\t"{tag}" = {{\n\t\t\thistory = "{tag}_BOOKMARK_COUNTRY_DESC"\n\t\t\tideology = {ideology}\n{lists}\t\t}}\n'
+		f'\t\t"{tag}" = {{\n\t\t\thistory = "{tag}_BOOKMARK_COUNTRY_DESC"\n{minor}\t\t\tideology = {ideology}\n{lists}\t\t}}\n'
+		'\t\t"---" = {\n\t\t\thistory = "OTHER_GATHERING_STORM_DESC"\n\t\t}\n'  # the base game's "other countries" entry
 		f"\t\teffect = {{ randomize_weather = {seed} }}\n\t}}\n}}\n")
 
 
@@ -80,7 +82,7 @@ def planned(args: argparse.Namespace) -> Dict[str, str]:
 	block = country_rules.name_blocks(args.root).get(args.tag)
 	if block is None:
 		files[f"common/names/{args.tag}_names.txt"] = names_file(args)
-	elif not (country_rules.listed_count(block, "male", "names") and country_rules.listed_count(block, "surnames")):
+	elif not country_rules.has_names(block):
 		raise ValueError(f"`common/names/` already has a {args.tag} block without male names or surnames: complete it by hand")
 	if args.tag not in country_rules.bookmark_tags(args.root):
 		files[f"common/bookmarks/{args.tag}_bookmark.txt"] = bookmark_file(args, args.ideology or ruling_party(args.root, args.tag))
@@ -99,6 +101,7 @@ def parse(argv: Optional[List[str]]) -> argparse.Namespace:
 	parser.add_argument("--ideas", type=words, default=[], help="up to 3 idea ids shown on the country card")
 	parser.add_argument("--focuses", type=words, default=[], help="up to 4 focus ids shown on the country card")
 	parser.add_argument("--ideology", help="default: the history file's ruling_party, else neutrality")
+	parser.add_argument("--minor", action="store_true", help="a minor country (its focus tree must not be `default = yes`)")
 	parser.add_argument("--date", default="1936.1.1.12", help="the start the mod plays from")
 	parser.add_argument("--root", type=Path, default=REPO_ROOT, help=argparse.SUPPRESS)
 	parser.add_argument("--game", type=Path, help="base game folder (default: found like the checks)")
@@ -109,7 +112,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 	args = parse(argv)
 	game = args.game or game_folder.game_dir()
 	try:
-		if args.tag not in country_rules.own_tags(args.root, game if game.is_dir() else None):
+		if not country_rules.vanilla_tags(game):
+			raise ValueError("the base game was not found, so a base-game tag cannot be told apart: set HOI4_GAME_DIR or pass --game")
+		if args.tag not in country_rules.own_tags(args.root, game):
 			raise ValueError(f"{args.tag} is not a new country of this mod: add it to `common/country_tags/` "
 				"and write its `history/countries/` file first")
 		files = planned(args)

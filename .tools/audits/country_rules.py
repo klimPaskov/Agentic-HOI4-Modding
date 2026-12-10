@@ -12,12 +12,15 @@ line or a missing screen, none of them seen by any kit check.
   `common/idea_tags/`); the game logged `Unexpected token: hidden` and skipped the idea. Put the idea in the `hidden_ideas`
   block, or write `ledger = hidden` for the intelligence ledger only.
 - `LOAD-COUNTRY-NAMES` (error): a country the mod adds (a tag in its `common/country_tags/` with a `history/countries/` file)
-  has no block in `common/names/` with male names and surnames. The game logged `Failed to generate a name for a character of
+  has no block in `common/names/` with male names and surnames (surnames at the block's top or inside `male`). The game logged `Failed to generate a name for a character of
   origins <country>` each time it made an officer or a leader for it (three times in one month of play).
-- `LOAD-COUNTRY-BOOKMARK` (error): such a country is listed in no `common/bookmarks/` file of the mod. The base game's two
-  bookmarks name only the countries they know, so the new tag did not appear in the 1936 or 1939 country selection and was
-  playable only with the console command `tag`. Add a bookmark file of the mod that lists the country
-  (`hoi4-new-mod/references/new-country-load-package.md`).
+- `LOAD-COUNTRY-BOOKMARK` (warning): such a country is listed in no `common/bookmarks/` file of the mod. The base game's two
+  bookmarks name only the countries they know, so the new tag had no entry in the country selection. A releasable, civil-war
+  or formable country needs none (the base game's bookmarks list a minority of its tags). For a country picked at the start,
+  add a bookmark file of the mod (`hoi4-new-mod/references/new-country-load-package.md`).
+
+Without the base game's tag files a tag of the base game cannot be told from a new one, so the two country findings are
+reported as `review` candidates only.
 
 Countries that the base game already defines, dynamic tags (a tag file whose name holds `dynamic`) and tags without a history
 file are not new playable countries and are skipped. Files named `hoi4ms_*` are Setup components and are skipped.
@@ -40,7 +43,7 @@ LEVELS = {
 	"LOAD-DESCRIPTOR-VERSION-MISSING": "warning",
 	"LOAD-IDEA-HIDDEN-KEY": "error",
 	"LOAD-COUNTRY-NAMES": "error",
-	"LOAD-COUNTRY-BOOKMARK": "error",
+	"LOAD-COUNTRY-BOOKMARK": "warning",
 }
 COMPONENT_PREFIX = "hoi4ms_"
 TAG = re.compile(r"^[A-Z][A-Z0-9]{2}$")
@@ -119,12 +122,18 @@ def scan_idea_hidden(root: Path, selector: PathFilter) -> List[Finding]:
 	return findings
 
 
-def own_tags(root: Path, game: Optional[Path]) -> Dict[str, Path]:
-	"""Tags the mod adds that have a history file: tag -> its country_tags file."""
-	vanilla: Set[str] = set()
+def vanilla_tags(game: Optional[Path]) -> Set[str]:
+	"""The base game's tags, empty when its tag files cannot be read."""
+	found: Set[str] = set()
 	if game:
 		for path in (game / "common" / "country_tags").glob("*.txt"):
-			vanilla |= {m.group(1) for m in re.finditer(r"^\s*([A-Z][A-Z0-9]{2})\s*=", read(path), re.MULTILINE)}
+			found |= {m.group(1) for m in re.finditer(r"^\s*([A-Z][A-Z0-9]{2})\s*=", read(path), re.MULTILINE)}
+	return found
+
+
+def own_tags(root: Path, game: Optional[Path]) -> Dict[str, Path]:
+	"""Tags the mod adds that have a history file: tag -> its country_tags file."""
+	vanilla = vanilla_tags(game)
 	history = {p.name.split(" ")[0].split("-")[0].strip() for p in folder_files(root, "history/countries")}
 	found: Dict[str, Path] = {}
 	for path in folder_files(root, "common/country_tags"):
@@ -153,6 +162,12 @@ def listed_count(nodes: List[clausewitz.Node], *route: str) -> int:
 	return sum(1 for k, _o, v, _l in nodes if k is None and not isinstance(v, list))
 
 
+def has_names(block: List[clausewitz.Node]) -> bool:
+	"""Male names, and surnames at the top of the block or inside `male` (the base game writes both shapes)."""
+	return listed_count(block, "male", "names") > 0 and (
+		listed_count(block, "surnames") > 0 or listed_count(block, "male", "surnames") > 0)
+
+
 def bookmark_tags(root: Path) -> Set[str]:
 	found: Set[str] = set()
 	for path in folder_files(root, "common/bookmarks"):
@@ -165,29 +180,38 @@ def bookmark_tags(root: Path) -> Set[str]:
 	return found
 
 
+def touches_country_files(selector: PathFilter) -> bool:
+	"""A path-scoped run that holds a name list, bookmark or history file also reports the country findings."""
+	folders = ("common/names", "common/bookmarks", "history/countries")
+	return any(path == folder or path.startswith(folder + "/") for path in selector.paths for folder in folders)
+
+
 def scan_countries(root: Path, game: Optional[Path], selector: PathFilter) -> List[Finding]:
 	tags = own_tags(root, game)
 	if not tags:
 		return []
 	names = name_blocks(root)
 	bookmarked = bookmark_tags(root)
+	known = bool(vanilla_tags(game))
+	note = "" if known else "(base game not found, so this may be a base-game tag: set HOI4_GAME_DIR) "
+	related = touches_country_files(selector)
 	findings: List[Finding] = []
 	for tag, source in sorted(tags.items()):
 		where = shown(root, source)
-		if not selector.matches(where):
+		if not (related or selector.matches(where)):
 			continue
 		block = names.get(tag)
-		if block is None or listed_count(block, "male", "names") == 0 or listed_count(block, "surnames") == 0:
-			findings.append(Finding(CHECK, "LOAD-COUNTRY-NAMES", "error", where, 1,
+		if block is None or not has_names(block):
+			findings.append(Finding(CHECK, "LOAD-COUNTRY-NAMES", "error" if known else "review", where, 1, note +
 				f"{tag} has no name list with male names and surnames in `common/names/`. The game logs `Failed to generate a name "
 				f"for a character of origins {tag}` whenever it makes an officer or leader for it. Add `{tag} = {{ male = {{ names = "
 				"{ ... } } female = { names = { ... } } surnames = { ... } callsigns = { } }` "
 				"(`hoi4-new-mod/references/new-country-load-package.md`)."))
 		if tag not in bookmarked:
-			findings.append(Finding(CHECK, "LOAD-COUNTRY-BOOKMARK", "error", where, 1,
-				f"{tag} is listed in no bookmark of the mod, so the country selection of the 1936 and 1939 starts does not show it "
-				f"(it is playable only through the console). Add a `common/bookmarks/` file of the mod with `\"{tag}\" = {{ ... }}` "
-				"(`hoi4-new-mod/references/new-country-load-package.md`)."))
+			findings.append(Finding(CHECK, "LOAD-COUNTRY-BOOKMARK", "warning" if known else "review", where, 1, note +
+				f"{tag} is listed in no bookmark of the mod, so the country selection has no entry for it. A releasable, civil-war "
+				f"or formable country needs none. For a country picked at the start, add a `common/bookmarks/` file of the mod with "
+				f"`\"{tag}\" = {{ ... }}` (`hoi4-new-mod/references/new-country-load-package.md`)."))
 	return findings
 
 
