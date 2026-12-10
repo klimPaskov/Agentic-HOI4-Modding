@@ -64,6 +64,6 @@ Every phase is built to the full quality bar of its owning skills. The plan beco
 
 ## Autonomy
 
-The level (interactive, balanced or autonomous) is in `planning-round.md`: it decides who picks the direction, which questions you ask and when the user looks at a finished phase. `python -B .tools/check.py plan --level` prints the level in force; write it in the brief's `Autonomy` section.
+The level (checkpoints, interactive or autonomous) is in `planning-round.md`: it decides who picks the direction, which questions you ask and when the user looks at a finished phase. `python -B .tools/check.py plan --level` prints the level in force; write it in the brief's `Autonomy` section.
 
 Art and interface taste is the user's to judge at the checkpoints and interactive levels: the ledger's first art feature is a style round, so the style is agreed once before the rest is made, and then each feature makes its own art. At the autonomous level, pick the style from the chosen direction and record it as a default.
