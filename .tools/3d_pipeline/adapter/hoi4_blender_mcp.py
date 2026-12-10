@@ -1029,6 +1029,12 @@ def hoi4_blender_inspect_mesh_landmarks(job_id: str, blend_rel: str, expected_so
 
 
 @mcp.tool()
+def hoi4_blender_bind_to_vanilla_rig(job_id: str, vanilla_mesh_rel: str, new_glb_rel: str, output_mesh_rel: str, report_rel: str, source_arm_degrees: float = 0.0, proportion_limit: float = 1.3, force: bool = False) -> Dict[str, Any]:
+    """Fit a new weaponless body to vanilla's infantry rest pose, transfer vanilla's skin weights and export it with vanilla's skeleton unchanged."""
+    return _run(job_id, "bind_to_vanilla_rig", {"vanilla_mesh_rel": vanilla_mesh_rel, "new_glb_rel": new_glb_rel, "output_mesh_rel": output_mesh_rel, "report_rel": report_rel, "source_arm_degrees": source_arm_degrees, "proportion_limit": proportion_limit, "force": force})
+
+
+@mcp.tool()
 def hoi4_blender_repair_explicit_skin(job_id: str, blend_rel: str, checkpoint_rel: str, expected_source_sha256: str, skin_spec_rel: str, expected_skin_spec_sha256: str) -> Dict[str, Any]:
     """Repair exact reviewed vertex weights; preserve all other fingerprints and reopen proof."""
     return _run(job_id, "repair_explicit_skin", {"blend_rel": blend_rel, "checkpoint_rel": checkpoint_rel, "expected_source_sha256": expected_source_sha256, "skin_spec_rel": skin_spec_rel, "expected_skin_spec_sha256": expected_skin_spec_sha256})

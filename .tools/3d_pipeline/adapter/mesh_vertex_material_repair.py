@@ -3,6 +3,7 @@ import math
 import json
 
 from manual_creature_rig import _open, _finish, _component_material, digest, name, vector
+from vanilla_rig_bind import bind_to_vanilla_rig  # noqa: F401  (the worker dispatches this operation by name through this module)
 
 
 def verify_requested_vertex(row, world_position, weights):

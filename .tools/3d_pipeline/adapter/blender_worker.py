@@ -10527,7 +10527,7 @@ def run(req: Dict[str, Any]) -> Dict[str, Any]:
     if operation in {"repair_explicit_skin", "preview_explicit_skin_selection"}:
         import explicit_skin_repair
         return getattr(explicit_skin_repair, operation)(req, globals())
-    if operation in {"edit_explicit_mesh_vertices", "bind_existing_pdx_material"}:
+    if operation in {"edit_explicit_mesh_vertices", "bind_existing_pdx_material", "bind_to_vanilla_rig"}:
         import mesh_vertex_material_repair
         return getattr(mesh_vertex_material_repair, operation)(req, globals())
     if operation == "inspect_animation_source":
