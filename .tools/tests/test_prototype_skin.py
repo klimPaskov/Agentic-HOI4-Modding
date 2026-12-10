@@ -219,5 +219,80 @@ class SkinCss(unittest.TestCase):
 		self.assertNotIn(".focus", css)
 
 
+KIND_GFX = """
+spriteTypes = {
+	corneredTileSpriteType = { name = "GFX_tiled_window2_1b_border" texturefile = "gfx/t/panel.png" borderSize = { x=64 y=64 } }
+	corneredTileSpriteType = { name = "GFX_tiled_decisions_bg_small" texturefile = "gfx/t/panel.png" borderSize = { x=16 y=16 } }
+	corneredTileSpriteType = { name = "GFX_tiled_window_2b_border" texturefile = "gfx/t/panel.png" borderSize = { x=64 y=64 } }
+	corneredTileSpriteType = { name = "GFX_tiled_plain_bg2" texturefile = "gfx/t/panel.png" borderSize = { x=64 y=64 } }
+	spriteType = { name = "GFX_header_bg" texturefile = "gfx/t/header.png" }
+	spriteType = { name = "GFX_category_header_bg" texturefile = "gfx/t/header.png" }
+	spriteType = { name = "GFX_decision_item_bg" texturefile = "gfx/t/items.png" noOfFrames = 3 }
+	spriteType = { name = "GFX_bop_background" texturefile = "gfx/t/bg.png" }
+	spriteType = { name = "GFX_bop_bar_frame" texturefile = "gfx/t/button.png" }
+	spriteType = { name = "GFX_bop_splitter" texturefile = "gfx/t/excl.png" }
+	spriteType = { name = "GFX_bop_needle" texturefile = "gfx/t/excl.png" }
+	spriteType = { name = "GFX_technology_available_item_bg" texturefile = "gfx/t/plate1.png" }
+	spriteType = { name = "GFX_technology_unavailable_item_bg" texturefile = "gfx/t/plate2.png" }
+	spriteType = { name = "GFX_technology_researched_item_bg" texturefile = "gfx/t/plate3.png" }
+	spriteType = { name = "GFX_research_line_bg" texturefile = "gfx/t/plate1.png" }
+	spriteType = { name = "GFX_techtree_tabs" texturefile = "gfx/t/items.png" noOfFrames = 2 }
+}
+"""
+
+KINDS = {
+	"decisions": (".dec-window{", ".sec-head{", ".dec-row,.mis-row{", ".dec-row.done,.mis-row.failed{"),
+	"balance_of_power": (".bop-row{", ".bop-bar{", ".bop-bar .marker .diamond{"),
+	"tech_tree": (".tech-window{", ".tech{", ".tech.done{", ".tech-window .slot{", ".tech-window .tab{", ".tech-window .tab.on{"),
+	"balance_sheet": (".ledger,.sheet-chart{", ".ledger tr.head th,.sheet-chart h4{"),
+}
+
+
+class KindSkins(unittest.TestCase):
+	def setUp(self) -> None:
+		self._tmp = tempfile.TemporaryDirectory()
+		self.addCleanup(self._tmp.cleanup)
+		self.root = Path(self._tmp.name)
+		self.game = make_game(self.root)
+		add_skin(self.game)
+		(self.game / "interface" / "kinds.gfx").write_text(KIND_GFX, encoding="utf-8")
+		make_png(self.game / "gfx/t/items.png", (5, 6, 7, 255), (90, 10))
+		self.mod = self.root / "mod"
+		self.mod.mkdir()
+
+	def css(self, kind: str) -> str:
+		out = self.root / ("out_" + kind)
+		return skin.skin_css({"kind": kind}, self.mod, out, env={"HOI4_GAME_DIR": str(self.game)}, steam_dirs=[])
+
+	def test_each_kind_gets_its_rules_and_only_data_urls(self) -> None:
+		for kind, selectors in KINDS.items():
+			css = self.css(kind)
+			for selector in selectors:
+				self.assertIn(selector, css, kind)
+			for url in re.findall(r"url\(([^)]*)\)", css):
+				self.assertTrue(url.startswith("data:image/png;base64,"), kind)
+
+	def test_a_kind_gets_no_rules_of_another_kind(self) -> None:
+		for kind, selectors in KINDS.items():
+			css = self.css(kind)
+			for other, others in KINDS.items():
+				if other != kind:
+					for selector in others:
+						self.assertNotIn(selector, css, f"{kind} has {selector}")
+
+	def test_item_frames_are_separate_pictures(self) -> None:
+		self.css("decisions")
+		out = self.root / "out_decisions" / "skin"
+		for name in ("GFX_decision_item_bg.png", "GFX_decision_item_bg_f2.png", "GFX_decision_item_bg_f3.png"):
+			self.assertTrue((out / name).is_file(), name)
+		self.assertEqual(Image.open(out / "GFX_decision_item_bg_f2.png").size, (30, 10))
+
+	def test_missing_kind_sprites_leave_the_kind_unskinned(self) -> None:
+		(self.game / "gfx/t/plate1.png").unlink()
+		css = self.css("tech_tree")
+		self.assertNotIn(".tech{", css)
+		self.assertIn(".hoi-panel{", css)
+
+
 if __name__ == "__main__":
 	unittest.main()

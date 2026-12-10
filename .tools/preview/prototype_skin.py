@@ -373,6 +373,118 @@ def _frame_rule(selector: str, image: Optional[Tuple[str, Tuple[int, int], int]]
 		f"border-radius:0;{extra}}}\n")
 
 
+# Per-kind sprite names. Decisions: countrydecisionview.gfx/.gui. Balance of power: powerbalanceview.gfx/.gui.
+# Research tree: countrytechtreeview.gfx, countrytechnologyview.gfx/.gui. Frames of an item background follow the
+# order of the texture (grey, green, stamped), which the game picks in code.
+DECISION = {"window": "GFX_tiled_window2_1b_border", "title": "GFX_header_bg", "desc": "GFX_tiled_decisions_bg_small",
+	"category": "GFX_category_header_bg", "item": "GFX_decision_item_bg"}
+DECISION_BARS = {"good": "gfx/interface/decisionview/decision_progress_good.dds", "bad": "gfx/interface/decisionview/decision_progress_bad.dds",
+	"bg": "gfx/interface/decisionview/decision_progress_bg.dds"}
+POWER = {"background": "GFX_bop_background", "frame": "GFX_bop_bar_frame", "splitter": "GFX_bop_splitter", "needle": "GFX_bop_needle"}
+TECH = {"window": "GFX_tiled_window_2b_border", "field": "GFX_tiled_plain_bg2", "available": "GFX_technology_available_item_bg",
+	"unavailable": "GFX_technology_unavailable_item_bg", "researched": "GFX_technology_researched_item_bg", "slot": "GFX_research_line_bg",
+	"tabs": "GFX_techtree_tabs"}
+TECH_BARS = {"fill": "gfx/interface/research_progressbar.dds", "bg": "gfx/interface/research_progressbar_bg.dds"}
+LEDGER = {"box": "GFX_tiled_decisions_bg_small", "band": "GFX_header_bg"}
+KIND_SPRITES = {"decisions": DECISION, "balance_of_power": POWER, "tech_tree": TECH, "balance_sheet": LEDGER}
+
+
+def _u(image: Tuple[str, Tuple[int, int], int]) -> str:
+	return f"url({image[0]})"
+
+
+def _stretch(image: Tuple[str, Tuple[int, int], int], extra: str = "") -> str:
+	return f"background:{_u(image)} 0 0/100% 100% no-repeat;{extra}"
+
+
+def _decisions_css(skin: "Skin", css: List[str]) -> None:
+	img = {key: skin.image(name) for key, name in DECISION.items()}
+	frames = [skin.image(DECISION["item"], i) for i in range(3)]
+	if img["window"]:
+		css.append(_frame_rule(".dec-window", img["window"], skin.sprites[DECISION["window"]][3], "background:#151410;"))
+	if img["title"]:
+		css.append(f".dec-window h3{{border:0;border-image:none;{_stretch(img['title'], 'margin:-8px -8px 0;padding:10px 14px;')}}}\n")
+	if img["desc"]:
+		css.append(_frame_rule(".dec-head", img["desc"], skin.sprites[DECISION["desc"]][3], "background:none;"))
+	if img["category"]:
+		css.append(f".sec-head{{display:flex;align-items:center;min-height:40px;padding:0 14px 0 58px;border:0;color:#f0e6c4;{_stretch(img['category'])}}}\n"
+			".sec-head .count{color:#b9d58a}\n")
+	if all(frames):
+		row = "border:0;box-shadow:none;border-radius:0;padding:2px 14px;min-height:42px;"
+		css.append(f".dec-row,.mis-row{{{_stretch(frames[0], row)}}}\n"
+			f".dec-row.active,.mis-row.active,.mis-row.success{{{_stretch(frames[1], 'box-shadow:none;')}}}\n"
+			f".dec-row.done,.mis-row.failed{{{_stretch(frames[2], 'box-shadow:none;opacity:1;')}}}\n"
+			".dec-row.open:hover,.dec-row.open:focus-visible{box-shadow:none;filter:brightness(1.3)}\n"
+			".dec-list,.mis-list{background:#0f0f0d}\n"
+			".dec-name{font-size:14px;color:#fff}\n")
+	good, bad, back = (skin.file(DECISION_BARS[k]) for k in ("good", "bad", "bg"))
+	if good and bad and back:
+		css.append(f".dec-bar,.mis-bar{{height:8px;border:0;{_stretch(back)}}}\n"
+			f".dec-bar i,.mis-bar i{{{_stretch(good)}}}\n.dec-bar.cd i{{{_stretch(bad)}}}\n")
+
+
+def _power_css(skin: "Skin", css: List[str]) -> None:
+	img = {key: skin.image(name) for key, name in POWER.items()}
+	if img["background"]:
+		css.append(f".bop-row{{background:{_u(img['background'])} center bottom/100% auto no-repeat,#0b0b0b}}\n")
+	if img["frame"]:
+		css.append(f".bop-bar{{border:6px solid transparent;border-image:{_u(img['frame'])} 6/6px stretch;box-shadow:none;background:#05080a}}\n")
+	if img["splitter"]:
+		css.append(".bop-bar .seg{border-left:0}\n.bop-bar .seg:not(:first-of-type)::after{content:\"\";position:absolute;left:-4px;top:0;bottom:0;width:8px;"
+			f"background:{_u(img['splitter'])} center/8px 100% no-repeat;z-index:2}}\n")
+	if img["needle"]:
+		w, h = img["needle"][1]
+		css.append(f".bop-bar .marker .diamond{{left:-{w // 2}px;margin-top:-{h // 2}px;width:{w}px;height:{h}px;transform:none;border:0;box-shadow:none;"
+			f"background:{_u(img['needle'])} center/{w}px {h}px no-repeat}}\n"
+			".bop-bar .marker:hover .diamond,.bop-bar .marker:focus-visible .diamond{box-shadow:none;filter:brightness(1.4)}\n")
+
+
+def _tech_css(skin: "Skin", css: List[str]) -> None:
+	img = {key: skin.image(name) for key, name in TECH.items()}
+	if img["window"]:
+		css.append(_frame_rule(".tech-window", img["window"], skin.sprites[TECH["window"]][3], "background:#151410;"))
+	if img["field"]:
+		css.append(_frame_rule(".tech-window .tree-scroll", img["field"], skin.sprites[TECH["field"]][3], "background:#1b1812;"))
+	if img["available"] and img["unavailable"] and img["researched"]:
+		base = "border:0;border-radius:0;box-shadow:none;padding:6px 10px 12px 8px;"
+		css.append(f".tech{{{_stretch(img['available'], base)}}}\n"
+			f".tech.researching{{{_stretch(img['available'], 'box-shadow:0 0 9px 1px #b9d58a;')}}}\n"
+			f".tech.done{{{_stretch(img['researched'], 'box-shadow:none;')}}}\n"
+			f".tech.locked,.tech.unavailable,.tech.excluded{{{_stretch(img['unavailable'], 'box-shadow:none;')}}}\n"
+			".tech.excluded{opacity:.6}\n"
+			".tech .nm{color:#241a0a;text-shadow:0 1px 0 #ffffff40}.tech .meta{color:#4a3b1c}.tech .yr{color:#5a3c06}\n"
+			".tech.done .nm{color:#f4f6e8;text-shadow:0 1px 1px #000}.tech.done .meta{color:#c9d7bb}.tech.done .yr{color:#e8e0a0}\n"
+			".tech.locked .nm,.tech.unavailable .nm,.tech.excluded .nm{color:#f2f2f2;text-shadow:0 1px 2px #000,0 0 3px #000}.tech.locked .meta,.tech.unavailable .meta,.tech.excluded .meta,.tech.locked .yr,.tech.unavailable .yr,.tech.excluded .yr{color:#dcdcdc;text-shadow:0 1px 2px #000}\n"
+			".tech.open:hover,.tech.open:focus-visible,.tech.researching:hover{box-shadow:0 0 8px #e3c77a;filter:brightness(1.1)}\n"
+			".tech.open .nm,.tech.researching .nm{color:#120c02;font-weight:600;text-shadow:0 1px 0 #ffffff55}\n"
+			".tech .icon{background:#0a0f12}\n")
+	if img["slot"]:
+		css.append(f".tech-window .slot{{border:0;box-shadow:none;border-radius:0;padding:4px 18px 4px 14px;{_stretch(img['slot'])}}}\n"
+			f".tech-window .slot.free{{border:0;background:linear-gradient(#000a,#000a),{_u(img['slot'])} 0 0/100% 100% no-repeat}}\n"
+			".tech-window .slot b{color:#f0e6c4}.tech-window .slot .sleft{color:#c9d2c0}\n")
+	tabs = [skin.image(TECH["tabs"], i) for i in range(2)]
+	if all(tabs):
+		css.append(f".tech-window .tab{{border:0;border-radius:0;padding:8px 18px 6px;opacity:1;box-shadow:none;color:#d6d2c2;{_stretch(tabs[1])}}}\n"
+			f".tech-window .tab.on{{color:#f0e6c4;{_stretch(tabs[0])}}}\n.tech-window .tab:hover:not(.on){{filter:brightness(1.3)}}\n")
+	fill, back = skin.file(TECH_BARS["fill"]), skin.file(TECH_BARS["bg"])
+	if fill and back:
+		css.append(f".tech-window .pbar,.tech .bar{{border:0;height:6px;{_stretch(back)}}}\n.tech-window .pbar i,.tech .bar i{{{_stretch(fill)}}}\n")
+
+
+def _ledger_css(skin: "Skin", css: List[str]) -> None:
+	box, band = skin.image(LEDGER["box"]), skin.image(LEDGER["band"])
+	if box:
+		width = min(skin.sprites[LEDGER["box"]][3] or SLICE_CAP, SLICE_CAP)
+		frame = f"border:{width}px solid transparent;border-image:{_u(box)} {width} fill/{width}px stretch;border-radius:0;box-shadow:none;"
+		css.append(f".ledger,.sheet-chart{{{frame}background:none}}\n.ledger table{{border:0;box-shadow:none;background:none}}\n"
+			".sheet-chart{padding:0}\n.sheet-chart svg{background:none}\n")
+	if band:
+		css.append(f".ledger tr.head th,.sheet-chart h4{{border:0;{_stretch(band, 'padding:9px 12px;color:#f0e6c4;')}}}\n")
+
+
+_KIND_BUILDERS = {"decisions": _decisions_css, "balance_of_power": _power_css, "tech_tree": _tech_css, "balance_sheet": _ledger_css}
+
+
 def skin_css(design: Dict[str, Any], mod_root: Path, out_dir: Path, *,
 		env: Optional[Dict[str, str]] = None, steam_dirs: Optional[Iterable[Path]] = None) -> str:
 	"""CSS that dresses the page in the game's own interface textures. Empty when no game is found."""
@@ -380,7 +492,7 @@ def skin_css(design: Dict[str, Any], mod_root: Path, out_dir: Path, *,
 	game = find_game(mod_root, env, steam_dirs)
 	if game is None:
 		return ""
-	names = {PANEL, HEADER, BUTTON, EXCLUSIVE, FOCUS_BG, FOCUS_BG_BASE, *PLATES.values()}
+	names = {PANEL, HEADER, BUTTON, EXCLUSIVE, FOCUS_BG, FOCUS_BG_BASE, *PLATES.values(), *KIND_SPRITES.get(str(design.get("kind")), {}).values()}
 	skin = Skin([mod_root, game], out_dir, names)
 	css: List[str] = ["/* skin: the game's own interface textures */\n"]
 
@@ -424,5 +536,8 @@ def skin_css(design: Dict[str, Any], mod_root: Path, out_dir: Path, *,
 		marker = skin.image(EXCLUSIVE)
 		if marker:  # the marker is an SVG group, which a background cannot reach: expose the texture for a script hook
 			css.append(f".tree{{--skin-exclusive:url({marker[0]})}}\n")
+	builder = _KIND_BUILDERS.get(str(design.get("kind")))
+	if builder:
+		builder(skin, css)
 	skin.save()
 	return "".join(c for c in css if c)
