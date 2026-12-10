@@ -470,11 +470,17 @@ def check_receipt(receipt_path: Path, sources: List[Dict[str, Any]], slug: str, 
     return None
 
 
-def prepare_mount_model(spec: Dict[str, Any], base: Path) -> None:
-    """A plain Tripo mount or beast model is made fit for the kit's own quadruped rig, and what changed is printed (lib/static_glb)."""
+def write_static_model_files(spec: Dict[str, Any], base: Path) -> None:
+    """The plain model's textures are written beside it, after a mount or beast model is made fit for the kit's own quadruped rig (lib/static_glb)."""
 
-    if not run_pilot.tripo_quadruped(spec):
-        return
+    if run_pilot.tripo_quadruped(spec):
+        prepare_mount_model(spec, base)
+    write_static_textures(base, base.with_name(base.stem + "_textures"))
+
+
+def prepare_mount_model(spec: Dict[str, Any], base: Path) -> None:
+    """A plain Tripo mount or beast model: the rig dropped, the animal turned onto Y, and what changed is printed."""
+
     from lib import static_glb
 
     report = static_glb.prepare_mount_glb(base, bool((spec.get("tripo") or {}).get("load")))
@@ -547,8 +553,7 @@ def run_intake(
         import shutil
 
         shutil.copy2(files["model"], base)
-        prepare_mount_model(spec, base)
-        write_static_textures(base, base.with_name(base.stem + "_textures"))
+        write_static_model_files(spec, base)
         outputs["generation"] = write_manifest(job, base, task_id, sources, textures=True)
         write_task(job, generation_stage, "image-to-3d", task_id, sources)
     if credits is not None and not any(row.get("intake_task_id") == task_id for row in read_ledger(job)):
