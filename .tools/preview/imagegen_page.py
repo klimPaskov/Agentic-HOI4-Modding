@@ -417,7 +417,7 @@ def write_page(root: Path, names: Sequence[str]) -> Path:
 	)
 	target = store / PAGE
 	target.write_text(frame.page("Image batches", PAGE, body, store=store, header=header, extra_style=EXTRA_STYLE,
-		script=frame.SCRIPT + SCRIPT), encoding="utf-8", newline="\n")
+		extra_script=SCRIPT), encoding="utf-8", newline="\n")
 	listing = store / COPIES
 	listing.mkdir(parents=True, exist_ok=True)
 	(listing / "batches.json").write_text(json.dumps(list(names)) + "\n", encoding="utf-8", newline="\n")
