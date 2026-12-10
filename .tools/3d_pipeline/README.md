@@ -9,8 +9,10 @@ dependencies are generated on demand and are not starter files.
 
 ## Security and bootstrap gate
 
-The Tripo route, the default for every new unit, needs no key: Tripo runs in
-its web app under the user's own sign-in and the kit calls no Tripo API. Only an
+The Tripo route, the default for every new unit, needs no key: the agent calls
+Tripo Studio MCP, Tripo's own hosted server, under the user's own sign-in, or
+Tripo runs in its web app. The kit itself calls no Tripo API unless the user
+chooses the API route. Only an
 Meshy job (a job without `"provider": "tripo"`) needs a non-blank
 `MESHY_API_KEY` before provider preparation, balance checks, or provider calls;
 the exact command that sets it is in the [3D agent's hard start gate](../../.claude/agents/hoi4-3d-model-pipeline.md).
