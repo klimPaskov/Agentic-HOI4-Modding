@@ -202,11 +202,13 @@ def user_level() -> Optional[str]:
 def resolve_level(ledger: Optional[Dict[str, Any]], state: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
 	"""The level in force and where it came from."""
 	stated = planning_of(ledger).get("autonomy")
-	if isinstance(stated, dict) and LEGACY_LEVELS.get(stated.get("level"), stated.get("level")) in LEVELS:
-		return LEGACY_LEVELS.get(stated["level"], str(stated["level"])), "the user's words in this mod"
+	raw_stated = stated.get("level") if isinstance(stated, dict) else None
+	if isinstance(raw_stated, str) and LEGACY_LEVELS.get(raw_stated, raw_stated) in LEVELS:
+		return LEGACY_LEVELS.get(raw_stated, raw_stated), "the user's words in this mod"
 	pending = (state or {}).get("autonomy")
-	if isinstance(pending, dict) and LEGACY_LEVELS.get(pending.get("level"), pending.get("level")) in LEVELS:
-		return LEGACY_LEVELS.get(pending["level"], str(pending["level"])), "the user's words in this mod"
+	raw_pending = pending.get("level") if isinstance(pending, dict) else None
+	if isinstance(raw_pending, str) and LEGACY_LEVELS.get(raw_pending, raw_pending) in LEVELS:
+		return LEGACY_LEVELS.get(raw_pending, raw_pending), "the user's words in this mod"
 	level = user_level()
 	if level:
 		return LEGACY_LEVELS.get(level, level), "the user's standing preference"
