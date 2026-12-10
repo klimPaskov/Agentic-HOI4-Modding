@@ -1862,6 +1862,9 @@ def continue_creature(spec: Dict[str, Any]) -> Dict[str, Any]:
     if tripo_winged(spec):
         # The wings are found by rule and get their own chains (adapter/quadruped_wings.py).
         rig_options["wings"] = True
+    if (spec.get("tripo") or {}).get("bind_parts"):
+        # A loose piece the position-based weights gave to the wrong limb follows the bone its rule names (adapter/quadruped_parts.py).
+        rig_options["bind_parts"] = spec["tripo"]["bind_parts"]
     rig = blender.author_creature_rig(
         slug,
         component_checkpoint,

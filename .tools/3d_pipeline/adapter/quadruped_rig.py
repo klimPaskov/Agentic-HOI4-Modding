@@ -22,6 +22,7 @@ from mathutils import Matrix, Quaternion, Vector
 import quadruped_ears as qears
 import quadruped_layout as ql
 import quadruped_load as qload
+import quadruped_parts as qparts
 import quadruped_wings as qwings
 
 FAMILY = "quadruped"
@@ -205,6 +206,18 @@ def _seat_on_load(points: np.ndarray, triangles: np.ndarray, load: Any, landmark
     return {**load.summary(float(np.ptp(points[:, 2]))), "saddle": _jsonable(seat), "roll_limit": roll, "roll_limit_other_side": other, "bone": qload.LOAD_BONE}
 
 
+def _ear_and_part_weights(points, triangles, layout: ql.Layout, landmarks: Dict[str, Any], ear_masks, options: Dict[str, Any], indices, weights):
+    """The ears blend into the head, each loose piece follows one limb, then a piece a job rule names follows its bone alone (quadruped_parts). Returns the report."""
+
+    indices, weights = qears.ear_weights(points, triangles, layout, ear_masks, indices, weights, ring=qload.RING_SHARE * float(landmarks["height"]))
+    indices, weights, report = qparts.unify_limbs(points, triangles, layout.names(), indices, weights)
+    if options.get("bind_parts"):
+        indices, weights, bound = qparts.bind_parts(points, triangles, layout.names(), options["bind_parts"], landmarks, indices, weights,
+                                                   fixed=[bone.name for bone in layout.bones if not bone.deform])
+        report.update(bound)
+    return indices, weights, report
+
+
 def author_rig(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
     job = Path(req["job_root"]).resolve()
     payload = req["payload"]
@@ -269,7 +282,7 @@ def author_rig(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
     if load is not None:
         indices, weights, bound = qload.bind_load(points, load.mask, indices, weights, layout.names(), qload.RING_SHARE * float(landmarks["height"]))
         load_report.update(bound)
-    indices, weights = qears.ear_weights(points, triangles, layout, ear_masks, indices, weights, ring=qload.RING_SHARE * float(landmarks["height"]))
+    indices, weights, parts_report = _ear_and_part_weights(points, triangles, layout, landmarks, ear_masks, options, indices, weights)
     if wing_plans:
         indices, weights = qwings.wing_weights(points, triangles, layout.names(), wing_plans, wing_masks, indices, weights,
                                                float(landmarks["centre_x"]), float(landmarks["ground_offset"]) + float(landmarks["belly_z"]))
@@ -292,6 +305,8 @@ def author_rig(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
         "turned_to_face_minus_y": turned,
         "turned_quarter_to_lie_along_y": quarter,
         "load": load_report or None,
+        "bind_parts": parts_report or None,
+        "loose_pieces": qparts.describe(points, triangles, landmarks, skin=(indices, weights, layout.names())),
         "weighting": "region-limited inverse fourth power of the distance to each bone segment"
         + ("; the load bound wholly to the Spine, fading into the body over a ring" if load is not None else "")
         + ("; each ear on its own two bones, blending into the head at its root" if ear_masks else ""),
