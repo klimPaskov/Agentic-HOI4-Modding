@@ -130,7 +130,7 @@ class PlanTest(unittest.TestCase):
 		finally:
 			sys.stdin = old
 		self.assertEqual(json.loads(out.getvalue())["decision"], "block")
-		mod_gate.main(["--wait", "Which direction?"], root=self.root)
+		self.plan("--checkpoint", "concept", "--shown", "Which direction?")
 		with contextlib.redirect_stdout(io.StringIO()) as quiet:
 			sys.stdin = io.StringIO(json.dumps({"session_id": "s"}))
 			try:
@@ -306,6 +306,48 @@ class PlanTest(unittest.TestCase):
 		self.say("Ledger agreed")
 		self.assertEqual(self.plan("--checkpoint", "ledger", "--user-said", "Ledger agreed")[0], 0)
 		self.assertEqual(self.open_checkpoints(), [])
+
+	def gate(self, *argv):
+		out = io.StringIO()
+		with contextlib.redirect_stdout(out):
+			code = mod_gate.main(list(argv), root=self.root)
+		return code, out.getvalue()
+
+	def test_gate_wait_is_refused_at_the_checkpoints_level_until_the_stop_is_recorded(self):
+		self.clock()
+		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"]}], level="checkpoints")
+		before = self.ledger()
+		code, out = self.gate("--wait", "Choose the direction")
+		self.assertEqual(code, 1, out)
+		self.assertIn("plan --checkpoint concept --shown", out)
+		self.assertEqual(self.ledger(), before, "a refused wait changes nothing")
+		self.plan("--checkpoint", "concept", "--shown", "Direction A")
+		self.say("Concept approved")
+		self.plan("--checkpoint", "concept", "--user-said", "Concept approved")
+		code, out = self.gate("--wait", "Anything")
+		self.assertEqual(code, 1, "the ledger checkpoint is next")
+		self.assertIn("--checkpoint ledger --shown", out)
+		self.plan("--checkpoint", "ledger", "--shown", "The ledger")
+		self.assertEqual(self.gate("--wait", "A question")[0], 0)
+
+	def test_gate_wait_is_free_at_the_interactive_level(self):
+		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"]}], level="interactive")
+		self.assertEqual(self.gate("--wait", "Which direction?")[0], 0)
+
+	def test_an_amendment_is_deferred_to_the_next_checkpoint_unless_it_is_urgent(self):
+		self.clock()
+		self.building([{"id": "a", "title": "A", "phase": "core", "surfaces": ["country"], "depends_on": [], "evidence": [], "passes": False, "vision": ["V-1", "V-2", "V-3"], "acceptance": ["it works"]}], level="checkpoints")
+		self.gate_problems()
+		ledger = self.ledger()
+		ledger["features"][0]["acceptance"] = ["it mostly works"]
+		(self.root / "docs/mod/ledger.json").write_text(json.dumps(ledger), encoding="utf-8")
+		code, out = self.gate("--amend", "a", "--reason", "the flag is drawn, not a file")
+		self.assertEqual(code, 0, out)
+		self.assertIn("next checkpoint", out)
+		self.assertNotIn("awaiting_user", self.ledger(), "no stop of its own")
+		code, out = self.gate("--amend", "a", "--reason", "this needs a paid key")
+		self.assertEqual(code, 0, out)
+		self.assertIn("awaiting_user", self.ledger(), "money is asked at once")
 
 	def test_the_playable_checkpoint_guards_the_later_phases(self):
 		self.clock()

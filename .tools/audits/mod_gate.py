@@ -524,6 +524,16 @@ def recorded_prompts(root: Path) -> List[Dict[str, Any]]:
 	return [item for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else []
 
 
+URGENT_AMEND = re.compile(r"\b(money|pay|paid|cost|credential|password|key|token|delet\w*|remov\w*|reduc\w*|drop\w*|cut|scope)\b", re.IGNORECASE)
+
+
+def amend_waits_for_checkpoint(root: Path, ledger: Ledger, target: str, reason: str) -> bool:
+	"""At the checkpoints level an amendment that is not about money, credentials, deleting work or reducing scope waits for the next checkpoint."""
+	if mod_plan.planning_of(ledger).get("tier") == "legacy" or target == "scope" or URGENT_AMEND.search(reason):
+		return False
+	return mod_plan.resolve_level(ledger, load_state(root))[0] == "checkpoints"
+
+
 def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int:
 	"""`--amend`: first propose a change to the agreed plan (asks the user), then record it once the user answered."""
 	ledger, error = load_ledger(root)
@@ -543,6 +553,13 @@ def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int
 		pending[target] = {"at": now(), "reason": reason.strip(), "differences": differences}
 		save_lock(root, lock)
 		question = f"May I change the agreed plan for `{target}`? {reason.strip()} Change: " + " | ".join(differences)
+		if amend_waits_for_checkpoint(root, ledger, target, reason):
+			save_ledger(root, ledger)
+			print("gate: at the checkpoints level this change is not asked as its own stop. Keep working on the agreed text, and put this "
+				"question into your next checkpoint message (`playable` or `release`):\n  " + question
+				+ f"\n  After a yes: `python -B .tools/check.py gate --amend {target} --approve --user-said \"<their words>\"`."
+				+ "\n  Money, credentials, deleting the user's work or reducing the scope are asked at once: say so in --reason.")
+			return 0
 		ledger["awaiting_user"] = {"question": question, "since": now()}
 		save_ledger(root, ledger)
 		print("gate: ask the user this, in your reply, and stop until they answer (the gate lets the stop through):\n  " + question
@@ -1172,6 +1189,12 @@ def set_state(root: Path, action: str, value: Optional[str]) -> int:
 		print(error or f"{LEDGER.as_posix()} does not exist; nothing to change")
 		return 2
 	if action == "wait":
+		if mod_plan.planning_of(ledger).get("tier") != "legacy" and mod_plan.resolve_level(ledger, load_state(root))[0] == "checkpoints":
+			for name in mod_plan.CHECKPOINTS[:2]:
+				if not mod_plan.checkpoint_entry(ledger, name).get("stop"):
+					print(f"gate: refused, nothing changed. The `{name}` checkpoint has no recorded stop, so this wait would end the turn unrecorded. "
+						f"Run `python -B .tools/check.py plan --checkpoint {name} --shown \"<what you showed>\"` instead (it records the stop and the wait), then end the turn.")
+					return 1
 		ledger["awaiting_user"] = {"question": value or "", "since": now()}
 		message = "the next stop is allowed; the user's next message clears the wait"
 	elif action == "pause":
