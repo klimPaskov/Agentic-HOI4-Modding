@@ -410,6 +410,13 @@ def write_static_textures(glb: Path, folder: Path) -> Dict[str, str]:
             written[role] = name
     if "diffuse" not in written:
         raise RuntimeError(f"{glb.name} embeds no base color map.")
+    missing = [role for role in ("normal", "specular") if role not in written]
+    if missing:
+        raise RuntimeError(
+            f"{glb.name} has only a colour map (no {' or '.join(['normal' if r == 'normal' else 'roughness' for r in missing])} map). "
+            "The kit packs PBR maps. On Tripo open the same model, press PBR in the left sidebar (Generate PBR, about 5 credits, read the "
+            "price on the button), then export the GLB again with Export Skeleton off, and run the intake on that file."
+        )
     return written
 
 
@@ -461,6 +468,28 @@ def check_receipt(receipt_path: Path, sources: List[Dict[str, Any]], slug: str, 
             "or run it again for the same stage with --reingest."
         )
     return None
+
+
+def write_static_model_files(spec: Dict[str, Any], base: Path) -> None:
+    """The plain model's textures are written beside it, after a mount or beast model is made fit for the kit's own quadruped rig (lib/static_glb)."""
+
+    if run_pilot.tripo_quadruped(spec):
+        prepare_mount_model(spec, base)
+    write_static_textures(base, base.with_name(base.stem + "_textures"))
+
+
+def prepare_mount_model(spec: Dict[str, Any], base: Path) -> None:
+    """A plain Tripo mount or beast model: the rig dropped, the animal turned onto Y, and what changed is printed."""
+
+    from lib import static_glb
+
+    report = static_glb.prepare_mount_glb(base, bool((spec.get("tripo") or {}).get("load")))
+    notes = [f"yaw {report['yaw_degrees']} degrees" + (" (turned onto Y)" if report["turned"] else "")]
+    if report["rig_dropped"]:
+        notes.append("the Tripo rig dropped (the kit rigs a mount itself)")
+    if report["degenerate_triangles_dropped"]:
+        notes.append(f"{report['degenerate_triangles_dropped']} zero-area triangles dropped")
+    print("Mount model: " + ", ".join(notes), file=sys.stderr)
 
 
 def run_intake(
@@ -524,7 +553,7 @@ def run_intake(
         import shutil
 
         shutil.copy2(files["model"], base)
-        write_static_textures(base, base.with_name(base.stem + "_textures"))
+        write_static_model_files(spec, base)
         outputs["generation"] = write_manifest(job, base, task_id, sources, textures=True)
         write_task(job, generation_stage, "image-to-3d", task_id, sources)
     if credits is not None and not any(row.get("intake_task_id") == task_id for row in read_ledger(job)):

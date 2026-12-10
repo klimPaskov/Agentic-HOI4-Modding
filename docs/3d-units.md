@@ -1093,7 +1093,12 @@ Mounts are built to vanilla's horse size on the map, which is smaller than vanil
 
 ### Tripo quadrupeds and mounts
 
-Tripo's rig is for humanoids. For a `mount` or `quadruped_beast`, export Tripo's plain textured model (not rigged) into the inbox as `<asset>__model.glb`. The intake records it, and `run_pilot.py` rigs and animates it with the kit's quadruped rules (`adapter/quadruped_layout.py`), with no Tripo rig or clips and no credits after the model. The job adds:
+Tripo's rig is for humanoids. For a `mount` or `quadruped_beast`, export Tripo's plain textured model (not rigged) into the inbox as `<asset>__model.glb`. Make it in this order and stop at the export:
+
+1. **Model** (HD Model, or Smart Mesh for a mount with a rider fused to it, then Texture). Texture on the website has no PBR switch, so:
+2. **Press PBR** (left sidebar, **Generate PBR**, 5 credits, read the price on the button). The kit packs the normal and roughness maps, and a colour-only export stops the intake with "has only a colour map" (found on a lancer on horse, 2026-12-09, after Texture had been pressed without it).
+3. **Never press Auto Rig for a mount.** The kit rigs it from the plain model, so a Tripo rig is 20 credits wasted. If the model already has one, export with **Export Skeleton** off. The intake also drops a rig that came along, and turns the animal onto the Y axis when the picture's three-quarter view left it standing 40 degrees off (Smart Mesh does that, `lib/static_glb.py`).
+4. **Export GLB** and put it in the inbox as `<asset>__model.glb`. The intake records it, and `run_pilot.py` rigs and animates it with the kit's quadruped rules (`adapter/quadruped_layout.py`), with no Tripo rig or clips and no credits after the model. The job adds:
 
 ```
 "unit_type": "mount", "provider": "tripo", "size_vs_horse": 1.7, "size_vs_horse_reason": "...",
