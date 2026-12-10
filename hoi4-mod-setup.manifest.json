@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "6ee9e3a582bf8f85390774ff03aaeb1831816533",
+  "generated_for_revision": "f0561a3e9e3e9e15e02511b4fa30c9de465e4556",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -13557,8 +13557,8 @@
         },
         {
           "path": "docs/3d-units.md",
-          "sha256": "92c6a02901c387df19a1945478c8d59be88269b12d4badc129ff69858f324d5d",
-          "size": 391523
+          "sha256": "7e21e4efb9b66405e2b2329cd4769aef090dd29036077f6f1fb3beb5d5c48d5f",
+          "size": 392298
         }
       ]
     },
@@ -15373,8 +15373,8 @@
         },
         {
           "path": ".tools/3d_pipeline/blender/repair_mesh.py",
-          "sha256": "ecde547ef7eb2490e668a4b36702ebce863152d19b96eadd8a44e49df4f7016f",
-          "size": 20915
+          "sha256": "3559e504e5600705d177fe64ab9b6a429fac39d72a82258b0fa8b81d60058cc0",
+          "size": 23821
         },
         {
           "path": ".tools/3d_pipeline/blender/review_render.py",
@@ -15418,8 +15418,8 @@
         },
         {
           "path": ".tools/3d_pipeline/check_holes.py",
-          "sha256": "5d201c08da3441a283ca32f6f456a8d265a004cfd2e6c5037882109e71e03bbb",
-          "size": 12182
+          "sha256": "b906f82d888c0ce5f2c3ae5a7caa0f4c46d3080ebb79c04b148fcb969acdcbaf",
+          "size": 12813
         },
         {
           "path": ".tools/3d_pipeline/check_unit_files.py",
@@ -15708,8 +15708,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/stage_verdict.py",
-          "sha256": "0c52ba9217db7e922b26da4b509b31c8946d539fc0d39a835c6e9c0a3b509d17",
-          "size": 7067
+          "sha256": "6f8cb35f3fb5e00892fe554cc3b4cf24fea2d01eeb2696df4fe921af7a1ef260",
+          "size": 7263
         },
         {
           "path": ".tools/3d_pipeline/lib/static_deck.py",
@@ -16058,8 +16058,8 @@
         },
         {
           "path": ".tools/3d_pipeline/repair_unit.py",
-          "sha256": "e9509fa5dde38e121c8a0213b003a861f4d687b42576d721050802f01d4956a2",
-          "size": 9609
+          "sha256": "72285b2ecea6c54ea42cd50f705bc86ccf1224b73dcf8381d3d2b06b97993bf7",
+          "size": 11526
         },
         {
           "path": ".tools/3d_pipeline/requirements.in",
@@ -17073,8 +17073,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_repair_unit.py",
-          "sha256": "90995a2505f2e7dd13af60696bf584be976eca3f7a8217b310fba421276d1b86",
-          "size": 9805
+          "sha256": "d33360ce0531ccfba2acce905225bf9bc0f4d0e8ab60e84d3b280991485acfe9",
+          "size": 13740
         },
         {
           "path": ".tools/3d_pipeline/tests/test_reusable_adapter_advances.py",
