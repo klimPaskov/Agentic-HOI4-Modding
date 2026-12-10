@@ -6,7 +6,9 @@ import json
 import sys
 import tempfile
 import unittest
+from dataclasses import asdict
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -121,7 +123,22 @@ class LeftOutSets(unittest.TestCase):
                 (Path(folder) / f"{name}{S.SKELETON_SUFFIX}").write_text("{}", encoding="utf-8")
             with self.assertRaises(M.BaseError) as raised:
                 M.build(body(), "u", "archer", {}, M.load_record(None), Path(folder), exclude=["a", "b"])
-        self.assertIn("library is empty", str(raised.exception))
+        self.assertIn("every library set is left out", str(raised.exception))
+        self.assertNotIn("fetch", str(raised.exception))
+
+    def test_another_units_pick_from_an_excluded_set_is_still_a_rival(self):
+        mesh = body()
+        clips = {role: clip(mesh) for role in M.ROLES}
+        record = {"units": {"other": {"roles": {"idle": {"set": "a", "layers": asdict(M.Layers()), "kind": ""}}}}}
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("a", "b"):
+                (Path(folder) / f"{name}{S.SKELETON_SUFFIX}").write_text("{}", encoding="utf-8")
+            with mock.patch.object(M.skin_stress, "clip_set", return_value=(mesh, clips)), \
+                    mock.patch.object(M, "_gate", return_value=([], {})), \
+                    mock.patch.object(M, "distinctness", return_value=0.0):
+                _out, choices, failed = M.build(mesh, "u", "archer", {}, record, Path(folder), exclude=["a"])
+        self.assertIn("idle", failed, "the only candidates copy the other unit's idle, which came from the excluded set")
+        self.assertEqual({c.source for c in choices} - {"b"}, set(), "no clip is made from the excluded set")
 
     def test_the_cli_reads_the_skin_reports_left_out_sets(self):
         sys.path.insert(0, str(PIPELINE / "tripo"))

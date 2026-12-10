@@ -48,6 +48,15 @@ def skin_left_out(path: Optional[Path]) -> List[str]:
     return sorted({row["set"] for row in json.loads(Path(path).read_text(encoding="utf-8")).get("left_out", [])})
 
 
+def excluded_sets(named: Sequence[str], skin_report: Optional[Path]) -> List[str]:
+    """The library sets not to use: the ones `named` and the skin report's left-out ones, said aloud."""
+
+    exclude = sorted({*named, *skin_left_out(skin_report)})
+    if exclude:
+        print("motion base: leaving out library sets the skin cannot hold: " + ", ".join(exclude))
+    return exclude
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("folder", type=Path)
@@ -77,9 +86,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print("motion base: refused: the unit's own clips are missing: " + ", ".join(missing))
         return 2
     record_file = record_path(args)
-    exclude = sorted({*args.exclude_sets, *skin_left_out(args.skin_report)})
-    if exclude:
-        print("motion base: leaving out library sets the skin cannot hold: " + ", ".join(exclude))
+    exclude = excluded_sets(args.exclude_sets, args.skin_report)
     try:
         mesh = pdx_deform.load_mesh(mesh_path)
         clips, choices, failed = M.build(mesh, args.unit, args.unit_type, own, M.load_record(record_file), args.library,

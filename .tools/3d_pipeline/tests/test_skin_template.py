@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import io
 import json
 import re
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -231,18 +234,108 @@ class BulkyFallback(unittest.TestCase):
         self.assertIsNone(T.left_out(self.report(self.bad("rom"), self.bad("set_a")), ["set_a"], True))
 
     def test_the_fit_reports_the_left_out_sets_of_a_bulky_unit_only(self) -> None:
-        import unittest.mock as mock
-
         mesh = body()
-        failing = self.report(self.good("rom"), self.bad("set_a"))
+        failing = self.report(self.good("rom"), self.bad("set_a"), self.good("set_b"))
         for bulky, expected in ((True, ["set_a"]), (False, [])):
             with mock.patch.object(T.weight_fit, "fit_dense", side_effect=lambda m, *a, **k: weight_fit.stretch_smooth.dense_weights(m)), \
                     mock.patch.object(T.skin_stress, "stress", return_value=failing), \
                     mock.patch.object(T, "stress_matrices", return_value=[np.tile(np.eye(4), (len(mesh.bones), 1, 1))]), \
                     mock.patch.object(T.skin_stress, "clip_set", return_value=(mesh, {})), \
                     mock.patch.object(T.weight_inpaint, "inpaint", side_effect=lambda m, *a, **k: weight_fit.stretch_smooth.dense_weights(m)):
-                result = T.fit_skin_result(mesh, [Path("set_a" + S.SKELETON_SUFFIX)], iterations=1, rounds=0, bulky=bulky)
+                result = T.fit_skin_result(mesh, [Path(n + S.SKELETON_SUFFIX) for n in ("set_a", "set_b")], iterations=1, rounds=0, bulky=bulky)
             self.assertEqual([r["set"] for r in result.left_out], expected)
+
+    def fitted(self, reports, bulky: bool, rounds: int = 0):
+        """The template with the fit replaced by "keep the start's weights", the inpainting by "all on the hips", and the stress gate by
+        `reports` in turn."""
+
+        mesh = body()
+
+        def on_the_hips(m, *a, **k):
+            dense = np.zeros((len(m.positions), len(m.bones)))
+            dense[:, m.bones.index("Hips")] = 1.0
+            return dense
+
+        with mock.patch.object(T.weight_fit, "fit_dense", side_effect=lambda m, *a, **k: weight_fit.stretch_smooth.dense_weights(m)), \
+                mock.patch.object(T.skin_stress, "stress", side_effect=reports), \
+                mock.patch.object(T, "stress_matrices", return_value=[np.tile(np.eye(4), (len(mesh.bones), 1, 1))]), \
+                mock.patch.object(T, "_clip_frames", return_value=[np.tile(np.eye(4), (len(mesh.bones), 1, 1))]), \
+                mock.patch.object(T.skin_stress, "clip_set", return_value=(mesh, {})), \
+                mock.patch.object(T.weight_inpaint, "inpaint", side_effect=on_the_hips):
+            result = T.fit_skin_result(mesh, [Path(n + S.SKELETON_SUFFIX) for n in ("set_a", "set_b", "set_c")], iterations=1,
+                                       rounds=rounds, bulky=bulky)
+        return result, int((pdx_deform.dominant_bones(result.mesh) == mesh.bones.index("Hips")).sum())
+
+    def test_the_inpainted_start_wins_when_it_scores_lower(self) -> None:
+        export = self.report(self.good("rom"), self.bad("set_a"), self.bad("set_b"), self.good("set_c"))
+        inpainted = self.report(self.good("rom"), self.good("set_a"), self.good("set_b"), self.good("set_c"))
+        result, on_hips = self.fitted([export, inpainted], bulky=False)
+        self.assertEqual(result.start, "inpainted")
+        self.assertGreater(on_hips, 4, "the girdle carries the inpainted weights")
+
+    def test_a_start_the_fallback_passes_beats_one_the_gate_fails(self) -> None:
+        export = self.report(self.good("rom"), self.bad("set_a"), self.bad("set_b"), self.good("set_c"))
+        inpainted = self.report(self.bad("rom"), self.good("set_a"), self.good("set_b"), self.good("set_c"))
+        result, _on_hips = self.fitted([export, inpainted, export], bulky=True)
+        self.assertEqual(result.start, "export")
+        self.assertEqual([r["set"] for r in result.left_out], ["set_a", "set_b"])
+        plain, _on_hips = self.fitted([export, inpainted, inpainted], bulky=False)
+        self.assertEqual(plain.start, "inpainted", "without the fallback one failing clip beats two")
+
+    def test_a_hard_round_that_costs_the_fallback_is_not_kept(self) -> None:
+        export = self.report(self.good("rom"), self.bad("set_a"), self.bad("set_b"), self.good("set_c"))
+        worse = self.report(self.bad("rom"), self.good("set_a"), self.good("set_b"), self.good("set_c"))
+        # export start, inpainted start, the round's report, its candidate, the kept fit's report
+        result, _on_hips = self.fitted([export, worse, export, worse, export], bulky=True, rounds=1)
+        self.assertEqual([r["set"] for r in result.left_out], ["set_a", "set_b"])
+
+    def test_every_library_set_failing_is_no_fallback(self) -> None:
+        everything = self.report(self.good("rom"), self.bad("set_a"), self.bad("set_b"), self.bad("set_c"))
+        self.assertIsNone(T.left_out(everything, ["set_a", "set_b", "set_c"], True))
+        result, _on_hips = self.fitted([everything] * 3, bulky=True)
+        self.assertEqual(result.left_out, [])
+        self.assertIn("all 3 library sets fail", result.note)
+
+    def test_the_command_writes_the_left_out_sets_and_fails_when_every_set_fails(self) -> None:
+        import motion_base as base_cli
+        import skin_template as cli
+        import test_deformation_checks as TD
+        from test_skin_stress import skeleton
+
+        names, parents, _inverse, joints = skeleton()
+        saved = list(TD.BONES)
+        TD.BONES[:] = [(n, parents[i], tuple(float(v) for v in joints[n])) for i, n in enumerate(names)]
+        self.addCleanup(lambda: TD.BONES.__setitem__(slice(None), saved))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            positions, triangles, owner = [], [], []
+            for index, name in enumerate(names):
+                corners, tris = TD.tetrahedron(tuple(float(v) for v in joints[name]), 0.05)
+                triangles += [tuple(len(positions) + i for i in tri) for tri in tris]
+                positions += corners
+                owner += [index] * 4
+            TD.write_mesh(root / "unit.mesh", positions, triangles, owner)
+            (root / "library").mkdir()
+            for name in ("set_a", "set_b"):
+                (root / "library" / f"{name}{S.SKELETON_SUFFIX}").write_text(json.dumps(S.skeleton_record(body())), encoding="utf-8")
+            for failing, code, dropped, said in ((("set_a",), 0, ["set_a"], "left out set_a"),
+                                                 (("set_a", "set_b"), 1, [], "all 2 library sets fail")):
+                def stress(mesh, extra=(), rom=True, failing=failing):
+                    rows = [self.good("rom")]
+                    rows += [self.bad(p.name.split(".")[0]) if p.name.split(".")[0] in failing else self.good(p.name.split(".")[0]) for p in extra]
+                    return self.report(*rows)
+
+                said_aloud = io.StringIO()
+                with mock.patch.object(T.weight_fit, "fit_dense", side_effect=lambda m, *a, **k: weight_fit.stretch_smooth.dense_weights(m)), \
+                        mock.patch.object(T.skin_stress, "stress", side_effect=stress), \
+                        mock.patch("lib.motion_base.is_bulky", return_value=True), redirect_stdout(said_aloud):
+                    got = cli.main([str(root / "unit.mesh"), "--library", str(root / "library"), "--out", str(root / "out.mesh"),
+                                    "--rounds", "0", "--json", str(root / "skin.json")])
+                with self.subTest(failing=failing):
+                    self.assertEqual(got, code, said_aloud.getvalue())
+                    self.assertIn(said, said_aloud.getvalue())
+                    self.assertEqual(base_cli.skin_left_out(root / "skin.json"), dropped)
+                    self.assertTrue((root / "out.mesh").is_file())
 
 
 class FrameSampling(unittest.TestCase):

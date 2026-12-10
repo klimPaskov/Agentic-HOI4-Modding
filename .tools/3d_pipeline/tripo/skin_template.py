@@ -72,7 +72,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
               + (f"  FAIL {', '.join(row.failures())}" if row.failures() else ""))
     if args.json:
         args.json.write_text(json.dumps({"mesh": str(out), "sets": [p.name for p in sets], "own_clips": bool(own),
-                                         "start": result.start, "left_out": result.left_out, "findings": findings}, indent=1) + "\n", encoding="utf-8", newline="\n")
+                                         "start": result.start, "left_out": result.left_out,
+                                         "note": result.note, "findings": findings}, indent=1) + "\n", encoding="utf-8", newline="\n")
+    if result.note:
+        print(f"skin template: {result.note}")
     print(f"skin template: {len(findings)} of {len(report.rows)} stress clips fail" if findings else
           f"skin template: the skin holds on all {len(report.rows)} stress clips"
           + (f", with {len(dropped)} library sets left out ({', '.join(dropped)})" if dropped else ""))
