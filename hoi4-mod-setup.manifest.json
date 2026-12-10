@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "4bfbbfd223bebcd82767ec0f05de6fd9f85e0888",
+  "generated_for_revision": "6ee9e3a582bf8f85390774ff03aaeb1831816533",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -13557,8 +13557,8 @@
         },
         {
           "path": "docs/3d-units.md",
-          "sha256": "807d09d75a186ac754a99364bdea58e815e0694acc8f710ed2b7005d777e0ccd",
-          "size": 390599
+          "sha256": "92c6a02901c387df19a1945478c8d59be88269b12d4badc129ff69858f324d5d",
+          "size": 391523
         }
       ]
     },
@@ -15722,6 +15722,11 @@
           "size": 29961
         },
         {
+          "path": ".tools/3d_pipeline/lib/static_glb.py",
+          "sha256": "9cfb3a68b179850ed55dbf44083ac3fe056d5204f89bf4393a05c66a6c590c59",
+          "size": 10041
+        },
+        {
           "path": ".tools/3d_pipeline/lib/static_kinds.py",
           "sha256": "cb6242ac26ed756c59f71e65ab191645da7045201d90852ab8efeca38dd4ff57",
           "size": 164080
@@ -17152,6 +17157,11 @@
           "size": 3011
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_static_glb.py",
+          "sha256": "39eb498384d83c8924a14f2e35d77a0f40515ba7ff94253f5d701f3e986510f2",
+          "size": 5496
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_static_kinds.py",
           "sha256": "4ffee036bf62b0239b4ee629e442743575f56fa20a18723a58c05c1bbc8a08fd",
           "size": 72770
@@ -17783,8 +17793,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tripo_intake.py",
-          "sha256": "a6a0b574b89118e843092fe4538c4c6c94806c7f75b7ce44467e99b08034bc1b",
-          "size": 34432
+          "sha256": "50cd8c4566e8c59f62351baecd59976e6307d88d74e648817bf9093817afa04e",
+          "size": 36036
         },
         {
           "path": ".tools/3d_pipeline/verify_environment.py",
