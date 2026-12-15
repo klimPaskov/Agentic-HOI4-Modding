@@ -13367,7 +13367,7 @@
     {
       "id": "mcp.hoi4_live.bootstrap",
       "display_name": "HOI4 Live Tools installer",
-      "description": "Install the pinned HOI4 Live Tools release for the current user and register it for the coding clients found on the machine, through a bounded Windows bootstrap.",
+      "description": "Install the pinned HOI4 Live Tools release for the current user and run its installer, through a bounded Windows and macOS bootstrap; HOI4 Agentic Setup registers it for the project's clients.",
       "category": "script",
       "optional": true,
       "platforms": [
@@ -13410,7 +13410,7 @@
         "per-user MCP client registration"
       ],
       "notes": [
-        "Windows only. The reviewed action that runs this script is declared on workflow.live_tools. A client entry named hoi4-live that belongs to another program is left unchanged and reported."
+        "Windows and macOS. The reviewed action that runs this script is declared on workflow.live_tools. A client entry named hoi4-live that belongs to another program is left unchanged and reported."
       ],
       "expected_files": [
         {
