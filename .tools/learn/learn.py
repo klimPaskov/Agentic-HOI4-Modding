@@ -459,6 +459,42 @@ class Spec(NamedTuple):
 	glob: str
 
 
+# A commit rule ("run <kit command> before every commit") is stored as the check `run:<command>`. It is never run by this
+# script: the PreToolUse hook (`learn.py hook pre-tool`) refuses a `git commit` until the agent ran the command itself after its
+# last file edit. A stated rule of this kind was printed in every digest and still skipped by a small model (17 Dec 2026).
+RUN_PREFIX = "run:"
+KIT_COMMAND = re.compile(r"(?:sh \.tools/py\.sh|python3?)(?: -B)? (\.tools/[\w./-]+\.py(?: [a-z][\w-]*)?(?: --[\w-]+)*)")
+BEFORE_COMMIT = re.compile(r"(?i)\bbefore (?:every|each|any|a) commit|\bbefore committing")
+GIT_COMMIT = re.compile(r"(?:^|[\s;&|(])git(?:\s+-[cC]\s+\S+)*\s+commit\b")
+EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
+TRANSCRIPT_TAIL = 3_000_000
+
+
+def is_run_rule(check: str) -> bool:
+	return check.startswith(RUN_PREFIX)
+
+
+def run_rule_from_text(rule: str) -> str:
+	"""The commit rule a note states in words ("before every commit, run sh .tools/py.sh .tools/check.py gate"), or ""."""
+	command = KIT_COMMAND.search(rule.replace("`", " "))
+	return RUN_PREFIX + "sh .tools/py.sh " + command.group(1) if command and BEFORE_COMMIT.search(rule) else ""
+
+
+def validate_run(spec: str) -> str:
+	command = " ".join(spec[len(RUN_PREFIX):].split())
+	match = KIT_COMMAND.fullmatch(command)
+	if not match:
+		raise Refused("a commit rule is `run:sh .tools/py.sh .tools/<tool>.py [subcommand] [--flags]`, a kit command and nothing "
+			"else, for example `run:sh .tools/py.sh .tools/check.py gate`")
+	return RUN_PREFIX + "sh .tools/py.sh " + match.group(1)
+
+
+def run_target(check: str) -> str:
+	"""The part of a commit rule's command that a run of it must contain, whatever interpreter started it."""
+	match = KIT_COMMAND.search(check[len(RUN_PREFIX):])
+	return match.group(1) if match else ""
+
+
 def parse_spec(spec: str) -> Spec:
 	match = re.match(r"^(forbid|require):(.+)@([^@]+)$", spec.strip(), re.DOTALL)
 	if not match:
@@ -507,7 +543,7 @@ def rule_findings(ctx: Context, only: Optional[Sequence[str]] = None) -> List[Fi
 	findings: List[Finding] = []
 	wanted = {path.replace("\\", "/") for path in only} if only else None
 	for item in open_doc(stores(ctx)["project"]).items():
-		if item.status != "active" or not item.check:
+		if item.status != "active" or not item.check or is_run_rule(item.check):
 			continue
 		try:
 			spec = parse_spec(item.check)
@@ -686,7 +722,7 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 			"whether it should become a rule, and if they say yes note it again with `--origin user`.")
 	if note.scope == "user" and note.origin != "user":
 		raise Refused("a user preference is stored only from the user's own words; use `--origin user` when they said it, or note nothing")
-	if note.check and note.scope == "user":
+	if note.check and not is_run_rule(note.check) and note.scope == "user":
 		raise Refused("a check rule applies to this mod's files, so it belongs in the project or kit scope")
 	refuse_finding_misuse(note)
 	for label, text in (("rule", note.rule), ("evidence", note.evidence), ("--bad sample", note.bad), ("--good sample", note.good),
@@ -705,8 +741,12 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 	if note.kind == "fact":
 		refuse_unproven_fact(note.scope, rule)
 	check = bad = good = ""
-	if note.check:
+	if note.check and is_run_rule(note.check):
+		check = validate_run(note.check)
+	elif note.check:
 		check, bad, good = validate_check(note.check, note.bad, note.good)
+	elif note.scope != "findings":
+		check = run_rule_from_text(rule)
 	if note.scope == "kit":
 		hits = identifier_hits(ctx.root, rule, evidence, check, bad, good)
 		if hits:
@@ -970,7 +1010,7 @@ def digest_block(title: str, items: Sequence[Item]) -> List[str]:
 	lines = [title]
 	for item in items:
 		mark = {"disputed": " (disputed: verify before relying on it)", "stale": " (not confirmed lately: run `learn.py used` when it helps)"}.get(item.status, "")
-		check = " [checked by `learn.py rules`]" if item.check else ""
+		check = (" [the commit hook asks for it]" if is_run_rule(item.check) else " [checked by `learn.py rules`]") if item.check else ""
 		lines.append(f"- [{item.id}]{mark} {item.text}{check}")
 	return lines
 
@@ -1169,7 +1209,7 @@ def item_problems(store: Store, item: Item, where: str, ids: Set[str], texts: Di
 			problems.append(f"{where}: error LEARN-SCAN {item.id}: {error}")
 	if item.check:
 		try:
-			validate_check(item.check, item.bad, item.good)
+			validate_run(item.check) if is_run_rule(item.check) else validate_check(item.check, item.bad, item.good)
 		except Refused as error:
 			problems.append(f"{where}: error LEARN-CHECK {item.id}: {error}")
 	return problems
@@ -1200,6 +1240,59 @@ def command_rules(ctx: Context, json_path: Optional[Path], paths: Sequence[str],
 		rows = [finding._asdict() for finding in findings]
 		json_path.write_text(json.dumps({"findings": rows}, indent=2), encoding="utf-8")
 	return 1 if findings and fail_on == "error" else 0
+
+
+def transcript_calls(path: str) -> List[Tuple[str, str]]:
+	"""(tool name, Bash command or "") of every tool call in the tail of a Claude Code transcript, in order."""
+	with open(path, "rb") as handle:
+		handle.seek(0, 2)
+		handle.seek(max(0, handle.tell() - TRANSCRIPT_TAIL))
+		text = handle.read().decode("utf-8", "replace")
+	calls: List[Tuple[str, str]] = []
+	for line in text.splitlines():
+		if '"tool_use"' not in line:
+			continue
+		try:
+			event = json.loads(line)
+		except ValueError:
+			continue
+		content = (event.get("message") or {}).get("content") if isinstance(event, dict) else None
+		for part in content if isinstance(content, list) else []:
+			if isinstance(part, dict) and part.get("type") == "tool_use":
+				command = (part.get("input") or {}).get("command") if part.get("name") == "Bash" else ""
+				calls.append((str(part.get("name")), str(command or "")))
+	return calls
+
+
+def ran(target: str, command: str) -> bool:
+	return target in " ".join(command.replace("\\", "/").split())
+
+
+def command_hook(ctx: Context, event_text: str) -> int:
+	"""PreToolUse: refuse a `git commit` until every active commit rule's command ran after the session's last file edit.
+	Fails open: any error, a missing transcript or no rule lets the call through."""
+	try:
+		event = json.loads(event_text or "{}")
+		command = str((event.get("tool_input") or {}).get("command") or "")
+		found = GIT_COMMIT.search(command)
+		if event.get("tool_name") != "Bash" or not found:
+			return 0
+		items = [item for scope in ("project", "user") for item in open_doc(stores(ctx)[scope]).items()]
+		rules = [(item.id, run_target(item.check)) for item in items if item.status == "active" and is_run_rule(item.check)]
+		rules = [(item_id, target) for item_id, target in rules if target]
+		if not rules:
+			return 0
+		calls = transcript_calls(str(event.get("transcript_path") or ""))
+		edits = [index for index, (name, _) in enumerate(calls) if name in EDIT_TOOLS]
+		after = calls[edits[-1] + 1:] if edits else calls
+		missing = [(item_id, target) for item_id, target in rules
+			if not ran(target, command[:found.start()]) and not any(ran(target, text) for name, text in after if name == "Bash")]
+	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
+		return 0
+	for item_id, target in missing:
+		print(f"BLOCKED by lesson {item_id}: run `sh .tools/py.sh {target}` and read its answer before you commit (it must run "
+			"after your last file edit). Then commit again.", file=sys.stderr)
+	return 2 if missing else 0
 
 
 def command_init(ctx: Context) -> int:
@@ -1246,7 +1339,7 @@ def add_note_options(parser: argparse.ArgumentParser, required: bool) -> None:
 	parser.add_argument("--source", default="", help="findings only: the URL or file path the result comes from")
 	parser.add_argument("--origin", choices=ORIGINS, default=None)
 	parser.add_argument("--evidence", default="")
-	parser.add_argument("--check", default="", metavar="SPEC", help="forbid:<regex>@<glob> or require:<regex>@<glob>")
+	parser.add_argument("--check", default="", metavar="SPEC", help="forbid:<regex>@<glob>, require:<regex>@<glob> or run:<kit command> (before every commit)")
 	parser.add_argument("--bad", default="", help="with --check: text the check must flag")
 	parser.add_argument("--good", default="", help="with --check: text the check must pass")
 
@@ -1284,6 +1377,8 @@ def build_parser() -> argparse.ArgumentParser:
 	curate = sub.add_parser("curate", help="age out unused agent items, at most weekly")
 	curate.add_argument("--force", action="store_true")
 	sub.add_parser("check", help="validate the stores")
+	hook = sub.add_parser("hook", help="Claude Code PreToolUse hook: a commit waits for the commands of the commit rules")
+	hook.add_argument("event", choices=("pre-tool",))
 	rules = sub.add_parser("rules", help="run the project's check rules over the mod")
 	rules.add_argument("--json", type=Path, default=None)
 	rules.add_argument("--fail-on", choices=("error", "none"), default="error")
@@ -1321,7 +1416,7 @@ def dispatch(ctx: Context, arguments: argparse.Namespace) -> int:
 		return command_stage(ctx, arguments.id, arguments.new_stage, arguments.evidence)
 	if command == "findings":
 		return command_findings(ctx, arguments.words)
-	if command in ("list", "curate", "check", "rules", "init"):
+	if command in ("list", "curate", "check", "hook", "rules", "init"):
 		return dispatch_store(ctx, arguments)
 	return command_private(ctx, arguments.switch)
 
@@ -1334,6 +1429,8 @@ def dispatch_store(ctx: Context, arguments: argparse.Namespace) -> int:
 		return command_curate(ctx, arguments.force)
 	if command == "check":
 		return command_check(ctx)
+	if command == "hook":
+		return command_hook(ctx, sys.stdin.read())
 	if command == "rules":
 		paths = list(arguments.paths)
 		if arguments.paths_from is not None:
@@ -1353,7 +1450,7 @@ def main(argv: Optional[Sequence[str]] = None, home: Optional[Path] = None, toda
 	try:
 		if ctx.area and not AREA_NAME.match(ctx.area):
 			raise Refused("--area is a lowercase name such as 3d or learning")
-		if arguments.command not in ("rules", "check"):
+		if arguments.command not in ("rules", "check", "hook"):
 			flush_outbox(ctx)
 		return dispatch(ctx, arguments)
 	except Refused as error:

@@ -375,6 +375,74 @@ class Editing(Base):
 		self.assertEqual(self.note("Too many " + "y" * 150)[0], 0)
 
 
+
+class CommitRule(Base):
+	"""A stated "run <kit command> before every commit" rule is enforced by the PreToolUse hook, not only printed (17 Dec 2026)."""
+
+	RULE = "Before every commit, run sh .tools/py.sh .tools/check.py gate and read its answer."
+
+	def transcript(self, *calls: tuple) -> str:
+		path = Path(self.temp.name) / "transcript.jsonl"
+		lines = []
+		for name, command in calls:
+			tool_input = {"command": command} if name == "Bash" else {"file_path": "events/x.txt"}
+			lines.append(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": tool_input}]}}))
+		path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+		return str(path)
+
+	def hook(self, command: str, transcript: str = "", tool: str = "Bash") -> tuple:
+		event = json.dumps({"tool_name": tool, "tool_input": {"command": command}, "transcript_path": transcript})
+		out, err = io.StringIO(), io.StringIO()
+		with unittest.mock.patch("sys.stdin", io.StringIO(event)), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+			code = learn.main(["--root", str(self.root), "hook", "pre-tool"], home=self.home, today=DAY1)
+		return code, err.getvalue()
+
+	def test_a_stated_commit_rule_is_stored_as_a_run_check(self) -> None:
+		self.assertEqual(self.note(self.RULE, "project", "--origin", "user", evidence="")[0], 0)
+		lessons = (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8")
+		self.assertIn("check: run:sh .tools/py.sh .tools/check.py gate,", lessons)
+		self.assertIn("[the commit hook asks for it]", self.run_learn("digest")[1])
+		self.assertEqual(self.run_learn("check")[0], 0)
+		self.assertEqual(self.run_learn("rules")[0], 0)
+
+	def test_a_commit_waits_until_the_command_ran_after_the_last_edit(self) -> None:
+		self.note(self.RULE, "project", "--origin", "user", evidence="")
+		never = self.transcript(("Write", ""), ("Bash", "git add -A"))
+		code, err = self.hook('git commit -m "x"', never)
+		self.assertEqual(code, 2)
+		self.assertIn("BLOCKED by lesson P-001", err)
+		self.assertIn("sh .tools/py.sh .tools/check.py gate", err)
+		before_edit = self.transcript(("Bash", "python -B .tools/check.py gate"), ("Edit", ""))
+		self.assertEqual(self.hook("git commit -m x", before_edit)[0], 2)
+		after_edit = self.transcript(("Edit", ""), ("Bash", "sh .tools/py.sh -B .tools/check.py gate --next"))
+		self.assertEqual(self.hook("git commit -m x", after_edit)[0], 0)
+		self.assertEqual(self.hook("sh .tools/py.sh .tools/check.py gate && git -c core.autocrlf=false commit -m x", never)[0], 0)
+
+	def test_the_user_scope_holds_a_commit_rule_for_every_mod(self) -> None:
+		self.assertEqual(self.note(self.RULE, "user")[0], 0)
+		self.assertEqual(self.hook("git commit -m x", self.transcript(("Write", "")))[0], 2)
+
+	def test_only_a_kit_command_can_be_a_commit_rule(self) -> None:
+		code, _, err = self.note("Run the gate before commits.", "project", "--check", "run:rm -rf docs")
+		self.assertEqual(code, 1)
+		self.assertIn("a kit command and nothing else", err)
+		self.assertEqual(self.note("Check before commits.", "project", "--check", "run:sh .tools/py.sh .tools/check.py gate; rm x")[0], 1)
+		self.assertEqual(self.note("Gate before commits.", "project", "--check", "run:sh .tools/py.sh .tools/check.py gate")[0], 0)
+
+	def test_the_hook_lets_everything_else_through(self) -> None:
+		self.note(self.RULE, "project", "--origin", "user", evidence="")
+		never = self.transcript(("Write", ""))
+		self.assertEqual(self.hook("git status", never)[0], 0)
+		self.assertEqual(self.hook("git commit -m x", never, tool="Edit")[0], 0)
+		self.assertEqual(self.hook("git commit -m x", str(Path(self.temp.name) / "missing.jsonl"))[0], 0)
+		out, err = io.StringIO(), io.StringIO()
+		with unittest.mock.patch("sys.stdin", io.StringIO("not json")), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+			self.assertEqual(learn.main(["--root", str(self.root), "hook", "pre-tool"], home=self.home, today=DAY1), 0)
+
+	def test_no_commit_rule_means_no_block(self) -> None:
+		self.note("Every option has an ai_chance block.")
+		self.assertEqual(self.hook("git commit -m x", self.transcript(("Write", "")))[0], 0)
+
 class Curate(Base):
 	def test_unconfirmed_agent_items_go_stale_but_age_alone_never_hides_or_archives_them(self) -> None:
 		self.note("Agent lesson.")

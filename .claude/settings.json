@@ -59,6 +59,16 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/learn/learn.py\" --root \"${CLAUDE_PROJECT_DIR}\" hook pre-tool",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
