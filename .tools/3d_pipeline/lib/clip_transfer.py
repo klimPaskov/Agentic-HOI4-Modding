@@ -311,8 +311,15 @@ def solve_limb(target: "Rig", world_rot: Dict[int, np.ndarray], limb: Tuple[int,
     world_rot[tb] = arc(pos[tc] - pos[tb], end - pos[tb]) @ world_rot[tb]
 
 
-def transfer_clip(source: Rig, target: Rig, channels: Dict[int, Dict[str, Tuple[np.ndarray, np.ndarray]]]) -> Tuple[np.ndarray, Dict[int, Dict[str, np.ndarray]]]:
-    """(times, target node -> path -> per-frame values) of one source clip moved onto the target, by the rules of the module text."""
+def transfer_clip(source: Rig, target: Rig, channels: Dict[int, Dict[str, Tuple[np.ndarray, np.ndarray]]],
+                  in_place: str = "mean") -> Tuple[np.ndarray, Dict[int, Dict[str, np.ndarray]]]:
+    """(times, target node -> path -> per-frame values) of one source clip moved onto the target, by the rules of the module text.
+
+    `in_place` says what happens to the hips' level drift: "mean" takes the clip's mean level shift away (the route plays clips in place),
+    "start" takes the first frame's level shift away so the clip begins at the origin and keeps its travel (a death that falls), "none" keeps all."""
+
+    if in_place not in ("mean", "start", "none"):
+        raise TransferError(f"in_place must be mean, start or none, not {in_place}")
 
     times = clip_times(channels)
     hips = hips_name(list(target.joints))
@@ -360,7 +367,7 @@ def transfer_clip(source: Rig, target: Rig, channels: Dict[int, Dict[str, Tuple[
     # level motion around its own mean: the mean of the level shift is taken away, the height kept.
     shifts_arr = np.asarray(shifts)
     if len(shifts_arr):
-        mean = shifts_arr.mean(axis=0)
+        mean = shifts_arr.mean(axis=0) if in_place == "mean" else shifts_arr[0].copy() if in_place == "start" else np.zeros(3)
         mean[1] = 0.0
         parent_world = target.rest_world[target.parent[t_hips]]
         rest_t = np.asarray(target.nodes[t_hips].get("translation", [0.0, 0.0, 0.0]), float)
