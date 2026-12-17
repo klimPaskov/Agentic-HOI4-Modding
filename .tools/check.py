@@ -176,6 +176,15 @@ def run_guidance(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[st
 	if completed.returncode not in (0, 1) or (completed.returncode == 1 and not findings):
 		tail = (completed.stderr or completed.stdout).strip().splitlines()[-3:]
 		return findings, f"check_guidance_size.py exited {completed.returncode}: {' | '.join(tail)}"
+	# Tripo and RunPod links in docs and agent texts carry the referral code (check_referral_links.py).
+	referral = subprocess.run([sys.executable, "-B", str(TOOLS / "sync" / "check_referral_links.py")],
+		cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+	for line in referral.stdout.splitlines():
+		plain = re.match(r"REFERRAL: (\S+?):(\d+) (.+)", line)
+		if plain:
+			findings.append(Finding("guidance", "GUIDE-REFERRAL", "error", plain.group(1), int(plain.group(2)), plain.group(3)))
+	if referral.returncode not in (0, 1):
+		return findings, f"check_referral_links.py exited {referral.returncode}"
 	return findings, None
 
 
@@ -348,7 +357,7 @@ CHECKS = (
 		run_report_tool("shelf", "audits/audit_shelf.py")),
 	Check("lessons", ("common/", "events/", "history/", "interface/", "localisation/", "gfx/", "map/", "sound/", "music/", "docs/mod/lessons.md"), True,
 		run_report_tool("lessons", "learn/learn.py", ("rules",))),
-	Check("guidance", ("CLAUDE.md", "AGENTS.md", "CLAUDE_template.md", "AGENTS_template.md", ".claude/", ".tools/sync/"), True,
+	Check("guidance", ("CLAUDE.md", "AGENTS.md", "CLAUDE_template.md", "AGENTS_template.md", ".claude/", ".tools/sync/", "docs/", "README.md"), True,
 		run_guidance),
 	Check("generators", generator_prefixes(), True, run_generators),
 	Check("tests", (".tools/", ".claude/skills/"), True, run_tests),

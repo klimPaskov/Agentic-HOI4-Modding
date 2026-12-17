@@ -1,6 +1,6 @@
 # 3D units on Tripo's Agentic Canvas
 
-Tripo's [Agentic Canvas](https://studio.tripo3d.ai/canvas) chains Tripo's tools as nodes on one page. Each [preset](3d-units.md#presets) of the 3D route has a Canvas workflow that makes the same files as its card. Use it if you like working on one page. The card stays the default, because the Canvas costs more and is not on every account yet.
+Tripo's [Agentic Canvas](https://studio.tripo3d.ai/canvas) chains Tripo's tools as nodes on one page. No Tripo account yet? Sign up with the [Tripo referral link](https://studio.tripo3d.ai/?utm_source=creator_invite&utm_medium=linkcopy&utm_campaign=referral_landing_page&invite_code=WZ7AIS&uid=2251799817726814). Each [preset](3d-units.md#presets) of the 3D route has a Canvas workflow that makes the same files as its card. Use it if you like working on one page. The card stays the default, because the Canvas costs more and is not on every account yet.
 
 **Read this first.**
 
