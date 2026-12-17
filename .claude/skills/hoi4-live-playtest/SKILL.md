@@ -33,6 +33,10 @@ The recorded answer names one of these, and the agent follows it without asking 
 
 The answer may also limit how: for example only while the user is away from the computer, only one game instance, or never on this machine. Follow it as written.
 
+## Load loop
+
+Before the smoke test, and again before a new-mod build is called ready, run the load loop in `references/load-loop.md`. It needs no save and no new game, only a start to the main menu, and it records its result with `python -B .tools/check.py game-load record --log <file>`. Add that record to the smoke test's `evidence`.
+
 ## Smoke test
 
 The smoke test is the in-game check of a whole build. With a provider that supports it:
@@ -76,3 +80,4 @@ Use one corrected retry for a failed call, then stop that test path. Distinguish
 
 - references/setup.md: provider choice, setup and update/repair.
 - references/hoi4-live-tools.md: provider-specific operations, installed with that runtime.
+- references/load-loop.md: load the mod in the game, read `error.log`, fix and load again, then `check.py game-load record`. Run it before any "ready" for a new mod.
