@@ -26,16 +26,12 @@ PROTO.register("balance_of_power", (() => {
 		for (const r of ranges) if (v >= r.min && v < r.max) return r;
 		return v < 0 ? ranges[0] : ranges[ranges.length - 1];
 	}
-	// A range is left only when the balance is MARGIN past its edge, and entered at the edge it crosses. A balance that rests on a
-	// boundary then changes range once, not every day or two, and the log and the modifier do not flicker.
-	const MARGIN = 0.02;
-	const MARGIN_NOTE = `A range changes only when the balance is ${MARGIN * 100} points past its edge, so a balance resting on a boundary does not flip back and forth.`;
-	const here = () => (st().range && rangeById[st().range]) || rangeOf(st().value);
-	function nextRange(v) {
-		const cur = st().range ? rangeById[st().range] : null;
-		if (cur && v >= cur.min - MARGIN && v < cur.max + MARGIN) return cur;
-		return rangeOf(v);
-	}
+	// The range changes at the game's own boundary, so the page shows the real oscillation. The log does not repeat it: crossings of one
+	// boundary within a week are folded into one line ("crossed 60 four times this week").
+	const NOTE = "A range changes exactly at its boundary, as in the game. Repeated crossings of one boundary within a week are logged as one line.";
+	const TIMES = ["once", "twice", "three times", "four times", "five times", "six times", "seven times", "eight times", "nine times", "ten times"];
+	const here = () => rangeOf(st().value);
+	const nextRange = v => rangeOf(v);
 	const sideOf = r => (r.side === "left" ? B.left : r.side === "right" ? B.right : null);
 	const colorOf = r => (r.side === "left" ? B.left.color : r.side === "right" ? B.right.color : CENTER_COLOR);
 
@@ -57,11 +53,22 @@ PROTO.register("balance_of_power", (() => {
 	function settle(announce) {
 		const r = nextRange(st().value);
 		if (st().range === r.id) return;
+		const previous = st().range;
 		st().range = r.id;
+		const from = rangeById[previous];
 		syncModifier();
 		if (announce) {
 			const side = sideOf(r);
-			R.log(`The balance enters <b>${R.esc(r.name)}</b>${side ? ` (${R.esc(side.name)})` : ""}.${r.modifier ? ` Gains <b>${R.esc(r.modifier.name)}</b>.` : ""}`);
+			const enters = `The balance enters <b>${R.esc(r.name)}</b>${side ? ` (${R.esc(side.name)})` : ""}.${r.modifier ? ` Gains <b>${R.esc(r.modifier.name)}</b>.` : ""}`;
+			// Next-door ranges share a boundary (the higher one's minimum). Crossing it again within a week updates the same line.
+			const next = from && Math.abs(ranges.indexOf(from) - ranges.indexOf(r)) === 1;
+			const bound = next ? Math.max(from.min, r.min) : null;
+			const key = next ? "cross:" + bound : null;
+			const entry = key ? R.S.log.find(l => l.key === key && R.S.day - l.first < 7) : null;
+			if (entry) {
+				entry.count += 1;
+				entry.text = `The balance crossed <b>${R.whole(bound * 100)}</b> ${TIMES[Math.min(entry.count, TIMES.length) - 1]} this week. It is in <b>${R.esc(r.name)}</b> now.`;
+			} else R.log(enters, undefined, key ? { key, first: R.S.day, count: 1 } : undefined);
 		}
 	}
 
@@ -250,7 +257,7 @@ PROTO.register("balance_of_power", (() => {
 		ui.net.className = "src-row net";
 		ui.sources.appendChild(ui.net);
 		ui.rangesBody = root.querySelector(".bop-ranges .body");
-		root.querySelector(".bop-note").textContent = MARGIN_NOTE;
+		root.querySelector(".bop-note").textContent = NOTE;
 		ranges.forEach(r => {
 			const row = document.createElement("div");
 			const side = sideOf(r);

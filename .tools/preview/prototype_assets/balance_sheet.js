@@ -404,7 +404,7 @@ PROTO.register("balance_sheet", (() => {
 					const name = `${d.label} (cooldown)`;
 					R.apply([{ remove_modifier: name }, { modifier: { name, text: `Taken: ${[payText(d.pays, -1), payText(d.gives, 1)].filter(Boolean).join(", ")}`, days: d.cool } }], "decision");
 				},
-				block: (d, id, need, have) => R.log(`<b>${R.esc(d.label)}</b> is ready but cannot be paid: it needs ${num3(need)} ${R.esc(R.label(id))} and ${R.whole(have)} is in store.`, R.S.day - 1),
+				block: (d, id, need, have) => R.log(`<b>${R.esc(d.label)}</b> is ready but cannot be paid: it needs ${num3(need)} ${R.esc(R.label(id))} and ${R.whole(have)} is in store.`),
 			});
 			// Say once when a store fills.
 			for (const id of new Set(rows.filter(r => r.resource).map(r => r.resource))) {
