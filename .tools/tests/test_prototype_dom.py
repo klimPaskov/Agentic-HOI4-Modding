@@ -59,6 +59,20 @@ def run_page(exe: str, page: Path, profile: Path) -> dict:
 
 
 class EveryKindInABrowser(unittest.TestCase):
+	def check_extra(self, name: str, kind: str, extra: dict) -> None:
+		for check in ("dayText", "shownVs", "spaceToggled", "spaceSwallowed", "spaceStartsNothing", "noOneDays"):
+			self.assertTrue(extra.get(check), f"{name}: {check} failed: {extra}")
+		if "spaceLeavesInputs" in extra:
+			self.assertTrue(extra["spaceLeavesInputs"], f"{name}: Space was taken from a slider")
+		if kind == "tech_tree":
+			self.assertTrue(extra.get("slotsRelease"), f"{name}: fewer slots did not release the technologies: {extra}")
+			self.assertGreaterEqual(extra.get("metaContrast", 0), 4.5, f"{name}: text on a technology box is under 4.5:1")
+		if kind == "balance_of_power":
+			self.assertTrue(extra.get("holdsAtBoundary") and extra.get("leavesPastMargin"), f"{name}: the range does not hold at a boundary: {extra}")
+		if kind == "balance_sheet":
+			for check in ("winterStalls", "summerFlows", "takenDecisionsListed", "topBarFirst"):
+				self.assertTrue(extra.get(check), f"{name}: {check} failed: {extra}")
+
 	def test_controls_play_and_reset_returns_to_the_start(self) -> None:
 		exe = browser()
 		if not exe:
@@ -87,6 +101,7 @@ class EveryKindInABrowser(unittest.TestCase):
 					self.assertEqual(out["resetDiff"], [], f"{path.stem}: Reset left state behind")
 					self.assertEqual(out["logAfterReset"], out["logAtStart"], f"{path.stem}: the log was not cleared")
 					self.assertEqual(out["buttonText"], "Reset")
+					self.check_extra(path.stem, design["kind"], out.get("extra") or {})
 					if design["kind"] in prototype.TREE_KINDS:
 						tree = out.get("tree") or {}
 						self.assertTrue(tree.get("panned"), f"{path.stem}: dragging the background does not pan: {tree}")
@@ -98,6 +113,11 @@ class EveryKindInABrowser(unittest.TestCase):
 						self.assertTrue(tree.get("layoutSurvivesReset"), f"{path.stem}: Reset lost the arranged layout")
 						self.assertTrue(tree.get("undone"), f"{path.stem}: Undo did not put the node back")
 						self.assertTrue(tree.get("layoutCleared"), f"{path.stem}: Reset layout left moved nodes")
+						self.assertTrue(tree.get("relayoutAsks"), f"{path.stem}: Reset layout did not ask first or does not say it clears the undo history: {tree}")
+						self.assertTrue(tree.get("keyAfterToolbarClick"), f"{path.stem}: the tree keys stopped after a toolbar click: {tree}")
+						self.assertTrue(tree.get("keyLeavesSlidersAlone"), f"{path.stem}: a tree key was taken from a slider: {tree}")
+						if design["kind"] == "tech_tree":
+							self.assertTrue(tree.get("staysInYear"), f"{path.stem}: a technology left its year column: {tree}")
 
 
 if __name__ == "__main__":

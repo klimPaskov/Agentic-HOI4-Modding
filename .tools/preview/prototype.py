@@ -286,7 +286,8 @@ def index_html(store: Path, entries: List[Dict[str, Any]]) -> str:
 			f"<span class='pm'>Built {html.escape(entry['built'])} from {html.escape(entry['design'])}"
 			f"<span class='open' style='float:right'>Play ›</span></span></a>")
 	body = (f"<p class='ingame'>Playable drafts of designs, made before the script. Each is a draft, never the game. "
-		"Open one, click its controls and run the clock to feel how the mechanic plays.</p>"
+		"Open one, click its controls and run the clock to feel how the mechanic plays. "
+		"The render of the real files with HOI4 Agent Tools is the check that counts, not a page here.</p>"
 		f"<div class='protos' style='margin-top:12px'>{''.join(cards) or '<p>No prototypes yet.</p>'}</div>")
 	return frame.page("Prototypes", "prototypes.html", body, store=store, script="", extra_style=INDEX_STYLE)
 

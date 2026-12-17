@@ -117,6 +117,26 @@ class DesignChecks(unittest.TestCase):
 		del self.design["focus_tree"]["agent_tools"]
 		self.assertIn("focus_tree.agent_tools is missing: lay the draft out with HOI4 Agent Tools", self.faults())
 
+	def test_the_plan_agrees_with_the_design_on_cost_icon_and_continuous_focuses(self) -> None:
+		plan = self.design["focus_tree"]["agent_tools"]["plan"]
+		self.assertEqual(self.faults(), "")
+		self.assertEqual(plan["continuousFocusIds"], [])
+		final = next(f for f in plan["focuses"] if f["id"] == "the_league_complete")
+		self.assertEqual(final["cost"], 14)  # $final_focus_weeks, 98 days
+		plan["focuses"][0]["cost"] = 10
+		self.assertIn("focus 'the_gathering': the Agent Tools plan has cost 10, the design takes 49 days, so its cost is 7", self.faults())
+		plan["focuses"][0]["cost"] = 7
+		plan["focuses"][1]["icons"][0]["sprite"] = "GFX_goal_generic_political_pressure"
+		self.assertIn("focus 'the_alpine_corps': the Agent Tools plan has icon", self.faults())
+		plan["focuses"][1]["icons"][0]["sprite"] = self.design["focus_tree"]["focuses"][1]["icon"]
+		plan["continuousFocusIds"] = ["DEN_undermine_overlord_continuous_focus"]
+		self.assertIn("continuousFocusIds lists 1 continuous focuses", self.faults())
+
+	def test_the_export_hands_the_plan_over_as_it_is(self) -> None:
+		script = (PREVIEW / "prototype_assets" / "focus_tree.js").read_text(encoding="utf-8")
+		self.assertIn("JSON.parse(JSON.stringify(tools.plan))", script)
+		self.assertNotIn("cost =", script.split("applyLayout")[1].split("exportNote")[0])
+
 	def test_unknown_kind_and_schema(self) -> None:
 		bad = copy.deepcopy(self.design)
 		bad["schema"] = "x"
@@ -163,6 +183,38 @@ class FocusTreeLayout(unittest.TestCase):
 	def test_a_refused_click_answers_with_its_reason(self) -> None:
 		script = (PREVIEW / "prototype_assets" / "focus_tree.js").read_text(encoding="utf-8")
 		self.assertIn("R.refuse(", script)
+
+
+class ReviewFixes(unittest.TestCase):
+	def test_political_power_comes_first_in_the_top_bar_of_every_sample(self) -> None:
+		for path in sorted(prototype.SAMPLES.glob("*.json")):
+			ids = [r["id"] for r in json.loads(path.read_text(encoding="utf-8")).get("resources") or []]
+			if "political_power" in ids:
+				self.assertEqual(ids[0], "political_power", path.stem)
+
+	def test_no_page_writes_a_count_of_days_without_the_plural_helper(self) -> None:
+		for path in sorted((PREVIEW / "prototype_assets").glob("*.js")):
+			if path.name == "selftest.js":
+				continue
+			self.assertNotRegex(path.read_text(encoding="utf-8"), r"\$\{[^}]*\} days", path.name)
+
+	def test_the_gallery_says_the_render_of_the_real_files_is_the_check_that_counts(self) -> None:
+		with tempfile.TemporaryDirectory() as folder:
+			self.assertEqual(prototype.main(["--root", folder, "build", "--sample", "kessmark-focus-tree"]), 0)
+			index = (Path(folder) / prototype.STORE / "prototypes.html").read_text(encoding="utf-8")
+			self.assertIn("Each is a draft, never the game.", index)
+			self.assertIn("The render of the real files with HOI4 Agent Tools is the check that counts", index)
+
+	def test_space_belongs_to_the_clock_and_enter_starts_things(self) -> None:
+		for name in ("focus_tree", "tech_tree", "decisions"):
+			script = (PREVIEW / "prototype_assets" / f"{name}.js").read_text(encoding="utf-8")
+			self.assertNotIn('ev.key === " "', script, name)
+		runtime = (PREVIEW / "prototype_assets" / "runtime.js").read_text(encoding="utf-8")
+		self.assertIn('"keyup"', runtime)  # the release is swallowed too, so a focused button is not clicked
+
+	def test_a_reset_puts_the_speed_back(self) -> None:
+		runtime = (PREVIEW / "prototype_assets" / "runtime.js").read_text(encoding="utf-8")
+		self.assertRegex(runtime, r"lastSpeed = 3;\s*S = fresh\(\);")
 
 
 class Command(unittest.TestCase):

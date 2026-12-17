@@ -118,11 +118,13 @@ Effects are a list. Each item is one of these:
 ```
 
 - `prerequisites` is a list of OR groups that must all be met, as in the game.
-- A focus has no `x` or `y`. Its place comes from HOI4 Agent Tools, the one layout logic of the kit. Write the tree as a focus plan with auto positions, call `hoi4.focus_rewrite`, then `hoi4.focus_inspect`. Copy `plans[0]` of the inspect artifact into `focus_tree.agent_tools.plan` and `layouts[0].layout` into `focus_tree.agent_tools.layout`, with `relative_path` set to the focus file. The check refuses a focus with `x` or `y`, a focus the layout does not place, and prerequisites or exclusive focuses that differ from the plan.
+- A focus has no `x` or `y`. Its place comes from HOI4 Agent Tools, the one layout logic of the kit. Write the tree as a focus plan with auto positions, call `hoi4.focus_rewrite`, then `hoi4.focus_inspect`. Copy `plans[0]` of the inspect artifact into `focus_tree.agent_tools.plan` and `layouts[0].layout` into `focus_tree.agent_tools.layout`, with `relative_path` set to the focus file. The check refuses a focus with `x` or `y`, a focus the layout does not place, and prerequisites or exclusive focuses that differ from the plan. The plan must also agree with the design on what the export hands to `hoi4.focus_rewrite`: each focus's `cost` is its days divided by 7 (a cost is in weeks) and its first icon sprite is the focus's `icon`, and `continuousFocusIds` is empty, because the draft has no continuous focuses and the game's own are not the mod's.
 - After nodes are moved on the page, the export holds `focus_tree.agent_tools.focus_rewrite`: the arguments of `hoi4.focus_rewrite`, with each moved focus fixed and pinned in the plan. Pass them as they are. Then render the real tree with `hoi4.focus_render` and read its layout verdict. That render of the real files is the check that counts, not the page.
 - A partner listed in `mutually_exclusive` must list this focus back.
 - `icon` is a sprite name such as `GFX_focus_generic_large_navy`. When the game folder is found, the page shows the real icon.
-- Click an open focus to start it. The clock completes it, applies its effects and opens the next focuses.
+- Click an open focus to start it. The clock completes it, applies its effects and opens the next focuses. Enter starts a focused focus. Space only pauses and resumes the clock.
+- Each required parent has its own line into the focus. A line from an OR group is dashed. The hover tooltip is short, and a click pins the full details in the side panel.
+- The tree keys (arrows, + and -, F or 0, Ctrl+Z) work while the pointer is over the tree and after any click on its toolbar. They leave sliders and fields alone. Reset layout asks a second click, because it clears the undo history.
 
 ### decisions
 
@@ -130,15 +132,17 @@ A decision category with decisions and missions. Each decision has a cost in res
 
 ### balance_of_power
 
-Two sides, a value from -1 to 1, named ranges with their effects, a daily drift and the actions that push it. Condition key: `range`.
+Two sides, a value from -1 to 1, named ranges with their effects, a daily drift and the actions that push it. Condition key: `range`. A range is left only when the balance is 2 points past its edge, so a balance resting on a boundary changes range once and does not flip every day or two. The page says so beside the ranges.
 
 ### tech_tree
 
-Folders and technologies with their years, research slots and cost, and a penalty for researching ahead of time. Condition key: `tech`.
+Folders and technologies with their years, research slots and cost, and a penalty for researching ahead of time. Condition key: `tech`. A technology can be moved only inside its own year column. Lowering the research slots below the number of technologies running takes the last ones out of their slots, progress kept, and says so in the log.
 
 ### balance_sheet
 
 Rows of income and expense, each an expression over numbers and resources, with totals, warnings and a projection over the coming weeks.
+
+`balance_sheet.season` is an optional gauge that follows the calendar: `{"resource": "snowline", "label": "Snowline", "closed_months": [11, 12, 1, 2, 3], "closure": "$snowline_closure"}`. The resource reads `closure` (0 to 100) in the closed months and 0 in the others, on the page and on every day of the projection. A row that names it, such as `$toll_daily * #period * (100 - @snowline) / 100`, stalls in the closed months. The closure number is the gauge's slider. A decision the clock takes stays under Active effects while its cooldown runs. A decision that cannot be paid is dated the day before the clock reaches the date the stores were short.
 
 Every kind's fields are listed with a sample in `.tools/preview/prototype_samples/`, and each kind's check is in `.tools/preview/prototype_kinds/<kind>.py`.
 
