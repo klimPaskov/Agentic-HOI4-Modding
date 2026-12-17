@@ -151,17 +151,11 @@ def check_decisions(items: Any, faults: List[str], numbers: Set[str], resources:
 	return names
 
 
-def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
-	faults: List[str] = []
-	if section.get("period") not in PERIODS:
-		faults.append(f"balance_sheet.period must be one of {', '.join(PERIODS)}")
-	sections = section.get("sections")
-	if not isinstance(sections, list) or not sections:
-		return faults + ["balance_sheet.sections must list the sections of rows"]
-	resources = common.resource_ids(design)
-	numbers = {n.get("id") for n in design.get("numbers") or [] if isinstance(n, dict)}
-	common.ids(sections, "balance_sheet.sections", faults)
-	decision_ids = check_decisions(section.get("decisions"), faults, numbers, resources)
+def label_missing(item: Dict[str, Any]) -> bool:
+	return not isinstance(item.get("label"), str) or not item["label"].strip()
+
+
+def collect_rows(sections: List[Any], faults: List[str]) -> List[Dict[str, Any]]:
 	rows: List[Dict[str, Any]] = []
 	for s_index, sec in enumerate(sections):
 		where = f"balance_sheet.sections[{s_index}]"
@@ -174,20 +168,38 @@ def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
 		if not isinstance(items, list) or not items:
 			faults.append(f"{where}: needs rows")
 			continue
-		for index, row in enumerate(items):
-			if isinstance(row, dict):
-				rows.append(row)
-	totals = section.get("totals") or []
-	if not isinstance(totals, list):
-		faults.append("balance_sheet.totals must be a list")
-		totals = []
-	all_items = rows + [t for t in totals if isinstance(t, dict)]
-	names = common.ids(all_items, "balance_sheet rows and totals", faults)
-	for name in names & set(RESERVED):
-		faults.append(f"balance_sheet: '{name}' is reserved ('#period' is the days in the period)")
-	row_ids = {r.get("id") for r in rows if isinstance(r.get("id"), str)}
-	total_ids = {t.get("id") for t in totals if isinstance(t, dict) and isinstance(t.get("id"), str)}
-	graph: Dict[str, Set[str]] = {}
+		rows.extend(row for row in items if isinstance(row, dict))
+	return rows
+
+
+def row_extras(row: Dict[str, Any], where: str, faults: List[str], decision_ids: Set[str], resources: Set[str]) -> None:
+	"""The decision, tooltip and resource of a row."""
+	if "decision" in row:
+		if row["decision"] not in decision_ids:
+			faults.append(f"{where}: decision '{row['decision']}' is not a decision of balance_sheet.decisions")
+		elif row.get("kind") == "stat":
+			faults.append(f"{where}: a stat row has no decision")
+	if "tooltip" in row and not isinstance(row["tooltip"], str):
+		faults.append(f"{where}: tooltip must be text")
+	resource = row.get("resource")
+	if resource is None:
+		return
+	if resource not in resources:
+		faults.append(f"{where}: resource '{resource}' is not a resource of the design")
+	elif row.get("kind") == "stat":
+		faults.append(f"{where}: a stat row does not feed a resource (use income or expense)")
+
+
+def check_row(row: Dict[str, Any], where: str, faults: List[str], numbers: Set[str], resources: Set[str], names: Set[str], decision_ids: Set[str]) -> None:
+	if label_missing(row):
+		faults.append(f"{where}: needs a label")
+	if row.get("kind") not in ROW_KINDS:
+		faults.append(f"{where}: kind must be one of {', '.join(ROW_KINDS)}")
+	check_formula(row.get("value"), f"{where}.value", faults, numbers, resources, names)
+	row_extras(row, where, faults, decision_ids, resources)
+
+
+def row_faults(sections: List[Any], faults: List[str], graph: Dict[str, Set[str]], numbers: Set[str], resources: Set[str], names: Set[str], decision_ids: Set[str]) -> None:
 	for s_index, sec in enumerate(sections):
 		if not isinstance(sec, dict) or not isinstance(sec.get("rows"), list):
 			continue
@@ -196,40 +208,25 @@ def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
 			if not isinstance(row, dict):
 				faults.append(f"{where}: must be an object")
 				continue
-			if not isinstance(row.get("label"), str) or not row["label"].strip():
-				faults.append(f"{where}: needs a label")
-			if row.get("kind") not in ROW_KINDS:
-				faults.append(f"{where}: kind must be one of {', '.join(ROW_KINDS)}")
-			check_formula(row.get("value"), f"{where}.value", faults, numbers, resources, names)
-			if "decision" in row:
-				if row["decision"] not in decision_ids:
-					faults.append(f"{where}: decision '{row['decision']}' is not a decision of balance_sheet.decisions")
-				elif row.get("kind") == "stat":
-					faults.append(f"{where}: a stat row has no decision")
-			if "tooltip" in row and not isinstance(row["tooltip"], str):
-				faults.append(f"{where}: tooltip must be text")
-			resource = row.get("resource")
-			if resource is not None:
-				if resource not in resources:
-					faults.append(f"{where}: resource '{resource}' is not a resource of the design")
-				elif row.get("kind") == "stat":
-					faults.append(f"{where}: a stat row does not feed a resource (use income or expense)")
+			check_row(row, where, faults, numbers, resources, names, decision_ids)
 			if isinstance(row.get("id"), str):
 				graph[row["id"]] = row_refs(row.get("value"))
+
+
+def total_faults(totals: List[Any], faults: List[str], graph: Dict[str, Set[str]], numbers: Set[str], resources: Set[str], names: Set[str]) -> None:
 	for index, total in enumerate(totals):
 		where = f"balance_sheet.totals[{index}]"
 		if not isinstance(total, dict):
 			faults.append(f"{where}: must be an object")
 			continue
-		if not isinstance(total.get("label"), str) or not total["label"].strip():
+		if label_missing(total):
 			faults.append(f"{where}: needs a label")
 		check_formula(total.get("value"), f"{where}.value", faults, numbers, resources, names)
 		if isinstance(total.get("id"), str):
 			graph[total["id"]] = row_refs(total.get("value"))
-	cycle = find_cycle(graph)
-	if cycle:
-		faults.append(f"balance_sheet: rows form a cycle ({' -> '.join(cycle)}), a row cannot depend on itself")
-	extra = {"row": row_ids, "total": total_ids}
+
+
+def warning_faults(section: Dict[str, Any], faults: List[str], extra: Dict[str, Any], resources: Set[str]) -> None:
 	warnings = section.get("warnings") or []
 	if not isinstance(warnings, list):
 		faults.append("balance_sheet.warnings must be a list")
@@ -248,17 +245,52 @@ def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
 			continue
 		common.condition(warning["when"], f"{where}.when", faults, extra, resources)
 		numeric_values(warning["when"], f"{where}.when", faults)
-	projection = section.get("projection")
-	if projection is not None:
-		where = "balance_sheet.projection"
-		if not isinstance(projection, dict):
-			faults.append(f"{where}: must be an object")
-		else:
-			if projection.get("resource") not in resources:
-				faults.append(f"{where}: resource '{projection.get('resource')}' is not a resource of the design")
-			weeks = projection.get("weeks")
-			if not isinstance(weeks, int) or isinstance(weeks, bool) or not 1 <= weeks <= 260:
-				faults.append(f"{where}: weeks must be a whole number from 1 to 260")
-			if "label" in projection and not isinstance(projection["label"], str):
-				faults.append(f"{where}: label must be text")
+
+
+def projection_faults(projection: Any, faults: List[str], resources: Set[str]) -> None:
+	if projection is None:
+		return
+	where = "balance_sheet.projection"
+	if not isinstance(projection, dict):
+		faults.append(f"{where}: must be an object")
+		return
+	if projection.get("resource") not in resources:
+		faults.append(f"{where}: resource '{projection.get('resource')}' is not a resource of the design")
+	weeks = projection.get("weeks")
+	if not isinstance(weeks, int) or isinstance(weeks, bool) or not 1 <= weeks <= 260:
+		faults.append(f"{where}: weeks must be a whole number from 1 to 260")
+	if "label" in projection and not isinstance(projection["label"], str):
+		faults.append(f"{where}: label must be text")
+
+
+def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
+	faults: List[str] = []
+	if section.get("period") not in PERIODS:
+		faults.append(f"balance_sheet.period must be one of {', '.join(PERIODS)}")
+	sections = section.get("sections")
+	if not isinstance(sections, list) or not sections:
+		return faults + ["balance_sheet.sections must list the sections of rows"]
+	resources = common.resource_ids(design)
+	numbers = {n.get("id") for n in design.get("numbers") or [] if isinstance(n, dict)}
+	common.ids(sections, "balance_sheet.sections", faults)
+	decision_ids = check_decisions(section.get("decisions"), faults, numbers, resources)
+	rows = collect_rows(sections, faults)
+	totals = section.get("totals") or []
+	if not isinstance(totals, list):
+		faults.append("balance_sheet.totals must be a list")
+		totals = []
+	all_items = rows + [t for t in totals if isinstance(t, dict)]
+	names = common.ids(all_items, "balance_sheet rows and totals", faults)
+	for name in names & set(RESERVED):
+		faults.append(f"balance_sheet: '{name}' is reserved ('#period' is the days in the period)")
+	row_ids = {r.get("id") for r in rows if isinstance(r.get("id"), str)}
+	total_ids = {t.get("id") for t in totals if isinstance(t, dict) and isinstance(t.get("id"), str)}
+	graph: Dict[str, Set[str]] = {}
+	row_faults(sections, faults, graph, numbers, resources, names, decision_ids)
+	total_faults(totals, faults, graph, numbers, resources, names)
+	cycle = find_cycle(graph)
+	if cycle:
+		faults.append(f"balance_sheet: rows form a cycle ({' -> '.join(cycle)}), a row cannot depend on itself")
+	warning_faults(section, faults, {"row": row_ids, "total": total_ids}, resources)
+	projection_faults(section.get("projection"), faults, resources)
 	return faults

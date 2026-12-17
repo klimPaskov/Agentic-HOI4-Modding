@@ -220,7 +220,7 @@ const PROTO = (() => {
 	}
 	// The pause button shows the clock's state and toggles it, as the game's does.
 	function showRunning() {
-		const b = document.querySelector(".clock .pause");
+		const b = chrome ? chrome.app.querySelector(".clock .pause") : null;
 		if (!b) return;
 		b.classList.toggle("paused", !timer);
 		b.textContent = timer ? "❚❚" : "▶";
@@ -474,6 +474,7 @@ const PROTO = (() => {
 		const restored = !!S;
 		if (!S) { S = fresh(); initResources(); }
 		buildChrome();
+		showRunning();
 		const kind = kinds[D.kind];
 		if (!kind) throw new Error("No runtime for kind " + D.kind);
 		if (!S.kind || !restored) S.kind = {};

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import json
 import re
 import shutil
@@ -14,7 +13,7 @@ from pathlib import Path
 
 PREVIEW = Path(__file__).resolve().parents[1] / "preview"
 sys.path.insert(0, str(PREVIEW))
-import prototype  # noqa: E402
+import prototype
 
 NAME = "atlantis-tide-budget"
 

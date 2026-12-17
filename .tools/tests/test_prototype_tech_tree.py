@@ -14,7 +14,7 @@ from pathlib import Path
 
 PREVIEW = Path(__file__).resolve().parents[1] / "preview"
 sys.path.insert(0, str(PREVIEW))
-import prototype  # noqa: E402
+import prototype
 
 NAME = "atlantis-research"
 

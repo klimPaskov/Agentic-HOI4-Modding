@@ -230,7 +230,7 @@ def convert(source: Path, target: Path, frames: int, frame: int = 0) -> bool:
 			target.parent.mkdir(parents=True, exist_ok=True)
 			image.save(target, "PNG")
 		return True
-	except Exception:  # an undecodable texture is left out, never an error
+	except (OSError, ValueError, EOFError, SyntaxError, Image.DecompressionBombError):  # an undecodable texture is left out, never an error
 		return False
 
 
@@ -330,7 +330,7 @@ class Skin:
 			data = target.read_bytes()
 			with Image.open(io.BytesIO(data)) as image:
 				return data, image.size
-		except Exception:
+		except (OSError, ValueError, EOFError, SyntaxError, Image.DecompressionBombError):
 			return None
 
 	def image(self, sprite: str, frame: int = 0) -> Optional[Tuple[str, Tuple[int, int], int]]:
@@ -514,7 +514,7 @@ def skin_css(design: Dict[str, Any], mod_root: Path, out_dir: Path, *,
 	css: List[str] = ["/* skin: the game's own interface textures */\n"]
 
 	panel, header, button = skin.image(PANEL), skin.image(HEADER), skin.image(BUTTON)
-	slice_of = lambda image, sprite: skin.sprites[sprite][3] if image else 0  # noqa: E731
+	slice_of = lambda image, sprite: skin.sprites[sprite][3] if image else 0
 	css.append(_frame_rule(".hoi-panel", panel, slice_of(panel, PANEL), "background:#151410;box-shadow:0 2px 6px #0009;"))
 	width = min(slice_of(header, HEADER) or SLICE_CAP, SLICE_CAP)
 	css.append(_frame_rule(".hoi-panel h3", header, slice_of(header, HEADER),
