@@ -52,10 +52,18 @@
 			scroller.scrollTop = py * zoom - my;
 		}
 		function fit() {
-			const w = canvas.offsetWidth, h = canvas.offsetHeight;
-			if (!w || !h) return;
-			zoom = Math.min(1, Math.max(0.3, Math.min((scroller.clientWidth - 8) / w, (scroller.clientHeight - 8) / h)));
-			fitSizer();
+			// Measure the tree as it is laid out now, at full size: a folder or a move changes its size, and the zoom the view had
+			// changes the scroll bars, so lay out once at 100 % and again after the new zoom.
+			for (let pass = 0; pass < 2; pass++) {
+				// The canvas is at least as wide as its sizer, and the sizer is as wide as the last zoom made it: free it first, or the
+				// old zoom is measured as the tree's own width.
+				if (pass === 0) { zoom = 1; sizer.style.width = ""; sizer.style.height = ""; canvas.style.transform = "none"; }
+				if (opts.redraw) opts.redraw();
+				const w = canvas.offsetWidth, h = canvas.offsetHeight;
+				if (!w || !h) return;
+				zoom = Math.min(1, Math.max(0.3, Math.min((scroller.clientWidth - 8) / w, (scroller.clientHeight - 8) / h)));
+				fitSizer();
+			}
 			scroller.scrollLeft = (sizer.offsetWidth - scroller.clientWidth) / 2;
 			scroller.scrollTop = 0;
 		}

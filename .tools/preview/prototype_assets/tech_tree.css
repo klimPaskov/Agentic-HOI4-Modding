@@ -24,9 +24,9 @@
 	radial-gradient(ellipse at 50% 0%,#24313a55,transparent 70%),
 	repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 28px),
 	repeating-linear-gradient(90deg,#ffffff04 0 1px,transparent 1px 28px),#11181e}
-.tech-window .years{position:sticky;top:0;z-index:3;height:36px;background:linear-gradient(#0b1014f2,#0b1014cc);border-bottom:1px solid #2a343c;margin-bottom:0}
+.tech-window .years{position:sticky;top:0;z-index:0;height:36px;background:linear-gradient(#0b1014f2,#0b1014cc);border-bottom:1px solid #2a343c;margin-bottom:0}
 .tech-window .years span{position:absolute;top:0;height:36px;line-height:36px;text-align:center;color:#d9d3bd;font-size:14px;letter-spacing:.05em;border-left:1px solid #ffffff18;box-sizing:border-box;margin-left:-8px;padding-left:8px}
-.tech-window .tree{position:relative}
+.tech-window .tree{position:relative;z-index:1}
 .tech-window .tree svg.links{position:absolute;left:0;top:0;pointer-events:none}
 .tech-window .link{fill:none;stroke:#8d8a7a;stroke-width:3;stroke-linejoin:round;opacity:.7}
 .tech-window .link.lit{stroke:#e6d08c;opacity:1}
