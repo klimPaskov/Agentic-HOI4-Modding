@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static checks for mistakes that make the game reject a mod's script at load, which the other script checks pass.
 
-Found by loading two benchmark mods (Atlantis and Ottoman Empire, built by an agent from one line each) in the game
+Found by loading two benchmark mods (built by an agent from one line each) in the game
 (1.20.1, Linux): 150 to 500 errors each, all from the two mistakes below. The hoi4-scripted-triggers-effects skill already
 said "pass no arguments"; this check makes it a rule an agent cannot skip.
 
@@ -24,11 +24,11 @@ Rules, under the `.tools/lib/report.py` contract:
 
 - `LOAD-LEADER-ID` (error): a character's `navy_leader`, `field_marshal`, `corps_commander`, `advisor` or `scientist` role
   holds an `id =` line. Only `country_leader` roles may keep the old `id = -1`. In the other roles the game logs
-  `Unexpected token: id` and drops the character (found by loading the Atlantis proof mod, 5 Dec: an admiral and a field
+  `Unexpected token: id` and drops the character (found by loading a benchmark proof mod, 5 Dec: an admiral and a field
   marshal copied the `id = -1` of the country leader). Delete the line (`hoi4-characters-leaders`).
 
 - `LOAD-DESCRIPTOR-VERSION`, `LOAD-IDEA-HIDDEN-KEY`, `LOAD-COUNTRY-NAMES` and `LOAD-COUNTRY-BOOKMARK`: see `country_rules.py`
-  (found by loading the Atlantis proof mod in game 1.20.1: `supported_version="1.*"`, `hidden = yes` in an idea, a new
+  (found by loading a benchmark proof mod in game 1.20.1: `supported_version="1.*"`, `hidden = yes` in an idea, a new
   country without a name list and without a bookmark entry).
 
 Files named `hoi4ms_*` are Setup components and are skipped.
