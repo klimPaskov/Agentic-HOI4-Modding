@@ -9,7 +9,7 @@
    ```text
    name="My Mod"
    version="1.0"
-   supported_version="1.*"
+   supported_version="1.20.*"
    ```
 
    The game's launcher also needs a `my_mod.mod` file beside the mod folder, in `Documents/Paradox Interactive/Hearts of Iron IV/mod/` (on Linux `~/.local/share/Paradox Interactive/Hearts of Iron IV/mod/`), with the same lines plus `path="<full path of the mod folder>"`.

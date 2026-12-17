@@ -4,8 +4,13 @@
     py -3.13 -B .tools/3d_pipeline/tripo/access_route.py --json       for the agent
     py -3.13 -B .tools/3d_pipeline/tripo/access_route.py --probe-api  also check the key against Tripo's free balance endpoint
 
-Three routes reach Tripo. The user picks one, and the agent uses the first that is ready unless the user names another:
+Four routes reach Tripo. The user picks one, and the agent uses the first that is ready unless the user names another:
 
+- `mcp`: Tripo Studio MCP, Tripo's own hosted MCP server, connected in the user's coding client with the user's own Tripo sign-in
+  (OAuth in the browser, no key). It needs no browser automation and is the first choice when connected. This script cannot see a
+  client's live connections: the agent looks for the `tripo_get_model_task` tool in its own tool list, makes one free read-only call
+  (`tripo_list_model_tasks`), and passes the answer as `--mcp connected` or `--mcp missing` (or HOI4_TRIPO_MCP). Without it the script
+  only reports which client configuration files name the server's address, read-only.
 - `chrome`: the agent drives the Tripo website in the user's own Chrome through the Claude in Chrome extension, under the
   user's own sign-in. This script can only see whether Chrome is installed. The agent checks that the extension is
   connected with its own browser tools before the first Tripo step.
@@ -30,6 +35,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from lib import tripo_mcp
 
 TRIPO_KEY_ENV = "TRIPO_API_KEY"
 TRIPO_BALANCE_URL = "https://api.tripo3d.ai/v2/openapi/user/balance"
@@ -73,9 +82,37 @@ def probe_api_key(key: str, timeout: int = 20) -> Dict[str, Any]:
     return {"ok": False, "detail": "Tripo answered without a balance"}
 
 
-def detect(probe_api: bool = False, environ: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+def mcp_route(state: Optional[str], configured: List[str]) -> Dict[str, Any]:
+    """The MCP route from the agent's own check (`connected`, `missing` or None) and the configured clients."""
+
+    config = tripo_mcp.load()
+    url = config["server"]["url"]
+    lines = tripo_mcp.setup_lines(config)
+    setup = (
+        f"Connect Tripo Studio MCP ({url}) in your coding client, then sign in to Tripo in the browser page it opens and press Allow "
+        "access. Claude Code: " + " then ".join(lines["claude_code"]["setup"]) + ". Codex: " + " then ".join(lines["codex"]["setup"])
+        + ". Other clients and the full steps: " + SETUP_PAGE + ". No Tripo account yet: the invite link in docs/3d-resources.md#tripo-sign-up."
+    )
+    where = f" (named in the configuration of {', '.join(configured)})" if configured else ""
+    if state == "connected":
+        return {"ready": True, "detail": f"Tripo Studio MCP is connected{where}: the agent's free read-only call answered", "setup": setup}
+    if state == "missing":
+        return {"ready": False, "detail": f"Tripo Studio MCP is not connected in this client{where}", "setup": setup}
+    return {
+        "ready": False,
+        "needs_agent_check": True,
+        "detail": f"not checked{where}: the agent looks for the tripo_get_model_task tool, calls tripo_list_model_tasks once (free), "
+        "then runs this again with --mcp connected or --mcp missing",
+        "setup": setup,
+    }
+
+
+def detect(probe_api: bool = False, environ: Optional[Dict[str, str]] = None, mcp: Optional[str] = None,
+           configured: Optional[List[str]] = None) -> Dict[str, Any]:
     environ = dict(os.environ if environ is None else environ)
     routes: Dict[str, Dict[str, Any]] = {}
+    state = mcp if mcp in ("connected", "missing") else tripo_mcp.environment_choice(environ)
+    routes["mcp"] = mcp_route(state, tripo_mcp.configured_clients() if configured is None else configured)
 
     key = environ.get(TRIPO_KEY_ENV, "").strip()
     if not key:
@@ -108,14 +145,17 @@ def detect(probe_api: bool = False, environ: Optional[Dict[str, str]] = None) ->
         "detail": "always available: you click through studio.tripo3d.ai with the kit's card, and the agent guides each step",
         "setup": "Make a Tripo account at studio.tripo3d.ai (the invite link in docs/3d-resources.md#tripo-sign-up gives sign-up benefits) and sign in in any browser.",
     }
-    # The API route is last: it is never picked unless the user names it, because of its cost.
-    order = [name for name in ("chrome", "by_hand", "api") if routes[name]["ready"]]
+    # The MCP route is first: Tripo's own interface for agents, no browser to drive. The API route is last: it is never picked unless
+    # the user names it, because of its cost.
+    order = [name for name in ("mcp", "chrome", "by_hand", "api") if routes[name]["ready"]]
     preferred = environ.get("HOI4_TRIPO_ROUTE", "").strip()
     warnings = []
     if preferred and preferred not in routes:
-        warnings.append(f"HOI4_TRIPO_ROUTE={preferred} is not a route. Use api, chrome or by_hand.")
+        warnings.append(f"HOI4_TRIPO_ROUTE={preferred} is not a route. Use mcp, chrome, by_hand or api.")
     elif preferred and not routes[preferred]["ready"]:
         warnings.append(f"HOI4_TRIPO_ROUTE={preferred} is not ready, so the first ready route is used.")
+    if routes["mcp"].get("needs_agent_check"):
+        warnings.append("The MCP route is not checked yet: the agent checks its own tools first (see the mcp line).")
     if probe_api and not environ.get(TRIPO_KEY_ENV, "").strip():
         warnings.append(f"--probe-api: there is no {TRIPO_KEY_ENV} to check.")
     chosen = preferred if preferred in routes and routes[preferred]["ready"] else order[0]
@@ -133,8 +173,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--probe-api", action="store_true", help="check TRIPO_API_KEY against Tripo's free balance endpoint")
+    parser.add_argument("--mcp", choices=("connected", "missing"), help="the agent's own check of the Tripo Studio MCP tools")
     args = parser.parse_args(argv)
-    result = detect(probe_api=args.probe_api)
+    result = detect(probe_api=args.probe_api, mcp=args.mcp)
     if args.json:
         print(json.dumps(result, indent=2))
         return 0
@@ -146,7 +187,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"            set up: {route['setup']}")
     for warning in result["warnings"]:
         print(f"WARNING: {warning}")
-    print(f"Route used: {result['chosen']} (set HOI4_TRIPO_ROUTE to api, chrome or by_hand to choose).")
+    print(f"Route used: {result['chosen']} (set HOI4_TRIPO_ROUTE to mcp, chrome, by_hand or api to choose).")
     print(f"Meshy: {result['meshy']}.")
     return 0
 
