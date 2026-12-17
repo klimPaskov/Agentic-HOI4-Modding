@@ -1274,6 +1274,11 @@ def command_rules(ctx: Context, json_path: Optional[Path], paths: Sequence[str],
 	return 1 if findings and fail_on == "error" else 0
 
 
+# Claude Code on Windows runs commands through a PowerShell tool as well as Bash: a capture run of 17 Dec 2026 ran the
+# gate there, and a Bash-only check refused the commit that followed it.
+SHELL_TOOLS = ("Bash", "PowerShell")
+
+
 def transcript_calls(path: str) -> List[Tuple[str, str]]:
 	"""(tool name, Bash command or "") of every tool call in the tail of a Claude Code transcript, in order."""
 	with open(path, "rb") as handle:
@@ -1291,7 +1296,7 @@ def transcript_calls(path: str) -> List[Tuple[str, str]]:
 		content = (event.get("message") or {}).get("content") if isinstance(event, dict) else None
 		for part in content if isinstance(content, list) else []:
 			if isinstance(part, dict) and part.get("type") == "tool_use":
-				command = (part.get("input") or {}).get("command") if part.get("name") == "Bash" else ""
+				command = (part.get("input") or {}).get("command") if part.get("name") in SHELL_TOOLS else ""
 				calls.append((str(part.get("name")), str(command or "")))
 	return calls
 
@@ -1307,7 +1312,7 @@ def command_hook(ctx: Context, event_text: str) -> int:
 		event = json.loads(event_text or "{}")
 		command = str((event.get("tool_input") or {}).get("command") or "")
 		found = GIT_COMMIT.search(command)
-		if event.get("tool_name") != "Bash" or not found:
+		if event.get("tool_name") not in SHELL_TOOLS or not found:
 			return 0
 		items = [item for scope in ("project", "user") for item in open_doc(stores(ctx)[scope]).items()]
 		rules = [(item.id, run_target(item.check)) for item in items if item.status == "active" and is_run_rule(item.check)]
@@ -1318,7 +1323,7 @@ def command_hook(ctx: Context, event_text: str) -> int:
 		edits = [index for index, (name, _) in enumerate(calls) if name in EDIT_TOOLS]
 		after = calls[edits[-1] + 1:] if edits else calls
 		missing = [(item_id, target) for item_id, target in rules
-			if not ran(target, command[:found.start()]) and not any(ran(target, text) for name, text in after if name == "Bash")]
+			if not ran(target, command[:found.start()]) and not any(ran(target, text) for name, text in after if name in SHELL_TOOLS)]
 	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
 		return 0
 	try:
@@ -1451,13 +1456,13 @@ def last_user_turn(path: str) -> Tuple[str, List[Tuple[str, str]]]:
 			continue
 		for part in content if isinstance(content, list) else []:
 			if isinstance(part, dict) and part.get("type") == "tool_use":
-				command = (part.get("input") or {}).get("command") if part.get("name") == "Bash" else ""
+				command = (part.get("input") or {}).get("command") if part.get("name") in SHELL_TOOLS else ""
 				calls.append((str(part.get("name")), str(command or "")))
 	return message, calls
 
 
 def stop_enforce(message: str, calls: List[Tuple[str, str]], active: bool) -> int:
-	if active or any(LEARN_CALL.search(text) for name, text in calls if name == "Bash"):
+	if active or any(LEARN_CALL.search(text) for name, text in calls if name in SHELL_TOOLS):
 		return 0
 	excerpt = " ".join(message.split())[:300]
 	print("learn: the user's last message may state a rule, a preference or a correction to keep for later sessions: "

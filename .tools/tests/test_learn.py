@@ -492,7 +492,7 @@ class CommitRule(Base):
 		path = Path(self.temp.name) / "transcript.jsonl"
 		lines = []
 		for name, command in calls:
-			tool_input = {"command": command} if name == "Bash" else {"file_path": "events/x.txt"}
+			tool_input = {"command": command} if name in ("Bash", "PowerShell") else {"file_path": "events/x.txt"}
 			lines.append(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": tool_input}]}}))
 		path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 		return str(path)
@@ -503,6 +503,14 @@ class CommitRule(Base):
 		with unittest.mock.patch("sys.stdin", io.StringIO(event)), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
 			code = learn.main(["--root", str(self.root), "hook", "pre-tool"], home=self.home, today=DAY1)
 		return code, err.getvalue()
+
+	def test_the_powershell_tool_counts_like_bash(self) -> None:
+		# A capture run of 17 Dec 2026 ran the gate through PowerShell, and a Bash-only check refused the commit after it.
+		self.note(self.RULE, "project", "--origin", "user", evidence="")
+		ran = self.transcript(("Edit", ""), ("PowerShell", "sh .tools/py.sh .tools/check.py gate"))
+		self.assertEqual(self.hook("git commit -m x", ran)[0], 0)
+		never = self.transcript(("Edit", ""), ("PowerShell", "git add -A"))
+		self.assertEqual(self.hook("git commit -m x", never, tool="PowerShell")[0], 2)
 
 	def test_a_followed_commit_rule_counts_as_used(self) -> None:
 		self.note(self.RULE, "project", "--origin", "user", evidence="")
