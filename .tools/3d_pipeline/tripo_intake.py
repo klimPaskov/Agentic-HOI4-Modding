@@ -73,7 +73,7 @@ PIPELINE_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PIPELINE_ROOT))
 
 import run_pilot
-from lib import heavy_job, tripo_extra_joints, tripo_loop, tripo_pose, tripo_trim
+from lib import heavy_job, job_lock, texture_lineage, tripo_extra_joints, tripo_loop, tripo_pose, tripo_trim
 from lib.credits import append_entry, read_ledger
 from lib.paths import ensure_job_layout, file_record, read_json, resolve_job_root, sha256_file, utc_now, write_json
 from lib.tripo import inbox_file, uses_tripo
@@ -185,6 +185,26 @@ def refuse_shared_clips(spec: Dict[str, Any], slug: str) -> None:
     found = anim_claims.job_conflicts(spec, slug)
     if found:
         raise ValueError(f"{spec.get('asset_id', slug)}: {anim_claims.conflict_message(found)}.")
+
+
+def refuse_unfit_rigged(spec: Dict[str, Any], rigged: Path) -> None:
+    """What a rigged export is refused for before the intake waits for a Blender slot."""
+
+    refuse_colour_only(rigged)
+    refuse_unknown_role_clips(spec, rigged)
+    refuse_travelling_clips(spec, rigged)
+
+
+def refuse_colour_only(rigged: Path) -> None:
+    """A rigged export with a colour map and no normal map (a Smart Mesh textured on the website, where Texture has no PBR switch) fails
+    only in run_pilot, after the Blender intake, with a missing normal.png."""
+
+    try:
+        found = texture_lineage.embedded_images(rigged)
+    except (ValueError, texture_lineage.TextureLineageError):  # not a binary glTF: the Blender stage reads it and says what is wrong
+        return
+    if found["diffuse"] and not found["normal"]:
+        raise ValueError(f"{rigged.name} has only a colour map (no normal map). In Tripo press PBR (5 credits) on the model and export it again.")
 
 
 def refuse_travelling_clips(spec: Dict[str, Any], rigged: Path) -> None:
@@ -516,8 +536,7 @@ def run_intake(
         files = {**files, "rigged": job / "provider" / DONOR_MERGED}
         files.pop("donor")
     if "rigged" in files:
-        refuse_unknown_role_clips(spec, files["rigged"])
-        refuse_travelling_clips(spec, files["rigged"])
+        refuse_unfit_rigged(spec, files["rigged"])
     sources = [
         {"kind": kind, "name": path.name, "bytes": path.stat().st_size, "sha256": sha256_file(path)}
         for kind, path in sorted(exported.items())
@@ -604,6 +623,7 @@ def main() -> int:
     configs = run_pilot.load_job_configs(args.jobs_config)
     if args.asset not in configs:
         raise KeyError(f"Unknown configured 3D job: {args.asset}")
+    job_lock.claim(resolve_job_root(configs[args.asset]["asset_id"].rsplit(".", 1)[-1]), "tripo_intake")
     result = run_intake(
         configs[args.asset], args.inbox, task_id=args.task_id, credits=args.credits,
         credits_note=args.credits_note, blender=args.blender, reingest=args.reingest,

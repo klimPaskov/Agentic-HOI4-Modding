@@ -19,7 +19,7 @@ REPO_ROOT = PIPELINE_ROOT.parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
 from blender_client import BlenderAdapterClient
-from lib import PY, heavy_job
+from lib import PY, heavy_job, job_lock
 from lib.mcp_stdio import MCPRouteError
 from lib.paths import (
     append_history,
@@ -368,6 +368,7 @@ def initialize_job(spec: Dict[str, Any]) -> Dict[str, Any]:
 
     from init_pilot_jobs import initialize_one  # imported here: that module gates on the API key at import
 
+    job_lock.claim(resolve_job_root(spec["asset_id"].rsplit(".", 1)[-1]), "run_pilot")  # no second run in this job folder
     result = initialize_one(prepare_spec(spec))
     update_job(
         ensure_job_layout(resolve_job_root(spec["asset_id"].rsplit(".", 1)[-1])),
