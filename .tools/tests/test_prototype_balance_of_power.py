@@ -178,9 +178,9 @@ const bop = () => P.S.kind.bop;
 out.start = bop().value;
 out.startRange = P.test({ range: "even_keel" });
 out.mods0 = P.S.modifiers.filter(m => m.source === "bop").length;
-// Drift and the consul's court pull the balance left across -0.2 and 0.02 past it (a range is left only then), and the range modifier changes.
+// Drift and the consul's court pull the balance left across -0.2, and the range modifier changes at once (the boundary is exact).
 P.S.kind.bop.value = -0.19; P.S.res.pass_tolls = 0; P.S.res.political_power = 500;
-P.advance(6);
+P.advance(3);
 out.leftValue = bop().value; out.leftRange = P.test({ range: "assemblies_leaning" });
 out.leftMods = P.S.modifiers.filter(m => m.source === "bop").map(m => m.name);
 out.bopCond = P.test({ bop: "<", value: -0.2 });

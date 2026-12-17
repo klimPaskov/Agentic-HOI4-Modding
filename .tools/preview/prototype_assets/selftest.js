@@ -219,19 +219,73 @@
 				for (const part of [meta, ...meta.querySelectorAll("span")]) worst = Math.min(worst, ratio(getComputedStyle(part).color, plate));
 			}
 			x.metaContrast = Math.round(worst * 100) / 100;
+			// Fit measures the folder it is on: pressing it twice gives the same zoom, also right after a folder switch.
+			const barOf = app.querySelector(".tv-bar"), zoomOf = () => barOf.querySelector(".tv-zoom").textContent;
+			for (let i = 0; i < 5; i++) barOf.querySelector(".tv-in").click();
+			app.querySelectorAll(".tab")[1].click();
+			barOf.querySelector(".tv-fit").click();
+			const first = zoomOf();
+			barOf.querySelector(".tv-fit").click();
+			x.fitAfterFolder = first === zoomOf() && parseInt(first) >= 50;
 		}
 		if (kind === "balance_of_power") {
-			const ranges = PROTO.D.balance_of_power.ranges.slice().sort((a, b) => a.min - b.min);
-			const bound = ranges[1].max, upper = ranges[2], lower = ranges[1];
-			const bop = PROTO.S.kind.bop;
-			bop.value = bound - 0.001; bop.range = upper.id;
-			const before = bop.value;
-			PROTO.advance(1);
-			const moved = Math.abs(bop.value - before);
-			x.holdsAtBoundary = moved >= 0.019 || bop.range === upper.id;
-			bop.value = bound - 0.2; bop.range = upper.id;
-			PROTO.advance(1);
-			x.leavesPastMargin = bop.range !== upper.id;
+			// The page flips at the game's boundary. Crossing one boundary four times in a week is one log line.
+			const ranges = PROTO.D.balance_of_power.ranges.slice().sort((x, y) => x.min - y.min);
+			const bound = ranges[1].max, bop = PROTO.S.kind.bop;
+			bop.value = bound - 0.05; bop.range = ranges[1].id;
+			for (let i = 0; i < 4; i++) { bop.value = bound + (i % 2 === 0 ? 0.05 : -0.05); PROTO.advance(1); }
+			const lines = PROTO.S.log.filter(l => l.key === "cross:" + bound);
+			x.mergesCrossings = lines.length === 1 && lines[0].count === 4 && /crossed .*four times this week/.test(lines[0].text.replace(/<[^>]+>/g, ""));
+			x.noMargin = !/margin|points past/.test(app.innerText);
+		}
+		if (kind === "decisions") {
+			const row = app.querySelector(".dec-row.open");
+			if (row) {
+				row.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: 60, clientY: 60 }));
+				const tip = document.getElementById("proto-tip");
+				const before = tip.textContent;
+				row.click();
+				await wait(20);
+				x.tipFollows = /Click to take/.test(before) && !/Click to take/.test(tip.textContent);
+			} else x.tipFollows = true;
+			PROTO.S.res.pass_tolls = 19.6; PROTO.changed();
+			x.topBarMatchesRefusal = /19\.6/.test(app.querySelector(".res-bar").textContent);
+		}
+		if (kind === "focus_tree") {
+			const parse = d => (d.match(/-?[\d.]+,-?[\d.]+/g) || []).map(s => s.split(",").map(Number));
+			// Two required parents enter apart, and their horizontals are at least 10 px apart.
+			let apart = true;
+			const byChild = {};
+			for (const path of app.querySelectorAll("path.link[data-to]")) (byChild[path.dataset.to] ||= []).push(parse(path.getAttribute("d")));
+			for (const lines of Object.values(byChild)) for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+				const a = lines[i], b = lines[j];
+				if (Math.abs(a[a.length - 1][0] - b[b.length - 1][0]) < 10) apart = false;
+				const overlap = Math.min(Math.max(a[1][0], a[2][0]), Math.max(b[1][0], b[2][0])) - Math.max(Math.min(a[1][0], a[2][0]), Math.min(b[1][0], b[2][0]));
+				if (a.length === 4 && b.length === 4 && overlap > 0 && Math.abs(a[1][1] - b[1][1]) < 10) apart = false;
+			}
+			x.andLinesApart = apart;
+			// A moved focus under its parent's column: no link may run through another focus's box.
+			const nodes = PROTO.D.focus_tree.agent_tools.layout.nodes;
+			const child = PROTO.D.focus_tree.focuses.find(f => (f.prerequisites || []).length);
+			const parent = nodes.find(n => n.id === child.prerequisites[0][0]);
+			PROTO.S.layout = { [child.id]: { x: parent.x, y: Math.max(...nodes.map(n => n.y)) + 1 } };
+			PROTO.changed();
+			await wait(30);
+			const box = id => { const e = app.querySelector(`.focus[data-id="${id}"]`); return { l: parseFloat(e.style.left), t: parseFloat(e.style.top) }; };
+			let clean = true;
+			for (const path of app.querySelectorAll("path.link[data-to]")) {
+				const pts = parse(path.getAttribute("d"));
+				for (const other of PROTO.D.focus_tree.focuses) {
+					if (other.id === path.dataset.from || other.id === path.dataset.to) continue;
+					const r = box(other.id);
+					for (let i = 0; i + 1 < pts.length; i++) {
+						const [xa, ya] = pts[i], [xb, yb] = pts[i + 1];
+						if (Math.max(xa, xb) > r.l && Math.min(xa, xb) < r.l + 124 && Math.max(ya, yb) > r.t && Math.min(ya, yb) < r.t + 86) clean = false;
+					}
+				}
+			}
+			x.linksAvoidBoxes = clean;
+			PROTO.S.layout = {}; PROTO.S.layoutUndo = []; PROTO.changed();
 		}
 		if (kind === "balance_sheet" && PROTO.D.balance_sheet.season) {
 			const season = PROTO.D.balance_sheet.season;
@@ -240,6 +294,7 @@
 			x.winterStalls = /^\+0$/.test(gain()) && PROTO.S.res[season.resource] > 0;
 			PROTO.advance(150); await wait(20);
 			x.summerFlows = !/^\+0$/.test(gain()) && PROTO.S.res[season.resource] === 0;
+			x.logInOrder = PROTO.S.log.every((l, i, all) => i === 0 || all[i - 1].day >= l.day);
 			x.takenDecisionsListed = /\(cooldown\)/.test(app.querySelector(".mods").textContent);
 			x.topBarFirst = app.querySelector(".res-bar .res .lbl").textContent === "Political power";
 		}

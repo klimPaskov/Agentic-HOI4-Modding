@@ -66,11 +66,16 @@ class EveryKindInABrowser(unittest.TestCase):
 			self.assertTrue(extra["spaceLeavesInputs"], f"{name}: Space was taken from a slider")
 		if kind == "tech_tree":
 			self.assertTrue(extra.get("slotsRelease"), f"{name}: fewer slots did not release the technologies: {extra}")
+			self.assertTrue(extra.get("fitAfterFolder"), f"{name}: Fit after a folder switch gives a wrong zoom: {extra}")
 			self.assertGreaterEqual(extra.get("metaContrast", 0), 4.5, f"{name}: text on a technology box is under 4.5:1")
+		if kind == "decisions":
+			self.assertTrue(extra.get("tipFollows") and extra.get("topBarMatchesRefusal"), f"{name}: tooltip or top bar out of date: {extra}")
+		if kind == "focus_tree":
+			self.assertTrue(extra.get("andLinesApart") and extra.get("linksAvoidBoxes"), f"{name}: links overlap or run through a box: {extra}")
 		if kind == "balance_of_power":
-			self.assertTrue(extra.get("holdsAtBoundary") and extra.get("leavesPastMargin"), f"{name}: the range does not hold at a boundary: {extra}")
+			self.assertTrue(extra.get("mergesCrossings") and extra.get("noMargin"), f"{name}: crossings are not merged into one line: {extra}")
 		if kind == "balance_sheet":
-			for check in ("winterStalls", "summerFlows", "takenDecisionsListed", "topBarFirst"):
+			for check in ("winterStalls", "summerFlows", "takenDecisionsListed", "topBarFirst", "logInOrder"):
 				self.assertTrue(extra.get(check), f"{name}: {check} failed: {extra}")
 
 	def test_controls_play_and_reset_returns_to_the_start(self) -> None:
