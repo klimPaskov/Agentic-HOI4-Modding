@@ -12,17 +12,59 @@ def find_focus(focuses: List[Any], focus_id: Any) -> Dict[str, Any]:
 
 
 def place_faults(focus: Dict[str, Any], where: str, places: Dict[Any, Any], faults: List[str]) -> None:
-	x, y = focus.get("x"), focus.get("y")
+	if "x" in focus or "y" in focus:
+		faults.append(f"{where}: has x or y. Positions come only from focus_tree.agent_tools.layout, which HOI4 Agent Tools made")
+		return
+	x, y = focus.get("_x"), focus.get("_y")
 	if not isinstance(x, int) or not isinstance(y, int) or isinstance(x, bool) or isinstance(y, bool) or y < 0:
-		faults.append(f"{where}: x and y must be whole numbers, y from 0")
-	elif (x, y) in places:
-		faults.append(f"{where}: sits on the same place as {places[(x, y)]}")
+		return
+	if (x, y) in places:
+		faults.append(f"{where}: Agent Tools put it on the same place as {places[(x, y)]}")
 	else:
 		places[(x, y)] = focus.get("id")
 
 
+LAYOUT_HELP = ("lay the draft out with HOI4 Agent Tools (hoi4.focus_rewrite with auto positions, then hoi4.focus_inspect) "
+	"and copy plans[0] into focus_tree.agent_tools.plan and layouts[0].layout into focus_tree.agent_tools.layout")
+
+
+def agent_tools_faults(section: Dict[str, Any], focuses: List[Any]) -> List[str]:
+	"""The draft's places come from Agent Tools, the one layout logic. Its tree must be the plan Agent Tools laid out."""
+	tools = section.get("agent_tools")
+	if not isinstance(tools, dict):
+		return [f"focus_tree.agent_tools is missing: {LAYOUT_HELP}"]
+	plan, layout = tools.get("plan"), tools.get("layout")
+	if not isinstance(plan, dict) or not isinstance(plan.get("focuses"), list):
+		return [f"focus_tree.agent_tools.plan is missing or has no focuses: {LAYOUT_HELP}"]
+	if not isinstance(layout, dict) or not isinstance(layout.get("nodes"), list):
+		return [f"focus_tree.agent_tools.layout is missing or has no nodes: {LAYOUT_HELP}"]
+	faults: List[str] = []
+	nodes = {n.get("id"): n for n in layout["nodes"] if isinstance(n, dict)}
+	planned = {f.get("id"): f for f in plan["focuses"] if isinstance(f, dict)}
+	drafted = {f.get("id"): f for f in focuses if isinstance(f, dict)}
+	for name, other in (("agent_tools.plan", planned), ("agent_tools.layout", nodes)):
+		for fid in sorted(set(drafted) - set(other), key=str):
+			faults.append(f"focus '{fid}' is not in focus_tree.{name}: lay the tree out again after adding it")
+		for fid in sorted(set(other) - set(drafted), key=str):
+			faults.append(f"focus_tree.{name} has '{fid}', which the draft does not: lay the tree out again after removing it")
+	for fid, focus in drafted.items():
+		node, plan_focus = nodes.get(fid), planned.get(fid)
+		if node is not None:
+			focus["_x"], focus["_y"] = node.get("x"), node.get("y")
+		if plan_focus is None:
+			continue
+		groups = plan_focus.get("prerequisites", {}).get("groups") or []
+		plan_pre = sorted(sorted(g.get("focusIds") or []) for g in groups)
+		draft_pre = sorted(sorted(g) for g in focus.get("prerequisites") or [] if isinstance(g, list))
+		if plan_pre != draft_pre:
+			faults.append(f"focus '{fid}': prerequisites differ from the Agent Tools plan. Change the plan and lay it out again")
+		if sorted(plan_focus.get("mutuallyExclusive") or []) != sorted(focus.get("mutually_exclusive") or []):
+			faults.append(f"focus '{fid}': mutually exclusive focuses differ from the Agent Tools plan. Change the plan and lay it out again")
+	return faults
+
+
 def prerequisite_faults(focus: Dict[str, Any], where: str, focuses: List[Any], focus_ids: set, faults: List[str]) -> None:
-	y = focus.get("y")
+	y = focus.get("_y")
 	groups = focus.get("prerequisites") or []
 	if not isinstance(groups, list) or not all(isinstance(g, list) and g for g in groups):
 		faults.append(f"{where}: prerequisites is a list of OR groups, each a non-empty list of focus ids")
@@ -33,7 +75,7 @@ def prerequisite_faults(focus: Dict[str, Any], where: str, focuses: List[Any], f
 				faults.append(f"{where}: prerequisite '{pid}' is not a focus")
 			elif isinstance(y, int):
 				parent = find_focus(focuses, pid)
-				if isinstance(parent.get("y"), int) and parent["y"] >= y:
+				if isinstance(parent.get("_y"), int) and parent["_y"] >= y:
 					faults.append(f"{where}: prerequisite '{pid}' must sit above it (smaller y)")
 
 
@@ -55,6 +97,8 @@ def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
 	focus_ids = common.ids(focuses, "focus_tree.focuses", faults)
 	resources = common.resource_ids(design)
 	extra = {"focus": focus_ids}
+	focuses = [dict(f) if isinstance(f, dict) else f for f in focuses]
+	faults += agent_tools_faults(section, focuses)
 	places: Dict[Any, Any] = {}
 	for index, focus in enumerate(focuses):
 		where = f"focus_tree.focuses[{index}]"

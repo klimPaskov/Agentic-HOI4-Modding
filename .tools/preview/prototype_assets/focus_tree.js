@@ -4,6 +4,11 @@ PROTO.register("focus_tree", (() => {
 	const T = R.D.focus_tree;
 	const XU = 66, YU = 100, NODE_W = 124, ICON = 56, NODE_H = 78, PAD_BOTTOM = 70;
 	const byId = Object.fromEntries(T.focuses.map(f => [f.id, f]));
+	// Every place comes from HOI4 Agent Tools (focus_tree.agent_tools.layout), the one layout logic. The page keeps them apart from
+	// the design's focuses, so an export never writes a place of its own into them.
+	const AT = T.agent_tools || {};
+	const home = Object.fromEntries(((AT.layout || {}).nodes || []).map(n => [n.id, { x: n.x, y: n.y }]));
+	const at = id => home[id] || { x: 0, y: 0 };
 	let els = {};
 	let stage = null;
 
@@ -45,7 +50,7 @@ PROTO.register("focus_tree", (() => {
 	}
 
 	// The one place a focus goes: its grid place (a place moved on the page overrides the design's), in pixels.
-	const place = f => R.layoutPos(f.id, { x: f.x, y: f.y });
+	const place = f => R.layoutPos(f.id, at(f.id));
 	let minX = 0;
 	function bounds() {
 		const ps = T.focuses.map(place);
@@ -154,7 +159,7 @@ PROTO.register("focus_tree", (() => {
 	return {
 		mount(root) {
 			stage = root;
-			T.min_x = Math.min(...T.focuses.map(f => f.x));
+			T.min_x = Math.min(...T.focuses.map(f => at(f.id).x));
 			T.pad = 12;
 			root.innerHTML = `<div class="hoi-panel focus-window"><h3>${R.esc(T.title || R.D.title)}</h3><div class="current-bar"></div><div class="tree-scroll"><div class="tree"><svg class="links" aria-hidden="true"></svg></div></div></div>`;
 			const tree = root.querySelector(".tree");
@@ -180,19 +185,26 @@ PROTO.register("focus_tree", (() => {
 				grid: { x: XU, y: YU },
 				nodeSelector: ".focus",
 				idOf: el => el.dataset.id,
-				basePos: id => ({ x: byId[id].x, y: byId[id].y }),
+				basePos: id => at(id),
 				allIds: () => T.focuses.map(f => f.id),
 				minX: () => T.min_x - 6,
 				redraw: render,
 				pathOf: id => [...ancestors(id)],
 				nameOf: id => byId[id]?.name || id,
+				// The export is ready for HOI4 Agent Tools: the layout nodes carry the arranged places, and agent_tools.focus_rewrite holds
+				// the arguments of hoi4.focus_rewrite, with each moved focus fixed and pinned in the plan.
 				applyLayout: (design, places) => {
-					for (const f of design.focus_tree.focuses) {
-						if (!R.isMoved(f.id)) continue;
-						f.x = places[f.id].x;
-						f.y = places[f.id].y;
-					}
+					const tools = design.focus_tree.agent_tools;
+					if (!tools || !tools.layout || !tools.plan) return;
+					const moved = T.focuses.map(f => f.id).filter(id => R.isMoved(id));
+					for (const n of tools.layout.nodes) if (moved.includes(n.id)) { n.x = places[n.id].x; n.y = places[n.id].y; }
+					delete tools.focus_rewrite;
+					if (!moved.length) return;
+					const plan = JSON.parse(JSON.stringify(tools.plan));
+					for (const f of plan.focuses) if (moved.includes(f.id)) f.position = { mode: "fixed", x: places[f.id].x, y: places[f.id].y, pinned: true };
+					tools.focus_rewrite = { relativePath: tools.relative_path, treeId: plan.id, layoutMode: "authored", plan };
 				},
+				exportNote: () => "Moved focuses are fixed and pinned in <b>focus_tree.agent_tools.focus_rewrite</b>, the arguments of <b>hoi4.focus_rewrite</b>. The agent passes them as they are, then renders the real tree with <b>hoi4.focus_render</b> and reads its layout verdict: that render of the real files is the check that counts, not this page.",
 			});
 			requestAnimationFrame(() => { scroller.scrollLeft = Math.max(0, (scroller.scrollWidth - scroller.clientWidth) / 2); view.refresh(); });
 		},

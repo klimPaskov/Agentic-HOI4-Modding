@@ -1,90 +1,3371 @@
 {
- "schema": "hoi4-prototype/1",
- "kind": "focus_tree",
- "slug": "kessmark-focus-tree",
- "title": "Kessmark Highland League national focus tree",
- "start_date": "1936-01-01",
- "loop": "The Kessmark Highland League gathers its cantons and picks one of three branches at a time: the Alpine Corps builds the army, the Cable Railways build industry and research, the Lowland Envoy builds standing with the lowland powers. Every branch also feeds the Pass Tolls, a store of up to 100 that later pays for the High Passes decisions, so the player weighs a faster army against fuller tolls. The League Complete needs the last focus of all three branches.",
- "numbers": [
-  {"id": "focus_weeks", "label": "Focus length", "value": 7, "min": 3, "max": 14, "step": 1, "unit": "weeks", "source": "mod", "ref": "common/national_focus/KSM_focus_tree.txt, @KSM_focus_cost = 7 (a focus cost is in weeks)"},
-  {"id": "final_focus_weeks", "label": "League Complete length", "value": 14, "min": 7, "max": 21, "step": 1, "unit": "weeks", "source": "mod", "ref": "common/national_focus/KSM_focus_tree.txt, @KSM_focus_cost_final = 14"},
-  {"id": "pp_per_day", "label": "Political power gain", "value": 2, "min": 0.5, "max": 4, "step": 0.25, "unit": "a day", "source": "vanilla", "ref": "base political power gain of a country in the base game, 2 a day before modifiers"},
-  {"id": "toll_daily", "label": "Pass Tolls daily gain", "value": 0.12, "min": 0, "max": 0.5, "step": 0.01, "unit": "a day", "source": "mod", "ref": "common/scripted_effects/KSM_dynamic_effects.txt, @KSM_toll_daily_gain_x100 = 12 (0.12 a day)"},
-  {"id": "gathering_pp", "label": "Gathering political power", "value": 50, "min": 0, "max": 150, "step": 5, "source": "mod", "ref": "KSM_the_gathering completion_reward, add_political_power = 50"},
-  {"id": "stations_tolls", "label": "Toll Stations tolls", "value": 20, "min": 0, "max": 50, "step": 5, "source": "mod", "ref": "KSM_toll_stations completion_reward, KSM_toll_amount = 20"},
-  {"id": "complete_tolls", "label": "League Complete tolls", "value": 50, "min": 0, "max": 100, "step": 5, "source": "design", "ref": "KSM_the_league_complete gives 50 so the final focus fills half the store"}
- ],
- "resources": [
-  {"id": "political_power", "label": "Political power", "icon": "⚖", "start": 50, "max": 2000, "per_day": "$pp_per_day", "description": "Spent on decisions and advisors."},
-  {"id": "stability", "label": "Stability", "icon": "☗", "start": 60, "min": 0, "max": 100, "description": "Percent. Raised by some focuses."},
-  {"id": "pass_tolls", "label": "Pass Tolls", "icon": "▲", "start": 25, "min": 0, "max": 100, "per_day": "$toll_daily", "description": "The League's own store, 0 to 100, collected at the mountain passes. It rises each day and with focuses and pays for the High Passes decisions."}
- ],
- "focus_tree": {
-  "title": "Kessmark Highland League",
-  "focuses": [
-   {"id": "the_gathering", "name": "The Gathering", "icon": "GFX_focus_generic_world_peace", "x": 8, "y": 0, "days": "= $focus_weeks * 7",
-    "description": "The cantons meet in the high valley of Kessburg. The Landammann asks how the League will first present itself to the world.",
-    "effects": [{"add": {"political_power": "$gathering_pp", "pass_tolls": 15}}, {"text": "Event: The Cantons Gather"}]},
-   {"id": "the_alpine_corps", "name": "The Alpine Corps", "icon": "GFX_focus_generic_large_navy", "x": 2, "y": 1, "days": "= $focus_weeks * 7", "prerequisites": [["the_gathering"]],
-    "description": "Our soldiers were raised to cross the high passes in winter when others waited for the thaw.",
-    "effects": [{"text": "Infantry equipment research: +100% for one technology"}, {"modifier": {"name": "Alpine Barracks", "text": "Kessburg: one more military base"}}]},
-   {"id": "fortified_passes", "name": "Fortified Passes", "icon": "GFX_focus_generic_naval_invasion", "x": 0, "y": 2, "days": "= $focus_weeks * 7", "prerequisites": [["the_alpine_corps"]],
-    "description": "The great gate fort above the capital is rebuilt for modern guns.",
-    "effects": [{"modifier": {"name": "Fortified Passes", "text": "pass states: land fort +2"}}]},
-   {"id": "three_banners", "name": "The Three Banners", "icon": "GFX_focus_generic_navy_battleship2", "x": 2, "y": 2, "days": "= $focus_weeks * 7", "prerequisites": [["the_alpine_corps"]],
-    "description": "Three banners: the ridge line, the pass guard and the valley reserve.",
-    "effects": [{"text": "Land doctrine research: +100% for one doctrine"}, {"add": {"pass_tolls": 5}}]},
-   {"id": "ridge_scouts", "name": "Ridge Scouts", "icon": "GFX_focus_generic_midget_submarines", "x": 4, "y": 2, "days": "= $focus_weeks * 7", "prerequisites": [["the_alpine_corps"]],
-    "description": "Scouts are the natural eyes of a people who grew up on the ridges.",
-    "effects": [{"text": "Support equipment research: +100% for one technology"}, {"modifier": {"name": "Ridge Scouts", "text": "scouts who know the cold passes"}}]},
-   {"id": "old_mule_roads", "name": "The Old Mule Roads", "icon": "GFX_focus_generic_refit_civilian_ships", "x": 0, "y": 3, "days": "= $focus_weeks * 7", "prerequisites": [["fortified_passes"]],
-    "description": "Our survey shows tracks older than any lowland map.",
-    "effects": [{"modifier": {"name": "The Old Mule Roads", "text": "supply follows the ancient tracks"}}]},
-   {"id": "masters_of_the_heights", "name": "Masters of the Heights", "icon": "GFX_focus_generic_naval_discipline", "x": 2, "y": 3, "days": "= $focus_weeks * 7", "prerequisites": [["three_banners"], ["ridge_scouts"]],
-    "description": "Line infantry and ridge scouts now move as one.",
-    "effects": [{"modifier": {"name": "Masters of the Heights", "text": "ridge line and scouts move as one"}}, {"add": {"pass_tolls": 10}}]},
-   {"id": "mountain_troops", "name": "The Mountain Troops", "icon": "GFX_focus_generic_commission", "x": 4, "y": 3, "days": "= $focus_weeks * 7", "prerequisites": [["ridge_scouts"]],
-    "description": "Passes are held from the ridge above them.",
-    "effects": [{"text": "Army experience +25"}, {"text": "Infantry weapons research: +100% for one technology"}]},
-   {"id": "survey_the_cable_lines", "name": "Survey the Cable Lines", "icon": "GFX_focus_generic_socialist_science", "x": 8, "y": 1, "days": "= $focus_weeks * 7", "prerequisites": [["the_gathering"]],
-    "description": "In the gate fort lie survey books for cable railways, sealed since before the League was formed.",
-    "effects": [{"add": {"political_power": 75, "pass_tolls": 10}}, {"text": "Event: The Sealed Surveys"}]},
-   {"id": "council_of_cantons", "name": "Council of Cantons", "icon": "GFX_focus_generic_freedom_council", "x": 6, "y": 2, "days": "= $focus_weeks * 7", "prerequisites": [["survey_the_cable_lines"]],
-    "description": "Ten cantons share authority under the Landammann.",
-    "effects": [{"modifier": {"name": "Council of Cantons", "text": "ten cantons share authority", "per_day": {"political_power": 0.25}}}]},
-   {"id": "highland_ironworks", "name": "The Highland Ironworks", "icon": "GFX_focus_generic_industry_2", "x": 8, "y": 2, "days": "= $focus_weeks * 7", "prerequisites": [["survey_the_cable_lines"]],
-    "description": "Furnaces are lit in the Kess valley.",
-    "effects": [{"modifier": {"name": "Highland Ironworks", "text": "Kessburg +2 building slots, +2 civilian factories"}}]},
-   {"id": "toll_stations", "name": "The Toll Stations", "icon": "GFX_focus_generic_agricultural_subsidies", "x": 10, "y": 2, "days": "= $focus_weeks * 7", "prerequisites": [["survey_the_cable_lines"]],
-    "description": "Stations are raised at every pass to collect the tolls.",
-    "effects": [{"add": {"pass_tolls": "$stations_tolls", "stability": 5}}]},
-   {"id": "alpine_schools", "name": "The Alpine Schools", "icon": "GFX_focus_generic_navy_research_bonus", "x": 6, "y": 3, "days": "= $focus_weeks * 7", "prerequisites": [["council_of_cantons"]],
-    "description": "Schools teach the cantonal languages and the lowland sciences side by side.",
-    "effects": [{"modifier": {"name": "Alpine Schools", "text": "one more research slot"}}]},
-   {"id": "survey_archive", "name": "The Survey Archive", "icon": "GFX_focus_generic_education", "x": 8, "y": 3, "days": "= $focus_weeks * 7", "prerequisites": [["highland_ironworks"], ["toll_stations"]],
-    "description": "The last sealed hall holds a century of engineering surveys.",
-    "effects": [{"text": "Industry research: +100% for one technology"}, {"add": {"pass_tolls": 10}}]},
-   {"id": "lowland_envoy", "name": "The Lowland Envoy", "icon": "GFX_focus_generic_diplomatic_treaty", "x": 14, "y": 1, "days": "= $focus_weeks * 7", "prerequisites": [["the_gathering"]],
-    "description": "An envoy from the lowland capitals asks to meet the Landammann.",
-    "effects": [{"add": {"political_power": 50}}, {"text": "Event: The Lowland Envoy"}]},
-   {"id": "open_the_passes", "name": "Open the Passes", "icon": "GFX_focus_generic_treaty", "x": 12, "y": 2, "days": "= $focus_weeks * 7", "prerequisites": [["lowland_envoy"]], "mutually_exclusive": ["seal_the_passes"],
-    "description": "The passes stay open to every trader who pays the toll.",
-    "effects": [{"modifier": {"name": "Open the Passes", "text": "traders cross freely for a toll"}}, {"add": {"stability": 5}}]},
-   {"id": "trade_with_the_lowlands", "name": "Trade with the Lowlands", "icon": "GFX_focus_generic_british_trade", "x": 16, "y": 2, "days": "= $focus_weeks * 7", "prerequisites": [["lowland_envoy"]],
-    "description": "Cheese, timber and old goods go down, steel comes back up.",
-    "effects": [{"add": {"political_power": 50}}, {"text": "Event: The First Market"}]},
-   {"id": "seal_the_passes", "name": "Seal the Passes", "icon": "GFX_focus_generic_military_mission", "x": 14, "y": 2, "days": "= $focus_weeks * 7", "prerequisites": [["lowland_envoy"]], "mutually_exclusive": ["open_the_passes"],
-    "description": "Gates and barricades at every pass mouth.",
-    "effects": [{"modifier": {"name": "Sealed Passes", "text": "forts in every pass state"}}]},
-   {"id": "envoys_to_the_plains", "name": "Envoys to the Plains", "icon": "GFX_focus_generic_befriend_portugal", "x": 16, "y": 3, "days": "= $focus_weeks * 7", "prerequisites": [["trade_with_the_lowlands"]],
-    "description": "A delegation descends toward the lowland capitals.",
-    "effects": [{"add": {"political_power": 50}}, {"text": "Event: Envoys Return"}]},
-   {"id": "the_kessmark_accord", "name": "The Kessmark Accord", "icon": "GFX_focus_generic_the_council_of_europe", "x": 16, "y": 4, "days": "= $focus_weeks * 7", "prerequisites": [["envoys_to_the_plains"]],
-    "description": "The League signs its first agreements with the lowland powers.",
-    "effects": [{"add": {"stability": 5, "pass_tolls": 10}}, {"modifier": {"name": "Kessmark Accord", "text": "war support +5%"}}]},
-   {"id": "the_league_complete", "name": "The League Complete", "icon": "GFX_focus_generic_battleship_guns", "x": 8, "y": 5, "days": "= $final_focus_weeks * 7", "prerequisites": [["masters_of_the_heights"], ["survey_archive"], ["the_kessmark_accord"]],
-    "description": "The army is ready, the surveys are open and the lowlands have made their peace with the mountains.",
-    "effects": [{"add": {"pass_tolls": "$complete_tolls"}}, {"modifier": {"name": "League Complete", "text": "the League takes its place among the powers"}}]}
-  ]
- }
+	"schema": "hoi4-prototype/1",
+	"kind": "focus_tree",
+	"slug": "kessmark-focus-tree",
+	"title": "Kessmark Highland League national focus tree",
+	"start_date": "1936-01-01",
+	"loop": "The Kessmark Highland League gathers its cantons and picks one of three branches at a time: the Alpine Corps builds the army, the Cable Railways build industry and research, the Lowland Envoy builds standing with the lowland powers. Every branch also feeds the Pass Tolls, a store of up to 100 that later pays for the High Passes decisions, so the player weighs a faster army against fuller tolls. The League Complete needs the last focus of all three branches.",
+	"numbers": [
+		{
+			"id": "focus_weeks",
+			"label": "Focus length",
+			"value": 7,
+			"min": 3,
+			"max": 14,
+			"step": 1,
+			"unit": "weeks",
+			"source": "mod",
+			"ref": "common/national_focus/KSM_focus_tree.txt, @KSM_focus_cost = 7 (a focus cost is in weeks)"
+		},
+		{
+			"id": "final_focus_weeks",
+			"label": "League Complete length",
+			"value": 14,
+			"min": 7,
+			"max": 21,
+			"step": 1,
+			"unit": "weeks",
+			"source": "mod",
+			"ref": "common/national_focus/KSM_focus_tree.txt, @KSM_focus_cost_final = 14"
+		},
+		{
+			"id": "pp_per_day",
+			"label": "Political power gain",
+			"value": 2,
+			"min": 0.5,
+			"max": 4,
+			"step": 0.25,
+			"unit": "a day",
+			"source": "vanilla",
+			"ref": "base political power gain of a country in the base game, 2 a day before modifiers"
+		},
+		{
+			"id": "toll_daily",
+			"label": "Pass Tolls daily gain",
+			"value": 0.12,
+			"min": 0,
+			"max": 0.5,
+			"step": 0.01,
+			"unit": "a day",
+			"source": "mod",
+			"ref": "common/scripted_effects/KSM_dynamic_effects.txt, @KSM_toll_daily_gain_x100 = 12 (0.12 a day)"
+		},
+		{
+			"id": "gathering_pp",
+			"label": "Gathering political power",
+			"value": 50,
+			"min": 0,
+			"max": 150,
+			"step": 5,
+			"source": "mod",
+			"ref": "KSM_the_gathering completion_reward, add_political_power = 50"
+		},
+		{
+			"id": "stations_tolls",
+			"label": "Toll Stations tolls",
+			"value": 20,
+			"min": 0,
+			"max": 50,
+			"step": 5,
+			"source": "mod",
+			"ref": "KSM_toll_stations completion_reward, KSM_toll_amount = 20"
+		},
+		{
+			"id": "complete_tolls",
+			"label": "League Complete tolls",
+			"value": 50,
+			"min": 0,
+			"max": 100,
+			"step": 5,
+			"source": "design",
+			"ref": "KSM_the_league_complete gives 50 so the final focus fills half the store"
+		}
+	],
+	"resources": [
+		{
+			"id": "political_power",
+			"label": "Political power",
+			"icon": "⚖",
+			"start": 50,
+			"max": 2000,
+			"per_day": "$pp_per_day",
+			"description": "Spent on decisions and advisors."
+		},
+		{
+			"id": "stability",
+			"label": "Stability",
+			"icon": "☗",
+			"start": 60,
+			"min": 0,
+			"max": 100,
+			"description": "Percent. Raised by some focuses."
+		},
+		{
+			"id": "pass_tolls",
+			"label": "Pass Tolls",
+			"icon": "▲",
+			"start": 25,
+			"min": 0,
+			"max": 100,
+			"per_day": "$toll_daily",
+			"description": "The League's own store, 0 to 100, collected at the mountain passes. It rises each day and with focuses and pays for the High Passes decisions."
+		}
+	],
+	"focus_tree": {
+		"title": "Kessmark Highland League",
+		"focuses": [
+			{
+				"id": "the_gathering",
+				"name": "The Gathering",
+				"icon": "GFX_focus_generic_world_peace",
+				"days": "= $focus_weeks * 7",
+				"description": "The cantons meet in the high valley of Kessburg. The Landammann asks how the League will first present itself to the world.",
+				"effects": [
+					{
+						"add": {
+							"political_power": "$gathering_pp",
+							"pass_tolls": 15
+						}
+					},
+					{
+						"text": "Event: The Cantons Gather"
+					}
+				]
+			},
+			{
+				"id": "the_alpine_corps",
+				"name": "The Alpine Corps",
+				"icon": "GFX_focus_generic_large_navy",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"the_gathering"
+					]
+				],
+				"description": "Our soldiers were raised to cross the high passes in winter when others waited for the thaw.",
+				"effects": [
+					{
+						"text": "Infantry equipment research: +100% for one technology"
+					},
+					{
+						"modifier": {
+							"name": "Alpine Barracks",
+							"text": "Kessburg: one more military base"
+						}
+					}
+				]
+			},
+			{
+				"id": "fortified_passes",
+				"name": "Fortified Passes",
+				"icon": "GFX_focus_generic_naval_invasion",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"the_alpine_corps"
+					]
+				],
+				"description": "The great gate fort above the capital is rebuilt for modern guns.",
+				"effects": [
+					{
+						"modifier": {
+							"name": "Fortified Passes",
+							"text": "pass states: land fort +2"
+						}
+					}
+				]
+			},
+			{
+				"id": "three_banners",
+				"name": "The Three Banners",
+				"icon": "GFX_focus_generic_navy_battleship2",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"the_alpine_corps"
+					]
+				],
+				"description": "Three banners: the ridge line, the pass guard and the valley reserve.",
+				"effects": [
+					{
+						"text": "Land doctrine research: +100% for one doctrine"
+					},
+					{
+						"add": {
+							"pass_tolls": 5
+						}
+					}
+				]
+			},
+			{
+				"id": "ridge_scouts",
+				"name": "Ridge Scouts",
+				"icon": "GFX_focus_generic_midget_submarines",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"the_alpine_corps"
+					]
+				],
+				"description": "Scouts are the natural eyes of a people who grew up on the ridges.",
+				"effects": [
+					{
+						"text": "Support equipment research: +100% for one technology"
+					},
+					{
+						"modifier": {
+							"name": "Ridge Scouts",
+							"text": "scouts who know the cold passes"
+						}
+					}
+				]
+			},
+			{
+				"id": "old_mule_roads",
+				"name": "The Old Mule Roads",
+				"icon": "GFX_focus_generic_refit_civilian_ships",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"fortified_passes"
+					]
+				],
+				"description": "Our survey shows tracks older than any lowland map.",
+				"effects": [
+					{
+						"modifier": {
+							"name": "The Old Mule Roads",
+							"text": "supply follows the ancient tracks"
+						}
+					}
+				]
+			},
+			{
+				"id": "masters_of_the_heights",
+				"name": "Masters of the Heights",
+				"icon": "GFX_focus_generic_naval_discipline",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"three_banners"
+					],
+					[
+						"ridge_scouts"
+					]
+				],
+				"description": "Line infantry and ridge scouts now move as one.",
+				"effects": [
+					{
+						"modifier": {
+							"name": "Masters of the Heights",
+							"text": "ridge line and scouts move as one"
+						}
+					},
+					{
+						"add": {
+							"pass_tolls": 10
+						}
+					}
+				]
+			},
+			{
+				"id": "mountain_troops",
+				"name": "The Mountain Troops",
+				"icon": "GFX_focus_generic_commission",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"ridge_scouts"
+					]
+				],
+				"description": "Passes are held from the ridge above them.",
+				"effects": [
+					{
+						"text": "Army experience +25"
+					},
+					{
+						"text": "Infantry weapons research: +100% for one technology"
+					}
+				]
+			},
+			{
+				"id": "survey_the_cable_lines",
+				"name": "Survey the Cable Lines",
+				"icon": "GFX_focus_generic_socialist_science",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"the_gathering"
+					]
+				],
+				"description": "In the gate fort lie survey books for cable railways, sealed since before the League was formed.",
+				"effects": [
+					{
+						"add": {
+							"political_power": 75,
+							"pass_tolls": 10
+						}
+					},
+					{
+						"text": "Event: The Sealed Surveys"
+					}
+				]
+			},
+			{
+				"id": "council_of_cantons",
+				"name": "Council of Cantons",
+				"icon": "GFX_focus_generic_freedom_council",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"survey_the_cable_lines"
+					]
+				],
+				"description": "Ten cantons share authority under the Landammann.",
+				"effects": [
+					{
+						"modifier": {
+							"name": "Council of Cantons",
+							"text": "ten cantons share authority",
+							"per_day": {
+								"political_power": 0.25
+							}
+						}
+					}
+				]
+			},
+			{
+				"id": "highland_ironworks",
+				"name": "The Highland Ironworks",
+				"icon": "GFX_focus_generic_industry_2",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"survey_the_cable_lines"
+					]
+				],
+				"description": "Furnaces are lit in the Kess valley.",
+				"effects": [
+					{
+						"modifier": {
+							"name": "Highland Ironworks",
+							"text": "Kessburg +2 building slots, +2 civilian factories"
+						}
+					}
+				]
+			},
+			{
+				"id": "toll_stations",
+				"name": "The Toll Stations",
+				"icon": "GFX_focus_generic_agricultural_subsidies",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"survey_the_cable_lines"
+					]
+				],
+				"description": "Stations are raised at every pass to collect the tolls.",
+				"effects": [
+					{
+						"add": {
+							"pass_tolls": "$stations_tolls",
+							"stability": 5
+						}
+					}
+				]
+			},
+			{
+				"id": "alpine_schools",
+				"name": "The Alpine Schools",
+				"icon": "GFX_focus_generic_navy_research_bonus",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"council_of_cantons"
+					]
+				],
+				"description": "Schools teach the cantonal languages and the lowland sciences side by side.",
+				"effects": [
+					{
+						"modifier": {
+							"name": "Alpine Schools",
+							"text": "one more research slot"
+						}
+					}
+				]
+			},
+			{
+				"id": "survey_archive",
+				"name": "The Survey Archive",
+				"icon": "GFX_focus_generic_education",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"highland_ironworks"
+					],
+					[
+						"toll_stations"
+					]
+				],
+				"description": "The last sealed hall holds a century of engineering surveys.",
+				"effects": [
+					{
+						"text": "Industry research: +100% for one technology"
+					},
+					{
+						"add": {
+							"pass_tolls": 10
+						}
+					}
+				]
+			},
+			{
+				"id": "lowland_envoy",
+				"name": "The Lowland Envoy",
+				"icon": "GFX_focus_generic_diplomatic_treaty",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"the_gathering"
+					]
+				],
+				"description": "An envoy from the lowland capitals asks to meet the Landammann.",
+				"effects": [
+					{
+						"add": {
+							"political_power": 50
+						}
+					},
+					{
+						"text": "Event: The Lowland Envoy"
+					}
+				]
+			},
+			{
+				"id": "open_the_passes",
+				"name": "Open the Passes",
+				"icon": "GFX_focus_generic_treaty",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"lowland_envoy"
+					]
+				],
+				"mutually_exclusive": [
+					"seal_the_passes"
+				],
+				"description": "The passes stay open to every trader who pays the toll.",
+				"effects": [
+					{
+						"modifier": {
+							"name": "Open the Passes",
+							"text": "traders cross freely for a toll"
+						}
+					},
+					{
+						"add": {
+							"stability": 5
+						}
+					}
+				]
+			},
+			{
+				"id": "trade_with_the_lowlands",
+				"name": "Trade with the Lowlands",
+				"icon": "GFX_focus_generic_british_trade",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"lowland_envoy"
+					]
+				],
+				"description": "Cheese, timber and old goods go down, steel comes back up.",
+				"effects": [
+					{
+						"add": {
+							"political_power": 50
+						}
+					},
+					{
+						"text": "Event: The First Market"
+					}
+				]
+			},
+			{
+				"id": "seal_the_passes",
+				"name": "Seal the Passes",
+				"icon": "GFX_focus_generic_military_mission",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"lowland_envoy"
+					]
+				],
+				"mutually_exclusive": [
+					"open_the_passes"
+				],
+				"description": "Gates and barricades at every pass mouth.",
+				"effects": [
+					{
+						"modifier": {
+							"name": "Sealed Passes",
+							"text": "forts in every pass state"
+						}
+					}
+				]
+			},
+			{
+				"id": "envoys_to_the_plains",
+				"name": "Envoys to the Plains",
+				"icon": "GFX_focus_generic_befriend_portugal",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"trade_with_the_lowlands"
+					]
+				],
+				"description": "A delegation descends toward the lowland capitals.",
+				"effects": [
+					{
+						"add": {
+							"political_power": 50
+						}
+					},
+					{
+						"text": "Event: Envoys Return"
+					}
+				]
+			},
+			{
+				"id": "the_kessmark_accord",
+				"name": "The Kessmark Accord",
+				"icon": "GFX_focus_generic_the_council_of_europe",
+				"days": "= $focus_weeks * 7",
+				"prerequisites": [
+					[
+						"envoys_to_the_plains"
+					]
+				],
+				"description": "The League signs its first agreements with the lowland powers.",
+				"effects": [
+					{
+						"add": {
+							"stability": 5,
+							"pass_tolls": 10
+						}
+					},
+					{
+						"modifier": {
+							"name": "Kessmark Accord",
+							"text": "war support +5%"
+						}
+					}
+				]
+			},
+			{
+				"id": "the_league_complete",
+				"name": "The League Complete",
+				"icon": "GFX_focus_generic_battleship_guns",
+				"days": "= $final_focus_weeks * 7",
+				"prerequisites": [
+					[
+						"masters_of_the_heights"
+					],
+					[
+						"survey_archive"
+					],
+					[
+						"the_kessmark_accord"
+					]
+				],
+				"description": "The army is ready, the surveys are open and the lowlands have made their peace with the mountains.",
+				"effects": [
+					{
+						"add": {
+							"pass_tolls": "$complete_tolls"
+						}
+					},
+					{
+						"modifier": {
+							"name": "League Complete",
+							"text": "the League takes its place among the powers"
+						}
+					}
+				]
+			}
+		],
+		"agent_tools": {
+			"tool": "hoi4-agent-tools 4.21.0: hoi4.focus_rewrite layoutMode compact, then hoi4.focus_inspect",
+			"relative_path": "common/national_focus/ksm_focus_tree.txt",
+			"plan": {
+				"branchGroups": [],
+				"continuousFocusIds": [
+					"DEN_undermine_overlord_continuous_focus",
+					"ETH_strengthen_the_black_lions",
+					"ETH_supporting_the_arbegnoch",
+					"SWI_build_up_military_readiness",
+					"SWI_support_active_militias_continuous_focus",
+					"continuous_air_production",
+					"continuous_boost_freedom",
+					"continuous_naval_production",
+					"continuous_non_factory_construct",
+					"continuous_reduce_training_time",
+					"continuous_repair",
+					"continuous_restrict_freedom",
+					"continuous_suppression",
+					"continuous_tech_share"
+				],
+				"continuousFocusPaletteIds": [
+					"generic_focus"
+				],
+				"countryAssignment": {
+					"countryTags": [
+						"KSM"
+					],
+					"raw": {
+						"referencedFocusIds": [],
+						"sourceLocation": {
+							"end": {
+								"column": 60,
+								"line": 4,
+								"offset": 96
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 12,
+								"line": 4,
+								"offset": 48
+							}
+						},
+						"text": "{ factor = 0 modifier = { add = 10 tag = KSM } }"
+					}
+				},
+				"default": false,
+				"entryFocusIds": [
+					"the_gathering"
+				],
+				"focuses": [
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 12,
+										"offset": 233
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 12,
+										"offset": 219
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 13,
+									"offset": 259
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 13,
+									"offset": 256
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 8,
+										"offset": 174
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 8,
+										"offset": 132
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "the_gathering",
+						"label": "The Gathering",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "the_gathering_desc",
+							"titleKey": "the_gathering"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -2,
+							"preferredY": 0
+						},
+						"prerequisites": {
+							"groups": [],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 14,
+								"offset": 262
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 6,
+								"offset": 99
+							},
+							"symbol": "the_gathering"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 23,
+										"offset": 444
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 23,
+										"offset": 430
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 24,
+									"offset": 470
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 24,
+									"offset": 467
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 18,
+										"offset": 343
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 18,
+										"offset": 301
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "the_alpine_corps",
+						"label": "The Alpine Corps",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "the_alpine_corps_desc",
+							"titleKey": "the_alpine_corps"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": 2,
+							"preferredY": 1
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"the_gathering"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 43,
+											"line": 19,
+											"offset": 386
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 19,
+											"offset": 346
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 25,
+								"offset": 473
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 16,
+								"offset": 265
+							},
+							"symbol": "the_alpine_corps"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 34,
+										"offset": 658
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 34,
+										"offset": 644
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 35,
+									"offset": 684
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 35,
+									"offset": 681
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 29,
+										"offset": 554
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 29,
+										"offset": 512
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "fortified_passes",
+						"label": "Fortified Passes",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "fortified_passes_desc",
+							"titleKey": "fortified_passes"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -2,
+							"preferredY": 2
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"the_alpine_corps"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 46,
+											"line": 30,
+											"offset": 600
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 30,
+											"offset": 557
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 36,
+								"offset": 687
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 27,
+								"offset": 476
+							},
+							"symbol": "fortified_passes"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 45,
+										"offset": 870
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 45,
+										"offset": 856
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 46,
+									"offset": 896
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 46,
+									"offset": 893
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 40,
+										"offset": 765
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 40,
+										"offset": 723
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "three_banners",
+						"label": "The Three Banners",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "three_banners_desc",
+							"titleKey": "three_banners"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": 10,
+							"preferredY": 2
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"the_alpine_corps"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 46,
+											"line": 41,
+											"offset": 811
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 41,
+											"offset": 768
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 47,
+								"offset": 899
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 38,
+								"offset": 690
+							},
+							"symbol": "three_banners"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 56,
+										"offset": 1080
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 56,
+										"offset": 1066
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 57,
+									"offset": 1106
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 57,
+									"offset": 1103
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 51,
+										"offset": 976
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 51,
+										"offset": 934
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "ridge_scouts",
+						"label": "Ridge Scouts",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "ridge_scouts_desc",
+							"titleKey": "ridge_scouts"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": 6,
+							"preferredY": 2
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"the_alpine_corps"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 46,
+											"line": 52,
+											"offset": 1022
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 52,
+											"offset": 979
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 58,
+								"offset": 1109
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 49,
+								"offset": 902
+							},
+							"symbol": "ridge_scouts"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 67,
+										"offset": 1292
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 67,
+										"offset": 1278
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 68,
+									"offset": 1318
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 68,
+									"offset": 1315
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 62,
+										"offset": 1188
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 62,
+										"offset": 1146
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "old_mule_roads",
+						"label": "The Old Mule Roads",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "old_mule_roads_desc",
+							"titleKey": "old_mule_roads"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -2,
+							"preferredY": 3
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"fortified_passes"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 46,
+											"line": 63,
+											"offset": 1234
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 63,
+											"offset": 1191
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 69,
+								"offset": 1321
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 60,
+								"offset": 1112
+							},
+							"symbol": "old_mule_roads"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 79,
+										"offset": 1551
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 79,
+										"offset": 1537
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 80,
+									"offset": 1577
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 80,
+									"offset": 1574
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 73,
+										"offset": 1408
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 73,
+										"offset": 1366
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "masters_of_the_heights",
+						"label": "Masters of the Heights",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "masters_of_the_heights_desc",
+							"titleKey": "masters_of_the_heights"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": 7,
+							"preferredY": 3
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"three_banners"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 43,
+											"line": 74,
+											"offset": 1451
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 74,
+											"offset": 1411
+										}
+									}
+								},
+								{
+									"focusIds": [
+										"ridge_scouts"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 42,
+											"line": 75,
+											"offset": 1493
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 75,
+											"offset": 1454
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 81,
+								"offset": 1580
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 71,
+								"offset": 1324
+							},
+							"symbol": "masters_of_the_heights"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 90,
+										"offset": 1760
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 90,
+										"offset": 1746
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 91,
+									"offset": 1786
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 91,
+									"offset": 1783
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 85,
+										"offset": 1660
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 85,
+										"offset": 1618
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "mountain_troops",
+						"label": "The Mountain Troops",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "mountain_troops_desc",
+							"titleKey": "mountain_troops"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": 5,
+							"preferredY": 3
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"ridge_scouts"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 42,
+											"line": 86,
+											"offset": 1702
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 86,
+											"offset": 1663
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 92,
+								"offset": 1789
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 83,
+								"offset": 1583
+							},
+							"symbol": "mountain_troops"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 101,
+										"offset": 1978
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 101,
+										"offset": 1964
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 102,
+									"offset": 2004
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 102,
+									"offset": 2001
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 96,
+										"offset": 1876
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 96,
+										"offset": 1834
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "survey_the_cable_lines",
+						"label": "Survey the Cable Lines",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "survey_the_cable_lines_desc",
+							"titleKey": "survey_the_cable_lines"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -2,
+							"preferredY": 1
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"the_gathering"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 43,
+											"line": 97,
+											"offset": 1919
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 97,
+											"offset": 1879
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 103,
+								"offset": 2007
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 94,
+								"offset": 1792
+							},
+							"symbol": "survey_the_cable_lines"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 112,
+										"offset": 2201
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 112,
+										"offset": 2187
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 113,
+									"offset": 2227
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 113,
+									"offset": 2224
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 107,
+										"offset": 2090
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 107,
+										"offset": 2048
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "council_of_cantons",
+						"label": "Council of Cantons",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "council_of_cantons_desc",
+							"titleKey": "council_of_cantons"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -4,
+							"preferredY": 2
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"survey_the_cable_lines"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 52,
+											"line": 108,
+											"offset": 2142
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 108,
+											"offset": 2093
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 114,
+								"offset": 2230
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 105,
+								"offset": 2010
+							},
+							"symbol": "council_of_cantons"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 123,
+										"offset": 2423
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 123,
+										"offset": 2409
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 124,
+									"offset": 2449
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 124,
+									"offset": 2446
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 118,
+										"offset": 2313
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 118,
+										"offset": 2271
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "highland_ironworks",
+						"label": "The Highland Ironworks",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "highland_ironworks_desc",
+							"titleKey": "highland_ironworks"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": 0,
+							"preferredY": 2
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"survey_the_cable_lines"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 52,
+											"line": 119,
+											"offset": 2365
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 119,
+											"offset": 2316
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 125,
+								"offset": 2452
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 116,
+								"offset": 2233
+							},
+							"symbol": "highland_ironworks"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 134,
+										"offset": 2641
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 134,
+										"offset": 2627
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 135,
+									"offset": 2667
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 135,
+									"offset": 2664
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 129,
+										"offset": 2530
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 129,
+										"offset": 2488
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "toll_stations",
+						"label": "The Toll Stations",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "toll_stations_desc",
+							"titleKey": "toll_stations"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": 4,
+							"preferredY": 2
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"survey_the_cable_lines"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 52,
+											"line": 130,
+											"offset": 2582
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 130,
+											"offset": 2533
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 136,
+								"offset": 2670
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 127,
+								"offset": 2455
+							},
+							"symbol": "toll_stations"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 145,
+										"offset": 2856
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 145,
+										"offset": 2842
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 146,
+									"offset": 2882
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 146,
+									"offset": 2879
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 140,
+										"offset": 2749
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 140,
+										"offset": 2707
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "alpine_schools",
+						"label": "The Alpine Schools",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "alpine_schools_desc",
+							"titleKey": "alpine_schools"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -4,
+							"preferredY": 3
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"council_of_cantons"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 48,
+											"line": 141,
+											"offset": 2797
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 141,
+											"offset": 2752
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 147,
+								"offset": 2885
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 138,
+								"offset": 2673
+							},
+							"symbol": "alpine_schools"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 157,
+										"offset": 3113
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 157,
+										"offset": 3099
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 158,
+									"offset": 3139
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 158,
+									"offset": 3136
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 151,
+										"offset": 2964
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 151,
+										"offset": 2922
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "survey_archive",
+						"label": "The Survey Archive",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "survey_archive_desc",
+							"titleKey": "survey_archive"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": 1,
+							"preferredY": 3
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"highland_ironworks"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 48,
+											"line": 152,
+											"offset": 3012
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 152,
+											"offset": 2967
+										}
+									}
+								},
+								{
+									"focusIds": [
+										"toll_stations"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 43,
+											"line": 153,
+											"offset": 3055
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 153,
+											"offset": 3015
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 159,
+								"offset": 3142
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 149,
+								"offset": 2888
+							},
+							"symbol": "survey_archive"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 168,
+										"offset": 3322
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 168,
+										"offset": 3308
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 169,
+									"offset": 3348
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 169,
+									"offset": 3345
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 163,
+										"offset": 3220
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 163,
+										"offset": 3178
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "lowland_envoy",
+						"label": "The Lowland Envoy",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "lowland_envoy_desc",
+							"titleKey": "lowland_envoy"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -6,
+							"preferredY": 1
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"the_gathering"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 43,
+											"line": 164,
+											"offset": 3263
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 164,
+											"offset": 3223
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 170,
+								"offset": 3351
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 161,
+								"offset": 3145
+							},
+							"symbol": "lowland_envoy"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 180,
+										"offset": 3584
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 180,
+										"offset": 3570
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 181,
+									"offset": 3610
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 181,
+									"offset": 3607
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 174,
+										"offset": 3431
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 174,
+										"offset": 3389
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "open_the_passes",
+						"label": "Open the Passes",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "open_the_passes_desc",
+							"titleKey": "open_the_passes"
+						},
+						"mutuallyExclusive": [
+							"seal_the_passes"
+						],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -8,
+							"preferredY": 2
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"lowland_envoy"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 43,
+											"line": 175,
+											"offset": 3474
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 175,
+											"offset": 3434
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 182,
+								"offset": 3613
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 172,
+								"offset": 3354
+							},
+							"symbol": "open_the_passes"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 191,
+										"offset": 3803
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 191,
+										"offset": 3789
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 192,
+									"offset": 3829
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 192,
+									"offset": 3826
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 186,
+										"offset": 3701
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 186,
+										"offset": 3659
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "trade_with_the_lowlands",
+						"label": "Trade with the Lowlands",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "trade_with_the_lowlands_desc",
+							"titleKey": "trade_with_the_lowlands"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -6,
+							"preferredY": 2
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"lowland_envoy"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 43,
+											"line": 187,
+											"offset": 3744
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 187,
+											"offset": 3704
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 193,
+								"offset": 3832
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 184,
+								"offset": 3616
+							},
+							"symbol": "trade_with_the_lowlands"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 203,
+										"offset": 4065
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 203,
+										"offset": 4051
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 204,
+									"offset": 4091
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 204,
+									"offset": 4088
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 197,
+										"offset": 3912
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 197,
+										"offset": 3870
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "seal_the_passes",
+						"label": "Seal the Passes",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "seal_the_passes_desc",
+							"titleKey": "seal_the_passes"
+						},
+						"mutuallyExclusive": [
+							"open_the_passes"
+						],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -10,
+							"preferredY": 2
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"lowland_envoy"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 43,
+											"line": 198,
+											"offset": 3955
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 198,
+											"offset": 3915
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 205,
+								"offset": 4094
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 195,
+								"offset": 3835
+							},
+							"symbol": "seal_the_passes"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 214,
+										"offset": 4291
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 214,
+										"offset": 4277
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 215,
+									"offset": 4317
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 215,
+									"offset": 4314
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 209,
+										"offset": 4179
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 209,
+										"offset": 4137
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "envoys_to_the_plains",
+						"label": "Envoys to the Plains",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "envoys_to_the_plains_desc",
+							"titleKey": "envoys_to_the_plains"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -6,
+							"preferredY": 3
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"trade_with_the_lowlands"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 53,
+											"line": 210,
+											"offset": 4232
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 210,
+											"offset": 4182
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 216,
+								"offset": 4320
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 207,
+								"offset": 4097
+							},
+							"symbol": "envoys_to_the_plains"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 225,
+										"offset": 4513
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 225,
+										"offset": 4499
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 226,
+									"offset": 4539
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 226,
+									"offset": 4536
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 220,
+										"offset": 4404
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 220,
+										"offset": 4362
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "the_kessmark_accord",
+						"label": "The Kessmark Accord",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "the_kessmark_accord_desc",
+							"titleKey": "the_kessmark_accord"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": -6,
+							"preferredY": 4
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"envoys_to_the_plains"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 50,
+											"line": 221,
+											"offset": 4454
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 221,
+											"offset": 4407
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 227,
+								"offset": 4542
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 218,
+								"offset": 4323
+							},
+							"symbol": "the_kessmark_accord"
+						},
+						"visibility": "normal"
+					},
+					{
+						"ai": {
+							"majorRoute": false,
+							"raw": {
+								"referencedFocusIds": [],
+								"sourceLocation": {
+									"end": {
+										"column": 30,
+										"line": 238,
+										"offset": 4829
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 16,
+										"line": 238,
+										"offset": 4815
+									}
+								},
+								"text": "{ factor = 1 }"
+							},
+							"strategyIds": []
+						},
+						"completionReward": {
+							"referencedFocusIds": [],
+							"sourceLocation": {
+								"end": {
+									"column": 26,
+									"line": 239,
+									"offset": 4855
+								},
+								"path": "mod:common/national_focus/ksm_focus_tree.txt",
+								"start": {
+									"column": 23,
+									"line": 239,
+									"offset": 4852
+								}
+							},
+							"text": "{ }"
+						},
+						"convergence": false,
+						"cost": 10,
+						"filters": [],
+						"icons": [
+							{
+								"kind": "static",
+								"sourceLocation": {
+									"end": {
+										"column": 45,
+										"line": 231,
+										"offset": 4626
+									},
+									"path": "mod:common/national_focus/ksm_focus_tree.txt",
+									"start": {
+										"column": 3,
+										"line": 231,
+										"offset": 4584
+									},
+									"symbol": "GFX_goal_generic_political_pressure"
+								},
+								"sprite": "GFX_goal_generic_political_pressure"
+							}
+						],
+						"id": "the_league_complete",
+						"label": "The League Complete",
+						"links": [],
+						"localisation": {
+							"descriptionKey": "the_league_complete_desc",
+							"titleKey": "the_league_complete"
+						},
+						"mutuallyExclusive": [],
+						"position": {
+							"mode": "auto",
+							"pinned": false,
+							"preferredX": 1,
+							"preferredY": 5
+						},
+						"prerequisites": {
+							"groups": [
+								{
+									"focusIds": [
+										"masters_of_the_heights"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 52,
+											"line": 232,
+											"offset": 4678
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 232,
+											"offset": 4629
+										}
+									}
+								},
+								{
+									"focusIds": [
+										"survey_archive"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 44,
+											"line": 233,
+											"offset": 4722
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 233,
+											"offset": 4681
+										}
+									}
+								},
+								{
+									"focusIds": [
+										"the_kessmark_accord"
+									],
+									"operator": "or",
+									"rawPassthrough": [],
+									"sourceLocation": {
+										"end": {
+											"column": 49,
+											"line": 234,
+											"offset": 4771
+										},
+										"path": "mod:common/national_focus/ksm_focus_tree.txt",
+										"start": {
+											"column": 3,
+											"line": 234,
+											"offset": 4725
+										}
+									}
+								}
+							],
+							"operator": "and"
+						},
+						"rawPassthrough": [],
+						"routeLocks": [],
+						"sharedSupport": false,
+						"sourceLocation": {
+							"end": {
+								"column": 3,
+								"line": 240,
+								"offset": 4858
+							},
+							"path": "mod:common/national_focus/ksm_focus_tree.txt",
+							"start": {
+								"column": 2,
+								"line": 229,
+								"offset": 4545
+							},
+							"symbol": "the_league_complete"
+						},
+						"visibility": "normal"
+					}
+				],
+				"id": "ksm_focus_tree",
+				"laneGroups": [],
+				"provenance": {
+					"importedPlanHash": "07b64df228a8379a9c46346da9eb48586a97c7b43342daccc52d287096050597",
+					"sourceHash": "0de1291029eb1af4ffa99faf4ec0a447c4bd81169dc90ae5c289591c11a0d54f",
+					"sourcePath": "mod:common/national_focus/ksm_focus_tree.txt"
+				},
+				"rawPassthrough": [],
+				"schemaVersion": 1,
+				"sharedFocusIds": [],
+				"sourceLocation": {
+					"end": {
+						"column": 2,
+						"line": 241,
+						"offset": 4860
+					},
+					"path": "mod:common/national_focus/ksm_focus_tree.txt",
+					"start": {
+						"column": 1,
+						"line": 2,
+						"offset": 1
+					},
+					"symbol": "ksm_focus_tree"
+				}
+			},
+			"layout": {
+				"treeId": "ksm_focus_tree",
+				"layoutHash": "bad7660ba3957d58f9bda9941c6315786b0b3b44ee2bb8468610eefa7c5e7713",
+				"nodes": [
+					{
+						"id": "alpine_schools",
+						"x": -4,
+						"y": 3
+					},
+					{
+						"id": "council_of_cantons",
+						"x": -4,
+						"y": 2
+					},
+					{
+						"id": "envoys_to_the_plains",
+						"x": -6,
+						"y": 3
+					},
+					{
+						"id": "fortified_passes",
+						"x": 2,
+						"y": 2
+					},
+					{
+						"id": "highland_ironworks",
+						"x": 0,
+						"y": 2
+					},
+					{
+						"id": "lowland_envoy",
+						"x": -6,
+						"y": 1
+					},
+					{
+						"id": "masters_of_the_heights",
+						"x": 7,
+						"y": 3
+					},
+					{
+						"id": "mountain_troops",
+						"x": 5,
+						"y": 3
+					},
+					{
+						"id": "old_mule_roads",
+						"x": 3,
+						"y": 3
+					},
+					{
+						"id": "open_the_passes",
+						"x": -8,
+						"y": 2
+					},
+					{
+						"id": "ridge_scouts",
+						"x": 6,
+						"y": 2
+					},
+					{
+						"id": "seal_the_passes",
+						"x": -10,
+						"y": 2
+					},
+					{
+						"id": "survey_archive",
+						"x": 1,
+						"y": 3
+					},
+					{
+						"id": "survey_the_cable_lines",
+						"x": -2,
+						"y": 1
+					},
+					{
+						"id": "the_alpine_corps",
+						"x": 3,
+						"y": 1
+					},
+					{
+						"id": "the_gathering",
+						"x": -2,
+						"y": 0
+					},
+					{
+						"id": "the_kessmark_accord",
+						"x": -6,
+						"y": 4
+					},
+					{
+						"id": "the_league_complete",
+						"x": 1,
+						"y": 5
+					},
+					{
+						"id": "three_banners",
+						"x": 10,
+						"y": 2
+					},
+					{
+						"id": "toll_stations",
+						"x": -2,
+						"y": 2
+					},
+					{
+						"id": "trade_with_the_lowlands",
+						"x": -6,
+						"y": 2
+					}
+				]
+			},
+			"verdict": "review"
+		}
+	}
 }

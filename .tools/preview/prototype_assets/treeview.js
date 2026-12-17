@@ -141,7 +141,7 @@
 			box.setAttribute("aria-label", "Export design");
 			const moved = Object.keys(R.S.layout || {}).length;
 			box.innerHTML = `<div class="hoi-panel"><h3>Export design</h3>
-				<p>The design file with the places you arranged (${moved} moved). Save it as <b>${R.esc(R.D.slug)}.json</b> over the design, or give it to the agent: it builds the real tree from it.</p>
+				<p>The design file with the places you arranged (${moved} moved). Save it as <b>${R.esc(R.D.slug)}.json</b> over the design, or give it to the agent.</p>${opts.exportNote ? `<p>${opts.exportNote()}</p>` : ""}
 				<textarea readonly spellcheck="false"></textarea>
 				<div class="tv-export-actions"><button class="hoi-btn tv-copy">Copy</button><button class="hoi-btn tv-download">Download</button><button class="hoi-btn tv-close">Close</button></div></div>`;
 			box.querySelector("textarea").value = text;

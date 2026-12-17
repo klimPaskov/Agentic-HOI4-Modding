@@ -93,6 +93,8 @@ class EveryKindInABrowser(unittest.TestCase):
 						self.assertTrue(tree.get("movedNode"), f"{path.stem}: no node could be dragged to another cell: {tree}")
 						self.assertTrue(tree.get("exportParses") and tree.get("exportDiffers") and tree.get("exportHasNoInternals"),
 							f"{path.stem}: the export is not the design with the new places: {tree}")
+						if design["kind"] == "focus_tree":
+							self.assertTrue(tree.get("rewriteReady"), f"{path.stem}: the export is not ready for hoi4.focus_rewrite: {tree}")
 						self.assertTrue(tree.get("layoutSurvivesReset"), f"{path.stem}: Reset lost the arranged layout")
 						self.assertTrue(tree.get("undone"), f"{path.stem}: Undo did not put the node back")
 						self.assertTrue(tree.get("layoutCleared"), f"{path.stem}: Reset layout left moved nodes")

@@ -96,14 +96,26 @@ class DesignChecks(unittest.TestCase):
 	def test_focus_tree_structure_faults(self) -> None:
 		focuses = self.design["focus_tree"]["focuses"]
 		focuses[2]["prerequisites"] = [["nowhere"]]
-		focuses[3]["x"], focuses[3]["y"] = focuses[4]["x"], focuses[4]["y"]
+		nodes = {n["id"]: n for n in self.design["focus_tree"]["agent_tools"]["layout"]["nodes"]}
+		nodes[focuses[3]["id"]].update(x=nodes[focuses[4]["id"]]["x"], y=nodes[focuses[4]["id"]]["y"])
 		focuses[15]["mutually_exclusive"] = ["trade_with_the_lowlands"]
 		focuses[1]["prerequisites"] = [["fortified_passes"]]
 		text = self.faults()
 		self.assertIn("prerequisite 'nowhere' is not a focus", text)
-		self.assertIn("sits on the same place", text)
+		self.assertIn("on the same place as", text)
 		self.assertIn("must list 'open_the_passes' as mutually exclusive too", text)
 		self.assertIn("must sit above it", text)
+		self.assertIn("prerequisites differ from the Agent Tools plan", text)
+
+	def test_places_come_only_from_agent_tools(self) -> None:
+		focuses = self.design["focus_tree"]["focuses"]
+		focuses[0]["x"] = 3
+		self.assertIn("Positions come only from focus_tree.agent_tools.layout", self.faults())
+		del focuses[0]["x"]
+		self.design["focus_tree"]["agent_tools"]["layout"]["nodes"].pop()
+		self.assertIn("is not in focus_tree.agent_tools.layout", self.faults())
+		del self.design["focus_tree"]["agent_tools"]
+		self.assertIn("focus_tree.agent_tools is missing: lay the draft out with HOI4 Agent Tools", self.faults())
 
 	def test_unknown_kind_and_schema(self) -> None:
 		bad = copy.deepcopy(self.design)
@@ -118,21 +130,25 @@ class FocusTreeLayout(unittest.TestCase):
 	def setUp(self) -> None:
 		self.design = sample("kessmark-focus-tree")
 		self.focuses = {f["id"]: f for f in self.design["focus_tree"]["focuses"]}
+		self.places = {n["id"]: n for n in self.design["focus_tree"]["agent_tools"]["layout"]["nodes"]}
 
 	def test_exclusive_pairs_sit_side_by_side(self) -> None:
 		for focus in self.focuses.values():
 			for other in focus.get("mutually_exclusive", []):
-				partner = self.focuses[other]
-				self.assertEqual(focus["y"], partner["y"])
-				self.assertEqual(abs(focus["x"] - partner["x"]), 2, "no focus may sit between an exclusive pair")
+				mine, theirs = self.places[focus["id"]], self.places[other]
+				self.assertEqual(mine["y"], theirs["y"])
+				self.assertEqual(abs(mine["x"] - theirs["x"]), 2, "no focus may sit between an exclusive pair")
 
 	def test_political_power_is_capped_at_the_game_limit(self) -> None:
 		resource = next(r for r in self.design["resources"] if r["id"] == "political_power")
 		self.assertEqual(resource.get("max"), 2000)
 
-	def test_the_tree_is_compact(self) -> None:
-		xs = [f["x"] for f in self.focuses.values()]
-		self.assertLessEqual((max(xs) - min(xs)) * 66 + 124, 1200)
+	def test_the_sample_was_laid_out_by_agent_tools(self) -> None:
+		tools = self.design["focus_tree"]["agent_tools"]
+		self.assertIn("hoi4.focus_rewrite", tools["tool"])
+		self.assertEqual(set(self.places), set(self.focuses))
+		self.assertEqual({f["id"] for f in tools["plan"]["focuses"]}, set(self.focuses))
+		self.assertTrue(all("x" not in f and "y" not in f for f in self.focuses.values()))
 
 	def test_the_page_pans_by_dragging_and_a_drag_never_starts_a_focus(self) -> None:
 		script = (PREVIEW / "prototype_assets" / "focus_tree.js").read_text(encoding="utf-8")

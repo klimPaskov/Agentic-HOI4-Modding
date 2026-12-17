@@ -110,6 +110,16 @@
 			res.exportParses = true;
 			res.exportDiffers = JSON.stringify(exported) !== JSON.stringify(Object.fromEntries(Object.entries(PROTO.D).filter(([k]) => !k.startsWith("_"))));
 			res.exportHasNoInternals = !Object.keys(exported).some(k => k.startsWith("_"));
+			// A focus tree export carries the hoi4.focus_rewrite arguments, with the moved focus fixed and pinned in the plan.
+			const tools = exported.focus_tree && exported.focus_tree.agent_tools;
+			if (tools) {
+				const rewrite = tools.focus_rewrite || {};
+				const node = (tools.layout.nodes || []).find(n => n.id === moved) || {};
+				const planned = ((rewrite.plan || {}).focuses || []).find(f => f.id === moved) || {};
+				const pos = planned.position || {};
+				res.rewriteReady = rewrite.layoutMode === "authored" && rewrite.treeId === tools.plan.id && pos.mode === "fixed" && pos.pinned === true
+					&& pos.x === node.x && pos.y === node.y && !exported.focus_tree.focuses.some(f => "x" in f || "y" in f);
+			}
 		} catch (e) { res.exportParses = false; }
 		dialog.querySelector(".tv-close").click();
 		// Reset of the game keeps the layout; Reset layout clears it.

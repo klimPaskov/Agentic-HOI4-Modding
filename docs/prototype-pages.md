@@ -2,7 +2,7 @@
 
 A prototype page is a playable draft of a design, made before any script is written. It runs in the browser from the preview gallery, under its Prototypes tab. It holds state, reacts to clicks, shows tooltips and lets every key number move on a slider. It is a draft of the design, never the game. The render of the real files by HOI4 Agent Tools stays the next step.
 
-The page is for two things. The modder sees a design and its numbers before the script: its layout, its tooltips, its effects and how the numbers play over time. The agent gets a checked design file to build the real files from. The page is not an editor. Nodes cannot be moved and no layout is exported. A change goes into the design file, and the page is built again. A tree larger than its panel scrolls and pans, so nothing is cut off.
+The page is for two things. The modder sees a design and its numbers before the script: its layout, its tooltips, its effects and how the numbers play over time. The agent gets a checked design file to build the real files from. The page is not a full editor. A tree page has basic handling: drag the background to pan, zoom with the wheel or the buttons, fit the tree to the view, drag a node to another grid cell (the lines follow), undo a move, reset the layout and export the design file with the new places. Every other change goes into the design file, and the page is built again.
 
 ## When to make one
 
@@ -51,7 +51,7 @@ Every number says where it comes from:
 
 ```
 {"id": "focus_weeks", "label": "Focus length", "value": 7, "min": 3, "max": 14, "step": 1, "unit": "weeks",
- "source": "mod", "ref": "common/national_focus/ATL_focus_tree.txt, @ATL_focus_cost = 7"}
+ "source": "mod", "ref": "common/national_focus/KSM_focus_tree.txt, @KSM_focus_cost = 7"}
 ```
 
 `source` is one of four values:
@@ -113,12 +113,13 @@ Effects are a list. Each item is one of these:
 `focus_tree.focuses` lists the focuses:
 
 ```
-{"id", "name", "icon", "x", "y", "days", "prerequisites": [[a], [b, c]], "mutually_exclusive": [...],
+{"id", "name", "icon", "days", "prerequisites": [[a], [b, c]], "mutually_exclusive": [...],
  "available": condition, "effects": [...], "description"}
 ```
 
 - `prerequisites` is a list of OR groups that must all be met, as in the game.
-- `x` and `y` are the game's grid places.
+- A focus has no `x` or `y`. Its place comes from HOI4 Agent Tools, the one layout logic of the kit. Write the tree as a focus plan with auto positions, call `hoi4.focus_rewrite`, then `hoi4.focus_inspect`. Copy `plans[0]` of the inspect artifact into `focus_tree.agent_tools.plan` and `layouts[0].layout` into `focus_tree.agent_tools.layout`, with `relative_path` set to the focus file. The check refuses a focus with `x` or `y`, a focus the layout does not place, and prerequisites or exclusive focuses that differ from the plan.
+- After nodes are moved on the page, the export holds `focus_tree.agent_tools.focus_rewrite`: the arguments of `hoi4.focus_rewrite`, with each moved focus fixed and pinned in the plan. Pass them as they are. Then render the real tree with `hoi4.focus_render` and read its layout verdict. That render of the real files is the check that counts, not the page.
 - A partner listed in `mutually_exclusive` must list this focus back.
 - `icon` is a sprite name such as `GFX_focus_generic_large_navy`. When the game folder is found, the page shows the real icon.
 - Click an open focus to start it. The clock completes it, applies its effects and opens the next focuses.

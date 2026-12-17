@@ -255,7 +255,7 @@ def page_html(design: Dict[str, Any], store: Path, assets: Dict[str, str], skin:
 	sources = [text for key, text in SOURCE_TEXT.items() if key in used]
 	note = (f"<p class='proto-note'><b>Prototype.</b> A playable draft of the design, not the game. "
 		f"Every key number names where it comes from ({', '.join(html.escape(s) for s in sources) or 'no numbers'}). "
-		"Hover a number or a control for details. The render of the real files comes next.</p>")
+		"Hover a number or a control for details. The real files come next, and their render with HOI4 Agent Tools is the check that counts.</p>")
 	body = f"{note}<div id='proto'></div>"
 	return frame.page(f"{design['title']} (prototype)", "prototypes.html", body, store=store, prefix="../",
 		heading=f"{KINDS[kind]}: {design['title']}", extra_style=style, script=script)
