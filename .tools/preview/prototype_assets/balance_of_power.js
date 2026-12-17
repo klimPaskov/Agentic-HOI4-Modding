@@ -26,7 +26,16 @@ PROTO.register("balance_of_power", (() => {
 		for (const r of ranges) if (v >= r.min && v < r.max) return r;
 		return v < 0 ? ranges[0] : ranges[ranges.length - 1];
 	}
-	const here = () => rangeOf(st().value);
+	// A range is left only when the balance is MARGIN past its edge, and entered at the edge it crosses. A balance that rests on a
+	// boundary then changes range once, not every day or two, and the log and the modifier do not flicker.
+	const MARGIN = 0.02;
+	const MARGIN_NOTE = `A range changes only when the balance is ${MARGIN * 100} points past its edge, so a balance resting on a boundary does not flip back and forth.`;
+	const here = () => (st().range && rangeById[st().range]) || rangeOf(st().value);
+	function nextRange(v) {
+		const cur = st().range ? rangeById[st().range] : null;
+		if (cur && v >= cur.min - MARGIN && v < cur.max + MARGIN) return cur;
+		return rangeOf(v);
+	}
 	const sideOf = r => (r.side === "left" ? B.left : r.side === "right" ? B.right : null);
 	const colorOf = r => (r.side === "left" ? B.left.color : r.side === "right" ? B.right.color : CENTER_COLOR);
 
@@ -46,7 +55,7 @@ PROTO.register("balance_of_power", (() => {
 	}
 
 	function settle(announce) {
-		const r = here();
+		const r = nextRange(st().value);
 		if (st().range === r.id) return;
 		st().range = r.id;
 		syncModifier();
@@ -79,7 +88,7 @@ PROTO.register("balance_of_power", (() => {
 	}
 	function failText(c) {
 		const leaf = failing(c) || c;
-		const now = leaf.resource ? ` (it is ${R.whole(R.S.res[leaf.resource] ?? 0)})` : leaf.bop ? ` (it is ${whole(st().value)})` : "";
+		const now = leaf.resource ? ` (it is ${R.shownVs(R.S.res[leaf.resource] ?? 0, R.num(leaf.value))})` : leaf.bop ? ` (it is ${whole(st().value)})` : "";
 		return `Only while ${needText(leaf)}${now}`;
 	}
 
@@ -120,19 +129,19 @@ PROTO.register("balance_of_power", (() => {
 		const lines = [`<b>${R.esc(a.name)}</b>`, `<i>${R.esc(a.description)}</i>`];
 		lines.push(`Pushes the balance toward ${R.esc((d >= 0 ? B.right : B.left).name)} by <span class="${d >= 0 ? "pos" : "neg"}">${R.fmt(pts(Math.abs(d)))}</span> points.`);
 		lines.push("Cost: " + costHtml(a));
-		if (a.cooldown !== undefined) lines.push(`Cooldown: ${R.fmt(R.num(a.cooldown))} days`);
+		if (a.cooldown !== undefined) lines.push(`Cooldown: ${R.dayText(R.fmt(R.num(a.cooldown)))}`);
 		if (a.available) lines.push("Available if:<br>" + R.met(a.available));
 		if (a.effects && a.effects.length) lines.push("Also:<br>" + R.describeEffects(a.effects));
-		const hint = { open: "Click to do this.", cooldown: `Ready again in ${cooldownLeft(a)} days.`, unavailable: "Its conditions are not met.", poor: "You cannot pay the cost yet." }[s];
+		const hint = { open: "Click to do this.", cooldown: `Ready again in ${R.dayText(cooldownLeft(a))}.`, unavailable: "Its conditions are not met.", poor: "You cannot pay the cost yet." }[s];
 		lines.push(`<span class="${s === "open" ? "met" : "unmet"}">${hint}</span>`);
 		return lines.join("<br>");
 	}
 
 	function refusal(a, state) {
-		if (state === "cooldown") return `${R.esc(a.name)} is on cooldown, ready again in ${cooldownLeft(a)} days`;
+		if (state === "cooldown") return `${R.esc(a.name)} is on cooldown, ready again in ${R.dayText(cooldownLeft(a))}`;
 		if (state === "unavailable") return failText(a.available);
 		const [id, v] = lacking(a);
-		return `Needs ${R.fmt(R.num(v))} ${R.esc(R.label(id))} (you have ${R.whole(R.S.res[id] ?? 0)})`;
+		return `Needs ${R.fmt(R.num(v))} ${R.esc(R.label(id))} (you have ${R.shownVs(R.S.res[id] ?? 0, R.num(v))})`;
 	}
 
 	function use(a, btn) {
@@ -199,7 +208,7 @@ PROTO.register("balance_of_power", (() => {
 					</div>
 					<div class="bop-info">
 						<section class="bop-current"><h4>Current range</h4><div class="body"></div></section>
-						<section class="bop-ranges"><h4>Ranges</h4><div class="body"></div></section>
+						<section class="bop-ranges"><h4>Ranges</h4><p class="bop-note"></p><div class="body"></div></section>
 					</div>
 				</div>
 			</div>`;
@@ -241,6 +250,7 @@ PROTO.register("balance_of_power", (() => {
 		ui.net.className = "src-row net";
 		ui.sources.appendChild(ui.net);
 		ui.rangesBody = root.querySelector(".bop-ranges .body");
+		root.querySelector(".bop-note").textContent = MARGIN_NOTE;
 		ranges.forEach(r => {
 			const row = document.createElement("div");
 			const side = sideOf(r);
@@ -308,7 +318,7 @@ PROTO.register("balance_of_power", (() => {
 			btn.setAttribute("aria-disabled", state === "open" ? "false" : "true");
 			const cd = cooldownLeft(a);
 			const cond = a.available ? `<span class="need ${R.test(a.available) ? "met" : "unmet"}">Only while ${needText(a.available)}</span>` : "";
-			btn.innerHTML = `<span class="top"><b>${R.esc(a.name)}</b>${cd > 0 ? `<span class="cd">Ready in ${cd} days</span>` : a.cooldown !== undefined ? `<span class="cdn">Cooldown ${R.fmt(R.num(a.cooldown))} days</span>` : ""}</span>`
+			btn.innerHTML = `<span class="top"><b>${R.esc(a.name)}</b>${cd > 0 ? `<span class="cd">Ready in ${R.dayText(cd)}</span>` : a.cooldown !== undefined ? `<span class="cdn">Cooldown ${R.dayText(R.fmt(R.num(a.cooldown)))}</span>` : ""}</span>`
 				+ `<span class="cost">Costs ${costHtml(a)}</span><span class="fx">${effectParts(a).join(", ")}</span>${cond}`;
 			void d;
 		});
