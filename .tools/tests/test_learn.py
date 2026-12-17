@@ -58,7 +58,8 @@ class Base(unittest.TestCase):
 		"""Note distinct rules until the store refuses one for its cap; returns how many it took."""
 		origin = ("--origin", "user") if scope == "user" else ()
 		for number in range(40):
-			code, _, err = self.note(f"Rule number {number} " + "x" * 120, scope, *origin)
+			# The filler rules differ only in their number, so they are kept beside each other on purpose.
+			code, _, err = self.note(f"Rule number {number} " + "x" * 120, scope, *origin, "--keep-both")
 			if code == 1:
 				self.assertIn("over its cap", err)
 				return number
@@ -114,6 +115,40 @@ class NoteAndDigest(Base):
 		code, _, err = self.note("A rule without proof.", evidence=" ")
 		self.assertEqual(code, 1)
 		self.assertIn("evidence", err)
+
+	def test_the_refusal_without_evidence_gives_the_command_to_run_again(self) -> None:
+		code, _, err = self.note("Every option has an ai_chance block.", evidence="")
+		self.assertEqual(code, 1)
+		self.assertIn('--evidence "<what failed, what fixed it>" "Every option has an ai_chance block."', err)
+		self.assertIn("--origin user", err)
+
+	def test_the_users_own_words_need_no_extra_evidence(self) -> None:
+		# A user correction noted without --evidence was refused, and a small model gave up and lost it (17 Dec 2026).
+		self.assertEqual(self.note("Never add a Co-Authored-By trailer.", "user", evidence="")[0], 0)
+		self.assertEqual(self.note("Commit subjects start with their area in brackets.", "project", "--origin", "user", evidence="")[0], 0)
+		lessons = (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8")
+		self.assertIn("evidence: the user said so on " + DAY1, lessons)
+		self.assertIn("Never add a Co-Authored-By trailer.", self.run_learn("digest")[1])
+
+	def test_a_corrected_rule_is_superseded_not_kept_beside_the_old_one(self) -> None:
+		# A small model noted "state 64, not state 42" beside "state 42", and the digest printed both (17 Dec 2026).
+		self.assertEqual(self.note("The capital of this country is state 42.")[0], 0)
+		code, _, err = self.note("The capital of this country is state 64, not state 42.")
+		self.assertEqual(code, 1)
+		self.assertIn('supersede P-001 "The capital of this country is state 64, not state 42."', err)
+		self.assertEqual(self.run_learn("supersede", "P-001", "The capital of this country is state 64.")[0], 0)
+		digest = self.run_learn("digest")[1]
+		self.assertIn("state 64", digest)
+		self.assertNotIn("state 42", digest)
+
+	def test_keep_both_keeps_a_similar_rule_on_purpose(self) -> None:
+		self.assertEqual(self.note("Event pictures in the north use the snow style.")[0], 0)
+		self.assertEqual(self.note("Event pictures in the south use the sand style.")[0], 1)
+		self.assertEqual(self.note("Event pictures in the south use the sand style.", "project", "--keep-both")[0], 0)
+
+	def test_rules_that_share_only_a_few_words_are_both_kept(self) -> None:
+		self.assertEqual(self.note("Every event option has an ai_chance block.")[0], 0)
+		self.assertEqual(self.note("Every decision has an ai_will_do block.")[0], 0)
 
 	def test_skill_tagged_items_print_only_for_their_skill(self) -> None:
 		self.note("General rule one.")
