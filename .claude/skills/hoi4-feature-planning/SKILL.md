@@ -66,7 +66,7 @@ The user will provide either:
 - an existing feature that needs deeper rework
 - a detailed spec that needs cleanup before implementation
 
-Before drafting, hold the upfront consultation from `CLAUDE.md` with the standard questions in `references/consultation-questions.md`. Its answers in `decisions.md` are fixed inputs.
+Before drafting, hold the upfront consultation from `CLAUDE.md` for the genuine questions only: what the request, `decisions.md` and the user's stated preferences leave open and what is expensive to undo (`references/consultation-questions.md` says how to sort them). When the user gave you the direction or the autonomy, the look is yours to decide: the art style, the flag and the portrait look. Decide it, record it in `decisions.md`, and do not ask. Its answers in `decisions.md` are fixed inputs.
 
 Treat the user idea as the starting point. Do not assume it is final.
 

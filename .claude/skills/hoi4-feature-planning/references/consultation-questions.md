@@ -23,12 +23,14 @@ Never ask what a file, a spec, vanilla or the engine documentation can answer.
 | Group | What belongs here | What to do |
 | --- | --- | --- |
 | Established | Stated by the user, an accepted spec or `decisions.md` | Use it. Do not ask again |
-| Yours to decide | Derivable from the instructions, precedent in the mod, vanilla or the engine rules, and every routine implementation choice | Decide, and list the decision so the user can overrule it |
-| Genuine question | Changes player-visible design, scope, canon, cost, risk or an irreversible action, cannot be derived, and has no safe reversible default | Ask once, with a suggested answer |
+| Yours to decide | Derivable from the instructions, precedent in the mod, vanilla or the engine rules, and every routine implementation choice. When the user gave you the direction or the autonomy, also the look: art style, flag, portrait look, icon and event picture style | Decide, and list the decision so the user can overrule it |
+| Genuine question | Changes player-visible design, scope, canon, cost, risk or an irreversible action, cannot be derived, has no safe reversible default, and is expensive to undo. A preference the user stated before (in the request, `decisions.md` or the project's instructions) answers it | Ask once, with a suggested answer |
 
 ## Ask once
 
 Send one message, grouped by surface. Give every question a suggested answer and a one-line reason, so the user can reply "all suggestions" or change only some. Follow the questions with the short list of decisions you will take yourself.
+
+A user who wants to be involved gets every question in this one message, the look included, never a later round about style or a single picture.
 
 For a large task, announce the later batches up front, for example "after the spec draft" or "after the first implementation tranche", and keep each batch to about seven questions.
 

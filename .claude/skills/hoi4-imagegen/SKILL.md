@@ -58,7 +58,7 @@ Record each candidate you show as a `generated` preview (a concept as `concept`)
 * Fake transparency: an opaque result, or a drawn grey and white checkerboard.
 
 ## Reviewing a batch
-After `hoi4.image_batch` makes a batch, run `python -B .tools/preview/imagegen_page.py --batch <name>` from the mod root and show the user `.hoi4-agent/previews/imagegen.html` (the Image batches tab of the preview gallery). The user picks or asks for a regeneration with a reason there and saves the page's picks file as `.hoi4-imagegen/batches/<name>.picks.json`. Then call `hoi4.image_batch {batch, apply_picks: true}`. Never edit the picks file by hand.
+After `hoi4.image_batch` makes a batch, run `python -B .tools/preview/imagegen_page.py --batch <name>` from the mod root. Who picks follows the user's level. When the user gave you the direction or the autonomy, pick each asset yourself with `hoi4.image_pick` (`picker: "agent"`, the reason in `note`) and list the picks at the next checkpoint or in the report. Show the user `.hoi4-agent/previews/imagegen.html` (the Image batches tab of the preview gallery) for a choice only at the interactive level or when the user asked to choose pictures. There the user picks or asks for a regeneration with a reason there and saves the page's picks file as `.hoi4-imagegen/batches/<name>.picks.json`. Then call `hoi4.image_batch {batch, apply_picks: true}`. Never edit the picks file by hand.
 
 ## Where things land
 `docs/assets/<feature>/source_png|processed_png|prompts|contact_sheets`, finals in the kit's feature-scoped folders (for example `gfx/interface/goals/<feature>/focus_<asset>.dds`), state in `.hoi4-imagegen/` (config, styles, plans, `ledger.jsonl`, records). Names are lowercase snake_case, and flags use the country tag.
