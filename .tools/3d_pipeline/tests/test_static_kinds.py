@@ -983,6 +983,17 @@ class FixedTurretTests(unittest.TestCase):
         self.assertFalse(sk.turret_is_fixed((-180.0, 4.0)))
         self.assertFalse(sk.turret_is_fixed((0.0, 2.0)))
 
+    def test_the_hull_kick_comes_once_with_the_shot_and_settles(self) -> None:
+        recoil = np.zeros(120)
+        recoil[10:16] = [0.1, 0.3, 0.2, 0.1, 0.05, 0.02]
+        kick = sk.hull_kick(120, recoil, 2.0, 40)
+        self.assertEqual(float(np.abs(kick[:10]).max()), 0.0)  # nothing before the shot
+        self.assertEqual(float(kick.max()), 2.0)
+        self.assertEqual(int(np.argmax(kick)), 11)  # up in two frames
+        self.assertEqual(float(kick[-1]), 0.0)  # and settled by the end
+        self.assertTrue(np.all(np.diff(kick[11:52]) <= 1e-12))  # one settle, no second swing
+        self.assertEqual(sk.FIXED_KICK["degrees"], 2.05)
+
     def test_the_turn_before_the_shot_counts_in_the_turret_turn(self) -> None:
         # an attack clip whose channel holds no twist: its turn before the shot is the whole traverse, so it is scaled too
         extras = [{"type": "turn", "axis": [0.0, 0.0, 1.0], "degrees": [0.0, 10.0, 21.7, 0.0]}, {"type": "spin", "axis": [0, 0, 1], "degrees_per_frame": 5}]
@@ -1018,6 +1029,19 @@ class FixedTurretTests(unittest.TestCase):
             tri = moved[self.hull.reshape(-1, 3)]
             slow = np.array([any(self._pierces(moved[i], moved[j], t) for t in tri) for i, j in edges])
             np.testing.assert_array_equal(fast, slow)
+
+
+class NearestGapTests(unittest.TestCase):
+    def test_the_tree_gives_the_distance_matrix_answer(self) -> None:
+        rng = np.random.default_rng(5)
+        for count_a, count_b in ((30, 50), (1500, 900), (3000, 45000)):
+            a = rng.normal(0.0, 1.0, (count_a, 3))
+            b = rng.normal(0.5, 1.0, (count_b, 3))
+            self.assertAlmostEqual(sk._nearest_gap(a, b), sk._nearest_gap_matrix(a, b), places=9)
+
+    def test_touching_parts_have_no_gap(self) -> None:
+        a = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+        self.assertEqual(sk._nearest_gap(a, a[:1] + [0.0, 0.0, 0.0]), 0.0)
 
 
 class SizeReferenceTests(unittest.TestCase):

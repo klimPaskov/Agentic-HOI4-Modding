@@ -1130,6 +1130,16 @@ if rig is not None and request.get("motion"):
                 turret_turns = turns  # (a turn extra is played from these turns, so it is not played again below)
             clip_reports.setdefault(role, {})["turret_traverse"] = {"clip": [round(float(np.degrees(raw).min()), 1), round(float(np.degrees(raw).max()), 1)],
                                                                     "shares": [round(shares[0], 3), round(shares[1], 3)]}
+        # A fixed turret fires without the turn before the shot: the hull kicks back and settles once instead (sk.hull_kick)
+        kicked, kick_pivot = None, None
+        hull_bone = (contract.get("parts") or {}).get("body")
+        if role == "attack" and parts_report.get("turret_fixed") and hull_bone in parents and "barrel_tip" in clip["bones"]:
+            shot = np.linalg.norm(np.array(clip["bones"]["barrel_tip"]["d"]), axis=1)
+            kick = sk.FIXED_KICK
+            kicked = sk.hull_kick(clip["frames"], shot, kick["degrees"] * kick["gain"], kick["settle_frames"])
+            clip_reports.setdefault(role, {})["hull_kick_degrees"] = round(float(kicked.max()), 2)
+            hull_points = rest_points.get(hull_bone)
+            kick_pivot = None if hull_points is None else [float(hull_points[:, 0].mean()), float(hull_points[:, 1].max()), float(hull_points[:, 2].min())]
         action = bpy.data.actions.new(f"{name}_{role}")
         rig.animation_data_create()
         rig.animation_data.action = action
@@ -1195,6 +1205,10 @@ if rig is not None and request.get("motion"):
                     elif extra["type"] == "spin":
                         rotation = rotation @ Quaternion(Vector(extra["axis"]), math.radians(extra["degrees_per_frame"] * f))
                 local = np.array(Matrix.Translation(c + shift) @ rotation.to_matrix().to_4x4() @ Matrix.Translation(-c))
+                if kicked is not None and bone == hull_bone and kick_pivot is not None:
+                    # nose up about the hull's rear foot, so no part of it goes below the ground (it would lift the running gear)
+                    pitch = Matrix.Rotation(-math.radians(float(kicked[f])), 4, "X")
+                    local = np.array(Matrix.Translation(Vector(kick_pivot)) @ pitch @ Matrix.Translation(-Vector(kick_pivot))) @ local
                 world[bone] = (world[parents[bone]] if parents.get(bone) else np.eye(4)) @ local
             worlds.append(world)
         rules = {}
