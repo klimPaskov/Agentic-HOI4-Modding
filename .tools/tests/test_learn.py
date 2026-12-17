@@ -7,6 +7,7 @@ reads the clock.
 import contextlib
 import io
 import json
+import subprocess
 import os
 import re
 import sys
@@ -382,6 +383,58 @@ class Editing(Base):
 		self.run_learn("archive", "P-001")
 		self.assertEqual(self.note("Too many " + "y" * 150)[0], 0)
 
+
+
+class StopCapture(Base):
+	"""The Stop hook captures what the user's own last message asked to keep, so the agent need not remember (17 Dec 2026)."""
+
+	def transcript(self, message: str, *bash: str) -> str:
+		path = Path(self.temp.name) / "stop.jsonl"
+		lines = [json.dumps({"type": "user", "message": {"role": "user", "content": "Add an event."}}),
+			json.dumps({"type": "user", "message": {"role": "user", "content": message}})]
+		for command in bash:
+			lines.append(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": command}}]}}))
+			lines.append(json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "content": "always ok"}]}}))
+		path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+		return str(path)
+
+	def stop(self, transcript: str, active: bool = False, method: str = "enforce") -> tuple:
+		out, err = io.StringIO(), io.StringIO()
+		event = json.dumps({"transcript_path": transcript, "stop_hook_active": active})
+		with unittest.mock.patch("sys.stdin", io.StringIO(event)), unittest.mock.patch.dict(os.environ, {"HOI4_LEARN_CAPTURE": method}), \
+				contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+			code = learn.main(["--root", str(self.root), "hook", "stop"], home=self.home, today=DAY1)
+		return code, out.getvalue(), err.getvalue()
+
+	def test_enforce_asks_once_when_a_stated_rule_was_not_stored(self) -> None:
+		said = "From now on, every event uses picture = GFX_placeholder."
+		code, _, err = self.stop(self.transcript(said, "git add -A"))
+		self.assertEqual(code, 2)
+		self.assertIn("GFX_placeholder", err)
+		self.assertIn("learn.py note --origin user", err)
+		self.assertEqual(self.stop(self.transcript(said), active=True)[0], 0)
+		self.assertEqual(self.stop(self.transcript(said, 'python -B .tools/learn/learn.py note --origin user "x"'))[0], 0)
+
+	def test_a_plain_task_or_machine_text_passes(self) -> None:
+		self.assertEqual(self.stop(self.transcript("Add a news event about the harbour."))[0], 0)
+		self.assertEqual(self.stop(self.transcript("<task-notification>always never from now on</task-notification>"))[0], 0)
+		self.assertEqual(self.stop(str(Path(self.temp.name) / "missing.jsonl"))[0], 0)
+
+	def test_extract_stores_and_replaces_from_the_model_answer(self) -> None:
+		self.note("Capital state is 42.", "project", "--origin", "user", evidence="")
+		answer = json.dumps({"result": json.dumps([
+			{"action": "add", "scope": "project", "rule": "Every event uses picture = GFX_placeholder."},
+			{"action": "supersede", "id": "P-001", "scope": "project", "rule": "Capital state is 64."}])})
+		done = subprocess.CompletedProcess([], 0, stdout=answer, stderr="")
+		with unittest.mock.patch("shutil.which", return_value="claude"), unittest.mock.patch("subprocess.run", return_value=done) as run:
+			code, out, _ = self.stop(self.transcript("Correction: the capital is state 64. Always use the placeholder picture."), method="extract")
+		self.assertEqual(code, 0)
+		self.assertIn("--disallowedTools", run.call_args.args[0])
+		self.assertIn("Noted from your message", json.loads(out)["systemMessage"])
+		lessons = (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8")
+		self.assertIn("GFX_placeholder", lessons)
+		self.assertIn("Capital state is 64.", lessons)
+		self.assertNotIn("state is 42", lessons)
 
 
 class PromptRule(Base):

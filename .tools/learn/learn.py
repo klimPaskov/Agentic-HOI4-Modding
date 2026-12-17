@@ -35,10 +35,15 @@ Exit codes: 0 done, 1 refused or findings, 2 usage error.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unicodedata
 from dataclasses import dataclass, replace
 from datetime import date, datetime
@@ -1403,6 +1408,142 @@ def command_prompt_hook(ctx: Context, event_text: str) -> int:
 	return 0
 
 
+# Capture at the end of a turn (17 Dec 2026). In four multi-session runs a small model stored the user's stated rule in
+# three, twice without its command, and once stored neither rule nor fact. The agent should not have to remember, so a
+# Stop hook reads only the user's own last message. Two methods, chosen by HOI4_LEARN_CAPTURE:
+#   enforce (default): when the message states something worth keeping and the turn stored nothing, the agent is asked
+#     once to store it (or to say why it is not one) before it ends the turn.
+#   extract: one small separate model call (the user's own Claude CLI, Haiku, no tools) reads the message and the
+#     current items and stores rules, preferences and corrections itself, as mem0 extracts facts, without a database.
+STATED = re.compile(r"(?i)\b(?:always|never|from now on|in (?:the )?future|for the future|remember|i (?:don't |do not )?(?:want|prefer|like)|"
+	r"prefer|every (?:time|event|commit)|before (?:every|each) |correction|actually|not .{1,40}\bbut\b|instead of|wrong|is (?:state|province) \d+|"
+	r"should (?:always|never)|convention|rule)\b")
+MACHINE_MESSAGE = re.compile(r"(?i)^\s*<(?:cross-session-message|task-notification|system-reminder|command-|local-command|pasted)")
+LEARN_CALL = re.compile(r"learn(?:/|\\)learn\.py\b[^\n]*?\b(?:note|supersede|patch|archive)\b")
+EXTRACT_TIMEOUT = 90
+EXTRACT_ITEMS = 40
+
+
+def last_user_turn(path: str) -> Tuple[str, List[Tuple[str, str]]]:
+	"""The user's own last typed message in a transcript, and the tool calls made after it."""
+	with open(path, "rb") as handle:
+		handle.seek(0, 2)
+		handle.seek(max(0, handle.tell() - TRANSCRIPT_TAIL))
+		lines = handle.read().decode("utf-8", "replace").splitlines()
+	message, calls = "", []
+	for line in lines:
+		try:
+			event = json.loads(line)
+		except ValueError:
+			continue
+		if not isinstance(event, dict):
+			continue
+		content = (event.get("message") or {}).get("content")
+		if event.get("type") == "user" and not event.get("isMeta") and not event.get("isCompactSummary"):
+			if isinstance(content, str):
+				text = content
+			elif isinstance(content, list) and not any(isinstance(part, dict) and part.get("type") == "tool_result" for part in content):
+				text = "\n".join(str(part.get("text") or "") for part in content if isinstance(part, dict) and part.get("type") == "text")
+			else:
+				text = ""
+			if text.strip() and not MACHINE_MESSAGE.match(text):
+				message, calls = text, []
+			continue
+		for part in content if isinstance(content, list) else []:
+			if isinstance(part, dict) and part.get("type") == "tool_use":
+				command = (part.get("input") or {}).get("command") if part.get("name") == "Bash" else ""
+				calls.append((str(part.get("name")), str(command or "")))
+	return message, calls
+
+
+def stop_enforce(message: str, calls: List[Tuple[str, str]], active: bool) -> int:
+	if active or any(LEARN_CALL.search(text) for name, text in calls if name == "Bash"):
+		return 0
+	excerpt = " ".join(message.split())[:300]
+	print("learn: the user's last message may state a rule, a preference or a correction to keep for later sessions: "
+		f"\"{excerpt}\". Before you end the turn, store each one with `python -B .tools/learn/learn.py note --origin user "
+		"--scope project \"<the rule in one line>\"` (use --scope user for a personal preference that holds in every mod, "
+		"and `supersede <id> \"<new rule>\"` when it corrects an item already listed). If it states nothing to keep, say so "
+		"in one line and end the turn.", file=sys.stderr)
+	return 2
+
+
+EXTRACT_PROMPT = """You extract durable memory from one message a mod author typed to a coding agent.
+Return only a JSON array, no prose. Each element: {"action": "add" or "supersede", "id": "<id of the item it replaces, for supersede>",
+"scope": "project" or "user", "rule": "<one imperative line under 200 characters, in the author's sense>"}.
+Keep only what should still hold in a later session: a standing rule ("before every commit, run ..."; keep the exact command),
+a preference about how work is done, or a correction of a fact about this mod ("the capital is state 64"). Use scope user only
+for a personal preference the author means for every mod. When the message corrects an item listed below, use supersede with
+its id. A one-time task, a question or a request for this turn only gives nothing. If nothing is worth keeping, return [].
+Items already stored:
+{items}
+The message:
+<<<
+{message}
+>>>"""
+
+
+def stop_extract(ctx: Context, message: str) -> int:
+	claude = shutil.which("claude")
+	if not claude:
+		return 0
+	listed = [item for scope in ("project", "user") for item in open_doc(stores(ctx)[scope]).items() if item.status in VISIBLE]
+	items = "\n".join(f"{item.id}: {item.text}" for item in listed[-EXTRACT_ITEMS:]) or "(none)"
+	prompt = EXTRACT_PROMPT.replace("{items}", items).replace("{message}", message[:4000])
+	env = dict(os.environ, HOI4_LEARN_EXTRACTING="1")
+	with tempfile.TemporaryDirectory() as scratch:
+		done = subprocess.run([claude, "-p", "--model", "haiku", "--max-turns", "1", "--output-format", "json",
+			"--disallowedTools", "Bash,Edit,Write,Read,Glob,Grep,WebFetch,WebSearch,NotebookEdit,Task"], input=prompt, cwd=scratch,
+			env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=EXTRACT_TIMEOUT)
+	answer = str(json.loads(done.stdout).get("result") or "")
+	start, end = answer.find("["), answer.rfind("]")
+	found = json.loads(answer[start:end + 1]) if start >= 0 and end > start else []
+	shown = []
+	for entry in found if isinstance(found, list) else []:
+		if not isinstance(entry, dict) or not str(entry.get("rule") or "").strip():
+			continue
+		scope = "user" if entry.get("scope") == "user" else "project"
+		rule = " ".join(str(entry["rule"]).split())[:MAX_RULE]
+		try:
+			if entry.get("action") == "supersede" and str(entry.get("id") or "") in {item.id for item in listed}:
+				with contextlib.redirect_stdout(io.StringIO()):
+					command_supersede(ctx, str(entry["id"]), NewNote("project", "lesson", "user", "", "", "", "", "", rule))
+				shown.append(f"{entry['id']} replaced: {rule}")
+				continue
+			note = NewNote(scope, "preference" if scope == "user" else "lesson", "user", "", "", "", "", "", rule, keep_both=False)
+			store = stores(ctx)[scope]
+			doc = open_doc(store)
+			existing = doc.items()
+			item = build_item(ctx, note, store, existing)
+			refuse_over_cap(store, existing, len(format_item(item)))
+			item.id = next_id(ctx, store)
+			doc.append(item)
+			doc.save()
+			shown.append(f"{item.id}: {rule}")
+		except Refused:
+			continue
+	if shown:
+		line = "Noted from your message: " + "; ".join(shown) + ". Undo one: python -B .tools/learn/learn.py archive <id>"
+		print(json.dumps({"systemMessage": line}))
+	return 0
+
+
+def command_stop_hook(ctx: Context, event_text: str) -> int:
+	"""Stop: capture what the user's own last message asked to keep, by the method HOI4_LEARN_CAPTURE names. Fails open."""
+	try:
+		event = json.loads(event_text or "{}")
+		if os.environ.get("HOI4_LEARN_EXTRACTING"):
+			return 0
+		message, calls = last_user_turn(str(event.get("transcript_path") or ""))
+		if not message or not STATED.search(message):
+			return 0
+		if os.environ.get("HOI4_LEARN_CAPTURE", "enforce") == "extract":
+			return stop_extract(ctx, message)
+		return stop_enforce(message, calls, bool(event.get("stop_hook_active")))
+	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
+		return 0
+
+
 def command_init(ctx: Context) -> int:
 	store = stores(ctx)["project"]
 	if store.path.exists():
@@ -1486,7 +1627,7 @@ def build_parser() -> argparse.ArgumentParser:
 	curate.add_argument("--force", action="store_true")
 	sub.add_parser("check", help="validate the stores")
 	hook = sub.add_parser("hook", help="Claude Code PreToolUse hook: a commit waits for the commands of the commit rules")
-	hook.add_argument("event", choices=("pre-tool", "prompt"))
+	hook.add_argument("event", choices=("pre-tool", "prompt", "stop"))
 	rules = sub.add_parser("rules", help="run the project's check rules over the mod")
 	rules.add_argument("--json", type=Path, default=None)
 	rules.add_argument("--fail-on", choices=("error", "none"), default="error")
@@ -1540,6 +1681,8 @@ def dispatch_store(ctx: Context, arguments: argparse.Namespace) -> int:
 	if command == "hook":
 		if arguments.event == "prompt":
 			return command_prompt_hook(ctx, sys.stdin.read())
+		if arguments.event == "stop":
+			return command_stop_hook(ctx, sys.stdin.read())
 		return command_hook(ctx, sys.stdin.read())
 	if command == "rules":
 		paths = list(arguments.paths)

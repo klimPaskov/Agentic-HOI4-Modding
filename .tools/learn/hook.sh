@@ -5,8 +5,9 @@ event="$1"
 root="$2"
 input=$(cat)
 # Only a commit needs the pre-tool hook, and only a message about commits can state a commit rule.
+[ -n "${HOI4_LEARN_EXTRACTING:-}" ] && exit 0
 case "$event:$input" in
-  pre-tool:*git*commit*|prompt:*[Cc]ommit*) ;;
+  pre-tool:*git*commit*|prompt:*[Cc]ommit*|stop:*) ;;
   *) exit 0 ;;
 esac
 here=$(dirname "$0")
