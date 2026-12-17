@@ -23,7 +23,8 @@ PROTO.register("balance_sheet", (() => {
 		const v = item.value;
 		return typeof v === "string" ? v.trim().replace(/^=/, "").trim() : v;
 	}
-	function evaluate() {
+	// `over` names stores to read at another value than the live one (the snowline of another day, for the projection).
+	function evaluate(over) {
 		const values = {};
 		const open = {};
 		function valueOf(id) {
@@ -33,7 +34,8 @@ PROTO.register("balance_sheet", (() => {
 			if (!item || open[id]) return 0;
 			open[id] = true;
 			const f = formula(item);
-			const v = typeof f === "number" ? f : R.evalExpr(String(f).replace(/#([a-z0-9_]+)/g, (m, name) => "(" + clean(valueOf(name)) + ")"));
+			const text = typeof f === "number" ? "" : String(f).replace(/@([a-z0-9_]+)/g, (m, id) => (over && over[id] !== undefined ? "(" + clean(over[id]) + ")" : m));
+			const v = typeof f === "number" ? f : R.evalExpr(text.replace(/#([a-z0-9_]+)/g, (m, name) => "(" + clean(valueOf(name)) + ")"));
 			open[id] = false;
 			values[id] = v;
 			return v;
@@ -98,6 +100,36 @@ PROTO.register("balance_sheet", (() => {
 		const start = R.D.start_date ? new Date(R.D.start_date + "T12:00:00Z") : new Date(Date.UTC(1936, 0, 1, 12));
 		return new Date(start.getTime() + (R.S.day + offset) * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 	}
+	// --- the Snowline -----------------------------------------------------------------------------------
+	// The gauge is a store of the design, 0 to 100: how far the passes are closed. In the closed months it reads the winter closure
+	// (a key number), in the others 0. A row that names @snowline (the daily tolls) then stalls in winter, in the ledger now and
+	// in every day of the projection.
+	const season = B.season || null;
+	const monthOf = day => {
+		const start = R.D.start_date ? new Date(R.D.start_date + "T12:00:00Z") : new Date(Date.UTC(1936, 0, 1, 12));
+		return new Date(start.getTime() + day * 86400000).getUTCMonth() + 1;
+	};
+	const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+	function closureAt(day) {
+		if (!season) return 0;
+		return season.closed_months.includes(monthOf(day)) ? Math.min(100, Math.max(0, R.num(season.closure))) : 0;
+	}
+	function syncSeason() { if (season) R.S.res[season.resource] = closureAt(R.S.day); }
+	// The next day the gauge changes, as a month: "closed until April".
+	function seasonText() {
+		const now = closureAt(R.S.day);
+		let d = R.S.day;
+		while (d < R.S.day + 400 && (closureAt(d) > 0) === (now > 0)) d++;
+		const when = MONTHS[monthOf(d) - 1];
+		return now > 0 ? `The passes are closed (${R.whole(now)}%): the daily tolls stall until ${when}.` : `The passes are open: the daily tolls flow until the snow closes them in ${when}.`;
+	}
+	// The daily feeds of one day. Within one projection a closure value gives one answer, so each is worked out once.
+	function feedsAtDay(day, values, cache) {
+		if (!season) return feedsOf(values);
+		const c = closureAt(day);
+		return (cache[c] ||= feedsOf(evaluate({ [season.resource]: c })));
+	}
+
 	// --- the daily simulation -----------------------------------------------------------------------------
 	// The rows with no decision feed a resource a steady amount every day. A decision is taken on the day it is
 	// ready (its cooldown has ended, its rule holds, the player uses that window) and only when every cost is in
@@ -173,8 +205,8 @@ PROTO.register("balance_sheet", (() => {
 		const sim = Object.assign({}, R.S.res);
 		const dec = cloneDec(st().dec);
 		for (const k of Object.keys(dec)) dec[k].blocked = false;
-		const sp = specs(), feeds = feedsOf(values);
-		const taken = {}, firstBlock = {};
+		const sp = specs();
+		const taken = {}, firstBlock = {}, feedCache = {};
 		let day = 0, runOut = null, fills = null;
 		const events = {
 			take: d => { taken[d.id] = (taken[d.id] || 0) + 1; },
@@ -182,7 +214,8 @@ PROTO.register("balance_sheet", (() => {
 		};
 		const points = [sim[P.resource] ?? 0];
 		for (day = 1; day <= days; day++) {
-			stepDay(sim, dec, R.S.day + day, sp, feeds, events);
+			if (season) sim[season.resource] = closureAt(R.S.day + day);
+			stepDay(sim, dec, R.S.day + day, sp, feedsAtDay(R.S.day + day, values, feedCache), events);
 			const v = sim[P.resource] ?? 0;
 			points.push(v);
 			if (hi !== null && fills === null && v >= hi) fills = day;
@@ -249,7 +282,8 @@ PROTO.register("balance_sheet", (() => {
 			const [id, b] = blocks[0];
 			const d = p.sp.find(x => x.id === id);
 			const more = blocks.length > 1 ? ` ${blocks.length - 1} more decision${blocks.length > 2 ? "s wait" : " waits"} for the store later.` : "";
-			return `<b>${R.esc(d.label)} cannot be paid in week ${weekOf(b.day)}</b> (day ${b.day}, ${R.esc(dateOf(b.day))}): it needs ${num3(b.need)} ${R.esc(R.label(b.id))} and ${R.whole(b.have)} is in store. It waits until the store fills again.${more}${tail}`;
+			// The stores are looked at on the day before the clock reaches the date, so the day it is ready is the one before.
+			return `<b>${R.esc(d.label)} cannot be paid in week ${weekOf(b.day)}</b> (${R.esc(dateOf(b.day - 1))}): it needs ${num3(b.need)} ${R.esc(R.label(b.id))} and ${R.whole(b.have)} is in store. It waits until the store fills again.${more}${tail}`;
 		}
 		if (p.fills !== null && p.fills <= p.days) return `<b>${name} is full in week ${weekOf(p.fills)}</b> (day ${p.fills}, ${R.esc(dateOf(p.fills))}): ${R.whole(cur)} in store, ${per}.${tail}`;
 		return `<b>${name}</b> holds for the ${p.P.weeks} weeks shown: ${R.whole(cur)} now, ${R.whole(p.points[p.days])} at the end, ${per}.${tail}`;
@@ -278,7 +312,12 @@ PROTO.register("balance_sheet", (() => {
 	}
 	function render() {
 		if (!ui) return;
+		syncSeason();
 		ui.title.textContent = titleText();
+		if (ui.season) {
+			ui.season.querySelector("i").style.width = (R.S.res[season.resource] ?? 0) + "%";
+			ui.season.querySelector(".gtext").textContent = seasonText();
+		}
 		const values = evaluate();
 		lastValues = values;
 		for (const row of rows) {
@@ -311,10 +350,12 @@ PROTO.register("balance_sheet", (() => {
 		const body = B.sections.map(sec => `<tbody class="sec"><tr class="head"><th colspan="3">${R.esc(sec.name)}</th></tr>${sec.rows.map(r => `<tr class="row ${r.kind}" data-id="${R.esc(r.id)}"><td class="l">${R.esc(r.label)}</td><td class="v"></td><td class="d"></td></tr>`).join("")}</tbody>`).join("");
 		const foot = totals.length ? `<tbody class="totals">${totals.map(t => `<tr class="row total" data-id="${R.esc(t.id)}"><td class="l">${R.esc(t.label)}</td><td class="v"></td><td class="d"></td></tr>`).join("")}</tbody>` : "";
 		const chart = B.projection ? `<div class="sheet-chart"><h4>${R.esc(B.projection.label || "Projection")}</h4><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${R.esc(B.projection.label || "Projection")}"></svg><p class="sum"></p><p class="hint">Drawn at today's slider values over the next ${B.projection.weeks} weeks. Move a slider and the line follows.</p></div>` : "";
-		root.innerHTML = `<div class="hoi-panel sheet-window"><h3 class="sheet-title"></h3><div class="sheet-warns" hidden></div>
+		const gauge = season ? `<div class="sheet-season has-tip"><span class="lbl">${R.esc(season.label || R.label(season.resource))}</span><span class="gbar"><i></i></span><span class="gtext"></span></div>` : "";
+		root.innerHTML = `<div class="hoi-panel sheet-window"><h3 class="sheet-title"></h3>${gauge}<div class="sheet-warns" hidden></div>
 			<div class="sheet-body"><div class="ledger"><table><thead><tr><th class="l"></th><th>${R.esc(periodHead)}</th><th>a day</th></tr></thead>${body}${foot}</table></div>${chart}</div></div>`;
-		ui = { root, fits: 0, title: root.querySelector(".sheet-title"), warn: root.querySelector(".sheet-warns"), svg: root.querySelector(".sheet-chart svg"), sum: root.querySelector(".sheet-chart .sum"), proj: null };
+		ui = { root, season: root.querySelector(".sheet-season"), fits: 0, title: root.querySelector(".sheet-title"), warn: root.querySelector(".sheet-warns"), svg: root.querySelector(".sheet-chart svg"), sum: root.querySelector(".sheet-chart .sum"), proj: null };
 		els = { rows: {}, totals: {} };
+		if (ui.season) R.setTip(ui.season, () => `<b>${R.esc(season.label || R.label(season.resource))}</b><br>Closed in ${season.closed_months.map(m => MONTHS[m - 1]).join(", ")}. A closed gauge stops the daily tolls.<br>Closure now: <b>${R.whole(R.S.res[season.resource] ?? 0)}</b> of 100. The winter closure is a key number you can move.`);
 		root.querySelectorAll("tr.row").forEach(tr => {
 			const id = tr.dataset.id;
 			const item = itemById[id];
@@ -352,12 +393,18 @@ PROTO.register("balance_sheet", (() => {
 			window.addEventListener("resize", () => { if (ui) { ui.fits = 0; fit(); } });
 		},
 		tick() {
+			syncSeason();
 			const values = evaluate();
 			const s = st();
 			const sp = specs();
 			stepDay(R.S.res, s.dec, R.S.day, sp, feedsOf(values), {
-				take: d => R.log(`<b>${R.esc(d.label)}</b> taken: ${[payText(d.pays, -1), payText(d.gives, 1)].filter(Boolean).join(", ")}.`),
-				block: (d, id, need, have) => R.log(`<b>${R.esc(d.label)}</b> is ready but cannot be paid: it needs ${num3(need)} ${R.esc(R.label(id))} and ${R.whole(have)} is in store.`),
+				take: d => {
+					R.log(`<b>${R.esc(d.label)}</b> taken: ${[payText(d.pays, -1), payText(d.gives, 1)].filter(Boolean).join(", ")}.`);
+					// A taken decision stays under Active effects while its cooldown runs.
+					const name = `${d.label} (cooldown)`;
+					R.apply([{ remove_modifier: name }, { modifier: { name, text: `Taken: ${[payText(d.pays, -1), payText(d.gives, 1)].filter(Boolean).join(", ")}`, days: d.cool } }], "decision");
+				},
+				block: (d, id, need, have) => R.log(`<b>${R.esc(d.label)}</b> is ready but cannot be paid: it needs ${num3(need)} ${R.esc(R.label(id))} and ${R.whole(have)} is in store.`, R.S.day - 1),
 			});
 			// Say once when a store fills.
 			for (const id of new Set(rows.filter(r => r.resource).map(r => r.resource))) {

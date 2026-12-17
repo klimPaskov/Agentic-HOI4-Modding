@@ -44,3 +44,8 @@
 .sheet-chart .catch{fill:transparent}
 .sheet-chart .sum{margin:6px 10px 0}
 .sheet-chart .hint{margin:4px 10px 0;font-size:11px;color:var(--hoi-dim)}
+.sheet-season{display:flex;gap:10px;align-items:center;margin:8px 10px 0;padding:5px 10px;background:#0b1014;border:1px solid #2c363d;border-radius:2px}
+.sheet-season .lbl{color:var(--hoi-gold);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:12px}
+.sheet-season .gbar{flex:0 0 160px;height:10px;background:#05080a;border:1px solid #3a464d}
+.sheet-season .gbar i{display:block;height:100%;width:0;background:linear-gradient(180deg,#bfe2f5,#6aa6c8);transition:width .3s}
+.sheet-season .gtext{color:var(--hoi-text);font-size:13px}

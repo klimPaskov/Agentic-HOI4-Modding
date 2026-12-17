@@ -7,6 +7,7 @@
  "loop": "The Pass Tolls are a store of up to 100 that the Kessmark Highland League fills a little every day at the mountain passes, with Raise Toll Houses and with the Toll Stations focus, and drains with the High Passes decisions: Keep the High Passes Open, Winter Garrisons, Avalanche Works and Call the Diet. A Snowline gauge closes the passes in winter, so the tolls stall in the cold months and the store must carry the decisions. Each decision also costs political power. The player decides how often to use each decision. The clock takes a decision on the day its cooldown ends, only when the store can pay it, so the sheet shows whether using everything the day its cooldown ends leaves a decision unpaid, and when.",
  "numbers": [
   {"id": "toll_daily", "label": "Pass Tolls daily gain", "value": 0.12, "min": 0, "max": 0.5, "step": 0.01, "unit": "a day", "source": "mod", "ref": "common/scripted_effects/KSM_dynamic_effects.txt, @KSM_toll_daily_gain_x100 = 12 divided by @KSM_toll_percent = 100 in KSM_toll_tick"},
+  {"id": "snowline_closure", "label": "Winter closure of the passes", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "%", "source": "design", "ref": "the Snowline gauge reads this in the closed months and 0 in the others, and the daily tolls are cut by it. 100 stalls the tolls in winter, 0 ignores the snow. A choice of the design, to try."},
   {"id": "houses_gain", "label": "Toll Houses tolls", "value": 15, "min": 0, "max": 30, "step": 1, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_houses_gain = 15"},
   {"id": "houses_cooldown", "label": "Toll Houses cooldown", "value": 60, "min": 20, "max": 120, "step": 5, "unit": "days", "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_houses_cooldown = 60"},
   {"id": "houses_pp", "label": "Toll Houses political power", "value": 25, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_houses_pp_cost = 25"},
@@ -34,8 +35,9 @@
   {"id": "use_works", "label": "Avalanche Works used", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "% of cooldowns", "source": "estimate", "ref": "a player needs a free mountain slot, so real use is probably lower than 100"}
  ],
  "resources": [
+  {"id": "political_power", "label": "Political power", "icon": "⚖", "start": 50, "min": 0, "max": 2000, "description": "Spent on the High Passes decisions."},
   {"id": "pass_tolls", "label": "Pass Tolls", "icon": "▲", "start": 25, "min": 0, "max": 100, "description": "The League's own store, 0 to 100, collected at the mountain passes (start 25 in KSM_dynamic_effects.txt). A Snowline gauge closes the passes in winter. The sheet's rows fill and drain it every day."},
-  {"id": "political_power", "label": "Political power", "icon": "⚖", "start": 50, "min": 0, "max": 2000, "description": "Spent on the High Passes decisions."}
+  {"id": "snowline", "label": "Snowline", "icon": "❄", "start": 100, "min": 0, "max": 100, "description": "How far the snow has closed the passes, 0 to 100. It follows the calendar (closed from November to March) and the winter closure key number. The daily Pass Tolls are cut by it."}
  ],
  "balance_sheet": {
   "title": "Pass Tolls and political power",
@@ -49,7 +51,7 @@
   ],
   "sections": [
    {"id": "tolls", "name": "Pass Tolls", "rows": [
-    {"id": "toll_daily_gain", "label": "Daily gain", "kind": "income", "resource": "pass_tolls", "value": "$toll_daily * #period", "tooltip": "KSM_toll_tick adds this every day."},
+    {"id": "toll_daily_gain", "label": "Daily gain", "kind": "income", "resource": "pass_tolls", "value": "$toll_daily * #period * (100 - @snowline) / 100", "tooltip": "KSM_toll_tick adds this every day, less what the Snowline closes in winter."},
     {"id": "toll_houses", "decision": "houses", "label": "Raise Toll Houses", "kind": "income", "resource": "pass_tolls", "value": "$houses_gain * $use_houses / 100 * #period / $houses_cooldown", "tooltip": "The toll houses give tolls each time their cooldown ends."},
     {"id": "toll_stations", "label": "Toll Stations focus", "kind": "income", "resource": "pass_tolls", "value": "$station_tolls * $station_taken * #period / $station_spread", "tooltip": "A one-off reward of the focus, spread over a stretch of days."},
     {"id": "toll_open", "decision": "open", "label": "Keep the High Passes Open", "kind": "expense", "resource": "pass_tolls", "value": "$open_tolls * $use_open / 100 * #period / $open_cooldown"},
@@ -81,6 +83,7 @@
    {"when": {"resource": "pass_tolls", "op": ">=", "value": 100}, "level": "warn", "text": "The toll chests are full, so any further gain is wasted."},
    {"when": {"total": "pp_net", "op": "<", "value": 0}, "level": "bad", "text": "The decisions cost more political power than the country earns."}
   ],
+  "season": {"resource": "snowline", "label": "Snowline", "closed_months": [11, 12, 1, 2, 3], "closure": "$snowline_closure"},
   "projection": {"resource": "pass_tolls", "weeks": 26, "label": "Pass Tolls over the next 26 weeks"}
  }
 }

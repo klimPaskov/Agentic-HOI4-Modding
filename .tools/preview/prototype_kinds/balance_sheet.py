@@ -263,6 +263,24 @@ def projection_faults(projection: Any, faults: List[str], resources: Set[str]) -
 		faults.append(f"{where}: label must be text")
 
 
+def season_faults(season: Any, faults: List[str], numbers: Set[str], resources: Set[str]) -> None:
+	"""An optional gauge that follows the calendar: a resource that reads `closure` in the closed months and 0 in the others."""
+	if season is None:
+		return
+	where = "balance_sheet.season"
+	if not isinstance(season, dict):
+		faults.append(f"{where}: must be an object")
+		return
+	if season.get("resource") not in resources:
+		faults.append(f"{where}: resource '{season.get('resource')}' is not a resource of the design")
+	months = season.get("closed_months")
+	if not isinstance(months, list) or not months or not all(isinstance(m, int) and not isinstance(m, bool) and 1 <= m <= 12 for m in months):
+		faults.append(f"{where}: closed_months must list month numbers from 1 to 12")
+	check_formula(season.get("closure"), f"{where}.closure", faults, numbers, resources, set())
+	if "label" in season and not isinstance(season["label"], str):
+		faults.append(f"{where}: label must be text")
+
+
 def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
 	faults: List[str] = []
 	if section.get("period") not in PERIODS:
@@ -293,4 +311,5 @@ def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
 		faults.append(f"balance_sheet: rows form a cycle ({' -> '.join(cycle)}), a row cannot depend on itself")
 	warning_faults(section, faults, {"row": row_ids, "total": total_ids}, resources)
 	projection_faults(section.get("projection"), faults, resources)
+	season_faults(section.get("season"), faults, numbers, resources)
 	return faults
