@@ -1033,7 +1033,9 @@ def curate_store(ctx: Context, store: Store) -> List[str]:
 	"""Mark unconfirmed agent-origin items stale and archive disputed ones; the user's own items never expire.
 
 	Age alone never hides or archives a lesson, because agents seldom run `used`: a stale item stays in the digest.
-	Stale items leave only when the store passes ROOM_SHARE of its cap, oldest first, so a full store makes room.
+	Stale items leave only when the store passes ROOM_SHARE of its cap, oldest first, so a full store makes room, and only
+	items with recorded use: `used` stayed 0 on every item in the learning tests of 17 Dec 2026, so an item with no
+	recorded use may be one in daily use. A full store then refuses new notes with the reason instead of losing one.
 	"""
 	doc = open_doc(store)
 	notes: List[str] = []
@@ -1053,7 +1055,7 @@ def curate_store(ctx: Context, store: Store) -> List[str]:
 			notes.append(f"{item.id} stale (not confirmed for {days} days)")
 	if store.cap is None:
 		return notes
-	stale = sorted((item for item in doc.items() if item.status == "stale" and item.origin != "user"
+	stale = sorted((item for item in doc.items() if item.status == "stale" and item.origin != "user" and item.used > 0
 		and age_days(ctx.today, item.last or item.date) >= ARCHIVE_DAYS), key=lambda item: item.last or item.date)
 	for item in stale:
 		if chars(doc.items()) <= store.cap * ROOM_SHARE:

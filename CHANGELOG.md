@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Learning: curate no longer archives an item with no recorded use to make room in a full store, because agents seldom run `used` and an item in daily use could be lost. A full store refuses a new note with the reason instead. With tests.
 - 3D units: `tripo/batch_run.py <manifest.json> [--check-only]` runs a set of units from one manifest (`unit_run.py` per unit, one after another, a failed unit does not stop the rest), checks the set as a whole (`lib/set_check.py`: SET-SCALE against vanilla's size for the type, SET-PALETTE against the set's median colour, SET-FACING, SET-UNIT-FILES) and writes one sheet with a row per unit. `--check-only` reads finished game files with no credits and no Blender. Tests in `tests/test_batch_run.py`.
 - HOI4 Agent Tools is pinned to 4.22.3 (was 4.22.1), which builds new land on the base map: the `add_landmass` write that the vanilla map refused with `REWRITE_STRUCTURE_LIMIT` now works, so that known limit is gone.
 - HOI4 Live Tools docs: the provider reference, the macOS page and the known limits describe the 1.5.0-beta.2 pre-release beside the pinned 1.4.2 (testing mode by default, the native runtime on Apple silicon, `hoi4-live doctor`, `hoi4-live update` and `hoi4-live uninstall`, installer exit code 5). The pin stays at 1.4.2 until HOI4 Agentic Setup accepts a pre-release version. The bootstrap's manifest entry no longer says Windows only.

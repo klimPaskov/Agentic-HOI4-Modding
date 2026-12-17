@@ -354,8 +354,17 @@ class Curate(Base):
 		self.assertIn("User convention.", digest)
 		self.assertIn("[P-001] (not confirmed lately", digest)
 
+	def test_a_full_store_never_archives_an_item_with_no_recorded_use(self) -> None:
+		# used stayed 0 on every item in the learning tests of 17 Dec 2026, so no use recorded is no proof of no use.
+		self.fill("project")
+		_, out, _ = self.run_learn("curate", "--force", today=DAY70)
+		self.assertNotIn("archived", out)
+		self.assertIn("P-001", self.run_learn("list", today=DAY70)[1])
+
 	def test_a_full_store_archives_its_oldest_stale_agent_items_first(self) -> None:
 		taken = self.fill("project")
+		for number in range(1, taken):
+			self.run_learn("used", f"P-{number:03d}", today=DAY1)
 		self.run_learn("used", f"P-{taken:03d}", today=DAY40)
 		_, out, _ = self.run_learn("curate", "--force", today=DAY70)
 		self.assertIn("P-001 archived to make room", out)
