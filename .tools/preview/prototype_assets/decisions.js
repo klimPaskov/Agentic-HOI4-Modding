@@ -290,7 +290,7 @@ PROTO.register("decisions", (() => {
 		stage.querySelector(".mis-section").hidden = missions.every(m => mstate(m) === "hidden");
 		stage.querySelector(".res-strip").innerHTML = headerResources().map(id => {
 			const r = resById[id];
-			return `<span class="rs"><span class="ico">${R.esc(r.icon || "")}</span>${R.esc(r.label)} <b>${R.whole(R.S.res[id])}</b>${r.max !== undefined ? `<span class="max">/${R.whole(R.num(r.max))}</span>` : ""}</span>`;
+			return `<span class="rs"><span class="ico">${R.esc(r.icon || "")}</span>${R.esc(r.label)} <b>${R.amount(R.S.res[id])}</b>${r.max !== undefined ? `<span class="max">/${R.whole(R.num(r.max))}</span>` : ""}</span>`;
 		}).join("");
 	}
 

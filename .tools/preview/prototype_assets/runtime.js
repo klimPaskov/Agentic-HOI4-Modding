@@ -128,14 +128,22 @@ const PROTO = (() => {
 	}
 	// Whole numbers, as the game shows a stored amount (political power, a meter). Rates and costs keep fmt().
 	function whole(v) { return String(Math.round(v)); }
+	// A stored amount as the player reads it: whole, or one decimal when it is not whole (19.6, never 20), so the top bar, a refusal
+	// and a tooltip never disagree. A value just under a whole number shows the decimal below it (19.96 is 19.9).
+	function amount(v) {
+		if (Math.abs(v - Math.round(v)) < 0.005) return String(Math.round(v));
+		let t = Math.round(v * 10) / 10;
+		if (Number.isInteger(t)) t = v < t ? t - 0.1 : t + 0.1;
+		return t.toFixed(1);
+	}
 	// "1 day", "2 days": the count and the right word.
 	function dayText(n) { const v = Number(n); return `${fmt(v)} ${v === 1 ? "day" : "days"}`; }
 	// A stored amount beside the bound it is compared with: whole numbers, unless rounding would make it read equal to the bound
 	// while it is not (34.6 against 35 shows 34.6, never 35).
 	function shownVs(v, bound) {
-		const w = Math.round(v);
-		if (w !== bound || v === bound) return String(w);
-		for (let p = 1; p <= 4; p++) { const s = v.toFixed(p); if (Number(s) !== bound) return s; }
+		const shown = amount(v);
+		if (Number(shown) !== bound || v === bound) return shown;
+		for (let p = 2; p <= 5; p++) { const s = v.toFixed(p); if (Number(s) !== bound) return s; }
 		return String(v);
 	}
 	function signed(v) { return (v > 0 ? "+" : "") + fmt(v); }
@@ -247,9 +255,12 @@ const PROTO = (() => {
 
 	// --- log, save, change -----------------------------------------------------------------------
 	// `day` dates the line on another day than today (the sheet looks at the stores the day before the clock reaches the date).
-	function log(text, day) {
-		S.log.unshift({ day: day === undefined ? S.day : day, date: dateText(day), text });
+	// `extra` adds fields to the entry (a key and a count, for a line that later lines of the same kind fold into). Returns the entry.
+	function log(text, day, extra) {
+		const entry = Object.assign({ day: day === undefined ? S.day : day, date: dateText(day), text }, extra || {});
+		S.log.unshift(entry);
 		S.log = S.log.slice(0, 200);
+		return entry;
 	}
 	function save() {
 		try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage may be off for file:// pages */ }
@@ -265,6 +276,7 @@ const PROTO = (() => {
 		save();
 		renderChrome();
 		for (const fn of listeners) fn();
+		refreshTip();
 	}
 	function reset() {
 		pause();
@@ -287,7 +299,16 @@ const PROTO = (() => {
 	const tip = document.createElement("div");
 	tip.id = "proto-tip";
 	tip.setAttribute("role", "tooltip");
-	function showTip(html, x, y, small) {
+	let tipFrom = null; // {el, small}: what the open tooltip shows, drawn again after every change
+	function tipHtml(src) { return src.small ? src.el._tipShort() : src.el._tip ? src.el._tip() : src.el.dataset.tip; }
+	function refreshTip() {
+		if (!tipFrom || tip.style.display !== "block") return;
+		if (!document.body.contains(tipFrom.el)) { hideTip(); return; }
+		const html = tipHtml(tipFrom);
+		if (html) tip.innerHTML = html; else hideTip();
+	}
+	function showTip(html, x, y, small, el) {
+		tipFrom = el ? { el, small } : null;
 		tip.innerHTML = html;
 		tip.classList.toggle("small", !!small);
 		tip.style.display = "block";
@@ -303,7 +324,7 @@ const PROTO = (() => {
 			if (!el || !root.contains(el)) { hideTip(); return; }
 			const small = !!el._tipShort;
 			const html = small ? el._tipShort() : el._tip ? el._tip() : el.dataset.tip;
-			if (html) showTip(html, ev.clientX, ev.clientY, small); else hideTip();
+			if (html) showTip(html, ev.clientX, ev.clientY, small, el); else hideTip();
 		});
 		root.addEventListener("mouseleave", hideTip);
 		root.addEventListener("focusin", ev => {
@@ -312,7 +333,7 @@ const PROTO = (() => {
 			const small = !!el._tipShort;
 			const html = small ? el._tipShort() : el._tip ? el._tip() : el.dataset.tip;
 			const box = el.getBoundingClientRect();
-			if (html) showTip(html, box.right, box.top, small);
+			if (html) showTip(html, box.right, box.top, small, el);
 		});
 		root.addEventListener("focusout", hideTip);
 	}
@@ -475,7 +496,7 @@ const PROTO = (() => {
 			const el = document.createElement("span");
 			el.className = "res";
 			const gain = (r.per_day !== undefined ? num(r.per_day) : 0) + S.modifiers.reduce((a, m) => a + (m.per_day && m.per_day[r.id] !== undefined ? num(m.per_day[r.id]) : 0), 0);
-			el.innerHTML = `${r.icon ? `<span class="ico">${esc(r.icon)}</span>` : ""}<span class="lbl">${esc(r.label)}</span> <b>${whole(S.res[r.id])}</b>${r.max !== undefined ? `<span class="max">/${whole(num(r.max))}</span>` : ""}`;
+			el.innerHTML = `${r.icon ? `<span class="ico">${esc(r.icon)}</span>` : ""}<span class="lbl">${esc(r.label)}</span> <b>${amount(S.res[r.id])}</b>${r.max !== undefined ? `<span class="max">/${whole(num(r.max))}</span>` : ""}`;
 			setTip(el, () => `<b>${esc(r.label)}</b>${r.description ? "<br>" + esc(r.description) : ""}<br>Now: ${fmt(S.res[r.id])}<br>Daily change: <span class="${gain >= 0 ? "pos" : "neg"}">${signed(gain)}</span>`);
 			chrome.res.appendChild(el);
 		}
@@ -514,7 +535,7 @@ const PROTO = (() => {
 
 	return {
 		D, register, start, onChange, changed, advance, pause, log, apply, test, met, num, evalExpr,
-		describeCond, describeEffects, esc, fmt, whole, shownVs, dayText, signed, label, setTip, addRes, refuse, pin,
+		describeCond, describeEffects, esc, fmt, whole, amount, shownVs, dayText, signed, label, setTip, addRes, refuse, pin,
 		get S() { return S; },
 		get day() { return S.day; },
 	};
