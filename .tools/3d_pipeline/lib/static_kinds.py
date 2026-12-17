@@ -2412,12 +2412,24 @@ def edge_crossing_mask(points: np.ndarray, edges: np.ndarray, corners: np.ndarra
 
     if not len(edges) or not len(corners):
         return np.zeros(len(edges), dtype=bool)
-    v0 = corners[:, 0]
-    e1, e2 = corners[:, 1] - v0, corners[:, 2] - v0
     hits = np.zeros(len(edges), dtype=bool)
-    for start in range(0, len(edges), 256):
-        chunk = edges[start : start + 256]
-        a, b = points[chunk[:, 0]], points[chunk[:, 1]]
+    # Broad phase (the same answer, far fewer pairs): edges are taken in order along their longest spread, a chunk of
+    # them meets only the triangles whose box overlaps the chunk's box, grown by the test's own tolerance.
+    pad = 1e-6 * max(1.0, float(np.abs(points).max(initial=0.0)))
+    tri_low, tri_high = corners.min(axis=1) - pad, corners.max(axis=1) + pad
+    a_all, b_all = points[edges[:, 0]], points[edges[:, 1]]
+    middle = (a_all + b_all) / 2
+    order = np.argsort(middle[:, int(np.argmax(np.ptp(middle, axis=0)))], kind="stable")
+    for start in range(0, len(order), 256):
+        pick = order[start : start + 256]
+        a, b = a_all[pick], b_all[pick]
+        low, high = np.minimum(a, b).min(axis=0), np.maximum(a, b).max(axis=0)
+        near = np.nonzero((tri_high >= low).all(axis=1) & (tri_low <= high).all(axis=1))[0]
+        if not len(near):
+            continue
+        tri = corners[near]
+        v0 = tri[:, 0]
+        e1, e2 = tri[:, 1] - v0, tri[:, 2] - v0
         direction = b - a
         h = np.cross(direction[:, None, :], e2[None])
         det = np.einsum("tk,etk->et", e1, h)
@@ -2428,7 +2440,7 @@ def edge_crossing_mask(points: np.ndarray, edges: np.ndarray, corners: np.ndarra
         q = np.cross(s, e1[None])
         v = inv * np.einsum("ek,etk->et", direction, q)
         t = inv * np.einsum("tk,etk->et", e2, q)
-        hits[start : start + 256] = (ok & (u > eps) & (v > eps) & (u + v < 1 - eps) & (t > eps) & (t < 1 - eps)).any(axis=1)
+        hits[pick] = (ok & (u > eps) & (v > eps) & (u + v < 1 - eps) & (t > eps) & (t < 1 - eps)).any(axis=1)
     return hits
 
 
@@ -2522,6 +2534,34 @@ def turret_clear_yaw(points: np.ndarray, moving_triangles: np.ndarray, base_tria
             angle += step
         turned[side] = side * angle
     return (turned[-1.0], turned[1.0])
+
+
+TURRET_FIXED_MESSAGE = ("the turret cannot turn even one step without its edges passing through the hull, so it is fixed: no clip but the death "
+                        "turns it, and the shot is fired without a turn")
+
+
+def turret_is_fixed(clear: Tuple[float, float]) -> bool:
+    """True when `turret_clear_yaw` found no clear turn on either side (less than one step), so the turret stays at rest."""
+
+    return clear[0] > -TRAVERSE_STEP and clear[1] < TRAVERSE_STEP
+
+
+def is_turret_turn_extra(extra: dict) -> bool:
+    """A clip's extra turn about the up axis (the attack's turn before the shot)."""
+
+    return extra.get("type") == "turn" and [float(v) for v in extra["axis"]] == [0.0, 0.0, 1.0]
+
+
+def turret_turn_with_extras(twists: Sequence[float], extras: Sequence[dict]) -> np.ndarray:
+    """The turret's whole turn a frame (degrees): its channel's twist plus every turn extra about the up axis. The attack's
+    turn before the shot is part of the traverse, so it is scaled to the clear angle with it: played on top of scaled
+    turns it swung a turret that cannot turn through the hull (STATIC-PART-CLIP at the attack's frame 42, 41 edges)."""
+
+    total = np.asarray(twists, float).copy()
+    for extra in extras:
+        if is_turret_turn_extra(extra):
+            total = total + np.asarray(extra["degrees"], float)
+    return total
 
 
 def scaled_turns(yaws: Sequence[float], clear: Tuple[float, float]) -> Tuple[np.ndarray, Tuple[float, float]]:

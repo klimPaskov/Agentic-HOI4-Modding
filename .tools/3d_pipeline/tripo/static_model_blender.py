@@ -1110,6 +1110,8 @@ if rig is not None and request.get("motion"):
         hull = triangles[part_of_face == "body"]
         clear_yaw = sk.turret_clear_yaw(positions, turning, hull, pivots["turret"], up=2)
         parts_report["turret_clear_yaw"] = [round(clear_yaw[0], 1), round(clear_yaw[1], 1)]
+        if sk.turret_is_fixed(clear_yaw):
+            parts_report["turret_fixed"] = sk.TURRET_FIXED_MESSAGE
 
     def twist_degrees(q):
         """The turn of a channel's rotation about the up axis (its twist), in degrees."""
@@ -1117,9 +1119,13 @@ if rig is not None and request.get("motion"):
 
     for role, clip in request["motion"].items():
         turret_channel = clip["bones"].get(turret_bone) if turret_bone else None
+        folded = clear_yaw is not None and role != "death" and bool(turret_channel)  # its turn extras are in the turns below
         turret_turns = None
         if clear_yaw is not None and role != "death" and turret_channel:
             raw = np.unwrap(np.radians([twist_degrees(q) for q in turret_channel["q"]]))
+            # the turn before the shot (an attack's `turn` extra about the up axis) is part of the turret's traverse and
+            # is scaled with it; played on top of the scaled turns it swung a turret that cannot turn through the hull
+            raw = np.radians(sk.turret_turn_with_extras(np.degrees(raw), clip.get("extras", {}).get(turret_bone, [])))
             turns, shares = sk.scaled_turns(np.degrees(raw), clear_yaw)
             if shares != (1.0, 1.0):
                 turret_turns = turns
@@ -1183,6 +1189,8 @@ if rig is not None and request.get("motion"):
                     # (a gun's wheel bone keeps vanilla's travel with the carriage but turns only by the spin)
                     rotation = (Quaternion() if gun_wheel else rotation) @ Quaternion(Vector((1.0, 0.0, 0.0)), math.radians(turn))
                 for extra in clip.get("extras", {}).get(bone, []):
+                    if folded and bone == turret_bone and sk.is_turret_turn_extra(extra):
+                        continue
                     if extra["type"] == "turn":
                         rotation = rotation @ Quaternion(Vector(extra["axis"]), math.radians(extra["degrees"][f]))
                     elif extra["type"] == "spin":
