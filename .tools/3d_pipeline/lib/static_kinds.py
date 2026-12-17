@@ -2412,12 +2412,24 @@ def edge_crossing_mask(points: np.ndarray, edges: np.ndarray, corners: np.ndarra
 
     if not len(edges) or not len(corners):
         return np.zeros(len(edges), dtype=bool)
-    v0 = corners[:, 0]
-    e1, e2 = corners[:, 1] - v0, corners[:, 2] - v0
     hits = np.zeros(len(edges), dtype=bool)
-    for start in range(0, len(edges), 256):
-        chunk = edges[start : start + 256]
-        a, b = points[chunk[:, 0]], points[chunk[:, 1]]
+    # Broad phase (the same answer, far fewer pairs): edges are taken in order along their longest spread, a chunk of
+    # them meets only the triangles whose box overlaps the chunk's box, grown by the test's own tolerance.
+    pad = 1e-6 * max(1.0, float(np.abs(points).max(initial=0.0)))
+    tri_low, tri_high = corners.min(axis=1) - pad, corners.max(axis=1) + pad
+    a_all, b_all = points[edges[:, 0]], points[edges[:, 1]]
+    middle = (a_all + b_all) / 2
+    order = np.argsort(middle[:, int(np.argmax(np.ptp(middle, axis=0)))], kind="stable")
+    for start in range(0, len(order), 256):
+        pick = order[start : start + 256]
+        a, b = a_all[pick], b_all[pick]
+        low, high = np.minimum(a, b).min(axis=0), np.maximum(a, b).max(axis=0)
+        near = np.nonzero((tri_high >= low).all(axis=1) & (tri_low <= high).all(axis=1))[0]
+        if not len(near):
+            continue
+        tri = corners[near]
+        v0 = tri[:, 0]
+        e1, e2 = tri[:, 1] - v0, tri[:, 2] - v0
         direction = b - a
         h = np.cross(direction[:, None, :], e2[None])
         det = np.einsum("tk,etk->et", e1, h)
@@ -2428,7 +2440,7 @@ def edge_crossing_mask(points: np.ndarray, edges: np.ndarray, corners: np.ndarra
         q = np.cross(s, e1[None])
         v = inv * np.einsum("ek,etk->et", direction, q)
         t = inv * np.einsum("tk,etk->et", e2, q)
-        hits[start : start + 256] = (ok & (u > eps) & (v > eps) & (u + v < 1 - eps) & (t > eps) & (t < 1 - eps)).any(axis=1)
+        hits[pick] = (ok & (u > eps) & (v > eps) & (u + v < 1 - eps) & (t > eps) & (t < 1 - eps)).any(axis=1)
     return hits
 
 
@@ -2522,6 +2534,61 @@ def turret_clear_yaw(points: np.ndarray, moving_triangles: np.ndarray, base_tria
             angle += step
         turned[side] = side * angle
     return (turned[-1.0], turned[1.0])
+
+
+TURRET_FIXED_MESSAGE = ("the turret cannot turn even one step without its edges passing through the hull, so it is fixed: no clip but the death "
+                        "turns it, and the shot is fired without a turn, the hull kicks back and settles instead")
+
+
+def turret_is_fixed(clear: Tuple[float, float]) -> bool:
+    """True when `turret_clear_yaw` found no clear turn on either side (less than one step), so the turret stays at rest."""
+
+    return clear[0] > -TRAVERSE_STEP and clear[1] < TRAVERSE_STEP
+
+
+# Vanilla's light tank (GER_tank_light_attack.anim, 76 frames at 15.2 fps) pitches its hull back 2.05 degrees and 0.061 along
+# its length on the shot and has settled by frame 16 (about 32 frames at 30 fps). UNIT-ANIM-SAME measures the mean distance of
+# one clip's poses from the other's, so a kick that settles that fast moved the move/attack distance of a fixed turret only
+# from 9.6 % to 10 % (the limit is 12 %), and a bigger one made it worse (8.2 degrees: 8 %, the peak raised the clip's own
+# motion). The same 2.05 degrees settling over 90 frames, the spring of a heavy hull, gave 15.8 % on the Smart Mesh tank.
+FIXED_KICK = {"degrees": 2.05, "gain": 1.0, "settle_frames": 90}
+
+
+def hull_kick(frames: int, recoil: np.ndarray, degrees: float, settle_frames: int) -> np.ndarray:
+    """The hull's firing kick per frame (degrees of nose-up pitch, about the hull's cross axis): zero until the gun's
+    first recoil frame, up to `degrees` in two frames, then back to rest over `settle_frames` on a half cosine, once.
+    A turret that cannot turn plays this in place of the turn before the shot, so the attack still differs from the
+    move clip (UNIT-ANIM-SAME), see `FIXED_KICK`."""
+
+    kick = np.zeros(frames)
+    peak = float(np.max(recoil)) if len(recoil) else 0.0
+    moving = np.nonzero(np.asarray(recoil) > 0.05 * peak)[0] if peak > 0 else np.array([], dtype=int)
+    first = int(moving[0]) if len(moving) else frames // 3
+    for f in range(first, frames):
+        into = f - first
+        if into < 2:
+            kick[f] = degrees * (into + 1) / 2.0
+        elif into < 2 + settle_frames:
+            kick[f] = degrees * 0.5 * (1.0 + math.cos(math.pi * (into - 2 + 1) / (settle_frames + 1)))
+    return kick
+
+
+def is_turret_turn_extra(extra: dict) -> bool:
+    """A clip's extra turn about the up axis (the attack's turn before the shot)."""
+
+    return extra.get("type") == "turn" and [float(v) for v in extra["axis"]] == [0.0, 0.0, 1.0]
+
+
+def turret_turn_with_extras(twists: Sequence[float], extras: Sequence[dict]) -> np.ndarray:
+    """The turret's whole turn a frame (degrees): its channel's twist plus every turn extra about the up axis. The attack's
+    turn before the shot is part of the traverse, so it is scaled to the clear angle with it: played on top of scaled
+    turns it swung a turret that cannot turn through the hull (STATIC-PART-CLIP at the attack's frame 42, 41 edges)."""
+
+    total = np.asarray(twists, float).copy()
+    for extra in extras:
+        if is_turret_turn_extra(extra):
+            total = total + np.asarray(extra["degrees"], float)
+    return total
 
 
 def scaled_turns(yaws: Sequence[float], clear: Tuple[float, float]) -> Tuple[np.ndarray, Tuple[float, float]]:
@@ -2868,7 +2935,21 @@ def mount_surface(positions: np.ndarray, triangles: np.ndarray, mask: np.ndarray
 
 
 def _nearest_gap(a: np.ndarray, b: np.ndarray) -> float:
-    """The smallest distance from the part `a` to `b` (sampled, so it stays fast on dense parts)."""
+    """The smallest distance from the part `a` to `b` (sampled, so it stays fast on dense parts). A k-d tree finds it
+    exactly on the same sample points as the distance matrix of `_nearest_gap_matrix`, in a few milliseconds, not 0.7 s;
+    Where the tree is missing it keeps the matrix."""
+
+    a = a[:: max(1, len(a) // 400)]
+    b = b[:: max(1, len(b) // SEAT_SAMPLES)]
+    try:
+        from lib import nearest_point
+    except ImportError:  # no SciPy here
+        return _nearest_gap_matrix(a, b)
+    return nearest_point.smallest_distance(a, b)
+
+
+def _nearest_gap_matrix(a: np.ndarray, b: np.ndarray) -> float:
+    """`_nearest_gap` by chunked distance matrices (the same sample points)."""
 
     a = a[:: max(1, len(a) // 400)]
     b = b[:: max(1, len(b) // SEAT_SAMPLES)]
