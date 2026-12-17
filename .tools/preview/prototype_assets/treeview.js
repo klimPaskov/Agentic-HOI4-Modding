@@ -59,6 +59,15 @@
 			scroller.scrollLeft = (sizer.offsetWidth - scroller.clientWidth) / 2;
 			scroller.scrollTop = 0;
 		}
+		// The first view: the whole width when it stays readable (75 % or more), otherwise full size, centred, panned from there.
+		function opening() {
+			const w = canvas.offsetWidth;
+			if (!w) return;
+			zoom = Math.min(1, Math.max(0.75, (scroller.clientWidth - 8) / w));
+			fitSizer();
+			scroller.scrollLeft = Math.max(0, (sizer.offsetWidth - scroller.clientWidth) / 2);
+			scroller.scrollTop = 0;
+		}
 
 		// --- toolbar ---------------------------------------------------------------------------------
 		const bar = document.createElement("div");
@@ -255,6 +264,6 @@
 		}
 
 		requestAnimationFrame(() => { fitSizer(); updateBar(); });
-		return { fit, setZoom, get zoom() { return zoom; }, refresh: fitSizer, moveTo, undo, resetLayout, exportDesign };
+		return { fit, opening, setZoom, get zoom() { return zoom; }, refresh: fitSizer, moveTo, undo, resetLayout, exportDesign };
 	};
 })();

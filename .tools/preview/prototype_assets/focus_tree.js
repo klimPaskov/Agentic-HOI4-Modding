@@ -206,7 +206,7 @@ PROTO.register("focus_tree", (() => {
 				},
 				exportNote: () => "Moved focuses are fixed and pinned in <b>focus_tree.agent_tools.focus_rewrite</b>, the arguments of <b>hoi4.focus_rewrite</b>. The agent passes them as they are, then renders the real tree with <b>hoi4.focus_render</b> and reads its layout verdict: that render of the real files is the check that counts, not this page.",
 			});
-			requestAnimationFrame(() => { scroller.scrollLeft = Math.max(0, (scroller.scrollWidth - scroller.clientWidth) / 2); view.refresh(); });
+			requestAnimationFrame(() => { view.refresh(); view.opening(); });
 		},
 		tick() {
 			const s = st();
