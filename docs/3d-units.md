@@ -2,7 +2,7 @@
 
 This page is for modders who want their own 3D units on the HOI4 map: soldiers, archers, riders, beasts and vehicles. Tripo makes the model from your picture, rigs it and animates it. Blender turns the result into HOI4 files. Your coding agent does the work through the `hoi4-3d-model-pipeline` skill. You approve the picture and the credit budget, and you look at the result. New to 3D? Start with the one-page [quick start](3d-quick-start.md). The same route runs on [Tripo's Agentic Canvas](3d-canvas.md) too.
 
-Tripo is the default generator since November 2026 and the route this guide describes: Tripo's web app in your own browser, then Blender and `io_pdx_mesh`. It needs no API key. [Meshy](#the-meshy-provider) is a fully supported provider too, for any model the workflow makes; Tripo is recommended because it gives better, more reliable results and is tested more.
+Tripo is the default generator since November 2026 and the route this guide describes: Tripo makes the model, then Blender and `io_pdx_mesh` turn it into game files. Your agent reaches Tripo through [Tripo Studio MCP](#by-mcp-tripo-studio-mcp), Tripo's own server for agents, when your coding client has it connected, and otherwise through Tripo's web app in your own browser. Neither needs an API key. [Meshy](#the-meshy-provider) is a fully supported provider too, for any model the workflow makes; Tripo is recommended because it gives better, more reliable results and is tested more.
 
 **What is proven.** The table below is the only list. It is written from each preset in `.tools/3d_pipeline/config/tripo_presets.json` (`py -3.13 -B .tools/3d_pipeline/tripo/proven_types.py` prints it, and `new_job.py --list` shows each status beside its preset), and nothing else in the kit restates it. "Passed" means the whole route below ran with a model made from its full, detailed reference and two fresh reviews found no defect. A review judges each clip's motion at the size of the game's designer preview and in close-up, and the still model at map size beside vanilla. A preset marked "Not proven" has not gone the whole route yet: do not plan a mod on it, and ask before you spend credits. See [Armed units](#armed-units) and [Known limits](#known-limits) before you spend credits on any type.
 
@@ -31,6 +31,7 @@ Tripo is the default generator since November 2026 and the route this guide desc
 2. Tell your coding agent: "Make a 3D unit for `<unit>` with the `hoi4-3d-model-pipeline` skill." That skill is the one entry point. It picks the [preset](#presets) for your kind of model, which holds every Tripo setting, so you never set one by hand.
 3. Approve the reference picture and the credit budget when it asks.
 4. Pick how Tripo is driven:
+   - **By MCP** (first choice when connected). The agent calls Tripo's own tools under your sign-in, with no browser to drive. Set it up once with [Connect Tripo Studio MCP](3d-setup.md#connect-tripo-studio-mcp). It costs the website's prices, except about 10 credits for each preset clip, and the agent shows you both totals first.
    - **By hand.** The agent gives you one short card per model. You click through Tripo and save the export into the inbox folder. About ten minutes a model.
    - **By agent.** The agent drives Tripo in your Chrome through Claude in Chrome, while you stay signed in.
 5. The agent picks the export up, picks the clips by measurement, runs the Blender stage and the checks, and shows you renders. Every step prints a one-line verdict: `pass` names the next command, `fail` names the free fix, `escalate` means no script can fix it.
@@ -95,7 +96,7 @@ Claim a unit's clips as soon as you pick them in step 7, before the Blender stag
 | Intake, fit to HOI4, export `.mesh`, `.anim` and textures | Blender, on your PC | the agent |
 | Checks, repairs, independent review | your PC | the agent and a fresh reviewer |
 
-Tripo has no key to set up and the kit calls no Tripo API. Everything in Tripo happens in its web app, under your own sign-in, and models leave Tripo only through its own Export button. Blender is the one shared stage for every generator, so a model from Tripo, from Meshy or from your own files ends in the same checks and the same review.
+Tripo needs no key. On the MCP route your agent calls Tripo Studio MCP under your own sign-in, and on the other routes everything in Tripo happens in its web app, where models leave Tripo through its own Export button. Blender is the one shared stage for every generator, so a model from Tripo, from Meshy or from your own files ends in the same checks and the same review.
 
 ### Rigging and animation
 
@@ -140,6 +141,8 @@ Tripo prices its steps in credits. These were read from the app on a Pro plan in
 | Unarmed foot unit where presets fit every role | picture, model, rig, presets | 50 |
 | Unarmed foot unit with one made attack (the zombie) | picture, model, rig, presets, one text-to-motion clip | 70 |
 | Static model (building, landmark, ship hull) | model | 30 |
+
+On the [MCP route](#by-mcp-tripo-studio-mcp) the same steps cost the same, except that each preset clip is a paid retarget (about 10 credits, Tripo's reference) and a made clip costs its retarget on top (20 and 10). An unarmed unit with one candidate per role then costs about 100 instead of 50. `tripo/mcp_plan.py` prints both totals for a job.
 
 Every step on your PC is free. Your agent asks you once for a credit budget per unit, notes the balance before and after each Tripo step in the job's ledger, and stops at the budget.
 
@@ -259,7 +262,7 @@ Three rules hold for every unit and asset, at every step:
         "runtime_height": 5.8814594268
       },
       "tripo": {
-        "roles": {"idle": "idle", "move": "walk", "attack": "A soldier swings an axe down", "defend": "hit_to_body_01", "retreat": "flee_01", "death": "defeat_02"},
+        "roles": {"idle": "idle", "move": "walk", "attack": "A soldier swings an axe down", "defend": "hit_to_body_01", "retreat": "flee_01", "death": "defeat_03"},
         "trim": {"idle": 120},
         "posture": "upright",
         "weapon": {"part": "tripo_part_1", "bone": "Weapon", "source": "rigged", "release_roles": ["death"],
@@ -1037,6 +1040,46 @@ These gave the best result for the price in the kit's own tests (an orc and a zo
 If the button shows anything other than the card's price, a setting is still off the card: find it before you press. Write the price you read in the ledger row.
 
 Give two units of one type different presets where the library has a second one that passes, so they do not move alike.
+
+### By MCP: Tripo Studio MCP
+
+Tripo Studio MCP is Tripo's own hosted MCP server (`https://msapi.tripo3d.ai/mcp`). Once you have connected it in your coding client ([Connect Tripo Studio MCP](3d-setup.md#connect-tripo-studio-mcp)), the agent calls Tripo's tools directly. There is no browser tab to freeze, no download dialog, no button price to read and no saved account setting that changes the next press, because every call states every setting.
+
+**The steps.** The agent follows the plan the kit writes for the job, the same steps as the card in the same order:
+
+```
+py -3.13 -B .tools/3d_pipeline/tripo/mcp_plan.py plan --jobs-config <your 3d_jobs.json> <unit>
+```
+
+1. The plan lists each MCP call with its arguments (HD v3.1, texture 2K, PBR, Remove Lighting, triangles, 20,000 faces, Generate in Parts off, the Mixamo humanoid rig), a fixed idempotency key, Tripo's reference price and the running total. It ends with the same steps' total on the website. The agent shows you both totals before the first paid call. On STOP (exit code 3) the job's budget does not cover a call: raise the budget, try fewer candidates, or use the website.
+2. **The picture is made first, off the MCP.** The MCP has no image tool, so the 3D-ready picture comes from step 1 of the route as before. The agent uploads it with an upload grant.
+3. **Each paid call once.** The agent calls each tool once with the plan's idempotency key. When a call times out, it looks the task up by the same key (`tripo_get_model_task_by_idempotency_key`) and never calls again. It polls the task about every 15 seconds and uses each finished step's new model id as the next step's source.
+4. **The ledger.** The MCP has no balance tool. After each finished paid call the agent runs `tripo/mcp_plan.py record --jobs-config <your 3d_jobs.json> <unit> --step <step> --tool <tool> --task-id <id> --model-id <id>`, which writes the reference price into the job's ledger. After the unit, compare the ledger once with **Usage History** on Studio's **Membership** page.
+5. **Preset clips are retargets.** The website applies a preset for free, the MCP charges a retarget for each (about 10 credits, Tripo's reference). The plan tries one free-library candidate per role by default (`--candidates 2` tries two), without clips another unit of the mod holds and without the clips that never fit. The plan gives each clip's preset id (`preset:biped:<id>`). The id is the name the clip exports under, not the tile's name, so the tile `defeat_02` is `preset:biped:defeat_03`, the fall. The preset `defeat_02` slumps and stands again, and a live MCP death made from it never lay down. A made clip is `tripo_text_to_motion` (20) plus its retarget (10), only when the attack check finds no candidate.
+6. **One export with every clip.** `tripo_export_model` takes the retarget task ids in order and bakes them into one GLB. The agent saves it with the card's file name:
+
+   ```
+   py -3.13 -B .tools/3d_pipeline/tripo/mcp_fetch.py <job folder>/inbox/<unit>__rigged.glb
+   ```
+
+   The signed link goes on the tool's standard input, never on the command line: it is a secret for about a day. The tool downloads with curl, checks the GLB, and decodes it with glTF Transform (`npm install --global @gltf-transform/cli@4.5.1`): every GLB from the MCP comes Meshopt-compressed and quantized, which Blender and the kit's readers cannot read. An armed unit's body goes to `<job folder>/armed/<unit>__body.glb` as on the card.
+
+   The MCP's export faces +X where the website's faces +Z, and it has no **Animation in Place** switch, so a walk keeps its travel. Turn it and put the clips in place next:
+
+   ```
+   py -3.13 -B .tools/3d_pipeline/tripo/mcp_in_place.py <job folder>/inbox/<unit>__rigged.glb
+   ```
+
+   It turns the unit to face +Z (read from the feet to the toes), takes out each clip's drift (a walk then ends where it starts) and keeps the hips' bob, sway and surge, scaled down only where they would pass the intake's travel limit. It keeps the travelling original as `<unit>__rigged.travelling.glb` for `tripo/lunge_clip.py`. `--keep "<first words>"` leaves one clip travelling.
+7. From the intake on, nothing changes: the same checks, the same Blender stage, the same review. The intake measures every clip's hip travel and names a clip that moves too far, so a clip that still travels is caught there.
+
+**One route per unit.** Models made through the MCP never appear in the website's asset list, and the website's models and earlier made clips are not visible to the MCP. A unit starts and ends on one route. A model taken to the other route must be exported, imported and rigged again, and a new rig does not match the old one (step 6).
+
+**What stays on the website:** the 3D-ready picture, a free preset sweep (run the whole unit on the website), the Agentic Canvas and the credit balance. On a free account, Smart Mesh, segmentation and multiview models need a paid plan on the MCP, and free trials and free retries do not apply there. One Smart Mesh call on the MCP gives one model, where the website gives four variants for one press.
+
+**Measured on one unit (December 2026).** An HD orc with a rig, three clips and the export took 34 agent tool calls, no browser look, about 12k output tokens and 22k fresh input tokens, and 5 minutes, of which 2.5 were Tripo's compute. A plain HD static model took about 10 calls. On the website, the agent driving Chrome made about 15 browser calls and 14 looks (screenshots and zooms) per model, with about 4k output and 19k fresh input tokens per model, and that is only from the picture to the rig, with no clips or export. By Tripo's reference prices the orc cost 100 credits on the MCP against 70 on the website for the same two preset clips and one made attack, because each preset is a paid retarget on the MCP. Read back from the account balance on 5 December 2026, the whole MCP test (650 credits by reference) was charged about 445, so the MCP charged about 68 % of Tripo's reference prices. The plan and the ledger keep the reference prices, which are an upper bound. Compare the ledger with Usage History once after a unit, because the discount may change.
+
+**How far it is proven.** The tool names and arguments were checked against the live server's tool list (December 2026), and paid runs took an HD orc (rig, preset and made clips, export) and a static model end to end. The static test model was a fort made with the HD family to save credits. It passed the route, and a fresh review rated it below the website's Smart Mesh fort at game size: soft lumpy walls, gun ports at a face's edge and a smeared texture. Those are faults of the HD source, not of the route. Buildings and other static models use Smart Mesh, as the plan does. Every candidate preset of every rigged preset was checked against the live list, and the pressed clips match the website's exports of the same names motion for motion. The kit's tests use mocked answers. The connected tool's own input schema wins over the plan where they differ. Check each result as you would on the website.
 
 ### By agent: how the agent drives Tripo
 

@@ -212,7 +212,7 @@ class NewJobCommand(unittest.TestCase):
                 code = new_job.main(["--jobs-config", str(registry), "--preset", "armed_humanoid", "orc",
                                      *sum((["--set", f"{key}={json.dumps(value)}"] for key, value in WEAPON.items()), [])])
                 self.assertEqual(code, 3)  # the parts the picture must keep are still missing
-                code = new_job.main(["--jobs-config", str(registry), "--preset", "armed_humanoid", "orc",
+                code = new_job.main(["--jobs-config", str(registry), "orc",  # the job names its preset, as the printed next step says
                                      "--set", 'required_components=["bearded axe","horned helmet"]'])
                 self.assertEqual(code, 0)
                 job = json.loads(registry.read_text(encoding="utf-8"))["jobs"]["orc"]
