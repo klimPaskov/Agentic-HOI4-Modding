@@ -28,7 +28,33 @@ LAYOUT_HELP = ("lay the draft out with HOI4 Agent Tools (hoi4.focus_rewrite with
 	"and copy plans[0] into focus_tree.agent_tools.plan and layouts[0].layout into focus_tree.agent_tools.layout")
 
 
-def agent_tools_faults(section: Dict[str, Any], focuses: List[Any]) -> List[str]:
+def plan_faults(design: Dict[str, Any], plan: Dict[str, Any], drafted: Dict[Any, Any]) -> List[str]:
+	"""What the plan says about each focus must be what the design says: the export hands the plan to hoi4.focus_rewrite as it is."""
+	faults: List[str] = []
+	numbers = {n["id"]: n["value"] for n in design.get("numbers") or [] if isinstance(n, dict) and "id" in n and "value" in n}
+	resources = {r["id"]: r.get("start", 0) for r in design.get("resources") or [] if isinstance(r, dict) and "id" in r}
+	for plan_focus in plan["focuses"]:
+		if not isinstance(plan_focus, dict) or plan_focus.get("id") not in drafted:
+			continue
+		fid, focus = plan_focus["id"], drafted[plan_focus["id"]]
+		days = common.evaluate(focus.get("days"), numbers, resources)
+		cost = plan_focus.get("cost")
+		if days is not None:
+			# A focus costs one unit per week: 70 days is a cost of 10.
+			if not isinstance(cost, (int, float)) or isinstance(cost, bool) or abs(cost - days / 7) > 0.01:
+				faults.append(f"focus '{fid}': the Agent Tools plan has cost {cost}, the design takes {days:g} days, so its cost is {days / 7:g}. Set the plan's cost to days / 7")
+		icon = focus.get("icon")
+		if isinstance(icon, str) and icon:
+			sprites = [i.get("sprite") for i in plan_focus.get("icons") or [] if isinstance(i, dict)]
+			if icon not in sprites:
+				faults.append(f"focus '{fid}': the Agent Tools plan has icon {sprites or 'none'}, the design says {icon}. Set the plan's icon to the design's")
+	continuous = plan.get("continuousFocusIds")
+	if continuous:
+		faults.append(f"focus_tree.agent_tools.plan.continuousFocusIds lists {len(continuous)} continuous focuses ({', '.join(str(c) for c in continuous[:3])}...) that are not the draft's own: empty it, the draft has none")
+	return faults
+
+
+def agent_tools_faults(design: Dict[str, Any], section: Dict[str, Any], focuses: List[Any]) -> List[str]:
 	"""The draft's places come from Agent Tools, the one layout logic. Its tree must be the plan Agent Tools laid out."""
 	tools = section.get("agent_tools")
 	if not isinstance(tools, dict):
@@ -60,7 +86,7 @@ def agent_tools_faults(section: Dict[str, Any], focuses: List[Any]) -> List[str]
 			faults.append(f"focus '{fid}': prerequisites differ from the Agent Tools plan. Change the plan and lay it out again")
 		if sorted(plan_focus.get("mutuallyExclusive") or []) != sorted(focus.get("mutually_exclusive") or []):
 			faults.append(f"focus '{fid}': mutually exclusive focuses differ from the Agent Tools plan. Change the plan and lay it out again")
-	return faults
+	return faults + plan_faults(design, plan, drafted)
 
 
 def prerequisite_faults(focus: Dict[str, Any], where: str, focuses: List[Any], focus_ids: set, faults: List[str]) -> None:
@@ -98,7 +124,7 @@ def validate(design: Dict[str, Any], section: Dict[str, Any]) -> List[str]:
 	resources = common.resource_ids(design)
 	extra = {"focus": focus_ids}
 	focuses = [dict(f) if isinstance(f, dict) else f for f in focuses]
-	faults += agent_tools_faults(section, focuses)
+	faults += agent_tools_faults(design, section, focuses)
 	places: Dict[Any, Any] = {}
 	for index, focus in enumerate(focuses):
 		where = f"focus_tree.focuses[{index}]"

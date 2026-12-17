@@ -99,3 +99,84 @@ def effects(items: Any, where: str, faults: List[str], resources: Set[str], extr
 
 def resource_ids(design: Dict[str, Any]) -> Set[str]:
 	return {r["id"] for r in design.get("resources") or [] if isinstance(r, dict) and isinstance(r.get("id"), str)}
+
+
+_TOKEN = re.compile(r"\s*([0-9]*\.?[0-9]+|\$[a-z0-9_]+|@[a-z0-9_]+|min|max|clamp|round|[-+*/(),])")
+
+
+class _Arithmetic:
+	"""The page's arithmetic (runtime.js evalExpr) over tokens: numbers, $number, @resource, + - * / ( ), min, max, clamp, round."""
+
+	def __init__(self, tokens: List[str], numbers: Dict[str, Any], resources: Dict[str, Any]) -> None:
+		self.tokens, self.numbers, self.resources, self.at = tokens, numbers, resources, 0
+
+	def peek(self) -> str:
+		return self.tokens[self.at] if self.at < len(self.tokens) else ""
+
+	def take(self) -> str:
+		token = self.peek()
+		self.at += 1
+		return token
+
+	def call(self, name: str) -> float:
+		self.take()
+		args = [self.total()]
+		while self.peek() == ",":
+			self.take()
+			args.append(self.total())
+		self.take()
+		if name == "clamp":
+			return min(max(args[0], args[1]), args[2])
+		if name == "round":
+			return float(int(args[0] + 0.5)) if args[0] >= 0 else -float(int(-args[0] + 0.5))
+		return min(args) if name == "min" else max(args)
+
+	def primary(self) -> float:
+		token = self.take()
+		if token == "(":
+			inner = self.total()
+			self.take()
+			return inner
+		if token == "-":
+			return -self.primary()
+		if token in ("min", "max", "clamp", "round"):
+			return self.call(token)
+		if token.startswith("$"):
+			return float(self.numbers[token[1:]])
+		if token.startswith("@"):
+			return float(self.resources[token[1:]])
+		return float(token)
+
+	def product(self) -> float:
+		result = self.primary()
+		while self.peek() in ("*", "/"):
+			op, other = self.take(), self.primary()
+			result = result * other if op == "*" else (0.0 if other == 0 else result / other)
+		return result
+
+	def total(self) -> float:
+		result = self.product()
+		while self.peek() in ("+", "-"):
+			op, other = self.take(), self.product()
+			result = result + other if op == "+" else result - other
+		return result
+
+
+def evaluate(value: Any, numbers: Dict[str, Any], resources: Optional[Dict[str, Any]] = None) -> Optional[float]:
+	"""The design value of a numeric field (a number, "$number", "@resource" or "= expression"), or None when it cannot be worked out.
+
+	The same arithmetic as the page, at the design's own values: a number is its `value`, a resource its `start`."""
+	if isinstance(value, bool):
+		return None
+	if isinstance(value, (int, float)):
+		return float(value)
+	if not isinstance(value, str):
+		return None
+	text = value[1:] if value.startswith("=") else value
+	tokens = [t.strip() for t in _TOKEN.findall(text)]
+	if "".join(tokens) != re.sub(r"\s+", "", text):
+		return None
+	try:
+		return _Arithmetic(tokens, numbers, resources or {}).total()
+	except (KeyError, ValueError, TypeError, IndexError):
+		return None
