@@ -85,14 +85,14 @@ A blocker stops a feature only for a reason the agent cannot remove:
 
 | `needs` | Use for |
 | --- | --- |
-| `user` | A decision, approval or asset only the user can give (an approved picture round, a portrait they supply) |
+| `user` | A decision, approval or asset only the user can give (a portrait they supply) |
 | `credential` | A sign-in or key the agent must not handle |
 | `money` | Spend beyond the agreed budget |
 | `access` | A file, account or service the agent cannot reach |
 | `in_game` | An in-game check that cannot run on this machine |
-| `tool` | A capability no installed tool has (name the tool and the missing operation) |
+| `tool` | A capability no installed tool has. Name the tool, the missing operation, the version that answered (`check.py doctor` shows it) and the command that installs a version with it. Record it once and go on with every other feature, never ask the user about it again |
 
-Difficulty, length, an unfinished design, a failing check or a missing asset are not blockers: they are open work. A feature that needs a picture makes it with `hoi4-imagegen` once the style round has passed; only the style round itself waits for the user, and it waits with `check.py gate --wait`, not with a blocker. Report every blocker in the final report with what the user can do about it.
+Difficulty, length, an unfinished design, a failing check or a missing asset are not blockers: they are open work. A feature that needs a picture makes it with `hoi4-imagegen` once the style round has passed; the style round waits for the user only at the interactive level, with `check.py gate --wait`, not with a blocker. Report every blocker in the final report with what the user can do about it.
 
 ## Building the feature list
 

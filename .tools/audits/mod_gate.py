@@ -1129,6 +1129,12 @@ def agent_tools_warning(root: Path) -> Optional[str]:
 def hook_session_start(root: Path) -> int:
 	"""Claude Code `SessionStart` hook: a missing Agent Tools install, the session-start routine, then the learned digest."""
 	warning = agent_tools_warning(root)
+	if not warning:
+		try:  # outdated tools: one offline line, nothing started (lib is on the path when check.py runs the hook)
+			from lib import doctor
+			warning = doctor.session_line(root)
+		except ImportError:  # pragma: no cover - a test that loads this module alone
+			warning = None
 	if warning:
 		print(warning)
 	if gate_off():

@@ -9,6 +9,10 @@ Edit the canonical file, then regenerate the projections with `python .tools/syn
 
 During a whole-mod build or a big request (`hoi4-new-mod`), Claude Code's `Stop`, `SessionStart` and `UserPromptSubmit` hooks in `.claude/settings.json` run the completion gate (`python -B .tools/check.py gate`, see `.tools/README.md`). Every other client gets the same check as that one command: run `gate --next` at the start of a session and `gate` before ending a turn, and keep building while it fails. Without `docs/mod/ledger.json` the hooks do nothing.
 
+The `SessionStart` hook also prints one line when the tools are outdated: the HOI4 Agent Tools that `.mcp.json` starts is not the version the kit pins (often an older copy first on PATH), or the Python the hooks start lacks the kit's packages. It reads the installed files and starts nothing. `python -B .tools/check.py doctor` (and `setup`, which ends with it) starts the server and compares the version it answers itself.
+
+Claude Code takes its permission mode from user or managed settings or from `--permission-mode`, never from a project: since Claude Code 2.1.257 the `defaultMode` values `auto` and `bypassPermissions` have no effect in `.claude/settings.json` or `.claude/settings.local.json`. So this kit sets no mode, and a client that should work without permission questions is started in that mode, for example `claude --permission-mode acceptEdits`, or the user sets it once in their own `~/.claude/settings.json`.
+
 | Canonical source | Projection | Synchronizer |
 | --- | --- | --- |
 | `CLAUDE.md` | `AGENTS.md` | `python .tools/sync/sync_instructions.py` |
