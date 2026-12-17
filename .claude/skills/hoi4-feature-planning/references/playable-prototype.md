@@ -18,7 +18,7 @@ Do not offer one for routine content. Routine content means a single event, a fe
 
 ## How to make it
 
-1. Write the design as `docs/prototypes/<slug>.json`. Start from the closest kit sample (`python -B .tools/preview/prototype.py samples`). For example, `atlantis-deep-current` is a decision category and `atlantis-focus-tree` is a focus tree.
+1. Write the design as `docs/prototypes/<slug>.json`. Start from the closest kit sample (`python -B .tools/preview/prototype.py samples`). For example, `kessmark-passes` is a decision category and `kessmark-focus-tree` is a focus tree.
 2. Put every key number in `numbers`, and state where each comes from:
    - `vanilla`: a base-game value, named in `ref`
    - `mod`: a value in this mod, with the file and constant in `ref`

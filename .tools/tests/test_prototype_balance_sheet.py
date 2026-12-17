@@ -15,7 +15,7 @@ PREVIEW = Path(__file__).resolve().parents[1] / "preview"
 sys.path.insert(0, str(PREVIEW))
 import prototype
 
-NAME = "atlantis-tide-budget"
+NAME = "kessmark-toll-budget"
 
 
 def sample() -> dict:
@@ -43,37 +43,37 @@ class BalanceSheetChecks(unittest.TestCase):
 			self.assertRegex(number["ref"], r"\.txt")
 
 	def test_an_unknown_row_in_a_formula_is_a_fault(self) -> None:
-		self.sheet["totals"][2]["value"] = "#tide_in - #no_such_row"
+		self.sheet["totals"][2]["value"] = "#toll_in - #no_such_row"
 		self.assertIn("#no_such_row is not a row or a total", self.faults())
 
 	def test_a_formula_with_an_unknown_number_or_resource_is_a_fault(self) -> None:
-		self.row("tide_rite")["value"] = "$no_number * #period"
-		self.row("tide_surge")["value"] = "@no_resource * 2"
+		self.row("toll_houses")["value"] = "$no_number * #period"
+		self.row("toll_open")["value"] = "@no_resource * 2"
 		text = self.faults()
 		self.assertIn("$no_number is not a number", text)
 		self.assertIn("@no_resource is not a resource", text)
 
 	def test_a_bad_formula_is_a_fault(self) -> None:
-		self.row("tide_rite")["value"] = "($rite_gain * 2"
-		self.row("tide_surge")["value"] = "$surge_tide ^ 2"
+		self.row("toll_houses")["value"] = "($houses_gain * 2"
+		self.row("toll_open")["value"] = "$open_tolls ^ 2"
 		text = self.faults()
 		self.assertIn("unbalanced brackets", text)
 		self.assertIn("unknown part", text)
 
 	def test_a_row_cycle_is_a_fault(self) -> None:
-		self.row("tide_rite")["value"] = "#tide_fog + 1"
-		self.row("tide_fog")["value"] = "#tide_rite + 1"
+		self.row("toll_houses")["value"] = "#toll_winter + 1"
+		self.row("toll_winter")["value"] = "#toll_houses + 1"
 		text = self.faults()
 		self.assertIn("rows form a cycle", text)
-		self.assertIn("tide_fog -> tide_rite -> tide_fog", text)
+		self.assertIn("toll_houses -> toll_winter -> toll_houses", text)
 
 	def test_a_row_that_names_itself_is_a_cycle(self) -> None:
-		self.sheet["totals"][0]["value"] = "#tide_in + 1"
-		self.assertIn("rows form a cycle (tide_in -> tide_in)", self.faults())
+		self.sheet["totals"][0]["value"] = "#toll_in + 1"
+		self.assertIn("rows form a cycle (toll_in -> toll_in)", self.faults())
 
 	def test_a_total_that_depends_on_a_total_is_fine(self) -> None:
 		self.assertEqual(prototype.check(self.design), [])
-		self.assertIn("#tide_in", self.sheet["totals"][2]["value"])
+		self.assertIn("#toll_in", self.sheet["totals"][2]["value"])
 
 	def test_an_unknown_projection_resource_is_a_fault(self) -> None:
 		self.sheet["projection"]["resource"] = "gold"
@@ -84,8 +84,8 @@ class BalanceSheetChecks(unittest.TestCase):
 		self.assertIn("weeks must be a whole number", self.faults())
 
 	def test_a_row_resource_must_be_a_resource_and_a_stat_feeds_none(self) -> None:
-		self.row("tide_rite")["resource"] = "gold"
-		self.row("tide_store")["resource"] = "deep_tide"
+		self.row("toll_houses")["resource"] = "gold"
+		self.row("toll_store")["resource"] = "pass_tolls"
 		text = self.faults()
 		self.assertIn("resource 'gold' is not a resource of the design", text)
 		self.assertIn("a stat row does not feed a resource", text)
@@ -93,8 +93,8 @@ class BalanceSheetChecks(unittest.TestCase):
 	def test_bad_warning_conditions_are_faults(self) -> None:
 		self.sheet["warnings"] = [
 			{"when": {"row": "no_such_row", "op": ">", "value": 1}, "text": "x"},
-			{"when": {"total": "tide_net", "op": "~", "value": 1}, "text": "x"},
-			{"when": {"row": "tide_rite", "op": ">", "value": "high"}, "text": "x"},
+			{"when": {"total": "toll_net", "op": "~", "value": 1}, "text": "x"},
+			{"when": {"row": "toll_houses", "op": ">", "value": "high"}, "text": "x"},
 			{"when": {"bogus": 1}, "text": "x"},
 			{"when": {"all": [{"total": "pp_net", "value": "oops"}]}, "text": "x", "level": "loud"},
 			{"text": "no condition"},
@@ -123,31 +123,31 @@ class BalanceSheetChecks(unittest.TestCase):
 		self.sheet["totals"][0]["id"] = "period"
 		self.assertIn("'period' is reserved", self.faults())
 
-	def test_the_sample_follows_the_shared_atlantis_rules(self) -> None:
+	def test_the_sample_follows_the_shared_kessmark_rules(self) -> None:
 		d = self.design
 		numbers = {n["id"]: n for n in d["numbers"]}
 		power = next(r for r in d["resources"] if r["id"] == "political_power")
 		self.assertEqual(power["max"], 2000)
-		self.assertEqual((numbers["archives_tide"]["value"], numbers["archives_pp"]["value"], numbers["archives_cooldown"]["value"]), (30, 30, 120))
-		self.assertEqual(numbers["rite_cooldown"]["value"], 60)
-		self.assertEqual(numbers["rite_pp"]["value"], 25)
-		self.assertTrue(numbers["temple_taken"].get("toggle"))
-		self.assertIn("use_archives", numbers)
+		self.assertEqual((numbers["diet_tolls"]["value"], numbers["diet_pp"]["value"], numbers["diet_cooldown"]["value"]), (30, 30, 120))
+		self.assertEqual(numbers["houses_cooldown"]["value"], 60)
+		self.assertEqual(numbers["houses_pp"]["value"], 25)
+		self.assertTrue(numbers["station_taken"].get("toggle"))
+		self.assertIn("use_diet", numbers)
 		decision = {x["id"]: x for x in self.sheet["decisions"]}
-		self.assertIn("archives", decision)
-		self.assertEqual(decision["rite"]["while"]["value"], "$rite_max_tide")
+		self.assertIn("diet", decision)
+		self.assertEqual(decision["houses"]["while"]["value"], "$houses_max_tolls")
 
 	def test_a_decision_needs_known_resources_and_rows_name_real_decisions(self) -> None:
 		self.sheet["decisions"][0]["pays"] = {"gold": 5}
 		self.sheet["decisions"][1]["cooldown"] = "$no_number"
-		self.row("tide_surge")["decision"] = "no_such_decision"
+		self.row("toll_open")["decision"] = "no_such_decision"
 		text = self.faults()
 		self.assertIn("resource 'gold' is not a resource", text)
 		self.assertIn("$no_number is not a number", text)
 		self.assertIn("decision 'no_such_decision' is not a decision", text)
 
 	def test_a_decision_row_matches_its_decision(self) -> None:
-		for row_id, decision in (("tide_archives", "archives"), ("pp_archives", "archives"), ("tide_rite", "rite")):
+		for row_id, decision in (("toll_diet", "diet"), ("pp_diet", "diet"), ("toll_houses", "houses")):
 			self.assertEqual(self.row(row_id)["decision"], decision)
 
 	def test_the_sheet_needs_sections(self) -> None:
@@ -167,7 +167,7 @@ class BalanceSheetPage(unittest.TestCase):
 		self.assertIn('PROTO.register("balance_sheet"', page)
 		self.assertIn('"kind": "balance_sheet"', page)
 		self.assertIn(".sheet-chart svg", page)
-		self.assertIn("tide_net", page)
+		self.assertIn("toll_net", page)
 		self.assertNotIn("</script><", re.findall(r"<script>(.*?)</script>", page, re.S)[-1] + "<")
 
 	@unittest.skipUnless(shutil.which("node"), "node is not installed")
@@ -182,17 +182,17 @@ class BalanceSheetPage(unittest.TestCase):
 	def test_build_refuses_a_cycle(self) -> None:
 		with tempfile.TemporaryDirectory() as folder:
 			design = sample()
-			design["balance_sheet"]["sections"][0]["rows"][1]["value"] = "#tide_rite"
+			design["balance_sheet"]["sections"][0]["rows"][1]["value"] = "#toll_houses"
 			path = Path(folder) / "d.json"
 			path.write_text(json.dumps(design), encoding="utf-8")
 			self.assertEqual(prototype.main(["--root", folder, "build", str(path)]), 1)
 			self.assertFalse((Path(folder) / prototype.STORE / "prototypes").exists())
 
-	def test_the_sample_numbers_do_not_run_the_tide_dry_by_accident(self) -> None:
-		# A hand check of the sample's arithmetic: on cooldown the tide earns less than it spends, as the sheet's warning says.
+	def test_the_sample_numbers_do_not_run_the_tolls_dry_by_accident(self) -> None:
+		# A hand check of the sample's arithmetic: on cooldown the tolls earn less than they spend, as the sheet's warning says.
 		d = {n["id"]: n["value"] for n in sample()["numbers"]}
-		earned = d["tide_daily"] + d["rite_gain"] / d["rite_cooldown"] + d["temple_tide"] / d["temple_spread"]
-		spent = d["surge_tide"] / d["surge_cooldown"] + d["fog_tide"] / d["fog_cooldown"] + d["dock_tide"] / d["dock_cooldown"]
+		earned = d["toll_daily"] + d["houses_gain"] / d["houses_cooldown"] + d["station_tolls"] / d["station_spread"]
+		spent = d["open_tolls"] / d["open_cooldown"] + d["winter_tolls"] / d["winter_cooldown"] + d["works_tolls"] / d["works_cooldown"]
 		self.assertLess(earned, spent)
 		self.assertGreater(25 / (spent - earned), 7)
 

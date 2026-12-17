@@ -14,7 +14,7 @@ PREVIEW = Path(__file__).resolve().parents[1] / "preview"
 sys.path.insert(0, str(PREVIEW))
 import prototype
 
-NAME = "atlantis-surface-and-deep"
+NAME = "kessmark-valley-and-peak"
 
 
 def sample() -> dict:
@@ -48,7 +48,7 @@ class Design(unittest.TestCase):
 			return eval(expr.lstrip("= "), {"__builtins__": {}})  # the design's own arithmetic: numbers, + - * /
 		sources = self.section["sources"]
 		pulls = [value(s["per_day"]) for s in sources]
-		exclusive = [{"tide_full", "tide_ebbing"}, {"surface_backlash", "temple_backlash"}]  # never active together
+		exclusive = [{"tolls_full", "tolls_dry"}, {"assembly_backlash", "warden_backlash"}]  # never active together
 		# Any other mix of sources may be active at once, and drift always acts: none may add up to a stall.
 		for mask in range(1 << len(sources)):
 			on = {s["id"] for i, s in enumerate(sources) if mask >> i & 1}
@@ -57,24 +57,24 @@ class Design(unittest.TestCase):
 			total = value(self.section["drift_per_day"]) + sum(p for i, p in enumerate(pulls) if mask >> i & 1)
 			self.assertGreater(abs(total), 1e-9, f"{sorted(on)} cancel the drift")
 
-	def test_the_tide_source_agrees_with_its_text(self) -> None:
-		source = next(s for s in self.section["sources"] if s["id"] == "tide_full")
+	def test_the_tolls_source_agrees_with_its_text(self) -> None:
+		source = next(s for s in self.section["sources"] if s["id"] == "tolls_full")
 		self.assertEqual(source["active"]["op"], ">")  # "above half", so exactly half does not count
-		self.assertIn("Deep Tide above half", self.design["loop"])
+		self.assertIn("Pass Tolls above half", self.design["loop"])
 
-	def test_the_shared_atlantis_rules(self) -> None:
+	def test_the_shared_kessmark_rules(self) -> None:
 		self.assertEqual(next(r for r in self.design["resources"] if r["id"] == "political_power")["max"], 2000)
-		rite = next(a for a in self.section["actions"] if a["id"] == "tide_rite")
-		self.assertEqual(rite["available"], {"resource": "deep_tide", "op": "<", "value": 85})
-		self.assertEqual(rite["effects"], [{"add": {"deep_tide": "$rite_tide"}}])
+		houses = next(a for a in self.section["actions"] if a["id"] == "toll_houses")
+		self.assertEqual(houses["available"], {"resource": "pass_tolls", "op": "<", "value": 85})
+		self.assertEqual(houses["effects"], [{"add": {"pass_tolls": "$houses_tolls"}}])
 
 	def test_a_gap_between_ranges_is_a_fault(self) -> None:
 		self.section["ranges"][1]["max"] = -0.3
-		self.assertIn("gap between 'surface_leaning'", self.faults())
+		self.assertIn("gap between 'assemblies_leaning'", self.faults())
 
 	def test_an_overlap_between_ranges_is_a_fault(self) -> None:
 		self.section["ranges"][2]["max"] = 0.3
-		self.assertIn("'even_keel' and 'deep_leaning' overlap", self.faults())
+		self.assertIn("'even_keel' and 'wardens_leaning' overlap", self.faults())
 
 	def test_ranges_must_cover_the_whole_bar(self) -> None:
 		self.section["ranges"][0]["min"] = -0.9
@@ -92,12 +92,12 @@ class Design(unittest.TestCase):
 		actions = self.section["actions"]
 		actions[0]["cost"] = {"gold": 10}
 		actions[1]["cost"] = {"political_power": -5}
-		actions[2]["cost"] = {"deep_tide": "lots"}
+		actions[2]["cost"] = {"pass_tolls": "lots"}
 		actions.append({"id": "x", "name": "X", "description": "x", "delta": 0.1, "cost": [1]})
 		text = self.faults()
 		self.assertIn("cost names 'gold', which is not a resource", text)
 		self.assertIn("cost for 'political_power' is negative", text)
-		self.assertIn("cost for 'deep_tide' must be numeric", text)
+		self.assertIn("cost for 'pass_tolls' must be numeric", text)
 		self.assertIn("cost must map resources to amounts", text)
 
 	def test_an_unknown_range_in_a_condition_is_a_fault(self) -> None:
@@ -143,7 +143,7 @@ class Page(unittest.TestCase):
 		self.assertIn('PROTO.register("balance_of_power"', page)
 		self.assertIn("const DESIGN = ", page)
 		self.assertIn(".bop-window", page)
-		self.assertIn("Surface Ascendant", page)
+		self.assertIn("Assemblies Ascendant", page)
 		self.assertIn("hoi4-prototype/1", page)
 
 	def test_a_refused_click_and_the_whole_numbers_use_the_shared_helpers(self) -> None:
@@ -178,19 +178,19 @@ const bop = () => P.S.kind.bop;
 out.start = bop().value;
 out.startRange = P.test({ range: "even_keel" });
 out.mods0 = P.S.modifiers.filter(m => m.source === "bop").length;
-// Drift and the envoy's court pull the balance left across -0.2, and the range modifier changes.
-P.S.kind.bop.value = -0.19; P.S.res.deep_tide = 0; P.S.res.political_power = 500;
+// Drift and the consul's court pull the balance left across -0.2, and the range modifier changes.
+P.S.kind.bop.value = -0.19; P.S.res.pass_tolls = 0; P.S.res.political_power = 500;
 P.advance(3);
-out.leftValue = bop().value; out.leftRange = P.test({ range: "surface_leaning" });
+out.leftValue = bop().value; out.leftRange = P.test({ range: "assemblies_leaning" });
 out.leftMods = P.S.modifiers.filter(m => m.source === "bop").map(m => m.name);
 out.bopCond = P.test({ bop: "<", value: -0.2 });
-out.logged = P.S.log.some(l => /Surface Leaning/.test(l.text));
+out.logged = P.S.log.some(l => /Assemblies Leaning/.test(l.text));
 // Clamp: far too long a drift stays inside -1..1.
 P.advance(2000);
 out.clamped = bop().value >= -1 && bop().value <= 1;
 out.floor = bop().value; out.finalMods = P.S.modifiers.filter(m => m.source === "bop").map(m => m.name);
 // Left alone from the start, the balance keeps moving: no day stalls inside the bar.
-P.S.kind.bop = { value: 0.1, range: "even_keel", cd: {} }; P.S.res.political_power = 50; P.S.res.deep_tide = 25;
+P.S.kind.bop = { value: 0.1, range: "even_keel", cd: {} }; P.S.res.political_power = 50; P.S.res.pass_tolls = 25;
 let stalled = 0;
 for (let i = 0; i < 900; i++) { const v0 = bop().value; P.advance(1); if (Math.abs(bop().value - v0) < 1e-12 && Math.abs(bop().value) < 1) stalled++; }
 out.stalled = stalled; out.pp = P.S.res.political_power;
@@ -210,12 +210,12 @@ console.log(JSON.stringify(out));
 		self.assertTrue(out["startRange"])
 		self.assertEqual(out["mods0"], 1)
 		self.assertTrue(out["leftRange"], out)
-		self.assertEqual(out["leftMods"], ["Trading Houses"])
+		self.assertEqual(out["leftMods"], ["Market Towns"])
 		self.assertTrue(out["bopCond"])
 		self.assertTrue(out["logged"])
 		self.assertTrue(out["clamped"])
 		self.assertEqual(out["floor"], -1)
-		self.assertEqual(out["finalMods"], ["Open Harbours"])
+		self.assertEqual(out["finalMods"], ["Open Markets"])
 		self.assertEqual(out["stalled"], 0)
 		self.assertLessEqual(out["pp"], 2000)
 

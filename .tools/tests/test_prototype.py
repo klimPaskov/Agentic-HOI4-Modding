@@ -28,7 +28,7 @@ def page_script(page: str) -> str:
 class SamplesBuild(unittest.TestCase):
 	def test_every_sample_has_no_fault_and_builds(self) -> None:
 		names = sorted(p.stem for p in prototype.SAMPLES.glob("*.json"))
-		self.assertIn("atlantis-focus-tree", names)
+		self.assertIn("kessmark-focus-tree", names)
 		with tempfile.TemporaryDirectory() as folder:
 			root = Path(folder)
 			for name in names:
@@ -58,7 +58,7 @@ class SamplesBuild(unittest.TestCase):
 
 class DesignChecks(unittest.TestCase):
 	def setUp(self) -> None:
-		self.design = sample("atlantis-focus-tree")
+		self.design = sample("kessmark-focus-tree")
 
 	def faults(self) -> str:
 		return "\n".join(prototype.check(self.design))
@@ -66,7 +66,7 @@ class DesignChecks(unittest.TestCase):
 	def test_a_number_without_its_source_is_a_fault(self) -> None:
 		del self.design["numbers"][0]["source"]
 		self.assertIn("source must be one of", self.faults())
-		self.design = sample("atlantis-focus-tree")
+		self.design = sample("kessmark-focus-tree")
 		self.design["numbers"][0]["ref"] = ""
 		self.assertIn("ref must say where the number comes from", self.faults())
 
@@ -97,12 +97,12 @@ class DesignChecks(unittest.TestCase):
 		focuses = self.design["focus_tree"]["focuses"]
 		focuses[2]["prerequisites"] = [["nowhere"]]
 		focuses[3]["x"], focuses[3]["y"] = focuses[4]["x"], focuses[4]["y"]
-		focuses[15]["mutually_exclusive"] = ["trade_with_the_surface"]
-		focuses[1]["prerequisites"] = [["harbors_of_poseidonis"]]
+		focuses[15]["mutually_exclusive"] = ["trade_with_the_lowlands"]
+		focuses[1]["prerequisites"] = [["fortified_passes"]]
 		text = self.faults()
 		self.assertIn("prerequisite 'nowhere' is not a focus", text)
 		self.assertIn("sits on the same place", text)
-		self.assertIn("must list 'neutral_waters' as mutually exclusive too", text)
+		self.assertIn("must list 'open_the_passes' as mutually exclusive too", text)
 		self.assertIn("must sit above it", text)
 
 	def test_unknown_kind_and_schema(self) -> None:
@@ -116,7 +116,7 @@ class DesignChecks(unittest.TestCase):
 
 class FocusTreeLayout(unittest.TestCase):
 	def setUp(self) -> None:
-		self.design = sample("atlantis-focus-tree")
+		self.design = sample("kessmark-focus-tree")
 		self.focuses = {f["id"]: f for f in self.design["focus_tree"]["focuses"]}
 
 	def test_exclusive_pairs_sit_side_by_side(self) -> None:
@@ -152,7 +152,7 @@ class FocusTreeLayout(unittest.TestCase):
 class Command(unittest.TestCase):
 	def test_build_refuses_a_design_with_faults(self) -> None:
 		with tempfile.TemporaryDirectory() as folder:
-			design = sample("atlantis-focus-tree")
+			design = sample("kessmark-focus-tree")
 			design["numbers"][0]["source"] = "guess"
 			path = Path(folder) / "d.json"
 			path.write_text(json.dumps(design), encoding="utf-8")
@@ -161,11 +161,11 @@ class Command(unittest.TestCase):
 
 	def test_build_adds_the_prototypes_tab_to_the_gallery_frame(self) -> None:
 		with tempfile.TemporaryDirectory() as folder:
-			self.assertEqual(prototype.main(["--root", folder, "build", "--sample", "atlantis-focus-tree"]), 0)
+			self.assertEqual(prototype.main(["--root", folder, "build", "--sample", "kessmark-focus-tree"]), 0)
 			store = Path(folder) / prototype.STORE
 			(store / "index.html").write_text("x", encoding="utf-8")
-			prototype.main(["--root", folder, "build", "--sample", "atlantis-focus-tree"])
-			page = (store / "prototypes" / "atlantis-focus-tree.html").read_text(encoding="utf-8")
+			prototype.main(["--root", folder, "build", "--sample", "kessmark-focus-tree"])
+			page = (store / "prototypes" / "kessmark-focus-tree.html").read_text(encoding="utf-8")
 			self.assertIn("href='../index.html'", page)
 			self.assertIn("href='../prototypes.html' class='on'", page)
 			self.assertTrue((store / ".gitignore").is_file())

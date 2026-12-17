@@ -24,7 +24,7 @@ Run from the mod root:
 python -B .tools/preview/prototype.py samples
 python -B .tools/preview/prototype.py check docs/prototypes/<slug>.json
 python -B .tools/preview/prototype.py build docs/prototypes/<slug>.json --open
-python -B .tools/preview/prototype.py build --sample atlantis-focus-tree
+python -B .tools/preview/prototype.py build --sample kessmark-focus-tree
 ```
 
 Keep the design file in `docs/prototypes/`. It is part of the design and is committed. The page is written to `.hoi4-agent/previews/prototypes/<slug>.html`, which Git ignores. `check` and `build` refuse a design with faults and list each one. Exit status: 0 ok, 1 the design has faults, 2 bad input.
@@ -77,7 +77,7 @@ For example, `"days": "= $focus_weeks * 7"`.
 ### Resources
 
 ```
-{"id": "deep_tide", "label": "Deep Tide", "icon": "≈", "start": 25, "min": 0, "max": 100, "per_day": "$tide_daily", "description": "..."}
+{"id": "pass_tolls", "label": "Pass Tolls", "icon": "▲", "start": 25, "min": 0, "max": 100, "per_day": "$toll_daily", "description": "..."}
 ```
 
 `per_day` is added every day. `min` and `max` clamp the value.

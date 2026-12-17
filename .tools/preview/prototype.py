@@ -6,7 +6,7 @@ checks it and writes one static page per design into the preview gallery, under 
 
 	python -B .tools/preview/prototype.py check <design.json>
 	python -B .tools/preview/prototype.py build <design.json> [--open]
-	python -B .tools/preview/prototype.py build --sample atlantis-focus-tree
+	python -B .tools/preview/prototype.py build --sample kessmark-focus-tree
 	python -B .tools/preview/prototype.py samples
 
 The page holds state, reacts to clicks, shows tooltips and lets every key number move on a slider. It is a

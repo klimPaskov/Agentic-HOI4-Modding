@@ -15,7 +15,7 @@ PREVIEW = Path(__file__).resolve().parents[1] / "preview"
 sys.path.insert(0, str(PREVIEW))
 import prototype
 
-NAME = "atlantis-deep-current"
+NAME = "kessmark-passes"
 
 
 def sample() -> dict:
@@ -37,7 +37,7 @@ class DecisionsDesign(unittest.TestCase):
 		sources = {n["source"] for n in self.design["numbers"]}
 		self.assertTrue({"mod", "design"} <= sources)
 		mod_refs = [n["ref"] for n in self.design["numbers"] if n["source"] == "mod"]
-		self.assertTrue(all("ATL_" in ref for ref in mod_refs))
+		self.assertTrue(all("KSM_" in ref for ref in mod_refs))
 
 	def test_an_unknown_decision_or_mission_is_a_fault(self) -> None:
 		self.section["missions"][0]["available"] = {"decision": "no_such_decision"}
@@ -49,7 +49,7 @@ class DecisionsDesign(unittest.TestCase):
 	def test_a_start_mission_effect_must_name_a_mission(self) -> None:
 		self.section["decisions"][0]["effects"].append({"start_mission": "nowhere"})
 		self.assertIn("start_mission 'nowhere' is not a mission", self.faults())
-		self.section["decisions"][0]["effects"][-1] = {"start_mission": "tidal_vigil"}
+		self.section["decisions"][0]["effects"][-1] = {"start_mission": "snowline_vigil"}
 		self.assertEqual(prototype.check(self.design), [])
 
 	def test_bad_costs_are_faults(self) -> None:
@@ -63,8 +63,8 @@ class DecisionsDesign(unittest.TestCase):
 		self.assertIn("cost must be an object", self.faults())
 
 	def test_a_cost_may_use_numbers_resources_and_expressions(self) -> None:
-		self.section["decisions"][0]["cost"] = {"political_power": "= $rite_pp * 2", "deep_tide": "$surge_tide"}
-		self.section["decisions"][0]["cooldown"] = "= $rite_cooldown / 2"
+		self.section["decisions"][0]["cost"] = {"political_power": "= $houses_pp * 2", "pass_tolls": "$open_tolls"}
+		self.section["decisions"][0]["cooldown"] = "= $houses_cooldown / 2"
 		self.assertEqual(prototype.check(self.design), [])
 		self.section["decisions"][0]["cost"] = {"political_power": "$no_such"}
 		self.assertIn("$no_such is not a number", self.faults())
@@ -78,20 +78,20 @@ class DecisionsDesign(unittest.TestCase):
 		self.assertIn("days must be numeric", self.faults())
 
 	def test_a_bad_condition_key_is_a_fault(self) -> None:
-		self.section["decisions"][1]["available"] = {"taken_decision": "tide_rite"}
+		self.section["decisions"][1]["available"] = {"taken_decision": "toll_houses"}
 		self.assertIn("unknown condition", self.faults())
-		self.section["decisions"][1]["available"] = {"mission": "tidal_vigil"}
+		self.section["decisions"][1]["available"] = {"mission": "snowline_vigil"}
 		self.assertIn("a mission condition needs state", self.faults())
-		self.section["decisions"][1]["available"] = {"mission": "tidal_vigil", "state": "won"}
+		self.section["decisions"][1]["available"] = {"mission": "snowline_vigil", "state": "won"}
 		self.assertIn("a mission condition needs state", self.faults())
-		self.section["decisions"][1]["available"] = {"decision": ["tide_rite"]}
+		self.section["decisions"][1]["available"] = {"decision": ["toll_houses"]}
 		self.assertIn("decision must name one decision by its id", self.faults())
 
 	def test_good_decision_and_mission_conditions_pass(self) -> None:
 		self.section["decisions"][1]["available"] = {"all": [
-			{"decision": "tide_rite"},
-			{"not": {"mission": "tidal_vigil", "state": "failed"}},
-			{"mission": "chart_the_old_routes", "state": "active"}]}
+			{"decision": "toll_houses"},
+			{"not": {"mission": "snowline_vigil", "state": "failed"}},
+			{"mission": "survey_winter_routes", "state": "active"}]}
 		self.assertEqual(prototype.check(self.design), [])
 
 	def test_a_decision_must_do_something_and_have_a_name(self) -> None:
@@ -102,7 +102,7 @@ class DecisionsDesign(unittest.TestCase):
 		self.assertIn("needs a name", text)
 
 	def test_ids_and_lists_are_checked(self) -> None:
-		self.section["decisions"][1]["id"] = "tide_rite"
+		self.section["decisions"][1]["id"] = "toll_houses"
 		self.assertIn("is used twice", self.faults())
 		self.section["decisions"] = []
 		self.section["missions"] = []
@@ -118,7 +118,7 @@ class DecisionsDesign(unittest.TestCase):
 
 
 class DecisionsSampleRules(unittest.TestCase):
-	"""The shared Atlantis rules and the faults a reviewer found in the sample."""
+	"""The shared Kessmark rules and the faults a reviewer found in the sample."""
 
 	def setUp(self) -> None:
 		self.design = sample()
@@ -131,27 +131,27 @@ class DecisionsSampleRules(unittest.TestCase):
 		self.assertEqual(power["max"], 2000)
 
 	def test_archives_has_a_120_day_cooldown_key_number(self) -> None:
-		self.assertEqual(self.numbers["archives_cooldown"]["value"], 120)
-		self.assertEqual(self.decisions["awaken_the_archives"]["cooldown"], "$archives_cooldown")
+		self.assertEqual(self.numbers["diet_cooldown"]["value"], 120)
+		self.assertEqual(self.decisions["call_the_diet"]["cooldown"], "$diet_cooldown")
 
-	def test_the_timed_effect_is_named_tidal_surge(self) -> None:
+	def test_the_timed_effect_is_named_passes_held_open(self) -> None:
 		text = json.dumps(self.design)
-		self.assertNotIn("Tide Blessing", text)
-		self.assertEqual(self.decisions["tidal_surge"]["effects"][0]["modifier"]["name"], "Tidal Surge")
+		self.assertNotIn("Pass Blessing", text)
+		self.assertEqual(self.decisions["keep_passes_open"]["effects"][0]["modifier"]["name"], "Passes Held Open")
 
 	def test_descriptions_follow_the_key_numbers(self) -> None:
-		self.assertNotIn("15 Deep Tide", self.decisions["tide_rite"]["description"])
-		self.assertIn("{$rite_gain}", self.decisions["tide_rite"]["description"])
+		self.assertNotIn("15 Pass Tolls", self.decisions["toll_houses"]["description"])
+		self.assertIn("{$houses_gain}", self.decisions["toll_houses"]["description"])
 
-	def test_the_vigil_can_be_won_with_two_tide_rites(self) -> None:
+	def test_the_vigil_can_be_won_with_two_toll_houses(self) -> None:
 		n = {k: v["value"] for k, v in self.numbers.items()}
-		tide = n["deep_tide_start"] if "deep_tide_start" in n else 25
-		rite_days = [0, n["rite_cooldown"]]
-		self.assertLessEqual(rite_days[1], n["vigil_days"])
-		reached = tide + 2 * n["rite_gain"] + n["tide_daily"] * rite_days[1]
-		self.assertGreaterEqual(reached, n["vigil_tide"])
-		self.assertLess(tide + n["rite_gain"] + n["tide_daily"] * n["vigil_days"], n["vigil_tide"], "one rite must not be enough")
-		self.assertEqual(self.missions["tidal_vigil"]["success_effects"], [{"add": {"political_power": "$vigil_reward_pp"}}])
+		tolls = n["pass_tolls_start"] if "pass_tolls_start" in n else 25
+		house_days = [0, n["houses_cooldown"]]
+		self.assertLessEqual(house_days[1], n["vigil_days"])
+		reached = tolls + 2 * n["houses_gain"] + n["toll_daily"] * house_days[1]
+		self.assertGreaterEqual(reached, n["vigil_tolls"])
+		self.assertLess(tolls + n["houses_gain"] + n["toll_daily"] * n["vigil_days"], n["vigil_tolls"], "one toll house must not be enough")
+		self.assertEqual(self.missions["snowline_vigil"]["success_effects"], [{"add": {"political_power": "$vigil_reward_pp"}}])
 
 
 class DecisionsScript(unittest.TestCase):
@@ -174,8 +174,8 @@ class DecisionsPage(unittest.TestCase):
 		self.assertIn('PROTO.register("decisions"', page)
 		self.assertIn(".dec-row", page)
 		self.assertIn("const DESIGN = ", page)
-		self.assertIn("Tide Rite", page)
-		self.assertIn("Decision category: Atlantis: The Deep Current decisions", page)
+		self.assertIn("Raise Toll Houses", page)
+		self.assertIn("Decision category: Kessmark: The High Passes decisions", page)
 
 	@unittest.skipUnless(shutil.which("node"), "node is not installed")
 	def test_the_page_script_parses_and_a_decision_can_be_taken(self) -> None:

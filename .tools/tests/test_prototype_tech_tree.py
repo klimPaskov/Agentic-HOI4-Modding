@@ -16,7 +16,7 @@ PREVIEW = Path(__file__).resolve().parents[1] / "preview"
 sys.path.insert(0, str(PREVIEW))
 import prototype
 
-NAME = "atlantis-research"
+NAME = "kessmark-research"
 
 
 def sample() -> dict:
@@ -48,7 +48,7 @@ class TechTreeSample(unittest.TestCase):
 			page = prototype.build(path, Path(folder), sample()).read_text(encoding="utf-8")
 		self.assertIn('PROTO.register("tech_tree"', page)
 		self.assertIn("tech-window", page)
-		self.assertIn("Atlantean sciences", page)
+		self.assertIn("Highland sciences", page)
 
 	@unittest.skipUnless(shutil.which("node"), "node is not installed")
 	def test_the_page_script_parses(self) -> None:
@@ -69,55 +69,55 @@ class TechTreeFaults(unittest.TestCase):
 		return "\n".join(prototype.check(self.design))
 
 	def test_an_unknown_folder(self) -> None:
-		tech(self.design, "deep_sonar")["folder"] = "space"
+		tech(self.design, "ridge_signals")["folder"] = "space"
 		self.assertIn("folder 'space' is not a folder", self.faults())
 
 	def test_an_unknown_prerequisite(self) -> None:
-		tech(self.design, "deep_sonar")["prerequisites"] = ["nowhere"]
+		tech(self.design, "ridge_signals")["prerequisites"] = ["nowhere"]
 		self.assertIn("prerequisite 'nowhere' is not a technology", self.faults())
 
 	def test_a_one_sided_xor(self) -> None:
-		tech(self.design, "abyss_mines")["xor"] = []
-		self.assertIn("'abyss_mines' must list 'trident_torpedoes' in xor too", self.faults())
+		tech(self.design, "fortress_doctrine")["xor"] = []
+		self.assertIn("'fortress_doctrine' must list 'skirmisher_doctrine' in xor too", self.faults())
 
 	def test_two_techs_on_one_place_in_one_folder(self) -> None:
-		a, b = tech(self.design, "deep_sonar"), tech(self.design, "pressure_hulls")
+		a, b = tech(self.design, "ridge_signals"), tech(self.design, "high_altitude_gear")
 		b["year"], b["y"] = a["year"], a["y"]
-		self.assertIn("sits on the same place as deep_sonar in folder 'naval'", self.faults())
+		self.assertIn("sits on the same place as ridge_signals in folder 'alpine'", self.faults())
 
 	def test_the_same_place_in_another_folder_is_fine(self) -> None:
-		a, b = tech(self.design, "drowned_codices"), tech(self.design, "orichalcum_smelting")
+		a, b = tech(self.design, "survey_charts"), tech(self.design, "tunnel_blasting")
 		self.assertEqual((a["year"], a["y"]), (b["year"], b["y"]))
 		self.assertEqual(self.faults(), "")
 
 	def test_a_prerequisite_in_a_later_year(self) -> None:
-		tech(self.design, "tide_tempered_hulls")["year"] = 1938
+		tech(self.design, "frost_tempered_kit")["year"] = 1938
 		self.assertIn("is from 1938, later than 1936", self.faults())
 
 	def test_a_loop_of_prerequisites(self) -> None:
-		a, b = tech(self.design, "tidal_dynamos"), tech(self.design, "coral_concrete")
+		a, b = tech(self.design, "turbine_halls"), tech(self.design, "glacier_concrete")
 		a["year"] = b["year"] = 1938
-		tech(self.design, "orichalcum_smelting")["prerequisites"] = ["coral_concrete"]
-		a["prerequisites"] = ["coral_concrete"]
-		b["prerequisites"] = ["tidal_dynamos"]
+		tech(self.design, "tunnel_blasting")["prerequisites"] = ["glacier_concrete"]
+		a["prerequisites"] = ["glacier_concrete"]
+		b["prerequisites"] = ["turbine_halls"]
 		self.assertIn("prerequisites loop", self.faults())
 
 	def test_a_tech_that_requires_its_xor_partner(self) -> None:
-		tech(self.design, "abyss_mines")["prerequisites"] = ["deep_sonar", "trident_torpedoes"]
+		tech(self.design, "fortress_doctrine")["prerequisites"] = ["ridge_signals", "skirmisher_doctrine"]
 		self.assertIn("which excludes it", self.faults())
 
 	def test_a_raw_template_or_id_in_player_text(self) -> None:
-		tech(self.design, "deep_sonar")["effects"] = [{"modifier": {"name": "Sonar", "text": "Deep Tide +$archive_tide a day"}}]
+		tech(self.design, "ridge_signals")["effects"] = [{"modifier": {"name": "Signals", "text": "Pass Tolls +$cable_tolls a day"}}]
 		self.assertIn("raw $, @ or brace", self.faults())
-		tech(self.design, "deep_sonar")["effects"] = [{"text": "Gain @deep_tide now"}]
+		tech(self.design, "ridge_signals")["effects"] = [{"text": "Gain @pass_tolls now"}]
 		self.assertIn("raw $, @ or brace", self.faults())
-		tech(self.design, "deep_sonar")["effects"] = [{"text": "Costs archive_tide each day"}]
-		self.assertIn("shows the id 'archive_tide'", self.faults())
-		tech(self.design, "deep_sonar")["description"] = "Needs {$nowhere} a day"
+		tech(self.design, "ridge_signals")["effects"] = [{"text": "Costs cable_tolls each day"}]
+		self.assertIn("shows the id 'cable_tolls'", self.faults())
+		tech(self.design, "ridge_signals")["description"] = "Needs {$nowhere} a day"
 		self.assertIn("{$nowhere} is not a number", self.faults())
 
 	def test_a_live_value_template_is_allowed(self) -> None:
-		tech(self.design, "deep_sonar")["effects"] = [{"modifier": {"name": "Sonar", "text": "Deep Tide +{$archive_tide} a day"}}]
+		tech(self.design, "ridge_signals")["effects"] = [{"modifier": {"name": "Signals", "text": "Pass Tolls +{$cable_tolls} a day"}}]
 		self.assertEqual(self.faults(), "")
 
 	def test_the_sample_text_shows_no_raw_value(self) -> None:
@@ -149,8 +149,8 @@ class TechTreeFaults(unittest.TestCase):
 
 	def test_numeric_fields_and_effects(self) -> None:
 		self.design["tech_tree"]["slots"] = "two"
-		tech(self.design, "deep_sonar")["cost"] = "cheap"
-		tech(self.design, "deep_sonar")["effects"] = [{"add_slot": "many"}, {"add": {"gold": 1}}]
+		tech(self.design, "ridge_signals")["cost"] = "cheap"
+		tech(self.design, "ridge_signals")["effects"] = [{"add_slot": "many"}, {"add": {"gold": 1}}]
 		text = self.faults()
 		self.assertIn("tech_tree.slots must be numeric", text)
 		self.assertIn("cost must be numeric", text)
@@ -158,9 +158,9 @@ class TechTreeFaults(unittest.TestCase):
 		self.assertIn("'gold', which is not a resource", text)
 
 	def test_the_tech_condition_names_a_technology(self) -> None:
-		tech(self.design, "deep_sonar")["available"] = {"tech": "tide_tempered_hulls"}
+		tech(self.design, "ridge_signals")["available"] = {"tech": "frost_tempered_kit"}
 		self.assertEqual(self.faults(), "")
-		tech(self.design, "deep_sonar")["available"] = {"tech": "nowhere"}
+		tech(self.design, "ridge_signals")["available"] = {"tech": "nowhere"}
 		self.assertIn("tech 'nowhere' does not exist", self.faults())
 
 	def test_missing_sections(self) -> None:

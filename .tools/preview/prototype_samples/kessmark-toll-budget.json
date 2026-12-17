@@ -1,0 +1,86 @@
+{
+ "schema": "hoi4-prototype/1",
+ "kind": "balance_sheet",
+ "slug": "kessmark-toll-budget",
+ "title": "Pass Tolls budget",
+ "start_date": "1936-01-01",
+ "loop": "The Pass Tolls are a store of up to 100 that the Kessmark Highland League fills a little every day at the mountain passes, with Raise Toll Houses and with the Toll Stations focus, and drains with the High Passes decisions: Keep the High Passes Open, Winter Garrisons, Avalanche Works and Call the Diet. A Snowline gauge closes the passes in winter, so the tolls stall in the cold months and the store must carry the decisions. Each decision also costs political power. The player decides how often to use each decision. The clock takes a decision on the day its cooldown ends, only when the store can pay it, so the sheet shows whether using everything the day its cooldown ends leaves a decision unpaid, and when.",
+ "numbers": [
+  {"id": "toll_daily", "label": "Pass Tolls daily gain", "value": 0.12, "min": 0, "max": 0.5, "step": 0.01, "unit": "a day", "source": "mod", "ref": "common/scripted_effects/KSM_dynamic_effects.txt, @KSM_toll_daily_gain_x100 = 12 divided by @KSM_toll_percent = 100 in KSM_toll_tick"},
+  {"id": "houses_gain", "label": "Toll Houses tolls", "value": 15, "min": 0, "max": 30, "step": 1, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_houses_gain = 15"},
+  {"id": "houses_cooldown", "label": "Toll Houses cooldown", "value": 60, "min": 20, "max": 120, "step": 5, "unit": "days", "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_houses_cooldown = 60"},
+  {"id": "houses_pp", "label": "Toll Houses political power", "value": 25, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_houses_pp_cost = 25"},
+  {"id": "open_tolls", "label": "Keep the Passes Open tolls cost", "value": 25, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_open_tolls_cost = 25"},
+  {"id": "open_cooldown", "label": "Keep the Passes Open cooldown", "value": 90, "min": 30, "max": 180, "step": 5, "unit": "days", "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_open_cooldown = 90"},
+  {"id": "open_pp", "label": "Keep the Passes Open political power", "value": 25, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_open_pp_cost = 25"},
+  {"id": "winter_tolls", "label": "Winter Garrisons tolls cost", "value": 20, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_winter_tolls_cost = 20"},
+  {"id": "winter_cooldown", "label": "Winter Garrisons cooldown", "value": 75, "min": 30, "max": 180, "step": 5, "unit": "days", "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_winter_cooldown = 75"},
+  {"id": "winter_pp", "label": "Winter Garrisons political power", "value": 20, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_winter_pp_cost = 20"},
+  {"id": "works_tolls", "label": "Avalanche Works tolls cost", "value": 35, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_works_tolls_cost = 35"},
+  {"id": "works_cooldown", "label": "Avalanche Works cooldown", "value": 180, "min": 60, "max": 360, "step": 10, "unit": "days", "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_works_cooldown = 180"},
+  {"id": "works_pp", "label": "Avalanche Works political power", "value": 50, "min": 0, "max": 100, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_works_pp_cost = 50"},
+  {"id": "houses_max_tolls", "label": "Toll Houses: tolls must be below", "value": 85, "min": 50, "max": 100, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_houses_max_tolls = 85"},
+  {"id": "pp_per_day", "label": "Political power gain", "value": 2, "min": 0.5, "max": 4, "step": 0.25, "unit": "a day", "source": "vanilla", "ref": "base political power gain of a country in the base game, 2 a day before modifiers"},
+  {"id": "diet_tolls", "label": "Call the Diet tolls cost", "value": 30, "min": 0, "max": 60, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_diet_tolls_cost = 30"},
+  {"id": "diet_cooldown", "label": "Call the Diet cooldown", "value": 120, "min": 60, "max": 360, "step": 10, "unit": "days", "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_diet_cooldown = 120"},
+  {"id": "diet_pp", "label": "Call the Diet political power", "value": 30, "min": 0, "max": 100, "step": 5, "source": "mod", "ref": "common/decisions/KSM_passes.txt, @KSM_diet_pp_cost = 30"},
+  {"id": "station_tolls", "label": "Toll Stations tolls", "value": 20, "min": 0, "max": 50, "step": 5, "source": "mod", "ref": "common/national_focus/KSM_focus_tree.txt, KSM_toll_stations completion_reward, KSM_toll_amount = 20"},
+  {"id": "station_taken", "label": "Toll Stations focus taken", "value": 1, "min": 0, "max": 1, "step": 1, "toggle": true, "source": "design", "ref": "the focus pays once, so the sheet counts it only when the player takes it"},
+  {"id": "station_spread", "label": "Toll Stations spread over", "value": 180, "min": 30, "max": 720, "step": 30, "unit": "days", "source": "design", "ref": "a one-off reward counted as a steady gain over half a year, so it fits a ledger"},
+  {"id": "use_houses", "label": "Toll Houses used", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "% of cooldowns", "source": "design", "ref": "100 means the player takes it the day its cooldown ends, the heaviest use the sheet tests"},
+  {"id": "use_open", "label": "Keep the Passes Open used", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "% of cooldowns", "source": "design", "ref": "100 means taken the day its cooldown ends"},
+  {"id": "use_winter", "label": "Winter Garrisons used", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "% of cooldowns", "source": "design", "ref": "100 means taken the day its cooldown ends"},
+  {"id": "use_diet", "label": "Call the Diet used", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "% of cooldowns", "source": "design", "ref": "100 means taken the day its cooldown ends"},
+  {"id": "use_works", "label": "Avalanche Works used", "value": 100, "min": 0, "max": 100, "step": 5, "unit": "% of cooldowns", "source": "estimate", "ref": "a player needs a free mountain slot, so real use is probably lower than 100"}
+ ],
+ "resources": [
+  {"id": "pass_tolls", "label": "Pass Tolls", "icon": "▲", "start": 25, "min": 0, "max": 100, "description": "The League's own store, 0 to 100, collected at the mountain passes (start 25 in KSM_dynamic_effects.txt). A Snowline gauge closes the passes in winter. The sheet's rows fill and drain it every day."},
+  {"id": "political_power", "label": "Political power", "icon": "⚖", "start": 50, "min": 0, "max": 2000, "description": "Spent on the High Passes decisions."}
+ ],
+ "balance_sheet": {
+  "title": "Pass Tolls and political power",
+  "period": "month",
+  "decisions": [
+   {"id": "houses", "label": "Raise Toll Houses", "cooldown": "$houses_cooldown", "use": "= $use_houses / 100", "pays": {"political_power": "$houses_pp"}, "gives": {"pass_tolls": "$houses_gain"}, "while": {"resource": "pass_tolls", "op": "<", "value": "$houses_max_tolls"}},
+   {"id": "open", "label": "Keep the High Passes Open", "cooldown": "$open_cooldown", "use": "= $use_open / 100", "pays": {"pass_tolls": "$open_tolls", "political_power": "$open_pp"}},
+   {"id": "winter", "label": "Winter Garrisons", "cooldown": "$winter_cooldown", "use": "= $use_winter / 100", "pays": {"pass_tolls": "$winter_tolls", "political_power": "$winter_pp"}},
+   {"id": "works", "label": "Avalanche Works", "cooldown": "$works_cooldown", "use": "= $use_works / 100", "pays": {"pass_tolls": "$works_tolls", "political_power": "$works_pp"}},
+   {"id": "diet", "label": "Call the Diet", "cooldown": "$diet_cooldown", "use": "= $use_diet / 100", "pays": {"pass_tolls": "$diet_tolls", "political_power": "$diet_pp"}}
+  ],
+  "sections": [
+   {"id": "tolls", "name": "Pass Tolls", "rows": [
+    {"id": "toll_daily_gain", "label": "Daily gain", "kind": "income", "resource": "pass_tolls", "value": "$toll_daily * #period", "tooltip": "KSM_toll_tick adds this every day."},
+    {"id": "toll_houses", "decision": "houses", "label": "Raise Toll Houses", "kind": "income", "resource": "pass_tolls", "value": "$houses_gain * $use_houses / 100 * #period / $houses_cooldown", "tooltip": "The toll houses give tolls each time their cooldown ends."},
+    {"id": "toll_stations", "label": "Toll Stations focus", "kind": "income", "resource": "pass_tolls", "value": "$station_tolls * $station_taken * #period / $station_spread", "tooltip": "A one-off reward of the focus, spread over a stretch of days."},
+    {"id": "toll_open", "decision": "open", "label": "Keep the High Passes Open", "kind": "expense", "resource": "pass_tolls", "value": "$open_tolls * $use_open / 100 * #period / $open_cooldown"},
+    {"id": "toll_winter", "decision": "winter", "label": "Winter Garrisons", "kind": "expense", "resource": "pass_tolls", "value": "$winter_tolls * $use_winter / 100 * #period / $winter_cooldown"},
+    {"id": "toll_works", "decision": "works", "label": "Avalanche Works", "kind": "expense", "resource": "pass_tolls", "value": "$works_tolls * $use_works / 100 * #period / $works_cooldown"},
+    {"id": "toll_diet", "decision": "diet", "label": "Call the Diet", "kind": "expense", "resource": "pass_tolls", "value": "$diet_tolls * $use_diet / 100 * #period / $diet_cooldown"},
+    {"id": "toll_store", "label": "Tolls in store now", "kind": "stat", "value": "@pass_tolls", "tooltip": "The store the clock is filling or draining."}
+   ]},
+   {"id": "power", "name": "Political power", "rows": [
+    {"id": "pp_gain", "label": "Daily gain", "kind": "income", "resource": "political_power", "value": "$pp_per_day * #period"},
+    {"id": "pp_houses", "decision": "houses", "label": "Raise Toll Houses", "kind": "expense", "resource": "political_power", "value": "$houses_pp * $use_houses / 100 * #period / $houses_cooldown"},
+    {"id": "pp_open", "decision": "open", "label": "Keep the High Passes Open", "kind": "expense", "resource": "political_power", "value": "$open_pp * $use_open / 100 * #period / $open_cooldown"},
+    {"id": "pp_winter", "decision": "winter", "label": "Winter Garrisons", "kind": "expense", "resource": "political_power", "value": "$winter_pp * $use_winter / 100 * #period / $winter_cooldown"},
+    {"id": "pp_works", "decision": "works", "label": "Avalanche Works", "kind": "expense", "resource": "political_power", "value": "$works_pp * $use_works / 100 * #period / $works_cooldown"},
+    {"id": "pp_diet", "decision": "diet", "label": "Call the Diet", "kind": "expense", "resource": "political_power", "value": "$diet_pp * $use_diet / 100 * #period / $diet_cooldown"},
+    {"id": "pp_store", "label": "Political power now", "kind": "stat", "value": "@political_power"}
+   ]}
+  ],
+  "totals": [
+   {"id": "toll_in", "label": "Tolls earned", "value": "#toll_daily_gain + #toll_houses + #toll_stations"},
+   {"id": "toll_out", "label": "Tolls spent", "value": "#toll_open + #toll_winter + #toll_works + #toll_diet"},
+   {"id": "toll_net", "label": "Pass Tolls net", "value": "#toll_in - #toll_out", "tooltip": "Below zero, the decisions use more tolls than the passes earn."},
+   {"id": "pp_out", "label": "Political power spent", "value": "#pp_houses + #pp_open + #pp_winter + #pp_works + #pp_diet"},
+   {"id": "pp_net", "label": "Political power net", "value": "#pp_gain - #pp_out"}
+  ],
+  "warnings": [
+   {"when": {"total": "toll_net", "op": "<", "value": 0}, "level": "bad", "text": "The decisions spend more tolls than the passes earn, so the store cannot pay them all. See the projection."},
+   {"when": {"resource": "pass_tolls", "op": "<", "value": "$open_tolls"}, "level": "warn", "text": "Not enough tolls to Keep the High Passes Open right now."},
+   {"when": {"resource": "pass_tolls", "op": ">=", "value": 100}, "level": "warn", "text": "The toll chests are full, so any further gain is wasted."},
+   {"when": {"total": "pp_net", "op": "<", "value": 0}, "level": "bad", "text": "The decisions cost more political power than the country earns."}
+  ],
+  "projection": {"resource": "pass_tolls", "weeks": 26, "label": "Pass Tolls over the next 26 weeks"}
+ }
+}

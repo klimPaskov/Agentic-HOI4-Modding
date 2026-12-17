@@ -57,7 +57,7 @@ PROTO.register("balance_of_power", (() => {
 	}
 
 	// --- conditions in words ------------------------------------------------------------------------
-	// "Deep Tide is below 85", for the line on an action and for the reason a click is refused.
+	// "Pass Tolls are below 85", for the line on an action and for the reason a click is refused.
 	function needText(c) {
 		if (!c) return "";
 		if (Array.isArray(c)) return c.map(needText).join(", ");
