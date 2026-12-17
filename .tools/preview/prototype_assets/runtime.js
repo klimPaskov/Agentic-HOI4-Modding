@@ -128,6 +128,16 @@ const PROTO = (() => {
 	}
 	// Whole numbers, as the game shows a stored amount (political power, a meter). Rates and costs keep fmt().
 	function whole(v) { return String(Math.round(v)); }
+	// "1 day", "2 days": the count and the right word.
+	function dayText(n) { const v = Number(n); return `${fmt(v)} ${v === 1 ? "day" : "days"}`; }
+	// A stored amount beside the bound it is compared with: whole numbers, unless rounding would make it read equal to the bound
+	// while it is not (34.6 against 35 shows 34.6, never 35).
+	function shownVs(v, bound) {
+		const w = Math.round(v);
+		if (w !== bound || v === bound) return String(w);
+		for (let p = 1; p <= 4; p++) { const s = v.toFixed(p); if (Number(s) !== bound) return s; }
+		return String(v);
+	}
 	function signed(v) { return (v > 0 ? "+" : "") + fmt(v); }
 	function label(id) {
 		if (resourceById[id]) return resourceById[id].label;
@@ -166,7 +176,7 @@ const PROTO = (() => {
 				const v = num(amount);
 				lines.push(`${esc(label(id))}: <span class="${v >= 0 ? "pos" : "neg"}">${signed(v)}</span>`);
 			}
-			if (e.modifier) lines.push(`Gains <b>${esc(e.modifier.name)}</b>${e.modifier.days ? ` for ${fmt(num(e.modifier.days))} days` : ""}${e.modifier.text ? ": " + esc(e.modifier.text) : ""}`);
+			if (e.modifier) lines.push(`Gains <b>${esc(e.modifier.name)}</b>${e.modifier.days ? ` for ${dayText(fmt(num(e.modifier.days)))}` : ""}${e.modifier.text ? ": " + esc(e.modifier.text) : ""}`);
 			if (e.remove_modifier) lines.push(`Removes <b>${esc(e.remove_modifier)}</b>`);
 			if (e.set_flag && !e.text) lines.push(`Sets ${esc(e.set_flag.replace(/_/g, " "))}`);
 		}
@@ -229,15 +239,16 @@ const PROTO = (() => {
 	}
 	function toggleClock() { timer ? pause() : play(lastSpeed); }
 
-	function dateText() {
+	function dateText(day) {
 		const start = D.start_date ? new Date(D.start_date + "T12:00:00Z") : new Date(Date.UTC(1936, 0, 1, 12));
-		const now = new Date(start.getTime() + S.day * 86400000);
+		const now = new Date(start.getTime() + (day === undefined ? S.day : day) * 86400000);
 		return now.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 	}
 
 	// --- log, save, change -----------------------------------------------------------------------
-	function log(text) {
-		S.log.unshift({ day: S.day, date: dateText(), text });
+	// `day` dates the line on another day than today (the sheet looks at the stores the day before the clock reaches the date).
+	function log(text, day) {
+		S.log.unshift({ day: day === undefined ? S.day : day, date: dateText(day), text });
 		S.log = S.log.slice(0, 200);
 	}
 	function save() {
@@ -261,6 +272,7 @@ const PROTO = (() => {
 		if (badge) badge.hidden = true;
 		// Reset starts the game again; the arranged layout stays until "Reset layout".
 		const layout = S.layout, layoutUndo = S.layoutUndo;
+		lastSpeed = 3;
 		S = fresh();
 		S.layout = layout || {};
 		S.layoutUndo = layoutUndo || [];
@@ -275,8 +287,9 @@ const PROTO = (() => {
 	const tip = document.createElement("div");
 	tip.id = "proto-tip";
 	tip.setAttribute("role", "tooltip");
-	function showTip(html, x, y) {
+	function showTip(html, x, y, small) {
 		tip.innerHTML = html;
+		tip.classList.toggle("small", !!small);
 		tip.style.display = "block";
 		const w = tip.offsetWidth, h = tip.offsetHeight;
 		tip.style.left = Math.min(x + 16, innerWidth - w - 8) + "px";
@@ -288,20 +301,23 @@ const PROTO = (() => {
 		root.addEventListener("mousemove", ev => {
 			const el = ev.target.closest("[data-tip], .has-tip");
 			if (!el || !root.contains(el)) { hideTip(); return; }
-			const html = el._tip ? el._tip() : el.dataset.tip;
-			if (html) showTip(html, ev.clientX, ev.clientY); else hideTip();
+			const small = !!el._tipShort;
+			const html = small ? el._tipShort() : el._tip ? el._tip() : el.dataset.tip;
+			if (html) showTip(html, ev.clientX, ev.clientY, small); else hideTip();
 		});
 		root.addEventListener("mouseleave", hideTip);
 		root.addEventListener("focusin", ev => {
 			const el = ev.target.closest("[data-tip], .has-tip");
 			if (!el) return;
-			const html = el._tip ? el._tip() : el.dataset.tip;
+			const small = !!el._tipShort;
+			const html = small ? el._tipShort() : el._tip ? el._tip() : el.dataset.tip;
 			const box = el.getBoundingClientRect();
-			if (html) showTip(html, box.right, box.top);
+			if (html) showTip(html, box.right, box.top, small);
 		});
 		root.addEventListener("focusout", hideTip);
 	}
-	function setTip(el, fn) { el._tip = fn; el.classList.add("has-tip"); }
+	// `short` is the small tooltip a crowded stage (a tree) shows on hover. A click pins the full text in the side panel.
+	function setTip(el, fn, short) { el._tip = fn; el._tipShort = short || null; el.classList.add("has-tip"); }
 
 	// A click on anything with a tooltip in the stage also pins its details in the side panel, kept up to date.
 	let pinned = null;
@@ -396,10 +412,15 @@ const PROTO = (() => {
 			armed = setTimeout(disarm, 4000);
 		};
 		document.addEventListener("click", ev => { if (armed && !resetButton.contains(ev.target)) disarm(); }, true);
+		// Space only pauses and resumes. A button or node that has the focus is not started by it (Enter does that): the key
+		// goes to the clock alone, and its release is swallowed so the browser does not click the focused button as well.
+		const spaceTarget = ev => !ev.target.closest("input, textarea, select, [contenteditable]") && !document.querySelector(".tv-export-box");
 		document.addEventListener("keydown", ev => {
-			if (ev.target.closest("input, textarea, select")) return;
-			if (ev.code === "Space") { ev.preventDefault(); toggleClock(); }
+			if (ev.code !== "Space" || !spaceTarget(ev)) return;
+			ev.preventDefault();
+			if (!ev.repeat) toggleClock();
 		});
+		document.addEventListener("keyup", ev => { if (ev.code === "Space" && spaceTarget(ev)) ev.preventDefault(); });
 		app.querySelector(".pin-close").onclick = () => pin(null);
 		chrome.stage.addEventListener("click", ev => {
 			const el = ev.target.closest(".has-tip");
@@ -430,7 +451,11 @@ const PROTO = (() => {
 				input.onchange = () => { S.numbers[n.id] = input.checked ? 1 : 0; changed(); };
 			} else if (input) {
 				input.value = S.numbers[n.id];
-				input.oninput = () => { S.numbers[n.id] = Number(input.value); changed(); };
+				input.oninput = () => {
+					S.numbers[n.id] = Number(input.value);
+					for (const kind of Object.values(kinds)) if (kind.numberMoved) kind.numberMoved(n.id);
+					changed();
+				};
 			}
 			row._update = () => {
 				row.querySelector(".val").textContent = n.toggle ? (S.numbers[n.id] ? "yes" : "no") : fmt(S.numbers[n.id]);
@@ -459,7 +484,7 @@ const PROTO = (() => {
 		for (const m of S.modifiers) {
 			const el = document.createElement("div");
 			el.className = "mod";
-			el.innerHTML = `<b>${esc(m.name)}</b>${m.until !== null ? ` <span class="left">${m.until - S.day} days</span>` : ""}${m.text ? `<div>${esc(m.text)}</div>` : ""}`;
+			el.innerHTML = `<b>${esc(m.name)}</b>${m.until !== null ? ` <span class="left">${dayText(m.until - S.day)}</span>` : ""}${m.text ? `<div>${esc(m.text)}</div>` : ""}`;
 			chrome.mods.appendChild(el);
 		}
 		renderPinned();
@@ -489,7 +514,7 @@ const PROTO = (() => {
 
 	return {
 		D, register, start, onChange, changed, advance, pause, log, apply, test, met, num, evalExpr,
-		describeCond, describeEffects, esc, fmt, whole, signed, label, setTip, addRes, refuse, pin,
+		describeCond, describeEffects, esc, fmt, whole, shownVs, dayText, signed, label, setTip, addRes, refuse, pin,
 		get S() { return S; },
 		get day() { return S.day; },
 	};

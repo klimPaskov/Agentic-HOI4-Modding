@@ -77,3 +77,7 @@ body>header{position:static}
 .pos{color:var(--hoi-green)}.neg{color:var(--hoi-red)}.met{color:var(--hoi-green)}.unmet{color:var(--hoi-red)}
 .proto-note{margin:0 16px 10px;font-size:13px;color:var(--hoi-dim)}
 .proto-note b{color:var(--hoi-gold)}
+#proto-tip.small{max-width:230px;padding:5px 8px;font-size:12.5px;line-height:1.35}
+.tv-bar .tv-relayout{min-width:112px}
+.tv-bar .tv-relayout.armed{min-width:150px;color:#fff;box-shadow:inset 0 0 0 1px var(--hoi-red);background:linear-gradient(180deg,#7a3430,#4e1f1c)}
+.paid{color:var(--hoi-text)}

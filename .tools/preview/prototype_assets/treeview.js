@@ -24,7 +24,7 @@
 		let zoom = 1;
 		scroller.classList.add("tv-scroller");
 		scroller.tabIndex = 0;
-		scroller.setAttribute("aria-label", "Tree view. Drag to move around, wheel to zoom, arrow keys to scroll.");
+		scroller.setAttribute("aria-label", "Tree view. Drag to move around, wheel to zoom, arrow keys to scroll, F to fit, plus and minus to zoom, Ctrl+Z to undo a move.");
 		const sizer = document.createElement("div");
 		sizer.className = "tv-sizer";
 		canvas.parentNode.insertBefore(sizer, canvas);
@@ -79,7 +79,7 @@
 			<button class="hoi-btn tv-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
 			<span class="tv-sep"></span>
 			<button class="hoi-btn tv-undo" title="Undo the last move (Ctrl+Z)">Undo move</button>
-			<button class="hoi-btn tv-relayout" title="Put every node back where the design file places it">Reset layout</button>
+			<button class="hoi-btn tv-relayout" title="Put every node back where the design file places it. Asks first, and clears the undo history.">Reset layout</button>
 			<button class="hoi-btn tv-export" title="The design file with the places you arranged, for the agent to build from">Export design</button>`;
 		scroller.parentNode.insertBefore(bar, scroller);
 		const zoomLabel = bar.querySelector(".tv-zoom");
@@ -87,7 +87,23 @@
 		bar.querySelector(".tv-in").onclick = () => setZoom(zoom * 1.2);
 		bar.querySelector(".tv-out").onclick = () => setZoom(zoom / 1.2);
 		bar.querySelector(".tv-undo").onclick = ev => undo(ev.currentTarget);
-		bar.querySelector(".tv-relayout").onclick = ev => resetLayout(ev.currentTarget);
+		// Reset layout asks first, as the game Reset does: two clicks, no browser dialog. It also clears the undo history, and says so.
+		const relayout = bar.querySelector(".tv-relayout");
+		let relayoutArmed = null;
+		const disarmRelayout = () => {
+			clearTimeout(relayoutArmed);
+			relayoutArmed = null;
+			relayout.textContent = "Reset layout";
+			relayout.classList.remove("armed");
+		};
+		relayout.onclick = ev => {
+			ev.stopPropagation();
+			if (relayoutArmed) { disarmRelayout(); resetLayout(); return; }
+			relayout.textContent = "Sure? Clears undo";
+			relayout.classList.add("armed");
+			relayoutArmed = setTimeout(disarmRelayout, 4000);
+		};
+		document.addEventListener("click", ev => { if (relayoutArmed && !relayout.contains(ev.target)) disarmRelayout(); }, true);
 		bar.querySelector(".tv-export").onclick = exportDesign;
 
 		function updateBar() {
@@ -112,6 +128,8 @@
 			const other = occupant(id, to.x, to.y);
 			if (other) { R.refuse(el, `${R.esc(opts.nameOf(other))} already stands there.`); return false; }
 			if (to.y < 0 || to.x < (opts.minX ? opts.minX() : -Infinity)) { R.refuse(el, "That is outside the tree."); return false; }
+			const denied = opts.denyMove && opts.denyMove(id, to);
+			if (denied) { R.refuse(el, denied); return false; }
 			R.S.layout = R.S.layout || {};
 			R.S.layoutUndo = R.S.layoutUndo || [];
 			R.S.layoutUndo.push({ id, from: R.isMoved(id) ? { ...R.S.layout[id] } : null });
@@ -206,6 +224,7 @@
 				scroller.classList.add("tv-dragging");
 				const gy = opts.gridY !== undefined ? opts.gridY : opts.grid.y;
 				preview = { id: drag.id, x: drag.start.x + dx / (opts.grid.x * zoom), y: drag.start.y + dy / (gy * zoom) };
+				if (opts.clampMove) preview = { id: drag.id, ...opts.clampMove(drag.id, preview) };
 				redrawSoon();
 			}
 		});
@@ -232,7 +251,19 @@
 			setZoom(zoom * Math.pow(1.0015, -ev.deltaY), ev.clientX, ev.clientY);
 		}, { passive: false });
 		scroller.addEventListener("scroll", () => { const t = document.getElementById("proto-tip"); if (t) t.style.display = "none"; });
-		scroller.addEventListener("keydown", ev => {
+		// The keys work while the pointer is over the tree or its toolbar, and after any click on the toolbar (a click on a button
+		// moves the focus to the button, so a key handler on the scroller alone stopped working). Fields and sliders keep their keys.
+		const wrap = scroller.parentNode;
+		let hot = false, armedKeys = false;
+		wrap.addEventListener("pointerenter", () => { hot = true; });
+		wrap.addEventListener("pointerleave", () => { hot = false; });
+		bar.addEventListener("click", () => { armedKeys = true; });
+		document.addEventListener("pointerdown", ev => { if (!wrap.contains(ev.target)) armedKeys = false; }, true);
+		scroller.addEventListener("pointerdown", () => { armedKeys = true; });
+		document.addEventListener("keydown", ev => {
+			if (!(hot || armedKeys || document.activeElement === scroller)) return;
+			if (ev.target.closest("input, textarea, select, [contenteditable]") || document.querySelector(".tv-export-box")) return;
+			if (ev.altKey || (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() !== "z") return;
 			const step = 60;
 			if (ev.key === "ArrowLeft") scroller.scrollLeft -= step;
 			else if (ev.key === "ArrowRight") scroller.scrollLeft += step;

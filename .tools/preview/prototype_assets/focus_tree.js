@@ -37,16 +37,26 @@ PROTO.register("focus_tree", (() => {
 		const days = Math.round(R.num(f.days));
 		const lines = [`<b>${R.esc(f.name)}</b>`];
 		if (f.description) lines.push(`<i>${R.esc(f.description)}</i>`);
-		lines.push(`Takes ${days} days.`);
+		lines.push(`Takes ${R.dayText(days)}.`);
 		if (f.prerequisites && f.prerequisites.length) {
 			lines.push("Requires:" + f.prerequisites.map(group => `<br>&nbsp;&nbsp;<span class="${group.some(done) ? "met" : "unmet"}">${group.map(id => R.esc(byId[id]?.name || id)).join(" or ")}</span>`).join(""));
 		}
 		if (f.mutually_exclusive && f.mutually_exclusive.length) lines.push(`Mutually exclusive with: <span class="${exclusiveTaken(f) ? "unmet" : "met"}">${f.mutually_exclusive.map(id => R.esc(byId[id]?.name || id)).join(", ")}</span>`);
 		if (f.available) lines.push("Available if:<br>" + R.met(f.available));
 		if (f.effects && f.effects.length) lines.push("Effects:<br>" + R.describeEffects(f.effects));
-		const hint = { open: "Click to start this focus.", current: "In progress.", done: "Completed.", locked: "Complete the required focuses first.", excluded: "A mutually exclusive focus was taken.", unavailable: "Its conditions are not met yet." }[s];
-		lines.push(`<span class="${s === "open" || s === "done" ? "met" : "unmet"}">${hint}</span>`);
+		lines.push(hintLine(f, s));
 		return lines.join("<br>");
+	}
+	// The last line says what a click does now. While another focus runs it is the refusal, in the refusal colour.
+	function hintLine(f, s) {
+		const busy = s === "open" && st().current && st().current !== f.id;
+		const hint = busy ? `Cannot start now: already working on ${R.esc(byId[st().current].name)}.`
+			: { open: "Click to start this focus.", current: "In progress.", done: "Completed.", locked: "Complete the required focuses first.", excluded: "A mutually exclusive focus was taken.", unavailable: "Its conditions are not met yet." }[s];
+		return `<span class="${(s === "open" && !busy) || s === "done" ? "met" : "unmet"}">${hint}</span>`;
+	}
+	// The small tooltip of a hover: the name, the length and what a click does. The full text is pinned on a click.
+	function shortTip(f) {
+		return `<b>${R.esc(f.name)}</b> <span class="dim">${R.dayText(Math.round(R.num(f.days)))}</span><br>${hintLine(f, state(f))}`;
 	}
 
 	// The one place a focus goes: its grid place (a place moved on the page overrides the design's), in pixels.
@@ -61,24 +71,30 @@ PROTO.register("focus_tree", (() => {
 		return { left: (p.x - minX) * XU + T.pad, top: p.y * YU + 16 };
 	}
 
+	// Every required parent has its own line into the child, entering at its own point of the child's top edge: two required
+	// parents do not look like one parent that splits. A line from an OR group is dashed, as in the game.
 	function drawLines(svg, width, height) {
 		svg.setAttribute("width", width);
 		svg.setAttribute("height", height);
 		const parts = [];
 		for (const f of T.focuses) {
 			const to = position(f);
+			const incoming = [];
 			for (const group of f.prerequisites || []) {
-				for (const id of group) {
-					const p = byId[id];
-					if (!p) continue;
-					const from = position(p);
-					const x1 = from.left + NODE_W / 2, y1 = from.top + NODE_H;
-					const x2 = to.left + NODE_W / 2, y2 = to.top + 4;
-					const mid = y2 - 14;
-					const cls = `link ${group.length > 1 ? "or" : ""} ${done(id) ? "lit" : ""}`;
-					parts.push(`<path class="${cls}" d="M${x1},${y1} V${mid} H${x2} V${y2}"/>`);
-				}
+				for (const id of group) if (byId[id]) incoming.push({ id, or: group.length > 1, from: position(byId[id]) });
 			}
+			incoming.sort((a, b) => a.from.left - b.from.left);
+			const n = incoming.length;
+			const step = n > 1 ? Math.min(14, 44 / (n - 1)) : 0;
+			incoming.forEach((line, i) => {
+				const x1 = line.from.left + NODE_W / 2, y1 = line.from.top + NODE_H;
+				const x2 = to.left + NODE_W / 2 + (i - (n - 1) / 2) * step, y2 = to.top + 4;
+				// The lines that run furthest sideways bend lowest, so a horizontal never crosses the drop of another line.
+				const level = x1 < to.left + NODE_W / 2 ? i : n - 1 - i;
+				const mid = y2 - 10 - 4 * Math.min(level, 3);
+				const cls = `link ${line.or ? "or" : "and"} ${done(line.id) ? "lit" : ""}`;
+				parts.push(`<path class="${cls}" d="M${x1},${y1} V${mid} H${x2} V${y2}"/>`);
+			});
 			for (const id of f.mutually_exclusive || []) {
 				if (id < f.id || !byId[id]) continue;
 				const o = position(byId[id]);
@@ -118,7 +134,7 @@ PROTO.register("focus_tree", (() => {
 		const panel = stage.querySelector(".current-bar");
 		if (cur) {
 			const days = Math.max(1, Math.round(R.num(cur.days)));
-			panel.innerHTML = `<span class="lbl">Current focus</span> <b>${R.esc(cur.name)}</b> <span class="days">${Math.max(0, days - st().progress)} days left</span><span class="pbar"><i style="width:${Math.min(100, 100 * st().progress / days)}%"></i></span> <button class="hoi-btn cancel">Cancel</button>`;
+			panel.innerHTML = `<span class="lbl">Current focus</span> <b>${R.esc(cur.name)}</b> <span class="days">${R.dayText(Math.max(0, days - st().progress))} left</span><span class="pbar"><i style="width:${Math.min(100, 100 * st().progress / days)}%"></i></span> <button class="hoi-btn cancel">Cancel</button>`;
 			panel.querySelector(".cancel").onclick = () => { R.log(`Cancelled <b>${R.esc(cur.name)}</b>, its progress is lost.`); st().current = null; st().progress = 0; R.changed(); };
 		} else {
 			const count = Object.keys(st().done).length;
@@ -171,9 +187,10 @@ PROTO.register("focus_tree", (() => {
 				el.setAttribute("role", "button");
 				el.setAttribute("aria-label", f.name);
 				el.innerHTML = `<div class="icon">${iconHtml(f)}</div><div class="plate"><span>${R.esc(f.name)}</span></div><div class="bar"><i></i></div>`;
-				R.setTip(el, () => tipFor(f));
+				R.setTip(el, () => tipFor(f), () => shortTip(f));
 				el.onclick = () => start(f);
-				el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); start(f); } };
+				// Enter starts a focus. Space is the clock's alone.
+				el.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); start(f); } };
 				tree.appendChild(el);
 				els[f.id] = el;
 			}
@@ -220,7 +237,7 @@ PROTO.register("focus_tree", (() => {
 				R.apply(f.effects, f.name);
 				R.log(`Completed <b>${R.esc(f.name)}</b>.`);
 				for (const e of f.effects || []) if (e.text && /^event:/i.test(e.text)) R.log(`Event fires: <b>${R.esc(e.text.replace(/^event:\s*/i, ""))}</b>`);
-				if (T.pause_on_complete !== false) R.pause();
+				if (T.pause_on_complete !== false) { R.pause(); R.log("The clock is paused: a focus is complete, so the next one can be chosen."); }
 			}
 		},
 		reset() { R.S.kind.focus = { done: {}, current: null, progress: 0 }; },
