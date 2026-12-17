@@ -224,7 +224,7 @@
       "cap": 120,
       "canvas": "plain_model",
       "effects": ["firearm", "spell_cast"],
-      "proven": "A heavy mount with a load passed (November 2026). A slim mount with a seated rider is not proven yet."
+      "proven": "A heavy mount with a load passed (November 2026). A slim mount with a seated rider is not proven yet. A rider with a lance made as one model with the horse failed its review on the kit's mount clips (December 2026): the death turned the belly up and hid the rider, defend splayed the legs and attack was only a rear-up. Make the rider its own job."
     },
     "quadruped": {
       "label": "Beast on four legs",

@@ -455,6 +455,12 @@ BODY_SAMPLES = 6000
 # attack it swings in.
 RIGID_WEIGHT = 0.99
 PROP_SAMPLES = 512
+# A part that touches skin that follows the same limb (the bone, its parents, its children) at rest is anchored
+# to that skin. Anchored to the nearest vertices of the whole body, a Smart Mesh horse's lower-leg shell standing beside the other leg was
+# anchored to that leg and "drifted" as the legs swung apart (UNIT-LOOSE-PART, 2026-12-10). A part that touches nothing of its own limb
+# keeps the nearest-anywhere anchor: a hair wisp weighted to a hind leg beside the tail still drifts off the tail.
+OWN_LIMB_CONTACT = 0.02  # of the unit's height, vanilla's loose_gap
+OWN_LIMB_SHARE = 0.1  # a bone carries the part's limb when it holds this share of the part's skin weight
 
 
 @dataclass
@@ -679,6 +685,34 @@ def _surface_gap(mesh: SkinnedMesh, mine: np.ndarray, others: np.ndarray) -> flo
     return point_surface_distance(mesh.positions[near], mesh.positions[part_triangles])
 
 
+def _own_limb_skin(mesh: SkinnedMesh, part: np.ndarray, sample: np.ndarray, others: np.ndarray, height: float) -> np.ndarray:
+    """`others` narrowed to the skin of the part's own limb when the part touches it at rest (OWN_LIMB_CONTACT), else unchanged.
+
+    The part's own limb is the bones that carry at least OWN_LIMB_SHARE of its skin weight and their children, not their parents: a tail
+    wisp weighted to a hind leg that lies against the rump stays judged against the whole body, so its drift from the tail shows. `part`
+    is empty for a held prop, and `others` is then unchanged. A part weighted to one limb that touches both its own limb and a skin it
+    should follow instead (a wisp beside both the leg and the tail) is judged against its limb: the rig's own weights must be right there
+    (quadruped_parts.unify_limbs)."""
+
+    if not len(part) or not mesh.skinned:
+        return others
+    totals: Dict[int, float] = {}
+    for bone, weight in zip(mesh.joints[part].ravel(), mesh.weights[part].ravel()):
+        if bone >= 0 and weight > 0:
+            totals[int(bone)] = totals.get(int(bone), 0.0) + float(weight)
+    carried = sum(totals.values())
+    limb = {bone for bone, total in totals.items() if total >= OWN_LIMB_SHARE * carried}
+    for bone in list(limb):
+        limb |= {index for index in range(len(mesh.parents)) if mesh.parents[index] == bone}
+    best = np.argmax(mesh.weights[others], axis=1)
+    owner = mesh.joints[others, best]
+    mine = others[np.isin(owner, list(limb)) & (mesh.weights[others, best] > 0)]
+    if not limb or not len(mine):
+        return others
+    near = np.linalg.norm(mesh.positions[sample][:, None] - mesh.positions[_evenly(mine, BODY_SAMPLES)][None], axis=2).min()
+    return mine if near / height <= OWN_LIMB_CONTACT else others
+
+
 def loose_parts(mesh: SkinnedMesh, clips: Dict[str, Animation], rigid_props: Sequence[str] = ()) -> List[LoosePart]:
     """Every part but the largest, with its skinning and its distance from the rest of the unit per frame.
 
@@ -724,7 +758,7 @@ def loose_parts(mesh: SkinnedMesh, clips: Dict[str, Animation], rigid_props: Seq
         if prop_index >= 0:
             others, holder = holding_vertices(mesh, prop_index, others)
         sample = _evenly(mine, PROP_SAMPLES if prop_index >= 0 else PART_SAMPLES)
-        body = _evenly(others, BODY_SAMPLES)
+        body = _evenly(_own_limb_skin(mesh, mine if prop_index < 0 else mine[:0], sample, others, height), BODY_SAMPLES)
         distance = np.linalg.norm(mesh.positions[sample][:, None] - mesh.positions[body][None], axis=2)
         flat = np.argsort(distance, axis=None)[:ANCHOR_PAIRS]
         pairs = np.stack(np.unravel_index(flat, distance.shape), axis=1)

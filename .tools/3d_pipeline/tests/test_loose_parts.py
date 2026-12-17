@@ -31,6 +31,14 @@ def cube(centre, size, skin):
     return [(p, skin) for p in points], [(a, b, c) for a, b, c, _d in quads] + [(a, c, d) for a, _b, c, d in quads]
 
 
+def slab(xs, ys, zs, skin):
+    """A closed box between the given (low, high) ranges, as `cube` returns it."""
+
+    points = [(x, y, z) for x in xs for y in ys for z in zs]
+    quads = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    return [(p, skin) for p in points], [(a, b, c) for a, b, c, _d in quads] + [(a, c, d) for a, _b, c, d in quads]
+
+
 def connected_body():
     """The legged unit as one surface: both legs and the torso meet a ribbon across the hips."""
 
@@ -256,6 +264,45 @@ class LooseParts(unittest.TestCase):
         loose, _facts = findings([cube((0.6, 1.2, 0.0), 0.08, [("Spine", 1.0)])])
         self.assertEqual(len(loose), 1)
         self.assertIn("float apart from the body at rest", loose[0].message)
+
+    def test_a_part_of_one_leg_standing_against_the_other_leg_is_anchored_to_its_own_leg(self) -> None:
+        """A shell weighted to the right leg that touches the left leg at rest follows the right leg: it is judged against the right leg's skin."""
+
+        loose, _facts = findings([slab((-0.09, 0.115), (0.49, 0.51), (-0.01, 0.01), [("RightLeg", 1.0)])])
+        self.assertEqual(loose, [])
+
+    def own_limb_mesh(self, gap: float):
+        """Bones: 0 Hips, 1 RightLeg (child of 0), 2 LeftLeg (child of 0). Skin: the right leg at x=0, the left leg at x=1, the part at x=`gap`."""
+
+        positions = np.array([[0.0, 0.5, 0.0], [0.0, 0.6, 0.0], [1.0, 0.5, 0.0], [1.0, 0.6, 0.0], [gap, 0.5, 0.0]])
+        joints = np.array([[1, 0, 0, 0], [1, 0, 0, 0], [2, 0, 0, 0], [2, 0, 0, 0], [1, 0, 0, 0]])
+        weights = np.zeros((5, 4))
+        weights[:, 0] = 1.0
+        return pdx_deform.SkinnedMesh(positions, np.zeros((0, 3), dtype=int), joints, weights, ["Hips", "RightLeg", "LeftLeg"], [-1, 0, 0], np.zeros((3, 4, 4)))
+
+    def test_the_skin_a_part_is_judged_against_is_its_own_limbs_when_it_touches_it(self) -> None:
+        mesh = self.own_limb_mesh(0.01)
+        narrowed = pdx_motion._own_limb_skin(mesh, np.array([4]), np.array([4]), np.array([0, 1, 2, 3]), 1.0)
+        self.assertEqual(narrowed.tolist(), [0, 1])
+
+    def test_the_whole_body_stays_the_skin_when_the_part_touches_nothing_of_its_own_limb(self) -> None:
+        mesh = self.own_limb_mesh(0.5)
+        narrowed = pdx_motion._own_limb_skin(mesh, np.array([4]), np.array([4]), np.array([0, 1, 2, 3]), 1.0)
+        self.assertEqual(narrowed.tolist(), [0, 1, 2, 3])
+
+    def test_skin_of_the_limbs_parent_is_not_its_own_limb(self) -> None:
+        """A part weighted to the right leg that touches only skin of the Hips (the leg's parent) keeps the whole body as its skin."""
+
+        mesh = self.own_limb_mesh(0.5)
+        mesh.joints[2, 0] = 0  # one vertex of skin on the Hips, beside the part; the left leg keeps vertex 3
+        mesh.positions[2, 0] = 0.51
+        narrowed = pdx_motion._own_limb_skin(mesh, np.array([4]), np.array([4]), np.array([0, 1, 2, 3]), 1.0)
+        self.assertEqual(narrowed.tolist(), [0, 1, 2, 3])
+
+    def test_a_part_weighted_to_one_leg_that_touches_only_the_other_still_drifts(self) -> None:
+        loose, _facts = findings([cube((0.09, 0.5, 0.0), 0.04, [("RightLeg", 1.0)])])
+        self.assertEqual(len(loose), 1)
+        self.assertIn("drift off the body", loose[0].message)
 
     def test_an_unskinned_part_fails(self) -> None:
         loose, _facts = findings([cube((0.0, 1.0, 0.06), 0.1, [])])
