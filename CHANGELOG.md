@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HOI4 Agent Tools is pinned to 4.22.3 (was 4.22.1), which builds new land on the base map: the `add_landmass` write that the vanilla map refused with `REWRITE_STRUCTURE_LIMIT` now works, so that known limit is gone.
 - HOI4 Live Tools docs: the provider reference, the macOS page and the known limits describe the 1.5.0-beta.2 pre-release beside the pinned 1.4.2 (testing mode by default, the native runtime on Apple silicon, `hoi4-live doctor`, `hoi4-live update` and `hoi4-live uninstall`, installer exit code 5). The pin stays at 1.4.2 until HOI4 Agentic Setup accepts a pre-release version. The bootstrap's manifest entry no longer says Windows only.
 - `.tools/audits/new_country.py` writes a new country's name list, bookmark entry and bookmark localisation, so `hoi4-new-mod` produces them instead of only failing without them.
 - `load-rules` (`.tools/audits/country_rules.py`): four faults game 1.20.1 showed on the Atlantis proof mod, which the gate passed, are now reported by the check (errors, except a missing bookmark entry, which is a warning). `LOAD-DESCRIPTOR-VERSION` (`supported_version="1.*"` is rejected, write `1.20.*`), `LOAD-IDEA-HIDDEN-KEY` (`hidden = yes` inside an idea), `LOAD-COUNTRY-NAMES` (a new country with no `common/names/` list: "Failed to generate a name for a character") and `LOAD-COUNTRY-BOOKMARK` (a new country in no mod bookmark, so missing from the country selection). New reference `hoi4-new-mod/references/new-country-load-package.md` with the templates; `docs/manual-setup.md` now writes `1.20.*`.
