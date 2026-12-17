@@ -5,7 +5,7 @@ description: Use for a whole new mod or any big request, such as a new nation, a
 
 # HOI4 New Mod
 
-This is the mod-level entry point. It turns a short request such as "Create an Atlantis mod.", "Make a mod about a second American civil war." or, in an existing mod, "Add a Hanseatic nation with its own focus tree." into four files, agreed with the user, and then builds it one feature at a time until the deterministic completion gate passes.
+This is the mod-level entry point. It turns a short request such as "Create a highland league mod.", "Make a mod about a second American civil war." or, in an existing mod, "Add a Hanseatic nation with its own focus tree." into four files, agreed with the user, and then builds it one feature at a time until the deterministic completion gate passes.
 
 The skill works the same for any idea and any model. It never assumes a setting or a nation, and a short request always aims at the complete mod, never a reduced one: every answer comes from the user, the established material, or a suggested default recorded as one.
 

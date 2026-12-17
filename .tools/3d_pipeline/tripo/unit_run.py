@@ -112,6 +112,18 @@ def job_root(jobs_config: Path, unit: str) -> Path:
     return resolve_job_root(job["asset_id"].rsplit(".", 1)[-1])
 
 
+def claim_job(jobs: Path, unit: str) -> None:
+    """Take the unit's job folder for the whole run (lib/job_lock.py), its waits for the gate included, so no second run works in it."""
+
+    root = job_root(jobs, unit)  # puts the pipeline on sys.path
+    from lib import job_lock
+
+    try:
+        job_lock.claim(root, f"unit_run {unit}")
+    except job_lock.JobInUse as error:
+        raise RunRefused(str(error)) from None
+
+
 def take_inputs(run: Path, sources: Dict[str, Path]) -> Dict[str, dict]:
     """Copy the inputs into `<run>/inputs/` on the first start, and check them on every start. Returns the manifest."""
 
@@ -280,7 +292,7 @@ def build_steps(args: argparse.Namespace, run: Path, manifest: Dict[str, dict]) 
         if not seated(job):
             steps.append(Step("motion_base", tool("tripo", "motion_base.py") + [
                 str(files), "--unit", unit, "--unit-type", unit_type, "--own", str(root / "runtime" / "files"), "--record", str(record),
-                *reskin, "--json", str(run / "motion_base_report.json")], cwd=REPO))
+                *reskin, "--skin-report", str(run / "skin_template.json"), "--json", str(run / "motion_base_report.json")], cwd=REPO))
     steps += [
         Step("tripo_checks", tool("tripo", "tripo_checks.py") + [str(files), *weapon, "--jobs-config", str(jobs), "--slug", unit,
                                                                    "--json", str(run / "tripo_checks.json")], cwd=REPO),
@@ -344,6 +356,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(f"{step.name}: {'finished' if done else 'to run'}")
         return 0
     try:
+        claim_job(run / "inputs" / manifest["jobs"]["file"], args.unit)
         return run_steps(run, args.unit, steps, manifest, shlex.split(args.gate), again=args.again)
     except RunRefused as error:
         print(f"unit run: refused: {error}")

@@ -19,7 +19,7 @@ REPO_ROOT = PIPELINE_ROOT.parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
 from blender_client import BlenderAdapterClient
-from lib import PY, heavy_job
+from lib import PY, heavy_job, job_lock
 from lib.mcp_stdio import MCPRouteError
 from lib.paths import (
     append_history,
@@ -368,6 +368,7 @@ def initialize_job(spec: Dict[str, Any]) -> Dict[str, Any]:
 
     from init_pilot_jobs import initialize_one  # imported here: that module gates on the API key at import
 
+    job_lock.claim(resolve_job_root(spec["asset_id"].rsplit(".", 1)[-1]), "run_pilot")  # no second run in this job folder
     result = initialize_one(prepare_spec(spec))
     update_job(
         ensure_job_layout(resolve_job_root(spec["asset_id"].rsplit(".", 1)[-1])),
@@ -1862,6 +1863,9 @@ def continue_creature(spec: Dict[str, Any]) -> Dict[str, Any]:
     if tripo_winged(spec):
         # The wings are found by rule and get their own chains (adapter/quadruped_wings.py).
         rig_options["wings"] = True
+    if (spec.get("tripo") or {}).get("bind_parts"):
+        # A loose piece the position-based weights gave to the wrong limb follows the bone its rule names (adapter/quadruped_parts.py).
+        rig_options["bind_parts"] = spec["tripo"]["bind_parts"]
     rig = blender.author_creature_rig(
         slug,
         component_checkpoint,
@@ -3990,7 +3994,7 @@ def registration_streams(mesh: Path) -> Dict[str, List[Dict[str, str]]]:
         return {}
 
 
-def burn_staged_death(staged: Path, stem: str, roles: List[str]) -> Dict[str, Any]:
+def burn_staged_death(staged: Path, stem: str, roles: List[str], keep: Sequence[str] = ()) -> Dict[str, Any]:
     """The burn death (lib/tripo_burn.py) on the staged files: the heap, its bone and the fire's locator added to the mesh, the heap's bone
     keyed at rest in every other clip, the death held at its peak and burnt to ash, and the plan written beside the files."""
 
@@ -4001,7 +4005,7 @@ def burn_staged_death(staged: Path, stem: str, roles: List[str]) -> Dict[str, An
     for role in roles:
         if role != "death":
             tripo_burn.add_rest_joint(mesh, staged / f"{stem}_{role}.anim")
-    death = tripo_burn.burn_death(mesh, staged / f"{stem}_death.anim")
+    death = tripo_burn.burn_death(mesh, staged / f"{stem}_death.anim", keep)
     return tripo_burn.write_plan(staged, stem, heap, death)
 
 
@@ -4625,7 +4629,8 @@ def stage_runtime_files(job: Path, spec: Dict[str, Any], exports: Dict[str, Any]
                                                                                 humanoid=not tripo_quadruped(spec))
             records[f"{stem}_{role}.anim"]["staged"] = file_record(staged / f"{stem}_{role}.anim", relative_to=job)
         if burning:
-            records[f"{stem}.mesh"]["burn"] = burn_staged_death(staged, stem, sorted(exports["animations"]))
+            # `tripo.burn_keep` names bones whose skin outlasts the burn: the ZIN devil leaves his skull on the ground (card 46).
+            records[f"{stem}.mesh"]["burn"] = burn_staged_death(staged, stem, sorted(exports["animations"]), (spec.get("tripo") or {}).get("burn_keep") or ())
             for name in [f"{stem}.mesh"] + [f"{stem}_{role}.anim" for role in sorted(exports["animations"])]:
                 records[name]["staged"] = file_record(staged / name, relative_to=job)
         # Last of all, after the grounding and the death settles, no held weapon or shield is left in the body in any frame: the retarget and the

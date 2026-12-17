@@ -1,7 +1,7 @@
-"""Load rules for a mod that adds a country or ships a descriptor: what game 1.20.1 logged on the Atlantis proof mod while the
+"""Load rules for a mod that adds a country or ships a descriptor: what game 1.20.1 logged on a benchmark proof mod while the
 other checks passed it. Called by `audit_load_rules.py`, so the findings run under the `load-rules` check and in the gate.
 
-Found by loading the Atlantis proof mod in the game (Operation Postern 1.20.1, 10 Dec): four faults, each with an `error.log`
+Found by loading a benchmark proof mod in the game (Operation Postern 1.20.1, 10 Dec): four faults, each with an `error.log`
 line or a missing screen, none of them seen by any kit check.
 
 - `LOAD-DESCRIPTOR-VERSION` (error): `supported_version` in `descriptor.mod` is a bare major such as `1.*`. The game logged

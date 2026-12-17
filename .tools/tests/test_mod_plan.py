@@ -21,8 +21,8 @@ RESEARCH = """# Research
 
 ## Sources
 - [vanilla] The focus tree of a minor island nation shows the branch pattern (where: common/national_focus/generic.txt)
-- [myth] Plato's Critias describes Atlantis as a ringed island empire beyond the pillars (where: Critias 113-121)
-- [history] Thera's eruption ended Minoan Crete and is the usual real-world model (where: an encyclopedia entry)
+- [myth] The Kessmark chronicle describes a league of valley towns bound by an oath (where: chronicle 12-14)
+- [history] The Swiss Confederation's early cantons are the usual real-world model (where: an encyclopedia entry)
 - [docs] The map documentation says how a new landmass needs provinces, states and strategic regions (where: map docs)
 - [mod] A reference mod adds a fictional island country with its own states (where: an approved reference mod)
 - [art] Art deco travel posters give a 1930s maritime palette (where: museum collections)
@@ -48,7 +48,7 @@ VISION = """# Vision
 ## Pillars
 - [V-1] The player feels the island is ancient and hidden.
 - [V-2] Every choice trades secrecy against power.
-- [V-3] Rivals react to Atlantis being found.
+- [V-3] Rivals react to Kessmark being founded.
 
 ## Not this mod
 - No sci-fi technology.
@@ -97,20 +97,20 @@ class PlanTest(unittest.TestCase):
 		return mod_gate.evaluate(self.root, {}, run_static=False).problems
 
 	def test_start_writes_planning_files_and_a_planning_ledger(self):
-		self.say("Make me an Atlantis mod.")
-		code, out = self.plan("--start", "mod", "--name", "Atlantis")
+		self.say("Make me a highland league mod.")
+		code, out = self.plan("--start", "mod", "--name", "Kessmark")
 		self.assertEqual(code, 0, out)
 		self.assertIn("full round", out)
 		self.assertIn("Autonomy: interactive (the default)", out)
 		ledger = self.ledger()
 		self.assertEqual((ledger["state"], ledger["planning"]["tier"], ledger["scope"]["kind"]), ("planning", "full", "mod"))
-		self.assertIn("Make me an Atlantis mod.", (self.root / "docs/mod/research.md").read_text(encoding="utf-8"))
+		self.assertIn("Make me a highland league mod.", (self.root / "docs/mod/research.md").read_text(encoding="utf-8"))
 		self.assertTrue((self.root / "docs/mod/directions.md").is_file())
 		self.assertTrue((self.root / "docs/mod/vision.md").is_file())
 
 	def test_planning_steps_come_in_order_and_block_the_stop(self):
-		self.say("Make me an Atlantis mod.")
-		self.plan("--start", "mod", "--name", "Atlantis")
+		self.say("Make me a highland league mod.")
+		self.plan("--start", "mod", "--name", "Kessmark")
 		problems = self.gate_problems()
 		self.assertTrue(problems and all("research.md" in item for item in problems), problems)
 		self.write("docs/mod/research.md", RESEARCH)
@@ -140,8 +140,8 @@ class PlanTest(unittest.TestCase):
 		self.assertEqual(quiet.getvalue().strip(), "")
 
 	def test_interactive_choice_needs_the_users_own_words(self):
-		self.say("Make me an Atlantis mod.")
-		self.plan("--start", "mod", "--name", "Atlantis")
+		self.say("Make me a highland league mod.")
+		self.plan("--start", "mod", "--name", "Kessmark")
 		self.write("docs/mod/research.md", RESEARCH)
 		self.write("docs/mod/directions.md", directions_text())
 		code, out = self.plan("--choose", "Way 0", "--user-said", "Take way zero")
@@ -160,11 +160,11 @@ class PlanTest(unittest.TestCase):
 		self.assertIn("write the feature ledger", self.gate_problems()[0])
 
 	def test_autonomous_level_lets_the_agent_choose(self):
-		text = "Make me an Atlantis mod. Work autonomously, don't ask me anything."
+		text = "Make me a highland league mod. Work autonomously, don't ask me anything."
 		self.assertIn("autonomy level (autonomous)", self.say(text))
 		code, _ = self.plan("--autonomy", "autonomous", "--user-said", "Work autonomously, don't ask me anything.")
 		self.assertEqual(code, 0)
-		self.plan("--start", "mod", "--name", "Atlantis")
+		self.plan("--start", "mod", "--name", "Kessmark")
 		self.assertEqual(self.ledger()["planning"]["autonomy"]["level"], "autonomous")
 		self.write("docs/mod/research.md", RESEARCH)
 		self.write("docs/mod/directions.md", directions_text())
@@ -207,15 +207,15 @@ class PlanTest(unittest.TestCase):
 		self.assertEqual(mod_plan.detect_level("just build it, no questions"), "autonomous")
 		self.assertEqual(mod_plan.detect_level("let me choose the details"), "interactive")
 		self.assertEqual(mod_plan.detect_level("only ask about big things"), "balanced")
-		self.assertIsNone(mod_plan.detect_level("Make me an Atlantis mod."))
-		self.assertIsNone(mod_plan.detect_level("Fix the focus icon of ATL_navy."))
+		self.assertIsNone(mod_plan.detect_level("Make me a highland league mod."))
+		self.assertIsNone(mod_plan.detect_level("Fix the focus icon of KSM_navy."))
 
 	def building(self, features, level="interactive"):
 		self.write("docs/mod/research.md", RESEARCH)
 		self.write("docs/mod/directions.md", directions_text())
 		self.write("docs/mod/vision.md", VISION)
 		self.say("Way 0 please")
-		data = {"schema": mod_gate.SCHEMA, "mod": "Atlantis", "state": "building", "features": features,
+		data = {"schema": mod_gate.SCHEMA, "mod": "Kessmark", "state": "building", "features": features,
 			"scope": {"kind": "mod", "phases": [{"id": "core"}, {"id": "rivals"}, {"id": "late"}], "surfaces": ["country"]},
 			"planning": {"tier": "full", "autonomy": {"level": level}, "choice": {"text": "Way 0", "origin": "user", "user_said": "Way 0 please"}}}
 		self.write("docs/mod/ledger.json", json.dumps(data))
@@ -250,8 +250,8 @@ class PlanTest(unittest.TestCase):
 
 	def test_missing_image_route_is_put_to_the_user_and_recorded(self):
 		self.write(".hoi4-mod-setup/state.json", json.dumps({"image_generation": {"primary_provider": "none"}, "live_testing": {"provider": "none"}}))
-		self.say("Make me an Atlantis mod.")
-		_, out = self.plan("--start", "mod", "--name", "Atlantis")
+		self.say("Make me a highland league mod.")
+		_, out = self.plan("--start", "mod", "--name", "Kessmark")
 		self.assertIn("no image-generation route is installed", out)
 		self.assertIn("no in-game testing route is installed", out)
 		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"]}])

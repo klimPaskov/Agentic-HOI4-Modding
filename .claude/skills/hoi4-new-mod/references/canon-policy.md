@@ -36,10 +36,10 @@ A promoted proposal moves to Established with its origin and date. A rejected on
 ## Established
 | Item | Fact | Source or origin | Date |
 | --- | --- | --- | --- |
-| Capital of Atlantis | Poseidonis | user | 2026-01-01 |
+| Capital of Kessmark | Karrowick | user | 2026-01-01 |
 
 ## Proposed
 | Item | Proposal | Needed by feature | Status |
 | --- | --- | --- | --- |
-| First head of state | Admiral Kleito Varos | country-atl | proposed |
+| First head of state | General Ilsa Brandt | country-ksm | proposed |
 ```

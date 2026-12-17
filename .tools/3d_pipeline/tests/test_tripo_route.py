@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -52,6 +53,22 @@ def fake_prepare_output(out_dir: Path, command: list) -> subprocess.CompletedPro
         clips[role] = {"clip": clip, "file": name, "animation_name": clip, "frames": 10, "joints": 22}
     report = {"tool": "prepare_tripo_unit", "clips_in_file": sorted(c for _r, c in (i.split("=") for i in roles)), "blender": "5.2.2", "bones_before": 65, "bones_after": 22, "weapon": [], "clips": clips, "triangles": 100}
     return subprocess.CompletedProcess(command, 0, "Blender noise\n" + json.dumps(report, sort_keys=True) + "\n", "")
+
+
+def textured_glb(*slots: str) -> bytes:
+    """A GLB whose one material has a texture in each named slot."""
+
+    material: dict = {"pbrMetallicRoughness": {}}
+    for slot in slots:
+        holder = material["pbrMetallicRoughness"] if slot == "baseColorTexture" else material
+        holder[slot] = {"index": 0}
+    document = {"asset": {"version": "2.0"}, "materials": [material], "textures": [{"source": 0}],
+                "images": [{"bufferView": 0, "mimeType": "image/png"}], "bufferViews": [{"buffer": 0, "byteLength": 4}],
+                "buffers": [{"byteLength": 4}]}
+    text = json.dumps(document).encode("utf-8")
+    text += b" " * (-len(text) % 4)
+    chunks = struct.pack("<II", len(text), 0x4E4F534A) + text + struct.pack("<II", 4, 0x004E4942) + b"\x89PNG"
+    return struct.pack("<III", 0x46546C67, 2, 12 + len(chunks)) + chunks
 
 
 class InboxRule(unittest.TestCase):
@@ -138,6 +155,14 @@ class IntakeRecords(unittest.TestCase):
         self.assertEqual(source["bytes"], len(b"tripo rigged export"))
         self.assertRegex(source["sha256"], "^[0-9A-F]{64}$")
         self.assertEqual(receipt["task_id"], f"tripo-{source['sha256'].lower()[:12]}")
+
+    def test_a_rigged_export_with_only_a_colour_map_is_refused_before_blender(self) -> None:
+        rigged = self.inbox / "orc_test__rigged.glb"
+        rigged.write_bytes(textured_glb("baseColorTexture"))
+        with self.assertRaisesRegex(ValueError, "only a colour map"):
+            self.intake()
+        rigged.write_bytes(textured_glb("baseColorTexture", "normalTexture"))
+        tripo_intake.refuse_colour_only(rigged)  # with its normal map it passes
 
     def test_a_role_that_names_no_clip_is_refused_before_blender(self) -> None:
         from lib import glb_root

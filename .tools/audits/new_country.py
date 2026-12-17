@@ -3,8 +3,8 @@
 
 Add the tag and the history file first, then run once per tag from the mod root:
 
-	python -B .tools/audits/new_country.py ATL --male "Kleitos,Atlas" --female "Leucippe" --surnames "Gadeiros,Eumelid" \\
-		--title "The Surfacing" --desc "Atlantis returns." --country-desc "An island nation back from the sea."
+	python -B .tools/audits/new_country.py KSM --male "Brannoc,Hale" --female "Ilsa" --surnames "Karrowick,Halloran" \\
+		--title "The Secession" --desc "Kessmark declares itself." --country-desc "A highland republic that left its old union."
 
 It writes `common/names/<TAG>_names.txt`, `common/bookmarks/<TAG>_bookmark.txt` and the bookmark's English localisation, in
 the shapes of the base game's `common/names/00_names.txt` and `common/bookmarks/*.txt`. A part the mod already has is

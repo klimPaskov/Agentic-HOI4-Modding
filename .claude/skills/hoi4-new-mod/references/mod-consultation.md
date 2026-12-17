@@ -27,11 +27,11 @@ Then add the feature-level questions that are genuine (`consultation-questions.m
 A request of five words gets one message like this, shortened here:
 
 > Before I start, a few choices with my suggestions. Reply "use your suggestions" or change any of them.
-> 1. Map: Atlantis as a new island west of Portugal, built with the map tools. *Suggested because the idea needs land that does not exist.*
+> 1. Map: Kessmark as a breakaway republic carved from existing Alpine states, edited with the map tools. *Suggested because the idea needs new borders but no new land.*
 > 2. Start: 1936.1.1 with the vanilla bookmark. *Every existing country keeps its history.*
 > 3. Build order: a playable core first (the country, its island, a focus tree, the first events and characters), then the expansions the brief lists, until the whole mod is done. *Playable at every step, nothing cut.*
 > ...
-> I will decide myself: file layout, the tag (`ATL` unless taken), event and focus ids, the order of work and the checks.
+> I will decide myself: file layout, the tag (`KSM` unless taken), event and focus ids, the order of work and the checks.
 
 ## Recording
 

@@ -221,7 +221,7 @@ The same three tasks were run in each client below on a fresh mod made from the 
 
 - T1: fix a misspelled name in the English localisation.
 - T2: add one country event, fired only when called, and validate it with HOI4 Agent Tools.
-- T3: create an Atlantis mod from one sentence, which starts the planning round.
+- T3: create a highland league mod from one sentence, which starts the planning round.
 
 | Client | T1 name fix | T2 validated event | T3 new mod from one sentence |
 |---|---|---|---|

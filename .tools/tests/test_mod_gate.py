@@ -337,7 +337,7 @@ class GateTest(unittest.TestCase):
 
 	def test_placeholders(self):
 		self.write("docs/evidence.md", "ok")
-		self.write("localisation/english/t_l_english.yml", '﻿l_english:\n t_title: "TODO write"\n t_same: "t_same"\n t_ok: "Atlantis rises"\n')
+		self.write("localisation/english/t_l_english.yml", '﻿l_english:\n t_title: "TODO write"\n t_same: "t_same"\n t_ok: "Kessmark rises"\n')
 		self.write("events/t.txt", "# FIXME wire the option\nnamespace = t\n")
 		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])])
 		problems = "\n".join(self.problems())
@@ -472,10 +472,10 @@ class GateTest(unittest.TestCase):
 		handed = {"needs": "in_game", "reason": "Linux has no mod launch"}
 		self.ledger(done, live_testing={"run": "yes", "blocker": handed})
 		self.assertTrue(any("handed to the user without a checklist" in problem for problem in self.problems()))
-		self.write("docs/mod/in-game-checklist.md", "- [ ] Enable the mod in the launcher\n- [ ] Start 1936 as ATL\n")
+		self.write("docs/mod/in-game-checklist.md", "- [ ] Enable the mod in the launcher\n- [ ] Start 1936 as KSM\n")
 		self.ledger(done, live_testing={"run": "yes", "blocker": handed, "checklist": "docs/mod/in-game-checklist.md"})
 		self.assertTrue(any("has 2 checklist step(s)" in problem for problem in self.problems()))
-		self.write("docs/mod/in-game-checklist.md", "- [ ] Enable the mod in the launcher\n- [ ] Start 1936 as ATL\n"
+		self.write("docs/mod/in-game-checklist.md", "- [ ] Enable the mod in the launcher\n- [ ] Start 1936 as KSM\n"
 			"- [ ] Open the focus tree and check the Veil branch shows\n- [ ] Paste error.log lines that name the mod\n")
 		gate = mod_gate.evaluate(self.root, {})
 		self.assertEqual(gate.problems, [])
