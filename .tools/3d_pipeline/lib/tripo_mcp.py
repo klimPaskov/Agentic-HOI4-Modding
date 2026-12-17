@@ -27,6 +27,9 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
 CONFIG_FILE = Path(__file__).resolve().parents[1] / "config" / "tripo_mcp.json"
+# A finished task gives model ids, and tripo_get_model_asset only a preview picture: the file comes from an export (live MCP, December 2026)
+EXPORT_FIRST = ('export it first (free): tripo_export_model {"source_model_id": "<model_id of the finished step>", "format": "glb", '
+                '"idempotency_key": "<this step\'s key>-export"}')
 ROLES = ("idle", "move", "attack", "defend", "retreat", "death")
 # The most bytes read from one client configuration file when looking for the server's address.
 MAX_CONFIG_BYTES = 64 * 1024 * 1024
@@ -262,7 +265,10 @@ def render(plan: Dict[str, Any]) -> str:
             if call.get("note"):
                 lines.append(f"     {call['note']}")
         if item.get("fetch_to"):
-            lines.append(f"   - save the result: py -3.13 -B .tools/3d_pipeline/tripo/mcp_fetch.py <job folder>/{item['fetch_to']} (the link on standard input)")
+            if not any(call["tool"] == "tripo_export_model" for call in item["calls"]):
+                lines.append(f"   - {EXPORT_FIRST}")
+            lines.append(f"   - save the result: read task.export_id with tripo_get_model_export and pass its download_url to "
+                         f"py -3.13 -B .tools/3d_pipeline/tripo/mcp_fetch.py <job folder>/{item['fetch_to']} (the link on standard input)")
         if item.get("then"):
             lines.append(f"   - then: {item['then']}")
     lines.append(f"Reference total {plan['total']} credits on the MCP. The same steps on the website: {plan['website_total']} "
