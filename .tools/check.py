@@ -492,7 +492,8 @@ def main() -> int:
 	arguments = parser.parse_args()
 
 	if arguments.mode == "doctor":
-		return doctor.run(REPO_ROOT, (), arguments.save_game_dir)
+		from audits import mod_gate  # the Agent Tools that really starts, asked for its version (kit-only, not shared)
+		return doctor.run(REPO_ROOT, (mod_gate.agent_tools_version_item(REPO_ROOT),), arguments.save_game_dir)
 	if arguments.mode == "setup":
 		status = setup.run(REPO_ROOT, arguments.save_game_dir, not arguments.no_install)
 		synced = finish_setup()

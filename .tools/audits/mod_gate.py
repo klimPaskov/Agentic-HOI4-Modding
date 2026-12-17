@@ -60,12 +60,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
@@ -1109,6 +1111,142 @@ def print_learned(root: Path) -> None:
 		print(digest)
 
 
+# Outdated tools (17 Dec 2026): an old global Agent Tools first on PATH, and a default Python without the kit's packages,
+# went unnoticed for a week. The doctor asks the running server; the session-start line reads files only.
+AGENT_TOOLS_PACKAGE = "hoi4-agent-tools"
+AGENT_TOOLS_FIX = "python -I .tools/mcp/bootstrap_hoi4_agent_tools.py"
+
+
+def agent_tools_pin(repo_root: Path) -> Optional[str]:
+	"""The Agent Tools version this kit pins (`PACKAGE_VERSION` in the bootstrap), or None."""
+	try:
+		text = (repo_root / ".tools/mcp/bootstrap_hoi4_agent_tools.py").read_text(encoding="utf-8")
+	except OSError:
+		return None
+	match = re.search(r'^PACKAGE_VERSION = "([0-9][^"]*)"', text, re.M)
+	return match.group(1) if match else None
+
+
+def agent_tools_command(repo_root: Path) -> Optional[str]:
+	"""The command `.mcp.json` starts for `hoi4_agent_tools`, or None."""
+	try:
+		servers = json.loads((repo_root / ".mcp.json").read_text(encoding="utf-8")).get("mcpServers", {})
+		return str(servers["hoi4_agent_tools"]["command"])
+	except (OSError, ValueError, KeyError, TypeError, AttributeError):
+		return None
+
+
+def installed_package_version(found: str) -> Optional[str]:
+	"""Offline and fast: the version of the npm package a resolved command starts (the Windows shim folder's
+	node_modules, or the package that a symlinked command points into)."""
+	shim = Path(found)
+	candidates = [shim.parent / "node_modules" / AGENT_TOOLS_PACKAGE, shim.resolve().parent]
+	for start in candidates:
+		for folder in (start, *start.parents):
+			manifest = folder / "package.json"
+			if not manifest.is_file():
+				continue
+			try:
+				data = json.loads(manifest.read_text(encoding="utf-8"))
+			except (OSError, ValueError):
+				continue
+			if data.get("name") == AGENT_TOOLS_PACKAGE:
+				return str(data.get("version") or "") or None
+	return None
+
+
+def served_version(found: str, repo_root: Path, timeout: float = 90) -> Optional[str]:
+	"""Start the server the way a client does, send `initialize` and return the version it answers itself."""
+	hello = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18",
+		"capabilities": {}, "clientInfo": {"name": "check-doctor", "version": "1"}}}) + "\n"
+	environment = {**os.environ, "HOI4_AGENT_TOOLS_PROFILES": "all"}
+	try:
+		process = subprocess.Popen([found], cwd=repo_root, env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+			stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
+	except OSError:
+		return None
+	try:
+		assert process.stdin is not None and process.stdout is not None
+		process.stdin.write(hello)
+		process.stdin.flush()
+		answer: List[str] = []
+		stdout = process.stdout
+
+		def read_one() -> None:
+			answer.append(stdout.readline())
+
+		reader = threading.Thread(target=read_one, daemon=True)
+		reader.start()
+		reader.join(timeout)
+		for line in answer:
+			try:
+				info = (json.loads(line).get("result") or {}).get("serverInfo") or {}
+			except (ValueError, AttributeError):
+				continue
+			if info.get("version"):
+				return str(info["version"])
+		return None
+	finally:
+		process.kill()
+
+
+def version_older(found: str, wanted: str) -> bool:
+	def numbers(text: str) -> List[int]:
+		return [int(part) for part in re.findall(r"\d+", text)[:3]]
+
+	return numbers(found) < numbers(wanted)
+
+
+def doctor_modules() -> Sequence[Tuple[str, str, str]]:
+	from lib.doctor import PYTHON_MODULES
+	return PYTHON_MODULES
+
+
+def agent_tools_version_item(repo_root: Path, start_server: bool = True) -> Any:
+	"""Check the HOI4 Agent Tools that `.mcp.json` really starts: the command resolves on PATH, and the version it
+	answers itself (or, without `start_server`, the installed package's version) is the kit's pin. An older copy first
+	on PATH is the usual cause of a difference."""
+	from lib.doctor import Item  # lib is on the path when check.py runs this
+	command = agent_tools_command(repo_root)
+	if command is None:
+		return Item("HOI4 Agent Tools version", False, False, "no hoi4_agent_tools server in .mcp.json (changed-file script validation)",
+			f"install it with HOI4 Agentic Setup or `{AGENT_TOOLS_FIX}`")
+	found = shutil.which(command) or (command if Path(command).is_file() else None)
+	if found is None:
+		return Item("HOI4 Agent Tools version", False, False, f"`{command}` not found (changed-file script validation)",
+			f"install it with HOI4 Agentic Setup or `{AGENT_TOOLS_FIX}`")
+	pin = agent_tools_pin(repo_root)
+	version = (served_version(found, repo_root) if start_server else None) or installed_package_version(found)
+	if pin and version and version != pin:
+		return Item("HOI4 Agent Tools version", False, False, f"{found} answers {version}, this kit pins {pin}" + (
+			" (an older copy comes first on PATH, or the install is old)" if version_older(version, pin) else ""),
+			f"`{AGENT_TOOLS_FIX}`, then make sure its folder comes first on PATH (`where {command}` on Windows, "
+			f"`command -v {command}` elsewhere, lists every copy) and start a new session")
+	return Item("HOI4 Agent Tools version", True, False, f"{found} ({version or 'version unknown'})", "")
+
+
+def session_line(repo_root: Path) -> Optional[str]:
+	"""One line for the session-start hook when the tools are outdated, else None. Offline and without a delay: it
+	reads the installed package and the Python modules, and starts nothing."""
+	notes = []
+	command = agent_tools_command(repo_root)
+	found = command and (shutil.which(command) or (command if Path(command).is_file() else None))
+	pin = agent_tools_pin(repo_root)
+	if found and pin:
+		version = installed_package_version(found)
+		if version and version != pin:
+			notes.append(f"HOI4 Agent Tools at {found} is {version}, this kit pins {pin} (fix: `{AGENT_TOOLS_FIX}`, "
+				f"then put its folder first on PATH and start a new session)")
+	missing = [package for module, package, _ in doctor_modules() if importlib.util.find_spec(module) is None]
+	if missing:
+		notes.append(f"the Python the hooks start ({sys.executable}) lacks {', '.join(missing)} (fix: `{"python -m pip install -r .tools/requirements.txt"}` "
+			"with that Python, or `python -B .tools/check.py setup`)")
+	if not notes:
+		return None
+	return ("Outdated tools: " + "; ".join(notes) + ". Tell the user once, name the version and the fix, and work on "
+		"with what runs: never fake what a missing tool would do and never ask again.")
+
+
 def agent_tools_warning(root: Path) -> Optional[str]:
 	"""One line when `.mcp.json` registers HOI4 Agent Tools but its command is not installed, else None.
 
@@ -1131,8 +1269,7 @@ def hook_session_start(root: Path) -> int:
 	warning = agent_tools_warning(root)
 	if not warning:
 		try:  # outdated tools: one offline line, nothing started (lib is on the path when check.py runs the hook)
-			from lib import doctor
-			warning = doctor.session_line(root)
+			warning = session_line(root)
 		except ImportError:  # pragma: no cover - a test that loads this module alone
 			warning = None
 	if warning:

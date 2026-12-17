@@ -15,6 +15,7 @@ import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "audits"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # lib, for the doctor item
 
 import mod_gate
 
@@ -617,6 +618,64 @@ class GateTest(unittest.TestCase):
 		self.assertTrue((moved[0].parent / "progress.md").is_file())
 		self.assertEqual(self.run_main("--archive")[0], 2, "nothing left to archive")
 		self.assertEqual(self.run_main("--hook", "session-start")[1], "")
+
+
+class OutdatedTools(unittest.TestCase):
+	"""The doctor and the session-start line compare the Agent Tools that `.mcp.json` really starts with the kit's pin.
+	Seen on 17 Dec 2026: an old global 4.21.0 came first on PATH and a run lost the map tools without anyone noticing."""
+
+	def setUp(self):
+		self.root = Path(tempfile.mkdtemp())
+		(self.root / ".tools/mcp").mkdir(parents=True)
+		(self.root / ".tools/mcp/bootstrap_hoi4_agent_tools.py").write_text('PACKAGE_VERSION = "4.22.3"\n', encoding="utf-8")
+		self.npm = self.root / "npm"
+		(self.npm / "node_modules/hoi4-agent-tools").mkdir(parents=True)
+		self.shim = self.npm / "hoi4-agent-tools.cmd"
+		self.shim.write_text("@echo off\n", encoding="utf-8")
+		(self.root / ".mcp.json").write_text(json.dumps({"mcpServers": {"hoi4_agent_tools": {"command": str(self.shim)}}}),
+			encoding="utf-8")
+		self.installed("4.21.0")
+		self.all_modules = unittest.mock.patch("importlib.util.find_spec", return_value=object())
+
+	def tearDown(self):
+		import shutil
+		shutil.rmtree(self.root, ignore_errors=True)
+
+	def installed(self, version):
+		(self.npm / "node_modules/hoi4-agent-tools/package.json").write_text(
+			json.dumps({"name": "hoi4-agent-tools", "version": version}), encoding="utf-8")
+
+	def test_session_line_names_the_old_version_and_the_fix(self):
+		with self.all_modules:
+			line = mod_gate.session_line(self.root)
+		self.assertIn("4.21.0", line)
+		self.assertIn("4.22.3", line)
+		self.assertIn(mod_gate.AGENT_TOOLS_FIX, line)
+		self.assertIn("never ask again", line)
+
+	def test_session_line_is_silent_when_everything_matches(self):
+		self.installed("4.22.3")
+		with self.all_modules:
+			self.assertIsNone(mod_gate.session_line(self.root))
+
+	def test_session_line_names_missing_python_packages(self):
+		self.installed("4.22.3")
+		with unittest.mock.patch("importlib.util.find_spec", side_effect=lambda name: None if name == "PIL" else object()):
+			line = mod_gate.session_line(self.root)
+		self.assertIn("Pillow", line)
+		self.assertIn(sys.executable, line)
+
+	def test_doctor_trusts_the_server_answer_over_the_package_file(self):
+		self.installed("4.22.3")
+		with unittest.mock.patch.object(mod_gate, "served_version", return_value="4.21.0"):
+			item = mod_gate.agent_tools_version_item(self.root)
+		self.assertFalse(item.ok)
+		self.assertIn("answers 4.21.0", item.detail)
+		self.assertIn("first on PATH", item.fix)
+
+	def test_doctor_passes_on_the_pinned_version(self):
+		with unittest.mock.patch.object(mod_gate, "served_version", return_value="4.22.3"):
+			self.assertTrue(mod_gate.agent_tools_version_item(self.root).ok)
 
 
 if __name__ == "__main__":
