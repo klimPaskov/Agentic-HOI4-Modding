@@ -79,9 +79,9 @@ class CompatRulesTest(unittest.TestCase):
 		self.assertIn("the tag 2 time(s): GER, POL", findings[0].message)
 
 	def test_country_bound_files_and_own_tags_stay_quiet(self):
-		self.write("common/country_tags/x_tags.txt", 'XAT = "countries/Atlantis.txt"\n')
+		self.write("common/country_tags/x_tags.txt", 'XAT = "countries/Kessmark.txt"\n')
 		self.write("common/national_focus/germany.txt", "focus_tree = {\n\tfocus = {\n\t\tcompletion_reward = { POL = { add_political_power = 1 } 64 = { add_core_of = GER } }\n\t}\n}\n")
-		self.write("history/countries/XAT - Atlantis.txt", "capital = 64\n")
+		self.write("history/countries/XAT - Kessmark.txt", "capital = 64\n")
 		self.write("events/GER_events.txt", "country_event = {\n\tid = ger.1\n\toption = { GER = { add_political_power = 1 } }\n}\n")
 		self.write("events/x_events.txt", "country_event = {\n\tid = x.1\n\toption = { XAT = { add_political_power = 1 } }\n}\n")
 		# named after the country by the name common/country_tags gives it: its own tag and its places are design
@@ -149,7 +149,7 @@ class CompatRulesTest(unittest.TestCase):
 
 	def test_own_states_registries_and_country_specific_definitions_stay_quiet(self):
 		self.put(self.game, "history/states/64-Berlin.txt", "state = {\n\tid = 64\n}\n")
-		self.write("history/states/1088-Atlantis.txt", "state = {\n\tid = 1088\n}\n")
+		self.write("history/states/1088-Kessmark.txt", "state = {\n\tid = 1088\n}\n")
 		self.write("common/scripted_triggers/x_state_registry_triggers.txt", "x_in_core_region = {\n\tOR = { state = 64 state = 65 }\n}\n")
 		self.write("common/decisions/x_decisions.txt", "\n".join([
 			"x_irish_category = {",

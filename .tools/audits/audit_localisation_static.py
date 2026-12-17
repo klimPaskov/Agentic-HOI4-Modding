@@ -635,7 +635,7 @@ def collect_referenced_keys(
 
 		findings.missing_prefixed.append((literal, sorted(bare[literal])[:3]))
 
-	# A quoted value that is never defined is still worth surfacing as context
+	# A quoted value that is never defined is still worth showing as context
 	# for review, but it is not a defect, so it is reported separately.
 	for literal in sorted(quoted):
 		if literal in known or literal in dynamic_prefixes:
