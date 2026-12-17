@@ -117,10 +117,10 @@ PROTO.register("tech_tree", (() => {
 		const pen = penaltyOf(t);
 		const lines = [`<b>${R.esc(t.name)}</b> <span class="dim">${t.year}, ${R.esc(folderById[t.folder].name)}</span>`];
 		if (t.description) lines.push(`<i>${R.esc(t.description)}</i>`);
-		lines.push(`Cost: ${R.fmt(R.num(t.cost))} x ${R.fmt(R.num(T.base_days))} base days = <b>${Math.round(plainDays(t))} days</b>`);
-		if (years > 0) lines.push(`<span class="unmet">${years} year${years > 1 ? "s" : ""} ahead of time: +${Math.round(pen * 100)}% time, <b>${Math.round(needDays(t))} days</b> now</span>`);
+		lines.push(`Cost: ${R.fmt(R.num(t.cost))} x ${R.fmt(R.num(T.base_days))} base days = <b>${R.dayText(Math.round(plainDays(t)))}</b>`);
+		if (years > 0) lines.push(`<span class="unmet">${years} year${years > 1 ? "s" : ""} ahead of time: +${Math.round(pen * 100)}% time, <b>${R.dayText(Math.round(needDays(t)))}</b> now</span>`);
 		else lines.push(`<span class="met">On time or late: no penalty.</span>`);
-		if (progress(t) > 0 && s !== "done") lines.push(`Progress kept: ${Math.round(progress(t) * 100)}%, ${daysLeft(t)} days left.`);
+		if (progress(t) > 0 && s !== "done") lines.push(`Progress kept: ${Math.round(progress(t) * 100)}%, ${R.dayText(daysLeft(t))} left.`);
 		if (t.prerequisites && t.prerequisites.length) {
 			lines.push("Requires:" + t.prerequisites.map(id => `<br>&nbsp;&nbsp;<span class="${done(id) ? "met" : "unmet"}">${R.esc(byId[id]?.name || id)}</span>`).join(""));
 		}
@@ -128,17 +128,26 @@ PROTO.register("tech_tree", (() => {
 		if (t.available) lines.push("Available if:<br>" + R.met(t.available));
 		const fx = effectLines(t);
 		if (fx) lines.push("Effects:<br>" + fx);
-		const free = capacity() - st().active.length;
-		const hint = {
-			open: free > 0 ? "Click to research." : "Click to research. No free slot: cancel one first.",
+		lines.push(hintLine(t, s));
+		return lines.join("<br>");
+	}
+
+	// What a click does now. With no free slot the click is refused, so the line is in the refusal colour.
+	function hintLine(t, s) {
+		const full = s === "open" && capacity() - st().active.length <= 0;
+		const hint = full ? "No free slot: take a technology out of its slot first." : {
+			open: "Click to research.",
 			researching: "In a slot. Click to cancel, its progress is kept.",
 			done: "Researched.",
 			locked: "Research the required technologies first.",
 			excluded: "An exclusive technology was chosen.",
 			unavailable: "Its conditions are not met yet.",
 		}[s];
-		lines.push(`<span class="${s === "open" || s === "done" ? "met" : "unmet"}">${hint}</span>`);
-		return lines.join("<br>");
+		return `<span class="${(s === "open" && !full) || s === "done" || s === "researching" ? "met" : "unmet"}">${hint}</span>`;
+	}
+	// The small tooltip of a hover: name, year, length and what a click does. The full text is pinned on a click.
+	function shortTip(t) {
+		return `<b>${R.esc(t.name)}</b> <span class="dim">${t.year}, ${R.dayText(Math.round(needDays(t)))}</span><br>${hintLine(t, state(t))}`;
 	}
 
 	// The one place a technology goes: its grid place (column from the year, row) in pixels. Lines and boxes both use it.
@@ -190,7 +199,7 @@ PROTO.register("tech_tree", (() => {
 			const t = byId[active[i]];
 			if (t) {
 				const need = needDays(t);
-				html += `<div class="slot busy has-tip f${folderIndex[t.folder] % 3}" data-id="${t.id}" tabindex="0"><div class="sicon">${iconHtml(t)}</div><div class="sbody"><b>${R.esc(t.name)}</b><span class="sleft">${daysLeft(t)} days left${ahead(t) ? `, +${Math.round(penaltyOf(t) * 100)}% ahead` : ""}</span><span class="pbar"><i style="width:${Math.min(100, 100 * progress(t))}%"></i></span></div><button class="hoi-btn cancel" title="Cancel, the progress is kept" aria-label="Cancel ${R.esc(t.name)}">x</button></div>`;
+				html += `<div class="slot busy has-tip f${folderIndex[t.folder] % 3}" data-id="${t.id}" tabindex="0"><div class="sicon">${iconHtml(t)}</div><div class="sbody"><b>${R.esc(t.name)}</b><span class="sleft">${R.dayText(daysLeft(t))} left${ahead(t) ? `, +${Math.round(penaltyOf(t) * 100)}% ahead` : ""}</span><span class="pbar"><i style="width:${Math.min(100, 100 * progress(t))}%"></i></span></div><button class="hoi-btn cancel" title="Cancel, the progress is kept" aria-label="Cancel ${R.esc(t.name)}">x</button></div>`;
 			} else {
 				html += `<div class="slot free"><div class="sicon"></div><div class="sbody"><span class="dim">Free slot</span><span class="sleft">Pick an open technology.</span></div></div>`;
 			}
@@ -245,11 +254,19 @@ PROTO.register("tech_tree", (() => {
 			el.setAttribute("aria-disabled", s === "open" || s === "researching" ? "false" : "true");
 			el.querySelector(".yr").textContent = t.year;
 			const note = el.querySelector(".note");
-			note.textContent = s === "done" ? "Researched" : s === "researching" ? `${daysLeft(t)} days left` : s === "excluded" ? "Excluded" : s === "locked" ? "Locked" : isAhead ? `+${Math.round(penaltyOf(t) * 100)}% ahead` : s === "unavailable" ? "Unavailable" : "Open";
+			note.textContent = s === "done" ? "Researched" : s === "researching" ? `${R.dayText(daysLeft(t))} left` : s === "excluded" ? "Excluded" : s === "locked" ? "Locked" : isAhead ? `+${Math.round(penaltyOf(t) * 100)}% ahead` : s === "unavailable" ? "Unavailable" : "Open";
 			el.querySelector(".bar i").style.width = s === "done" ? "100%" : Math.min(100, 100 * progress(t)) + "%";
 		}
 		const total = reachable(T.techs), count = Object.keys(st().done).length;
 		stage.querySelector(".summary").textContent = `${count} of ${total} researched, ${year()} now`;
+	}
+
+	function dropExtra() {
+		const s = st();
+		while (s.active.length > capacity()) {
+			const t = byId[s.active.pop()];
+			R.log(`The slots are fewer now: <b>${R.esc(t.name)}</b> left its slot. ${Math.round(progress(t) * 100)}% is kept.`);
+		}
 	}
 
 	function stop(t) {
@@ -279,7 +296,7 @@ PROTO.register("tech_tree", (() => {
 			return;
 		}
 		st().active.push(t.id);
-		const note = ahead(t) > 0 ? ` It is ${ahead(t)} year${ahead(t) > 1 ? "s" : ""} ahead of time: ${Math.round(needDays(t))} days instead of ${Math.round(plainDays(t))}.` : "";
+		const note = ahead(t) > 0 ? ` It is ${ahead(t)} year${ahead(t) > 1 ? "s" : ""} ahead of time: ${R.dayText(Math.round(needDays(t)))} instead of ${Math.round(plainDays(t))}.` : "";
 		R.log(`Started <b>${R.esc(t.name)}</b>.${note}`);
 		R.changed();
 	}
@@ -324,9 +341,10 @@ PROTO.register("tech_tree", (() => {
 				el.dataset.id = t.id;
 				el.innerHTML = `<div class="icon">${iconHtml(t)}</div><div class="txt"><span class="nm">${R.esc(t.name)}</span><span class="meta"><span class="yr"></span> <span class="note"></span></span></div><div class="bar"><i></i></div>`;
 				el.draggable = false;
-				R.setTip(el, () => tipFor(t));
+				R.setTip(el, () => tipFor(t), () => shortTip(t));
 				el.onclick = () => start(t, el);
-				el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); start(t, el); } };
+				// Enter starts the research. Space is the clock's alone.
+				el.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); start(t, el); } };
 				tree.appendChild(el);
 				els[t.id] = el;
 			}
@@ -338,7 +356,7 @@ PROTO.register("tech_tree", (() => {
 				for (const p of byId[id]?.prerequisites || []) ancestors(p, out);
 				return out;
 			};
-			R.treeView({
+			const view = R.treeView({
 				scroller: root.querySelector(".tree-scroll"),
 				canvas: root.querySelector(".tree-canvas"),
 				grid: { x: XU, y: rowPitch },
@@ -348,6 +366,15 @@ PROTO.register("tech_tree", (() => {
 				basePos: id => ({ x: cols[id], y: byId[id].y }),
 				allIds: () => folderTechs().map(t => t.id),
 				minX: () => 0,
+				// The column is the year: a technology moves within its own year, never into another.
+				clampMove: (id, p) => {
+					const y = byId[id].year;
+					return { x: Math.min(yearStart[y] + yearWidth[y] - 1, Math.max(yearStart[y], p.x)), y: p.y };
+				},
+				denyMove: (id, to) => {
+					const y = byId[id].year;
+					return to.x < yearStart[y] || to.x > yearStart[y] + yearWidth[y] - 1 ? `${R.esc(byId[id].name)} stays in its own year, ${y}.` : null;
+				},
 				redraw: render,
 				pathOf: id => [...ancestors(id)],
 				nameOf: id => byId[id]?.name || id,
@@ -360,7 +387,10 @@ PROTO.register("tech_tree", (() => {
 					}
 				},
 			});
+			requestAnimationFrame(() => { view.refresh(); view.opening(); });
 		},
+		// Fewer slots than technologies in them: the last ones leave their slots (progress is kept, as when cancelled).
+		numberMoved() { dropExtra(); },
 		tick() {
 			const s = st();
 			for (const id of s.active.slice()) {
@@ -372,7 +402,7 @@ PROTO.register("tech_tree", (() => {
 					s.active = s.active.filter(x => x !== id);
 					R.apply(kept(t), t.name);
 					R.log(`Researched <b>${R.esc(t.name)}</b>.`);
-					if (T.pause_on_complete !== false) R.pause();
+					if (T.pause_on_complete !== false) { R.pause(); R.log("The clock is paused: a research slot is free, so the next technology can be chosen."); }
 				}
 			}
 		},

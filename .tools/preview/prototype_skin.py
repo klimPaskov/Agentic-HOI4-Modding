@@ -466,13 +466,13 @@ def _tech_css(skin: "Skin", css: List[str]) -> None:
 			f".tech.done{{{_stretch(img['researched'], 'box-shadow:none;')}}}\n"
 			f".tech.locked,.tech.unavailable,.tech.excluded{{{_stretch(img['unavailable'], 'box-shadow:none;')}}}\n"
 			".tech.excluded{opacity:.6}\n"
-			".tech .nm{color:#241a0a;text-shadow:0 1px 0 #ffffff40}.tech .meta{color:#4a3b1c}.tech .yr{color:#5a3c06}\n"
-			".tech.done .nm{color:#f4f6e8;text-shadow:0 1px 1px #000}.tech.done .meta{color:#c9d7bb}.tech.done .yr{color:#e8e0a0}\n"
-			".tech.locked .nm,.tech.unavailable .nm,.tech.excluded .nm{color:#f2f2f2;text-shadow:0 1px 2px #000,0 0 3px #000}.tech.locked .meta,.tech.unavailable .meta,.tech.excluded .meta,.tech.locked .yr,.tech.unavailable .yr,.tech.excluded .yr{color:#dcdcdc;text-shadow:0 1px 2px #000}\n"
+			".tech .nm{color:#241a0a;text-shadow:0 1px 0 #ffffff40}\n"
+			".tech.done .nm{color:#f4f6e8;text-shadow:0 1px 1px #000}\n"
+			".tech.locked .nm,.tech.unavailable .nm,.tech.excluded .nm{color:#f2f2f2;text-shadow:0 1px 2px #000,0 0 3px #000}\n"
 			".tech.open:hover,.tech.open:focus-visible,.tech.researching:hover{box-shadow:0 0 8px #e3c77a;filter:brightness(1.1)}\n"
 			".tech.open .nm,.tech.researching .nm{color:#120c02;font-weight:600;text-shadow:0 1px 0 #ffffff55}\n"
-			".tech.open .meta,.tech.researching .meta,.tech.open .yr,.tech.researching .yr,.tech.ahead.open .yr,.tech.ahead.researching .note,.tech.open .note,.tech.researching .note{color:#120c02;font-weight:700;text-shadow:0 1px 0 #ffffff66}\n"
-			".tech.ahead.open .yr{color:#5a1d00}\n")
+			# The year and state line keeps its own dark plate (tech_tree.css), so it reads on every box of the skin.
+			)
 	if img["slot"]:
 		css.append(f".tech-window .slot{{border:0;box-shadow:none;border-radius:0;padding:4px 18px 4px 14px;{_stretch(img['slot'])}}}\n"
 			f".tech-window .slot.free{{border:0;background:linear-gradient(#000a,#000a),{_u(img['slot'])} 0 0/100% 100% no-repeat}}\n"

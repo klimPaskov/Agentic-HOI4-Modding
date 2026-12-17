@@ -43,14 +43,15 @@
 .f2 .glyph,.f2 .sicon .glyph{background:radial-gradient(circle at 35% 30%,#a06a5a,#5c3126 60%,#2c1612)}
 .tech .txt{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:space-between;height:100%;width:100%;line-height:1.15;pointer-events:none}
 .tech .nm{max-width:108px;font-size:12.5px;color:#ece6d2;text-shadow:0 1px 1px #000;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.tech .meta{font-size:11px;color:var(--hoi-dim);margin-top:auto;font-weight:600}
+/* The year and state line sits on its own dark plate, so it reads on every box colour, the game's skin included (4.5:1 or better). */
+.tech .meta{align-self:flex-start;font-size:11px;color:#b3bbbf;margin-top:auto;font-weight:600;background:#0b1014;padding:0 5px;border-radius:2px;text-shadow:none}
 .tech .yr{color:var(--hoi-gold);font-weight:700}
 .tech .bar{position:absolute;left:9px;right:9px;bottom:6px;height:5px;background:#0009}.tech .bar i{display:block;height:100%;width:0;background:#8fcf6f}
 .tech.open:hover,.tech.open:focus-visible,.tech.researching:hover{box-shadow:inset 0 0 0 1px var(--hoi-gold),0 0 10px #e3c77a66}
 .tech.researching{background:linear-gradient(180deg,#4d5a35,#2e3a1f 55%,#26301a);box-shadow:inset 0 0 0 1px #b9d58a,0 0 10px #9fcf6f66}
 .tech.done{background:linear-gradient(180deg,#6d5a2c,#4a3c18 55%,#3d3214);box-shadow:inset 0 0 0 1px #e9cf86,0 0 8px #e3c77a55;cursor:default}
 .tech.done .nm{color:#fff6d9}
-.tech.ahead.open .yr,.tech.ahead.researching .note{color:#f1b86a}
+.tech.ahead.open .note,.tech.ahead.researching .note{color:#f1b86a}
 .tech.ahead.open{box-shadow:inset 0 0 0 1px #8a6a30,0 2px 4px #000a}
 .tech.locked,.tech.unavailable{cursor:not-allowed}
 .tech.locked .icon,.tech.unavailable .icon{filter:grayscale(.85) brightness(.6)}
