@@ -60,6 +60,7 @@ class BenchmarkTest(unittest.TestCase):
 		(self.template / ".tools" / "audits").mkdir()
 		shutil.copy(ROOT / ".tools" / "audits" / "mod_gate.py", self.template / ".tools" / "audits" / "mod_gate.py")
 		shutil.copy(ROOT / ".tools" / "audits" / "mod_plan.py", self.template / ".tools" / "audits" / "mod_plan.py")
+		shutil.copy(ROOT / ".tools" / "audits" / "game_load.py", self.template / ".tools" / "audits" / "game_load.py")
 		(self.template / ".gitignore").write_text("/.tmp/\n/.bench_state\n", encoding="utf-8")
 		for command in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "fresh"]):
 			subprocess.run(["git", *command], cwd=self.template, check=True)
