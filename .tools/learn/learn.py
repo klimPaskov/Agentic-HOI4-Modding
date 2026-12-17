@@ -674,8 +674,13 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 	scan("check", note.check, email=False)
 	rule = clean_line("rule", note.rule, MAX_RULE)
 	evidence = clean_line("evidence", note.evidence, MAX_EVIDENCE) if note.evidence.strip() else ""
+	if not evidence and note.origin == "user":
+		# The user's own words are the evidence. A small model that was refused here gave up and lost the correction (17 Dec 2026).
+		evidence = f"the user said so on {ctx.today}"
 	if not evidence:
-		raise Refused("evidence is required: say what failed and what fixed it, or what the user said")
+		raise Refused("evidence is required: say what failed and what fixed it. Run the same note again with it, for example "
+			f"`python -B .tools/learn/learn.py note --scope {note.scope} --kind {note.kind or 'lesson'} --evidence \"<what failed, what "
+			f"fixed it>\" \"{rule}\"`. If the user stated this rule, add `--origin user` instead")
 	if note.kind == "fact":
 		refuse_unproven_fact(note.scope, rule)
 	check = bad = good = ""

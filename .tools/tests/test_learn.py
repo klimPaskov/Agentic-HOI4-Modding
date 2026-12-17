@@ -115,6 +115,20 @@ class NoteAndDigest(Base):
 		self.assertEqual(code, 1)
 		self.assertIn("evidence", err)
 
+	def test_the_refusal_without_evidence_gives_the_command_to_run_again(self) -> None:
+		code, _, err = self.note("Every option has an ai_chance block.", evidence="")
+		self.assertEqual(code, 1)
+		self.assertIn('--evidence "<what failed, what fixed it>" "Every option has an ai_chance block."', err)
+		self.assertIn("--origin user", err)
+
+	def test_the_users_own_words_need_no_extra_evidence(self) -> None:
+		# A user correction noted without --evidence was refused, and a small model gave up and lost it (17 Dec 2026).
+		self.assertEqual(self.note("Never add a Co-Authored-By trailer.", "user", evidence="")[0], 0)
+		self.assertEqual(self.note("Commit subjects start with their area in brackets.", "project", "--origin", "user", evidence="")[0], 0)
+		lessons = (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8")
+		self.assertIn("evidence: the user said so on " + DAY1, lessons)
+		self.assertIn("Never add a Co-Authored-By trailer.", self.run_learn("digest")[1])
+
 	def test_skill_tagged_items_print_only_for_their_skill(self) -> None:
 		self.note("General rule one.")
 		self.note("Event rule.", "project", "--skill", "hoi4-events")
