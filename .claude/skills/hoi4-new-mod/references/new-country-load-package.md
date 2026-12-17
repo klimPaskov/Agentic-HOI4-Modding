@@ -52,4 +52,6 @@ bookmarks = {
 
 4. **No `hidden` key on an idea.** A hidden spirit goes in the `hidden_ideas` block, or takes `ledger = hidden`. Rule `LOAD-IDEA-HIDDEN-KEY`.
 
+`load-rules` also checks the starting states: every new tag needs at least one civilian factory (`industrial_complex`) and one military factory (`arms_factory`) in the `buildings` of the states it owns at game start, as an error. A country that owns no state, or whose states have no `resources` block, is a warning. Give a small country about 2 to 5 civilian and 1 to 3 military factories.
+
 Run `python -B .tools/check.py full --only load-rules` after the country-package feature, and put `{"kind": "exists", "path": "common/names/<TAG>_names.txt"}` and `{"kind": "exists", "path": "common/bookmarks/<TAG>_bookmark.txt"}` among its ledger checks.

@@ -52,7 +52,7 @@ from lib import unit_sounds
 from lib import unit_wiring as wiring
 
 JOB_ID_PREFIX = "hoi4_3d_model_jobs_"
-SUPPORTED_VERSION = "1.19.*"
+SUPPORTED_VERSION = "1.20.*"
 CHECK_TIMEOUT_SECONDS = 900
 SOUND_TIME_WARNING = (
     "sound events: each plan frame is written as time = frame / 30, the clip's seconds (vanilla's destroyed landmarks fire their first "

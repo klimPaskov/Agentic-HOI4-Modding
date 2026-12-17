@@ -583,6 +583,8 @@ def main(argv=None) -> int:
     report = json.loads((out / "blender_report.json").read_text(encoding="utf-8"))
     nodes = list(report.get("locators", {})) + list(report.get("bones", {}))
     report.update(textures=textures, delight=delight, hole=hole, atlas=atlas)
+    if report.get("parts", {}).get("turret_fixed"):
+        print(f"STATIC-TURRET-FIXED (warning): {name}: {report['parts']['turret_fixed']}")
     report["tread"] = tread_textures(report, contract, name, files, out / "textures")
     checks = check_args(kind, job, running_gear)
     write_registration(out, files, registration(name, kind, contract, list(motion), nodes, game, bool(report.get("tracks"))), name, kind, checks)

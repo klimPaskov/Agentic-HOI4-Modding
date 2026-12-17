@@ -44,7 +44,11 @@ While the ledger's `state` is `building`, the gate fails when:
 - the in-game testing answer is not recorded in `live_testing` (`run`: `yes`, `manual` or `no`), or it is not `no` and
   `live_testing.smoke` has not passed with existing evidence covering every passed feature once all have passed, or,
   with `when: phases`, every feature of the earlier phases once a later phase has a passed feature
-  (`hoi4-live-playtest`, Smoke test), unless `live_testing.blocker` records a true blocker.
+  (`hoi4-live-playtest`, Smoke test), unless `live_testing.blocker` records a true blocker. When HOI4 Live Tools is installed
+  for the mod, the smoke evidence must also list the game-load record (`check.py game-load record`, `audits/game_load.py`),
+  whose file hash matches the current mod files and whose mod line count is zero, and `run: no` needs the user's words in
+  `live_testing.said`. Without Live Tools the gate does not block on the load but prints that the mod was not loaded in the
+  game, and the completion report says so and gives the manual check (a record with mod lines still fails it).
 
 A check that cannot run on this machine (exit 2, for example no game folder) limits what was verified and is reported,
 but never fails the gate by itself. The Stop hook is capped: after `gate.max_idle_blocks` blocks in a row with no change
@@ -110,8 +114,6 @@ FULL_TIMEOUT = 1800
 LOAD_CHECK = "audits/validate_scripts_mcp.py"
 SCRIPT_FOLDERS = ("common", "events", "history")
 FINAL_CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules", "gui-rules")
-MOD_TEXT_DIRS = ("common", "events", "history", "localisation", "interface", "map")
-MOD_TEXT_SUFFIXES = (".txt", ".yml", ".gui", ".gfx", ".asset")
 SCRIPT_MARKER = re.compile(r"#.*\b(TODO|FIXME|TBD|PLACEHOLDER)\b")
 LOC_LINE = re.compile(r'^\s*([A-Za-z0-9_.\-]+):\d*\s*"(.*)"\s*(#.*)?$')
 LOC_MARKER = re.compile(r"\b(TODO|FIXME|TBD|PLACEHOLDER)\b|lorem ipsum", re.IGNORECASE)
@@ -121,9 +123,13 @@ GLOB_CHARS = "*?["
 Ledger = Dict[str, Any]
 
 try:  # the planning round and the autonomy level (D-201); a sibling module, imported both as a package and from the folder
-	from audits import mod_plan
+	from audits import game_load, mod_plan
 except ImportError:  # pragma: no cover - the tests put this folder on sys.path
+	import game_load  # type: ignore[no-redef]
 	import mod_plan  # type: ignore[no-redef]
+
+MOD_TEXT_DIRS = game_load.MOD_TEXT_DIRS
+MOD_TEXT_SUFFIXES = game_load.MOD_TEXT_SUFFIXES
 
 
 class Gate(NamedTuple):
@@ -524,6 +530,16 @@ def recorded_prompts(root: Path) -> List[Dict[str, Any]]:
 	return [item for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else []
 
 
+URGENT_AMEND = re.compile(r"\b(money|pay|paid|cost|credential|password|key|token|delet\w*|remov\w*|reduc\w*|drop\w*|cut|scope)\b", re.IGNORECASE)
+
+
+def amend_waits_for_checkpoint(root: Path, ledger: Ledger, target: str, reason: str) -> bool:
+	"""At the checkpoints level an amendment that is not about money, credentials, deleting work or reducing scope waits for the next checkpoint."""
+	if mod_plan.planning_of(ledger).get("tier") == "legacy" or target == "scope" or URGENT_AMEND.search(reason):
+		return False
+	return mod_plan.resolve_level(ledger, load_state(root))[0] == "checkpoints"
+
+
 def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int:
 	"""`--amend`: first propose a change to the agreed plan (asks the user), then record it once the user answered."""
 	ledger, error = load_ledger(root)
@@ -543,6 +559,13 @@ def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int
 		pending[target] = {"at": now(), "reason": reason.strip(), "differences": differences}
 		save_lock(root, lock)
 		question = f"May I change the agreed plan for `{target}`? {reason.strip()} Change: " + " | ".join(differences)
+		if amend_waits_for_checkpoint(root, ledger, target, reason):
+			save_ledger(root, ledger)
+			print("gate: at the checkpoints level this change is not asked as its own stop. Keep working on the agreed text, and put this "
+				"question into your next checkpoint message (`playable` or `release`):\n  " + question
+				+ f"\n  After a yes: `python -B .tools/check.py gate --amend {target} --approve --user-said \"<their words>\"`."
+				+ "\n  Money, credentials, deleting the user's work or reducing the scope are asked at once: say so in --reason.")
+			return 0
 		ledger["awaiting_user"] = {"question": question, "since": now()}
 		save_ledger(root, ledger)
 		print("gate: ask the user this, in your reply, and stop until they answer (the gate lets the stop through):\n  " + question
@@ -581,14 +604,51 @@ def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int
 	return 0
 
 
+NOT_LOADED = "NOT LOADED IN GAME: the agent did not load this mod in the game, so game load errors are unchecked"
+MANUAL_STEP = ("The completion report must say so and give the user the manual check of `hoi4-live-playtest` (Manual recipe): "
+	"enable the mod, start the game, paste the lines of error.log that name the mod")
+
+
+def load_row(root: Path, installed: bool) -> Tuple[List[str], List[str]]:
+	"""The game-load part of the row: the record must be fresh and clean when Live Tools is installed, otherwise a note."""
+	issue = game_load.record_problem(root)
+	if installed:
+		return ([issue] if issue else []), []
+	if game_load.record_state(root) == "dirty" and issue:
+		return [issue], []
+	if issue:
+		return [], [NOT_LOADED + " (HOI4 Live Tools is not installed for this mod). " + MANUAL_STEP]
+	return [], []
+
+
+def smoke_evidence_problems(root: Path, smoke: Dict[str, Any], installed: bool) -> List[str]:
+	problems: List[str] = []
+	raw_evidence = smoke.get("evidence")
+	evidence: List[Any] = raw_evidence if isinstance(raw_evidence, list) else []
+	if not evidence:
+		problems.append("in-game smoke test: passes with no `evidence` paths")
+	for item in evidence:
+		path = inside(root, item)
+		if path is None or not path.exists():
+			problems.append(f"in-game smoke test: evidence `{item}` does not exist in the mod")
+	if installed and game_load.RECORD.as_posix() not in [str(item).replace("\\", "/") for item in evidence]:
+		problems.append(f"in-game smoke test: add `{game_load.RECORD.as_posix()}` to the smoke `evidence` list")
+	return problems
+
+
 def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], List[str]]:
 	"""The recorded in-game testing answer, and the smoke test it requires once every feature has passed."""
 	live = ledger.get("live_testing")
 	if not isinstance(live, dict) or live.get("run") not in LIVE_RUNS:
 		return ["ledger: record the user's in-game testing answer in `live_testing` (`run`: yes, manual or no, with `how` "
 			"and `when`); ask it once if it was never asked (hoi4-live-playtest)"], []
+	installed = game_load.live_tools_installed(root)
 	if live["run"] == "no":
-		return [], ["in-game testing: the user chose none, so the mod was not checked in game"]
+		if installed and not str(live.get("said", "")).strip():
+			return ["live_testing: `run` is `no` but HOI4 Live Tools is installed for this mod, so the game load is not optional "
+				"for the agent: ask the user whether to skip it and record their own words in `live_testing.said`, or run "
+				"the load loop (`hoi4-live-playtest`, references/load-loop.md)"], []
+		return [], [NOT_LOADED + ": the user chose no in-game testing. " + MANUAL_STEP]
 	if live.get("blocker"):
 		issue = blocker_problem(live["blocker"])
 		if issue:
@@ -596,29 +656,25 @@ def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], L
 		handed = checklist_problems(root, live)
 		if handed:
 			return handed, []
-		return [], [f"in-game smoke test blocked ({live['blocker']['needs']}): {live['blocker']['reason']}. NOT TESTED IN GAME: "
+		return [], [NOT_LOADED + ". " + MANUAL_STEP, f"in-game smoke test blocked ({live['blocker']['needs']}): {live['blocker']['reason']}. NOT TESTED IN GAME: "
 			f"lead the completion report with that and with the checklist `{live.get('checklist')}` for the user"]
 	required = smoke_required(ledger, final, live.get("when") == "phases")
 	if not required:
 		return [], []
+	load_problems, notes = load_row(root, installed)
+	if load_problems:
+		return load_problems, []
 	smoke = live.get("smoke")
 	if not isinstance(smoke, dict) or smoke.get("passes") is not True:
 		return ["in-game smoke test: not recorded as passed; run it as `hoi4-live-playtest` (Smoke test) says and record it in "
 			"`live_testing.smoke` before the next phase or the end"], []
-	problems: List[str] = []
-	evidence = smoke.get("evidence")
-	if not isinstance(evidence, list) or not evidence:
-		problems.append("in-game smoke test: passes with no `evidence` paths")
-	for item in evidence if isinstance(evidence, list) else []:
-		path = inside(root, item)
-		if path is None or not path.exists():
-			problems.append(f"in-game smoke test: evidence `{item}` does not exist in the mod")
+	problems = smoke_evidence_problems(root, smoke, installed)
 	raw = smoke.get("covers")
 	covers = {str(item) for item in raw} if isinstance(raw, list) else set()
 	missing = [name for name in required if name not in covers]
 	if missing:
 		problems.append("in-game smoke test: run it again, since it does not cover " + ", ".join(f"`{name}`" for name in missing))
-	return problems, []
+	return problems, notes
 
 
 CHECK_STEP = re.compile(r"^\s*-\s*\[ \]\s+\S.{8,}$")
@@ -830,6 +886,8 @@ def evaluate(root: Path, state: Optional[Dict[str, Any]] = None, run_static: boo
 	lock_issues, lock_notes = lock_problems(root, ledger)
 	open_problems += lock_issues
 	notes += lock_notes
+	if not open_problems and isinstance(ledger.get("planning"), dict):
+		open_problems += mod_plan.final_problems(root, ledger)
 	in_game, in_game_notes = live_problems(root, ledger, not open_problems)
 	problems = open_problems + in_game + placeholder_problems(root, ledger)
 	notes += in_game_notes
@@ -1170,6 +1228,12 @@ def set_state(root: Path, action: str, value: Optional[str]) -> int:
 		print(error or f"{LEDGER.as_posix()} does not exist; nothing to change")
 		return 2
 	if action == "wait":
+		if mod_plan.planning_of(ledger).get("tier") != "legacy" and mod_plan.resolve_level(ledger, load_state(root))[0] == "checkpoints":
+			for name in mod_plan.CHECKPOINTS[:2]:
+				if not mod_plan.checkpoint_entry(ledger, name).get("stop"):
+					print(f"gate: refused, nothing changed. The `{name}` checkpoint has no recorded stop, so this wait would end the turn unrecorded. "
+						f"Run `python -B .tools/check.py plan --checkpoint {name} --shown \"<what you showed>\"` instead (it records the stop and the wait), then end the turn.")
+					return 1
 		ledger["awaiting_user"] = {"question": value or "", "since": now()}
 		message = "the next stop is allowed; the user's next message clears the wait"
 	elif action == "pause":
@@ -1201,7 +1265,8 @@ def ready(root: Path) -> int:
 	problems += feedback_problems(ledger) + fault_problems(ledger)
 	if ledger.get("state") == "building":
 		gate = evaluate(root, load_state(root))
-		problems += [problem for problem in gate.problems if problem not in problems]
+		# The `release` checkpoint is the stop made after the build is ready, so `--ready` does not wait for its reply.
+		problems += [problem for problem in gate.problems if problem not in problems and not problem.startswith("checkpoint `release`")]
 	state = load_state(root)
 	if problems:
 		state.pop("ready", None)

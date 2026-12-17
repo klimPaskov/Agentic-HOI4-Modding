@@ -6,7 +6,7 @@ From download to a working agent in a few minutes. These are the steps HOI4 Agen
 
 You need a copy of Hearts of Iron IV, Git (on Windows, [Git for Windows](https://git-scm.com/download/win), which also provides the `sh` the project hooks use) and a coding client (Claude Code, Codex or another one the app lists).
 
-**Accounts and costs.** HOI4 Agentic Setup, the kit and the HOI4 tools are free. The coding client needs its own account with its vendor, and most need a paid plan or API credit. Generated images use your ChatGPT sign-in or an image API key. 3D units (optional) use your own [Tripo](https://www.tripo3d.ai/) account.
+**Accounts and costs.** HOI4 Agentic Setup, the kit and the HOI4 tools are free. The coding client needs its own account with its vendor, and most need a paid plan or API credit. Generated images use your ChatGPT sign-in or an image API key. 3D units (optional) use your own Tripo account (the [Tripo referral link](https://studio.tripo3d.ai/?utm_source=creator_invite&utm_medium=linkcopy&utm_campaign=referral_landing_page&invite_code=WZ7AIS&uid=2251799817726814) gives sign-up benefits).
 
 Setup also needs these on your computer, and cannot install them for you:
 

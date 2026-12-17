@@ -562,6 +562,26 @@ def refuse_duplicate(items: Sequence[Item], text: str, skip: str = "") -> None:
 			raise Refused(f"{item.id} already holds this rule; run `learn.py used {item.id}` instead of adding it again")
 
 
+NEAR_SHARE = 0.75
+NEAR_MIN_WORDS = 3
+
+
+def refuse_near_duplicate(items: Sequence[Item], text: str) -> None:
+	"""A note that repeats most words of a visible item is usually a correction of it ("state 64, not state 42"). Kept beside
+	the old one, the digest would print both rules. Refuse with the supersede command; `--keep-both` keeps both on purpose."""
+	new = set(normal(text).split())
+	for item in items:
+		if item.status not in VISIBLE:
+			continue
+		old = set(normal(item.text).split())
+		if min(len(old), len(new)) < NEAR_MIN_WORDS:
+			continue
+		if len(old & new) / min(len(old), len(new)) >= NEAR_SHARE:
+			raise Refused(f"this looks like a change of {item.id} (\"{item.text}\"). If it replaces it, run "
+				f"`python -B .tools/learn/learn.py supersede {item.id} \"{text}\"`, so only the new rule is printed. If both rules "
+				"hold, note it again with `--keep-both`")
+
+
 def refuse_over_cap(store: Store, items: Sequence[Item], extra: int) -> None:
 	if store.cap is not None and chars(items) + extra > store.cap:
 		raise Refused(f"the {store.scope} store would hold {chars(items) + extra} characters, over its cap of {store.cap}. Merge or archive "
@@ -618,6 +638,7 @@ class NewNote:
 	rule: str
 	stage: str = ""
 	source: str = ""
+	keep_both: bool = False
 
 
 def refuse_unproven_fact(scope: str, rule: str) -> None:
@@ -674,8 +695,13 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 	scan("check", note.check, email=False)
 	rule = clean_line("rule", note.rule, MAX_RULE)
 	evidence = clean_line("evidence", note.evidence, MAX_EVIDENCE) if note.evidence.strip() else ""
+	if not evidence and note.origin == "user":
+		# The user's own words are the evidence. A small model that was refused here gave up and lost the correction (17 Dec 2026).
+		evidence = f"the user said so on {ctx.today}"
 	if not evidence:
-		raise Refused("evidence is required: say what failed and what fixed it, or what the user said")
+		raise Refused("evidence is required: say what failed and what fixed it. Run the same note again with it, for example "
+			f"`python -B .tools/learn/learn.py note --scope {note.scope} --kind {note.kind or 'lesson'} --evidence \"<what failed, what "
+			f"fixed it>\" \"{rule}\"`. If the user stated this rule, add `--origin user` instead")
 	if note.kind == "fact":
 		refuse_unproven_fact(note.scope, rule)
 	check = bad = good = ""
@@ -693,6 +719,8 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 		raise Refused("--skill is a skill folder name such as hoi4-events")
 	item = Item("", rule, note.origin, ctx.today, ctx.today, note.kind, skill, 0, 0, "active", "", "", evidence, check, bad, good, stage, source)
 	refuse_duplicate(existing, rule)
+	if not note.keep_both and note.scope != "findings":
+		refuse_near_duplicate(existing, rule)
 	return item
 
 
@@ -1231,6 +1259,7 @@ def build_parser() -> argparse.ArgumentParser:
 	note = sub.add_parser("note", help="record a preference, lesson or convention")
 	note.add_argument("--scope", choices=tuple(SCOPE_PREFIX), required=True)
 	add_note_options(note, True)
+	note.add_argument("--keep-both", action="store_true", help="keep a note that looks like a change of an existing item beside it")
 	note.add_argument("rule")
 	digest = sub.add_parser("digest", help="print the learned items a session starts with")
 	digest.add_argument("--skill", default="")
@@ -1269,7 +1298,7 @@ def build_parser() -> argparse.ArgumentParser:
 def note_from(arguments: argparse.Namespace, scope: str) -> NewNote:
 	origin = arguments.origin or ("user" if scope == "user" else "agent")
 	return NewNote(scope, arguments.kind or "", origin, arguments.skill, arguments.evidence, arguments.check, arguments.bad,
-		arguments.good, arguments.rule, arguments.stage, arguments.source)
+		arguments.good, arguments.rule, arguments.stage, arguments.source, getattr(arguments, "keep_both", False))
 
 
 def dispatch(ctx: Context, arguments: argparse.Namespace) -> int:

@@ -956,6 +956,94 @@ class TurretTraverseTests(unittest.TestCase):
         np.testing.assert_array_equal(same, yaws)
 
 
+class FixedTurretTests(unittest.TestCase):
+    """A turret with a post that meets a block either side within one step cannot turn: it becomes a fixed turret."""
+
+    def setUp(self) -> None:
+        points, triangles = [], []
+        hull = _box(points, triangles, (-1.0, -1.0, 0.0), (1.0, 1.0, 1.0))
+        hull += _box(points, triangles, (0.5, 0.03, 1.0), (0.7, 0.2, 1.3))  # 0.01 beside the post, on its +y side
+        hull += _box(points, triangles, (0.5, -0.2, 1.0), (0.7, -0.03, 1.3))  # and on its -y side
+        turret = _box(points, triangles, (-0.3, -0.3, 1.0), (0.3, 0.3, 1.5))
+        turret += _box(points, triangles, (0.3, -0.02, 1.2), (0.62, 0.02, 1.25))
+        turret += _box(points, triangles, (0.58, -0.02, 1.05), (0.62, 0.02, 1.45))
+        self.points = np.array(points, float)
+        triangles = np.array(triangles)
+        self.hull, self.turret = triangles[hull], triangles[turret]
+
+    def test_a_turret_boxed_in_on_both_sides_is_fixed_and_its_clip_does_not_turn(self) -> None:
+        clear = sk.turret_clear_yaw(self.points, self.turret, self.hull, (0.0, 0.0, 1.0))
+        self.assertEqual(clear, (0.0, 0.0))
+        self.assertTrue(sk.turret_is_fixed(clear))
+        turns, shares = sk.scaled_turns(np.array([0.0, 21.7, -20.0, 0.0]), clear)
+        self.assertEqual(shares, (0.0, 0.0))
+        np.testing.assert_array_equal(turns, [0.0, 0.0, 0.0, 0.0])
+
+    def test_a_turret_that_turns_some_way_is_not_fixed(self) -> None:
+        self.assertFalse(sk.turret_is_fixed((-180.0, 4.0)))
+        self.assertFalse(sk.turret_is_fixed((0.0, 2.0)))
+
+    def test_the_hull_kick_comes_once_with_the_shot_and_settles(self) -> None:
+        recoil = np.zeros(120)
+        recoil[10:16] = [0.1, 0.3, 0.2, 0.1, 0.05, 0.02]
+        kick = sk.hull_kick(120, recoil, 2.0, 40)
+        self.assertEqual(float(np.abs(kick[:10]).max()), 0.0)  # nothing before the shot
+        self.assertEqual(float(kick.max()), 2.0)
+        self.assertEqual(int(np.argmax(kick)), 11)  # up in two frames
+        self.assertEqual(float(kick[-1]), 0.0)  # and settled by the end
+        self.assertTrue(np.all(np.diff(kick[11:52]) <= 1e-12))  # one settle, no second swing
+        self.assertEqual(sk.FIXED_KICK["degrees"], 2.05)
+
+    def test_the_turn_before_the_shot_counts_in_the_turret_turn(self) -> None:
+        # an attack clip whose channel holds no twist: its turn before the shot is the whole traverse, so it is scaled too
+        extras = [{"type": "turn", "axis": [0.0, 0.0, 1.0], "degrees": [0.0, 10.0, 21.7, 0.0]}, {"type": "spin", "axis": [0, 0, 1], "degrees_per_frame": 5}]
+        total = sk.turret_turn_with_extras([0.0, 0.0, 0.0, 0.0], extras)
+        np.testing.assert_allclose(total, [0.0, 10.0, 21.7, 0.0])
+        turns, shares = sk.scaled_turns(total, (0.0, 0.0))
+        self.assertEqual(float(np.abs(turns).max()), 0.0)
+        half, shares = sk.scaled_turns(total, (-180.0, 10.85))
+        self.assertAlmostEqual(float(half.max()), 10.85)
+
+    @staticmethod
+    def _pierces(a, b, t, eps=1e-6) -> bool:
+        """Moller-Trumbore, one pair, as edge_crossing_mask tests it."""
+
+        e1, e2, d = t[1] - t[0], t[2] - t[0], b - a
+        h = np.cross(d, e2)
+        det = float(e1 @ h)
+        if abs(det) <= 1e-14:
+            return False
+        s = a - t[0]
+        u = float(s @ h) / det
+        q = np.cross(s, e1)
+        v = float(d @ q) / det
+        w = float(e2 @ q) / det
+        return u > eps and v > eps and u + v < 1 - eps and eps < w < 1 - eps
+
+    def test_the_broad_phase_finds_the_same_crossings_as_every_pair(self) -> None:
+        edges = sk._edges_of(self.turret)
+        rng = np.random.default_rng(3)
+        for _ in range(4):
+            moved = self.points + rng.normal(0.0, 0.05, self.points.shape)
+            fast = sk.edge_crossing_mask(moved, edges, moved[self.hull.reshape(-1, 3)])
+            tri = moved[self.hull.reshape(-1, 3)]
+            slow = np.array([any(self._pierces(moved[i], moved[j], t) for t in tri) for i, j in edges])
+            np.testing.assert_array_equal(fast, slow)
+
+
+class NearestGapTests(unittest.TestCase):
+    def test_the_tree_gives_the_distance_matrix_answer(self) -> None:
+        rng = np.random.default_rng(5)
+        for count_a, count_b in ((30, 50), (1500, 900), (3000, 45000)):
+            a = rng.normal(0.0, 1.0, (count_a, 3))
+            b = rng.normal(0.5, 1.0, (count_b, 3))
+            self.assertAlmostEqual(sk._nearest_gap(a, b), sk._nearest_gap_matrix(a, b), places=9)
+
+    def test_touching_parts_have_no_gap(self) -> None:
+        a = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+        self.assertEqual(sk._nearest_gap(a, a[:1] + [0.0, 0.0, 0.0]), 0.0)
+
+
 class SizeReferenceTests(unittest.TestCase):
     def test_a_named_vanilla_tank_sets_the_size_and_the_sheet_model(self) -> None:
         contract = sk.kind_contract("vehicle")
