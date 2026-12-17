@@ -20,7 +20,9 @@ All sit in `.tools/3d_pipeline/`. Run them with `py -3.13 -B` on Windows or `pyt
 | Tool | What it does |
 | --- | --- |
 | `doctor.py` | Checks the whole 3D setup and says how to fix each FAIL. |
-| `tripo/access_route.py` | Says which way this computer reaches Tripo: `chrome`, `by_hand` or `api`. |
+| `tripo/access_route.py` | Says which way this computer reaches Tripo: `mcp`, `chrome`, `by_hand` or `api`. |
+| `tripo/mcp_plan.py` | Writes a job's Tripo Studio MCP calls with their keys and prices, and records each finished call in the job's ledger. |
+| `tripo/mcp_fetch.py` | Saves an MCP download into the job from a signed link on its standard input, and decodes compressed GLBs. |
 | `tripo/pick_preset.py` | Turns a few plain answers about the picture into the unit's preset. |
 | `tripo/new_job.py`, `tripo/make_card.py` | Write the job and the card with every Tripo setting and price. |
 | `tripo/canvas_links.py` | Prints the shared Canvas link of a preset. |
@@ -49,6 +51,7 @@ This is the one place the kit keeps the link. Agents, HOI4 Agentic Setup and the
 
 ## Routes and providers
 
+- **Tripo Studio MCP:** Tripo's own hosted MCP server (`https://msapi.tripo3d.ai/mcp`), connected in your coding client under your own sign-in. The first choice when connected: no browser to drive. Each preset clip costs a retarget. Setup: [Connect Tripo Studio MCP](3d-setup.md#connect-tripo-studio-mcp). Tripo's guide: [Tripo Studio MCP](https://github.com/Tripo-Developer/Tripo-Studio-MCP).
 - **Chrome:** the agent drives Tripo in your own Chrome through the Claude in Chrome extension. Recommended for hands-off work.
 - **By hand:** you click through Tripo with the card and the agent guides you. Needs only a browser. Recommended and always available.
 - **API:** your own `TRIPO_API_KEY`. Not recommended: it costs more credits than the website, and the client was never run against the live API.

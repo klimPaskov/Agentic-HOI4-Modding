@@ -130,6 +130,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         for name, preset in data["presets"].items():
             print(describe(name, preset))
         return 0
+    if args.jobs_config and args.slug and not args.preset and not args.replace and args.jobs_config.exists():
+        # Adding to an existing job needs no --preset: the job names its own (the printed next step says "run this again with --set").
+        args.preset = (json.loads(args.jobs_config.read_text(encoding="utf-8")).get("jobs", {}).get(args.slug) or {}).get("preset")
     if not (args.jobs_config and args.preset and args.slug):
         parser.error("give --jobs-config, --preset and the job name, or --list")
     if args.preset not in data["presets"]:

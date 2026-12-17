@@ -10,7 +10,7 @@ py -3.13 .tools/3d_pipeline/doctor.py
 
 (On macOS and Linux: `python .tools/3d_pipeline/doctor.py` inside the kit's Python environment.)
 
-Make a [Tripo](https://studio.tripo3d.ai) account and sign in to it in your browser. [Reaching Tripo](3d-setup.md#reaching-tripo) lists the three ways the agent can use it: your Chrome driven by the agent, the website by hand with the agent guiding you, or the Tripo API. Meshy is a supported provider too, but Tripo is recommended for better, more reliable results. No Tripo account yet? Sign up through [the kit's invite link](3d-resources.md#tripo-sign-up) for sign-up benefits. A free account can try the route. A paid plan gives private models, commercial use and enough credits for a roster. Your agent never types your password.
+Make a [Tripo](https://studio.tripo3d.ai) account and sign in to it in your browser. [Reaching Tripo](3d-setup.md#reaching-tripo) lists the four ways the agent can use it: Tripo Studio MCP connected in your coding client (the first choice, no browser to drive), your Chrome driven by the agent, the website by hand with the agent guiding you, or the Tripo API. Meshy is a supported provider too, but Tripo is recommended for better, more reliable results. No Tripo account yet? Sign up through [the kit's invite link](3d-resources.md#tripo-sign-up) for sign-up benefits. A free account can try the route. A paid plan gives private models, commercial use and enough credits for a roster. Your agent never types your password.
 
 ## 1. Choose the type
 
@@ -42,6 +42,7 @@ Your agent writes the job with `tripo/new_job.py`, listing every reference. Then
 
 Your agent writes the card with `tripo/make_card.py`. It lists only the steps your type needs, with every setting and price filled in.
 
+- **By MCP.** With Tripo Studio MCP connected, the agent makes the same steps through Tripo's own tools (`tripo/mcp_plan.py`). Each preset clip then costs about 10 credits, and the agent shows you the MCP total beside the website total first. See [By MCP](3d-units.md#by-mcp-tripo-studio-mcp).
 - **By hand.** Follow the card in Tripo: model, rig, the free preset clips, export. About ten minutes a model. Check the price on each button before you press it. Press each paid button once.
 - **By agent.** The agent follows the same card in your Chrome through Claude in Chrome, while you stay signed in.
 - **On Tripo's Agentic Canvas.** The same steps as nodes on one page, for accounts that have the Canvas. It costs 15 credits more a model. See [3D units on the Agentic Canvas](3d-canvas.md).
