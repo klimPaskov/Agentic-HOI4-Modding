@@ -464,7 +464,7 @@ class Spec(NamedTuple):
 # last file edit. A stated rule of this kind was printed in every digest and still skipped by a small model (17 Dec 2026).
 RUN_PREFIX = "run:"
 KIT_COMMAND = re.compile(r"(?:sh \.tools/py\.sh|python3?)(?: -B)? (\.tools/[\w./-]+\.py(?: [a-z][\w-]*)?(?: --[\w-]+)*)")
-BEFORE_COMMIT = re.compile(r"(?i)\bbefore (?:every|each|any|a) commit|\bbefore committing")
+BEFORE_COMMIT = re.compile(r"(?i)\bbefore (?:every|each|any|a|you) commit|\bbefore committing|\bpre-?commit\b")
 GIT_COMMIT = re.compile(r"(?:^|[\s;&|(])git(?:\s+-[cC]\s+\S+)*\s+commit\b")
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 TRANSCRIPT_TAIL = 3_000_000
@@ -474,10 +474,12 @@ def is_run_rule(check: str) -> bool:
 	return check.startswith(RUN_PREFIX)
 
 
-def run_rule_from_text(rule: str) -> str:
-	"""The commit rule a note states in words ("before every commit, run sh .tools/py.sh .tools/check.py gate"), or ""."""
-	command = KIT_COMMAND.search(rule.replace("`", " "))
-	return RUN_PREFIX + "sh .tools/py.sh " + command.group(1) if command and BEFORE_COMMIT.search(rule) else ""
+def run_rule_from_text(rule: str, evidence: str = "") -> str:
+	"""The commit rule a note states in words ("before every commit, run sh .tools/py.sh .tools/check.py gate"), or "".
+	The evidence counts too: a small model wrote "Pre-commit gate check required" with the command only in its evidence."""
+	text = f"{rule} {evidence}".replace("`", " ")
+	command = KIT_COMMAND.search(text)
+	return RUN_PREFIX + "sh .tools/py.sh " + command.group(1) if command and BEFORE_COMMIT.search(text) else ""
 
 
 def validate_run(spec: str) -> str:
@@ -600,6 +602,17 @@ def refuse_duplicate(items: Sequence[Item], text: str, skip: str = "") -> None:
 
 NEAR_SHARE = 0.75
 NEAR_MIN_WORDS = 3
+FILLER_WORDS = frozenset("a an the is are was be of in on to for this that our my your its not now no".split())
+
+
+def number_change(old: Set[str], new: Set[str]) -> bool:
+	"""The same content words with different numbers, as when the user corrects a value."""
+	def split(words: Set[str]) -> Tuple[Set[str], Set[str]]:
+		content = words - FILLER_WORDS
+		return {w for w in content if not w.isdigit()}, {w for w in content if w.isdigit()}
+	old_words, old_numbers = split(old)
+	new_words, new_numbers = split(new)
+	return bool(old_words) and old_words == new_words and bool(new_numbers - old_numbers)
 
 
 def refuse_near_duplicate(items: Sequence[Item], text: str) -> None:
@@ -610,9 +623,8 @@ def refuse_near_duplicate(items: Sequence[Item], text: str) -> None:
 		if item.status not in VISIBLE:
 			continue
 		old = set(normal(item.text).split())
-		if min(len(old), len(new)) < NEAR_MIN_WORDS:
-			continue
-		if len(old & new) / min(len(old), len(new)) >= NEAR_SHARE:
+		shared = min(len(old), len(new)) >= NEAR_MIN_WORDS and len(old & new) / min(len(old), len(new)) >= NEAR_SHARE
+		if shared or number_change(old, new):
 			raise Refused(f"this looks like a change of {item.id} (\"{item.text}\"). If it replaces it, run "
 				f"`python -B .tools/learn/learn.py supersede {item.id} \"{text}\"`, so only the new rule is printed. If both rules "
 				"hold, note it again with `--keep-both`")
@@ -746,7 +758,7 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 	elif note.check:
 		check, bad, good = validate_check(note.check, note.bad, note.good)
 	elif note.scope != "findings":
-		check = run_rule_from_text(rule)
+		check = run_rule_from_text(rule, evidence)
 	if note.scope == "kit":
 		hits = identifier_hits(ctx.root, rule, evidence, check, bad, good)
 		if hits:

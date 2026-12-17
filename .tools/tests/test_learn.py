@@ -141,6 +141,14 @@ class NoteAndDigest(Base):
 		self.assertIn("state 64", digest)
 		self.assertNotIn("state 42", digest)
 
+	def test_a_changed_number_is_a_correction_even_in_few_words(self) -> None:
+		# "Capital state: 42" and then "Capital state is 64" shared too few words for the share rule (17 Dec 2026).
+		self.assertEqual(self.note("Capital state: 42")[0], 0)
+		code, _, err = self.note("Capital state is 64")
+		self.assertEqual(code, 1)
+		self.assertIn("supersede P-001", err)
+		self.assertEqual(self.note("Capital state has 3 victory points")[0], 0)
+
 	def test_keep_both_keeps_a_similar_rule_on_purpose(self) -> None:
 		self.assertEqual(self.note("Event pictures in the north use the snow style.")[0], 0)
 		self.assertEqual(self.note("Event pictures in the south use the sand style.")[0], 1)
@@ -418,6 +426,12 @@ class CommitRule(Base):
 		self.assertEqual(self.hook("git commit -m x", after_edit)[0], 0)
 		self.assertEqual(self.hook("sh .tools/py.sh .tools/check.py gate && git -c core.autocrlf=false commit -m x", never)[0], 0)
 
+	def test_the_command_may_stand_in_the_evidence(self) -> None:
+		# A small model wrote "Pre-commit gate check required" with the command only in the evidence (17 Dec 2026).
+		self.assertEqual(self.note("Pre-commit gate check required", "project",
+			evidence="User instruction: run sh .tools/py.sh .tools/check.py gate before every commit")[0], 0)
+		self.assertEqual(self.hook("git commit -m x", self.transcript(("Write", "")))[0], 2)
+
 	def test_the_user_scope_holds_a_commit_rule_for_every_mod(self) -> None:
 		self.assertEqual(self.note(self.RULE, "user")[0], 0)
 		self.assertEqual(self.hook("git commit -m x", self.transcript(("Write", "")))[0], 2)
@@ -568,9 +582,9 @@ class SkillGaps(Base):
 		(self.root / ".claude" / "skills" / "hoi4-events").mkdir(parents=True)
 		(self.root / ".claude" / "skills" / "hoi4-events" / "SKILL.md").write_text("x", encoding="utf-8")
 		for number in range(2):
-			self.note(f"Event rule {number}.", "project", "--skill", "hoi4-events")
+			self.note(f"Event rule {number}.", "project", "--skill", "hoi4-events", "--keep-both")
 		self.assertNotIn("Gap:", self.run_learn("digest")[1])
-		self.note("Event rule 2.", "project", "--skill", "hoi4-events")
+		self.note("Event rule 2.", "project", "--skill", "hoi4-events", "--keep-both")
 		self.note("Map rule.", "project", "--skill", "hoi4-mapz")
 		digest = self.run_learn("digest")[1]
 		self.assertIn("Gap: 3 lessons correct `hoi4-events`", digest)
