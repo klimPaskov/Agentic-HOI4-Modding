@@ -1,0 +1,10 @@
+{
+  "comment": "Clips of the base game's infantry that tripo/retarget_vanilla.py moves onto a Tripo-rigged humanoid. Names only: the clips are read from the user's own game folder at run time and never copied into the kit. `mesh` and `clip` name gfx/models/units/<mesh>.mesh and <mesh>_<clip>.anim. `in_place`: mean (the clip plays in place), start (the clip begins at the origin and keeps its travel, for a death that falls). `checks` are the checks that gate the state; FOOT-SLIDE does not gate a death, whose feet drag as the body falls.",
+  "mesh": "GER_infantry",
+  "clips": [
+    {"state": "idle", "clip": "idle_rifle", "in_place": "mean", "checks": ["FOOT-SLIDE", "HAND-HOLD"]},
+    {"state": "move", "clip": "moving_rifle", "in_place": "mean", "checks": ["FOOT-SLIDE", "HAND-HOLD"]},
+    {"state": "attack", "clip": "attack_stand_rifle", "in_place": "mean", "checks": ["FOOT-SLIDE", "HAND-HOLD"]},
+    {"state": "death", "clip": "death_rifle", "in_place": "start", "checks": ["HAND-HOLD"]}
+  ]
+}
