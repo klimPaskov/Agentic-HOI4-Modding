@@ -27,7 +27,7 @@ Tripo is the default generator since November 2026 and the route this guide desc
 
 ## How to use it
 
-1. In HOI4 Agentic Setup, tick **3D models workflow** (see [Setup](#setup)). Sign in to [Tripo Studio](https://studio.tripo3d.ai) in your browser.
+1. In HOI4 Agentic Setup, tick **3D models workflow** (see [Setup](#setup)). Sign in to Tripo Studio in your browser. No account yet? Use the [Tripo referral link](https://studio.tripo3d.ai/?utm_source=creator_invite&utm_medium=linkcopy&utm_campaign=referral_landing_page&invite_code=WZ7AIS&uid=2251799817726814), which gives sign-up benefits.
 2. Tell your coding agent: "Make a 3D unit for `<unit>` with the `hoi4-3d-model-pipeline` skill." That skill is the one entry point. It picks the [preset](#presets) for your kind of model, which holds every Tripo setting, so you never set one by hand.
 3. Approve the reference picture and the credit budget when it asks.
 4. Pick how Tripo is driven:

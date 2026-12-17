@@ -1,6 +1,6 @@
 # Tripo card: <asset_slug>
 
-One card per unit or static model. Write it with `py -3.13 -B .tools/3d_pipeline/tripo/make_card.py --jobs-config <your 3d_jobs.json> <asset_slug>`, which fills this template from the job entry and its preset (`config/tripo_presets.json`), keeps only the steps the job needs and refuses an entry that would leave a step open. Start a new job with `tripo/new_job.py`, which writes the entry from the preset. Follow the card top to bottom in [Tripo Studio](https://studio.tripo3d.ai). Write the credit balance where it asks. Press each paid button once.
+One card per unit or static model. Write it with `py -3.13 -B .tools/3d_pipeline/tripo/make_card.py --jobs-config <your 3d_jobs.json> <asset_slug>`, which fills this template from the job entry and its preset (`config/tripo_presets.json`), keeps only the steps the job needs and refuses an entry that would leave a step open. Start a new job with `tripo/new_job.py`, which writes the entry from the preset. Follow the card top to bottom in Tripo Studio (no account yet: the [Tripo referral link](https://studio.tripo3d.ai/?utm_source=creator_invite&utm_medium=linkcopy&utm_campaign=referral_landing_page&invite_code=WZ7AIS&uid=2251799817726814)). Write the credit balance where it asks. Press each paid button once.
 
 | | |
 | --- | --- |

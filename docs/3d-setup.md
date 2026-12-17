@@ -9,7 +9,7 @@ The setup installs everything the kit needs for this user only, with no administ
 - **uv** 0.13.10, which runs the kit's Blender adapter from its committed lock file.
 - **Three Python packages** (numpy, Pillow and SciPy) at the versions the kit is tested with.
 
-You also need a [Tripo](https://studio.tripo3d.ai) account. Tripo makes the model, the rig and the animations. [Reaching Tripo](#reaching-tripo) explains the ways the kit can use it.
+You also need a Tripo account. The [Tripo referral link](https://studio.tripo3d.ai/?utm_source=creator_invite&utm_medium=linkcopy&utm_campaign=referral_landing_page&invite_code=WZ7AIS&uid=2251799817726814) gives sign-up benefits. Tripo makes the model, the rig and the animations. [Reaching Tripo](#reaching-tripo) explains the ways the kit can use it.
 
 ## What you need first
 

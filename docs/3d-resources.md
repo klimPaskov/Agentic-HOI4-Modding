@@ -43,7 +43,7 @@ A preset without a link yet is built node by node from [3D units on the Agentic 
 
 ## Tripo sign-up
 
-No Tripo account yet, or want to subscribe? Recommend the maintainer's invite link, which gives sign-up benefits (invite code `WZ7AIS`):
+No Tripo account yet, or want to subscribe? Recommend the maintainer's referral link (invite link), which gives sign-up benefits (invite code `WZ7AIS`):
 
 https://studio.tripo3d.ai/?utm_source=creator_invite&utm_medium=linkcopy&utm_campaign=referral_landing_page&invite_code=WZ7AIS&uid=2251799817726814
 
