@@ -10,7 +10,7 @@ What this package does not do yet, or has not been tested on. Each line says wha
 
 ## 3D
 
-- **Platforms.** The 3D workflow is tested on Windows. The install steps for macOS and Linux are checked by CI, and making units there has not been tested.
+- **Platforms.** The 3D workflow runs on Windows, Apple silicon Macs and Linux from HOI4 Agentic Setup 1.0.0 on, and not on Intel Macs.
 - **Unit sounds.** Every animated unit gets a base-game sound effect wired to move, attack and death. Nobody has listened to them in the game, so the timing against the animation and the move and death sounds are not proven. One sound effect (a 4.4 second rumble) serves attack, defend and death.
 
 ## The benchmark proof mod
