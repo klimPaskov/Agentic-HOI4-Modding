@@ -20,7 +20,7 @@ from typing import Optional
 
 PREVIEW = Path(__file__).resolve().parents[1] / "preview"
 sys.path.insert(0, str(PREVIEW))
-import prototype  # noqa: E402
+import prototype
 
 SELFTEST = (PREVIEW / "prototype_assets" / "selftest.js").read_text(encoding="utf-8")
 
@@ -87,6 +87,15 @@ class EveryKindInABrowser(unittest.TestCase):
 					self.assertEqual(out["resetDiff"], [], f"{path.stem}: Reset left state behind")
 					self.assertEqual(out["logAfterReset"], out["logAtStart"], f"{path.stem}: the log was not cleared")
 					self.assertEqual(out["buttonText"], "Reset")
+					if design["kind"] in prototype.TREE_KINDS:
+						tree = out.get("tree") or {}
+						self.assertTrue(tree.get("panned"), f"{path.stem}: dragging the background does not pan: {tree}")
+						self.assertTrue(tree.get("movedNode"), f"{path.stem}: no node could be dragged to another cell: {tree}")
+						self.assertTrue(tree.get("exportParses") and tree.get("exportDiffers") and tree.get("exportHasNoInternals"),
+							f"{path.stem}: the export is not the design with the new places: {tree}")
+						self.assertTrue(tree.get("layoutSurvivesReset"), f"{path.stem}: Reset lost the arranged layout")
+						self.assertTrue(tree.get("undone"), f"{path.stem}: Undo did not put the node back")
+						self.assertTrue(tree.get("layoutCleared"), f"{path.stem}: Reset layout left moved nodes")
 
 
 if __name__ == "__main__":

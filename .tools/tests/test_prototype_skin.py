@@ -11,9 +11,9 @@ from pathlib import Path
 
 PREVIEW = Path(__file__).resolve().parents[1] / "preview"
 sys.path.insert(0, str(PREVIEW))
-import prototype_skin as skin  # noqa: E402
+import prototype_skin as skin
 
-from PIL import Image  # noqa: E402
+from PIL import Image
 
 GFX = """
 # a comment with spriteType = { name = "GFX_fake" }
@@ -242,7 +242,7 @@ spriteTypes = {
 
 KINDS = {
 	"decisions": (".dec-window{", ".sec-head{", ".dec-row,.mis-row{", ".dec-row.done,.mis-row.failed{"),
-	"balance_of_power": (".bop-row{", ".bop-bar{", ".bop-bar .marker .diamond{"),
+	"balance_of_power": (".bop-row{", ".bop-frame{", ".bop-bar{", ".bop-bar .marker .diamond{", ".bop-action{"),
 	"tech_tree": (".tech-window{", ".tech{", ".tech.done{", ".tech-window .slot{", ".tech-window .tab{", ".tech-window .tab.on{"),
 	"balance_sheet": (".ledger,.sheet-chart{", ".ledger tr.head th,.sheet-chart h4{"),
 }
@@ -273,7 +273,7 @@ class KindSkins(unittest.TestCase):
 				self.assertTrue(url.startswith("data:image/png;base64,"), kind)
 
 	def test_a_kind_gets_no_rules_of_another_kind(self) -> None:
-		for kind, selectors in KINDS.items():
+		for kind in KINDS:
 			css = self.css(kind)
 			for other, others in KINDS.items():
 				if other != kind:

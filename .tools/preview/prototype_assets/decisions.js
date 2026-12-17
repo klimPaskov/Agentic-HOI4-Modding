@@ -1,5 +1,5 @@
 // Decision category draft: click a decision to pay its cost and apply its effects. Timed decisions finish on the clock,
-// cooldowns count down, and missions run a timer that ends in success or timeout.
+// cooldowns count down, and missions run a timer that ends in success or timeout. Every refused click says why.
 PROTO.register("decisions", (() => {
 	const R = PROTO;
 	const C = R.D.decisions;
@@ -17,12 +17,32 @@ PROTO.register("decisions", (() => {
 	const rec = id => st().mission[id];
 	const days = v => Math.max(0, Math.round(R.num(v)));
 	const cdLeft = d => Math.max(0, (st().cd[d.id] || 0) - R.S.day);
+	// A mission's time left follows its live time limit, so a moved slider reaches a mission that already runs.
+	const left = m => { const r = rec(m.id); return Math.max(0, days(m.days) - (r ? r.age : 0)); };
+	// Text with {$number_id} shows the live value of that key number.
+	const tpl = text => String(text ?? "").replace(/\{\$([a-z0-9_]+)\}/g, (_, id) => R.fmt(R.num("$" + id)));
+	const plain = html => html.replace(/<br>/g, "; ");
+
+	// --- conditions and reasons -------------------------------------------------------------------
+	function reasonOf(cond) {
+		if (cond.resource) return `${R.esc(R.label(cond.resource))} ${R.esc(cond.op || ">=")} ${R.fmt(R.num(cond.value))} (now ${R.whole(R.S.res[cond.resource] ?? 0)})`;
+		return R.describeCond(cond);
+	}
+	// The parts of a condition that are not met, as text.
+	function unmet(cond) {
+		if (!cond) return [];
+		if (Array.isArray(cond)) return cond.flatMap(unmet);
+		if (cond.all) return cond.all.flatMap(unmet);
+		if (R.test(cond)) return [];
+		return [reasonOf(cond)];
+	}
 
 	// --- decisions ------------------------------------------------------------------------------
 	function costs(d) {
 		return Object.entries(d.cost || {}).map(([id, amount]) => [id, R.num(amount)]);
 	}
-	const canPay = d => costs(d).every(([id, amount]) => (R.S.res[id] ?? 0) >= amount);
+	const shortCosts = d => costs(d).filter(([id, amount]) => (R.S.res[id] ?? 0) < amount);
+	const canPay = d => shortCosts(d).length === 0;
 
 	function dstate(d) {
 		if (!R.test(d.visible)) return "hidden";
@@ -34,8 +54,27 @@ PROTO.register("decisions", (() => {
 		return "open";
 	}
 
-	function take(d) {
-		if (dstate(d) !== "open") return;
+	// Every reason the decision cannot be taken now: unmet conditions first, then the costs that are too high.
+	function blockers(d) {
+		const out = unmet(d.available);
+		for (const [id, amount] of shortCosts(d)) {
+			const text = `Needs ${R.fmt(amount)} ${R.esc(R.label(id))} (you have ${R.whole(R.S.res[id] ?? 0)})`;
+			if (!out.some(o => o.startsWith(R.esc(R.label(id)) + " ") )) out.push(text);
+		}
+		return out;
+	}
+
+	function whyNot(d) {
+		const s = dstate(d);
+		if (s === "cooldown") return `${R.esc(d.name)} is on cooldown: again in ${cdLeft(d)} days`;
+		if (s === "active") return `${R.esc(d.name)} is already in progress, ${st().active[d.id].left} days left`;
+		if (s === "done") return `${R.esc(d.name)} can be taken only once`;
+		return `${R.esc(d.name)}: ` + blockers(d).join("; ");
+	}
+
+	function take(d, el) {
+		const s = dstate(d);
+		if (s !== "open") { if (s !== "hidden") R.refuse(el, whyNot(d)); return; }
 		for (const [id, amount] of costs(d)) R.addRes(id, -amount);
 		st().taken[d.id] = taken(d.id) + 1;
 		const cooldown = days(d.cooldown);
@@ -65,7 +104,7 @@ PROTO.register("decisions", (() => {
 	function startMission(m, auto) {
 		if (rec(m.id)) return;
 		const length = Math.max(1, days(m.days));
-		st().mission[m.id] = { state: "active", left: length, total: length, hold: 0 };
+		st().mission[m.id] = { state: "active", age: 0, hold: 0 };
 		R.log(`${auto ? "Mission began" : "Started mission"}: <b>${R.esc(m.name)}</b>. ${length} days.`);
 	}
 
@@ -75,11 +114,20 @@ PROTO.register("decisions", (() => {
 		}
 	}
 
+	function effectsInline(list) { return plain(effectsHtml(list)); }
+
 	function finishMission(m, r, ok) {
 		r.state = ok ? "success" : "failed";
 		R.apply(ok ? m.success_effects : m.timeout_effects, m.name);
-		R.log(ok ? `Mission succeeded: <b>${R.esc(m.name)}</b>.` : `Mission failed, the time ran out: <b>${R.esc(m.name)}</b>.`);
+		const result = effectsInline(ok ? m.success_effects : m.timeout_effects);
+		if (ok) R.log(`Mission succeeded: <b>${R.esc(m.name)}</b>.${result ? " Reward: " + result + "." : ""}`);
+		else R.log(`Mission failed, the time ran out: <b>${R.esc(m.name)}</b>.${result ? " Penalty: " + result + "." : ""}`);
 		if (C.pause_on_complete !== false) R.pause();
+	}
+
+	function whyLocked(m) {
+		const out = unmet(m.available);
+		return out.length ? "Needs: " + out.join("; ") : "It cannot be started yet";
 	}
 
 	// --- tooltips -------------------------------------------------------------------------------
@@ -96,31 +144,31 @@ PROTO.register("decisions", (() => {
 		if (!rows.length) return "Free.";
 		return "Cost:" + rows.map(([id, amount]) => {
 			const ok = (R.S.res[id] ?? 0) >= amount;
-			return `<br>&nbsp;&nbsp;<span class="${ok ? "met" : "unmet"}">${R.esc(R.label(id))}: ${R.fmt(amount)}</span> <span class="dim">(you have ${R.fmt(R.S.res[id] ?? 0)})</span>`;
+			return `<br>&nbsp;&nbsp;<span class="${ok ? "met" : "unmet"}">${R.esc(R.label(id))}: ${R.fmt(amount)}</span> <span class="dim">(you have ${R.whole(R.S.res[id] ?? 0)})</span>`;
 		}).join("");
 	}
 
 	function decisionTip(d) {
 		const s = dstate(d);
 		const lines = [`<b>${R.esc(d.name)}</b>`];
-		if (d.description) lines.push(`<i>${R.esc(d.description)}</i>`);
+		if (d.description) lines.push(`<i>${R.esc(tpl(d.description))}</i>`);
 		if (d.visible) lines.push("Shown if:<br>" + R.met(d.visible));
-		if (d.available) lines.push("Available if:<br>" + R.met(d.available));
+		lines.push("Requires:<br>" + (d.available ? R.met(d.available) : `<span class="met">Nothing</span>`));
 		lines.push(costHtml(d));
 		const length = days(d.days);
 		if (length > 0) lines.push(`Takes ${length} days.`);
 		const cooldown = days(d.cooldown);
-		if (cooldown > 0) lines.push(`Can be taken again after ${cooldown} days.`);
+		if (cooldown > 0) lines.push(`Cooldown: ${cooldown} days after it is taken.`);
 		if (d.fire_once) lines.push("Can be taken only once.");
 		if (d.effects && d.effects.length) lines.push((length > 0 ? "Effects at once:<br>" : "Effects:<br>") + effectsHtml(d.effects));
 		if (d.complete_effects && d.complete_effects.length) lines.push((length > 0 ? `When it completes in ${length} days:<br>` : "Effects:<br>") + effectsHtml(d.complete_effects));
 		const hint = {
 			open: ["Click to take this decision.", true],
 			active: [`In progress, ${st().active[d.id]?.left} days left.`, true],
-			cooldown: [`Can be taken again in ${cdLeft(d)} days.`, false],
+			cooldown: [`On cooldown: can be taken again in ${cdLeft(d)} days.`, false],
 			done: ["Already taken.", true],
-			unavailable: ["Its conditions are not met yet.", false],
-			unaffordable: ["You cannot pay the cost yet.", false],
+			unavailable: [blockers(d).join("<br>"), false],
+			unaffordable: [blockers(d).join("<br>"), false],
 		}[s];
 		if (hint) lines.push(`<span class="${hint[1] ? "met" : "unmet"}">${hint[0]}</span>`);
 		return lines.join("<br>");
@@ -130,22 +178,23 @@ PROTO.register("decisions", (() => {
 		const s = mstate(m);
 		const r = rec(m.id);
 		const lines = [`<b>${R.esc(m.name)}</b>`];
-		if (m.description) lines.push(`<i>${R.esc(m.description)}</i>`);
+		if (m.description) lines.push(`<i>${R.esc(tpl(m.description))}</i>`);
 		lines.push(`Time limit: ${days(m.days)} days.${m.auto_start ? " Starts by itself." : ""}`);
-		if (m.available) lines.push("Needed to start:<br>" + R.met(m.available));
+		if (s === "active") lines.push(`<span class="met">Time left: ${left(m)} days.</span>`);
+		lines.push("Needed to start:<br>" + (m.available ? R.met(m.available) : `<span class="met">Nothing</span>`));
 		if (m.complete) {
 			const hold = days(m.hold_days);
-			lines.push((hold > 1 ? `Succeeds when this holds for ${hold} days in a row:<br>` : "Succeeds as soon as:<br>") + R.met(m.complete));
+			lines.push((hold > 1 ? `Needed to succeed, held for ${hold} days in a row:<br>` : "Needed to succeed:<br>") + R.met(m.complete));
 			if (r && r.state === "active" && hold > 1) lines.push(`Held for ${r.hold} of ${hold} days.`);
 		}
-		if (m.success_effects && m.success_effects.length) lines.push("On success:<br>" + effectsHtml(m.success_effects));
-		if (m.timeout_effects && m.timeout_effects.length) lines.push("If the time runs out:<br>" + effectsHtml(m.timeout_effects));
+		if (m.success_effects && m.success_effects.length) lines.push("Reward on success:<br>" + effectsHtml(m.success_effects));
+		if (m.timeout_effects && m.timeout_effects.length) lines.push("Penalty if the time runs out:<br>" + effectsHtml(m.timeout_effects));
 		const hint = {
 			ready: ["Click Start to begin this mission.", true],
-			locked: ["It cannot be started yet.", false],
-			active: [`Running, ${r?.left} days left.`, true],
+			locked: [whyLocked(m), false],
+			active: [`Running, ${left(m)} days left.`, true],
 			success: ["Succeeded.", true],
-			failed: ["Failed.", false],
+			failed: ["Failed: the time ran out.", false],
 		}[s];
 		if (hint) lines.push(`<span class="${hint[1] ? "met" : "unmet"}">${hint[0]}</span>`);
 		return lines.join("<br>");
@@ -175,7 +224,7 @@ PROTO.register("decisions", (() => {
 		const s = dstate(d);
 		el.hidden = s === "hidden";
 		if (s === "hidden") return;
-		el.className = `dec-row ${s}`;
+		el.className = `dec-row ${s} has-tip`;
 		el.setAttribute("aria-disabled", s === "open" ? "false" : "true");
 		const a = st().active[d.id];
 		let status = "", pct = 0;
@@ -186,10 +235,11 @@ PROTO.register("decisions", (() => {
 			pct = 100 * cdLeft(d) / total;
 		}
 		else if (s === "done") status = "Taken";
-		else if (s === "unavailable") status = "Conditions not met";
-		else if (s === "unaffordable") status = "Cannot afford";
-		else status = d.description || "";
-		el.querySelector(".dec-status").textContent = status;
+		else if (s === "unavailable" || s === "unaffordable") status = plain(blockers(d).join("<br>"));
+		else status = R.esc(tpl(d.description || ""));
+		const statusEl = el.querySelector(".dec-status");
+		statusEl.innerHTML = status;
+		statusEl.classList.toggle("why", s === "unavailable" || s === "unaffordable");
 		el.querySelector(".dec-bar").style.visibility = s === "active" || s === "cooldown" ? "visible" : "hidden";
 		el.querySelector(".dec-bar").classList.toggle("cd", s === "cooldown");
 		el.querySelector(".dec-bar i").style.width = pct + "%";
@@ -203,18 +253,21 @@ PROTO.register("decisions", (() => {
 		const s = mstate(m);
 		el.hidden = s === "hidden";
 		if (s === "hidden") return;
-		el.className = `mis-row ${s}`;
+		el.className = `mis-row ${s} has-tip`;
 		const r = rec(m.id);
 		const hold = days(m.hold_days);
 		let status = "", pct = 0;
 		if (s === "active") {
-			status = `${r.left} days left` + (m.complete && hold > 1 ? `, held ${r.hold} of ${hold} days` : "");
-			pct = 100 * r.left / r.total;
-		} else if (s === "success") status = "Succeeded";
-		else if (s === "failed") status = "Failed";
-		else if (s === "locked") status = "Cannot start yet";
+			status = `${left(m)} days left` + (m.complete && hold > 1 ? `, held ${r.hold} of ${hold} days` : "");
+			pct = 100 * left(m) / Math.max(1, days(m.days));
+		} else if (s === "success") status = "Reward paid";
+		else if (s === "failed") status = "The time ran out";
+		else if (s === "locked") status = whyLocked(m);
 		else status = `${days(m.days)} days to complete`;
-		el.querySelector(".mis-status").textContent = status;
+		const win = m.success_effects && m.success_effects.length ? `Reward: ${effectsInline(m.success_effects)}` : "";
+		const lose = m.timeout_effects && m.timeout_effects.length ? `Penalty: ${effectsInline(m.timeout_effects)}` : "";
+		el.querySelector(".mis-status").innerHTML = status;
+		el.querySelector(".mis-stakes").innerHTML = s === "success" ? win : s === "failed" ? lose : [win, lose].filter(Boolean).join(" &middot; ");
 		el.querySelector(".mis-bar i").style.width = pct + "%";
 		el.querySelector(".mis-bar").style.visibility = s === "active" ? "visible" : "hidden";
 		const button = el.querySelector(".start");
@@ -233,7 +286,7 @@ PROTO.register("decisions", (() => {
 		stage.querySelector(".mis-section").hidden = missions.every(m => mstate(m) === "hidden");
 		stage.querySelector(".res-strip").innerHTML = headerResources().map(id => {
 			const r = resById[id];
-			return `<span class="rs"><span class="ico">${R.esc(r.icon || "")}</span>${R.esc(r.label)} <b>${R.fmt(R.S.res[id])}</b>${r.max !== undefined ? `<span class="max">/${R.fmt(R.num(r.max))}</span>` : ""}</span>`;
+			return `<span class="rs"><span class="ico">${R.esc(r.icon || "")}</span>${R.esc(r.label)} <b>${R.whole(R.S.res[id])}</b>${r.max !== undefined ? `<span class="max">/${R.whole(R.num(r.max))}</span>` : ""}</span>`;
 		}).join("");
 	}
 
@@ -276,8 +329,8 @@ PROTO.register("decisions", (() => {
 					<div class="dec-main"><div class="dec-name"><span>${R.esc(d.name)}</span> <span class="dec-count"></span></div><div class="dec-status"></div><div class="dec-bar"><i></i></div></div>
 					<div class="dec-cost"></div>`;
 				R.setTip(el, () => decisionTip(d));
-				el.onclick = () => take(d);
-				el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); take(d); } };
+				el.onclick = () => take(d, el);
+				el.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); take(d, el); } };
 				dl.appendChild(el);
 				dEls[d.id] = el;
 			}
@@ -285,10 +338,19 @@ PROTO.register("decisions", (() => {
 			for (const m of missions) {
 				const el = document.createElement("div");
 				el.innerHTML = `<div class="dec-icon">${iconHtml(m)}</div>
-					<div class="dec-main"><div class="dec-name"><span>${R.esc(m.name)}</span> <span class="mis-badge"></span></div><div class="mis-status"></div><div class="mis-bar"><i></i></div></div>
+					<div class="dec-main"><div class="dec-name"><span>${R.esc(m.name)}</span> <span class="mis-badge"></span></div><div class="mis-status"></div><div class="mis-stakes"></div><div class="mis-bar"><i></i></div></div>
 					<div class="mis-act"><button class="hoi-btn start">Start</button></div>`;
 				R.setTip(el, () => missionTip(m));
-				el.querySelector(".start").onclick = ev => { ev.stopPropagation(); if (mstate(m) === "ready") { startMission(m, false); R.changed(); } };
+				el.onclick = () => {
+					const s = mstate(m);
+					if (s === "locked") R.refuse(el, `${R.esc(m.name)}: ${whyLocked(m)}`);
+					else if (s === "active") R.refuse(el, `${R.esc(m.name)} is already running, ${left(m)} days left`);
+				};
+				el.querySelector(".start").onclick = ev => {
+					ev.stopPropagation();
+					if (mstate(m) === "ready") { startMission(m, false); R.changed(); }
+					else R.refuse(el.querySelector(".start"), `${R.esc(m.name)}: ${whyLocked(m)}`);
+				};
 				ml.appendChild(el);
 				mEls[m.id] = el;
 			}
@@ -313,8 +375,8 @@ PROTO.register("decisions", (() => {
 				const need = Math.max(1, days(m.hold_days));
 				if (m.complete && R.test(m.complete)) r.hold += 1; else r.hold = 0;
 				if (m.complete && r.hold >= need) { finishMission(m, r, true); continue; }
-				r.left -= 1;
-				if (r.left <= 0) finishMission(m, r, false);
+				r.age += 1;
+				if (left(m) <= 0) finishMission(m, r, false);
 			}
 			autoStart();
 		},

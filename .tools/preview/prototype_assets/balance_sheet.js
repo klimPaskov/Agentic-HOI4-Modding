@@ -9,12 +9,13 @@ PROTO.register("balance_sheet", (() => {
 	const rows = B.sections.flatMap(s => s.rows);
 	const totals = B.totals || [];
 	const itemById = Object.fromEntries(rows.concat(totals).map(i => [i.id, i]));
-	const W = 560, H = 300, PAD = { l: 46, r: 16, t: 16, b: 30 };
+	const W = 560, PAD = { l: 46, r: 16, t: 16, b: 30 };
 	let els = { rows: {}, totals: {} };
 	let ui = null;
 	let hover = null;
+	let H = 300;
 
-	const st = () => (R.S.kind.sheet ||= { dry: {}, full: {} });
+	const st = () => { const s = (R.S.kind.sheet ||= { dry: {}, full: {} }); s.dec ||= {}; return s; };
 
 	// --- evaluation ------------------------------------------------------------------------------------
 	const clean = v => (Number.isFinite(v) ? v : 0).toFixed(9);
@@ -49,7 +50,10 @@ PROTO.register("balance_sheet", (() => {
 		const digits = a < 0.01 ? 4 : a < 1 ? 3 : a < 100 ? 2 : 0;
 		return String(Number(v.toFixed(digits)));
 	}
+	// A stat row that names one stored resource shows it as a whole number, as the top bar does.
+	const isStore = row => row.kind === "stat" && /^@[a-z0-9_]+$/.test(String(formula(row)));
 	function shown(row, v) {
+		if (isStore(row)) return R.whole(v);
 		if (row.kind === "income") return "+" + num3(v);
 		if (row.kind === "expense") return v === 0 ? "0" : "−" + num3(v);
 		return num3(v);
@@ -62,7 +66,7 @@ PROTO.register("balance_sheet", (() => {
 		if (typeof f === "number") return "";
 		let text = R.esc(f);
 		text = text.replace(/\$([a-z0-9_]+)/g, (m, id) => `<b>${R.esc(numById[id]?.label || id)}</b> (${R.fmt(R.S.numbers[id] ?? 0)})`);
-		text = text.replace(/@([a-z0-9_]+)/g, (m, id) => `<b>${R.esc(resById[id]?.label || id)}</b> (${R.fmt(R.S.res[id] ?? 0)})`);
+		text = text.replace(/@([a-z0-9_]+)/g, (m, id) => `<b>${R.esc(resById[id]?.label || id)}</b> (${R.whole(R.S.res[id] ?? 0)})`);
 		text = text.replace(/#([a-z0-9_]+)/g, (m, id) => id === "period" ? `days in a ${periodWord} (${DAYS})` : `<b>${R.esc(itemById[id]?.label || id)}</b> (${num3(values[id] ?? 0)})`);
 		return text;
 	}
@@ -72,8 +76,9 @@ PROTO.register("balance_sheet", (() => {
 		if (row.tooltip) lines.push(`<i>${R.esc(row.tooltip)}</i>`);
 		const sp = spell(row, values);
 		if (sp) lines.push("Formula: " + sp);
-		lines.push(`Now: <b>${num3(v)}</b> each ${periodWord}` + (row.kind !== "stat" ? `, ${num3(v / DAYS)} a day` : ""));
-		if (row.resource && row.kind !== "stat") {
+		lines.push(isStore(row) ? `Now: <b>${R.whole(v)}</b>` : `Now: <b>${num3(v)}</b> each ${periodWord}` + (row.kind !== "stat" ? `, ${num3(v / DAYS)} a day` : ""));
+		if (row.decision) lines.push("An average over the cooldown. The clock takes the decision itself, only when its cost can be paid.");
+		else if (row.resource && row.kind !== "stat") {
 			const per = sign(row) * v / DAYS;
 			lines.push(`Moves <b>${R.esc(R.label(row.resource))}</b> by <span class="${per >= 0 ? "pos" : "neg"}">${R.signed(Math.round(per * 1000) / 1000)}</span> every day the clock runs.`);
 		}
@@ -93,28 +98,98 @@ PROTO.register("balance_sheet", (() => {
 		const start = R.D.start_date ? new Date(R.D.start_date + "T12:00:00Z") : new Date(Date.UTC(1936, 0, 1, 12));
 		return new Date(start.getTime() + (R.S.day + offset) * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 	}
+	// --- the daily simulation -----------------------------------------------------------------------------
+	// The rows with no decision feed a resource a steady amount every day. A decision is taken on the day it is
+	// ready (its cooldown has ended, its rule holds, the player uses that window) and only when every cost is in
+	// store, so stores move in whole steps and never go below their floor.
+	const decisions = B.decisions || [];
+	function specs() {
+		return decisions.map(d => ({
+			id: d.id, label: d.label, when: d.while,
+			cool: Math.max(1, Math.round(R.num(d.cooldown))),
+			use: Math.min(1, Math.max(0, R.num(d.use))),
+			pays: Object.entries(d.pays || {}).map(([k, v]) => [k, R.num(v)]),
+			gives: Object.entries(d.gives || {}).map(([k, v]) => [k, R.num(v)]),
+		}));
+	}
+	function feedsOf(values) {
+		const feeds = {};
+		for (const row of rows) {
+			if (!row.resource || row.kind === "stat" || row.decision) continue;
+			feeds[row.resource] = (feeds[row.resource] || 0) + sign(row) * values[row.id] / DAYS;
+		}
+		return feeds;
+	}
+	function clampRes(id, v) {
+		const r = resById[id];
+		if (!r) return v;
+		if (r.max !== undefined) v = Math.min(v, R.num(r.max));
+		if (r.min !== undefined) v = Math.max(v, R.num(r.min));
+		return v;
+	}
+	function holds(cond, res) {
+		if (!cond) return true;
+		if (Array.isArray(cond)) return cond.every(c => holds(c, res));
+		if (cond.all) return cond.all.every(c => holds(c, res));
+		if (cond.any) return cond.any.some(c => holds(c, res));
+		if (cond.not) return !holds(cond.not, res);
+		if (cond.resource) {
+			const a = res[cond.resource] ?? 0, b = R.num(cond.value);
+			return ({ ">": a > b, ">=": a >= b, "<": a < b, "<=": a <= b, "=": a === b, "!=": a !== b })[cond.op || ">="] ?? false;
+		}
+		return R.test(cond);
+	}
+	const payText = (list, sgn) => list.filter(([, v]) => v).map(([id, v]) => `${sgn < 0 ? "−" : "+"}${num3(v)} ${R.esc(R.label(id))}`).join(", ");
+	// One day: feeds first, then each decision in order. events.take(spec) and events.block(spec, id, need, have) report what happened.
+	function stepDay(res, dec, day, sp, feeds, events) {
+		for (const id of Object.keys(feeds)) res[id] = clampRes(id, (res[id] ?? 0) + feeds[id]);
+		for (const d of sp) {
+			const s = (dec[d.id] ||= { next: 0, carry: 0, blocked: false });
+			if (d.use <= 0 || day < s.next) continue;
+			if (!holds(d.when, res)) { s.blocked = false; continue; }
+			if (s.carry + d.use < 1 - 1e-9) { s.carry += d.use; s.next = day + d.cool; continue; }
+			const lack = d.pays.find(([id, v]) => (res[id] ?? 0) < v - 1e-9);
+			if (lack) {
+				if (!s.blocked) { s.blocked = true; events.block(d, lack[0], lack[1], res[lack[0]] ?? 0); }
+				continue;
+			}
+			s.blocked = false;
+			for (const [id, v] of d.pays) res[id] = clampRes(id, res[id] - v);
+			for (const [id, v] of d.gives) res[id] = clampRes(id, (res[id] ?? 0) + v);
+			s.carry += d.use - 1;
+			s.next = day + d.cool;
+			events.take(d);
+		}
+	}
+	const cloneDec = dec => Object.fromEntries(Object.entries(dec).map(([k, v]) => [k, { ...v }]));
+
 	function project(values) {
 		const P = B.projection;
 		if (!P) return null;
 		const res = resById[P.resource];
-		const net = rows.reduce((a, r) => (r.resource === P.resource && r.kind !== "stat" ? a + sign(r) * values[r.id] / DAYS : a), 0);
 		const lo = res && res.min !== undefined ? R.num(res.min) : null;
 		const hi = res && res.max !== undefined ? R.num(res.max) : null;
 		const days = P.weeks * 7;
-		const points = [];
-		let v = R.S.res[P.resource] ?? 0, runOut = null, fills = null;
-		for (let d = 0; d <= days; d++) {
+		const sim = Object.assign({}, R.S.res);
+		const dec = cloneDec(st().dec);
+		for (const k of Object.keys(dec)) dec[k].blocked = false;
+		const sp = specs(), feeds = feedsOf(values);
+		const taken = {}, firstBlock = {};
+		let day = 0, runOut = null, fills = null;
+		const events = {
+			take: d => { taken[d.id] = (taken[d.id] || 0) + 1; },
+			block: (d, id, need, have) => { if (!firstBlock[d.id]) firstBlock[d.id] = { day, id, need, have }; if (runOut === null) runOut = day; },
+		};
+		const points = [sim[P.resource] ?? 0];
+		for (day = 1; day <= days; day++) {
+			stepDay(sim, dec, R.S.day + day, sp, feeds, events);
+			const v = sim[P.resource] ?? 0;
 			points.push(v);
-			const next = v + net;
-			if (lo !== null && runOut === null && v > lo && next <= lo) runOut = d + 1;
-			if (hi !== null && fills === null && v < hi && next >= hi) fills = d + 1;
-			v = next;
-			if (lo !== null) v = Math.max(v, lo);
-			if (hi !== null) v = Math.min(v, hi);
+			if (hi !== null && fills === null && v >= hi) fills = day;
 		}
-		if (lo !== null && runOut === null && points[0] <= lo && net < 0) runOut = 0;
-		if (hi !== null && fills === null && points[0] >= hi && net > 0) fills = 0;
-		return { P, res, net, lo, hi, days, points, runOut, fills };
+		if (hi !== null && fills === null && points[0] >= hi) fills = 0;
+		const net = (points[days] - points[0]) / days;
+		return { P, res, net, lo, hi, days, points, runOut, fills, taken, firstBlock, sp };
 	}
 	const weekOf = d => Math.max(1, Math.ceil(d / 7));
 
@@ -155,7 +230,7 @@ PROTO.register("balance_sheet", (() => {
 			const left = x > W - 150;
 			out.push(`<g class="mark ${kind}"><line x1="${x}" x2="${x}" y1="${PAD.t}" y2="${H - PAD.b}"/><circle cx="${x}" cy="${y}" r="5.5"/><text x="${x + (left ? -8 : 8)}" y="${PAD.t + 12}" text-anchor="${left ? "end" : "start"}">${R.esc(text)}</text></g>`);
 		};
-		mark(p.runOut, p.runOut === 0 ? "dry already" : `runs out wk ${weekOf(p.runOut)}`, "out");
+		mark(p.runOut, `unpaid wk ${weekOf(p.runOut)}`, "out");
 		mark(p.fills, p.fills === 0 ? "full already" : `full wk ${weekOf(p.fills)}`, "full");
 		out.push(`<line class="guide" y1="${PAD.t}" y2="${H - PAD.b}" x1="-10" x2="-10"/><rect class="catch" x="${PAD.l}" y="${PAD.t}" width="${W - PAD.l - PAD.r}" height="${H - PAD.t - PAD.b}"/>`);
 		svg.innerHTML = out.join("");
@@ -167,16 +242,43 @@ PROTO.register("balance_sheet", (() => {
 		const name = R.esc(p.res ? p.res.label : p.P.resource);
 		const cur = R.S.res[p.P.resource] ?? 0;
 		const per = `<span class="${p.net >= 0 ? "pos" : "neg"}">${R.signed(Math.round(p.net * 1000) / 1000)}</span> a day`;
-		if (p.runOut !== null && p.runOut === 0) return `<b>${name} is at its floor</b> and the sheet takes ${per}.`;
-		if (p.runOut !== null && p.runOut <= p.days) return `<b>${name} runs out in week ${weekOf(p.runOut)}</b> (day ${p.runOut}, ${R.esc(dateOf(p.runOut))}): ${num3(cur)} in store, ${per}.`;
-		if (p.fills !== null && p.fills <= p.days) return `<b>${name} is full in week ${weekOf(p.fills)}</b> (day ${p.fills}, ${R.esc(dateOf(p.fills))}): ${num3(cur)} in store, ${per}.`;
-		return `<b>${name}</b> holds for the ${p.P.weeks} weeks shown: ${num3(cur)} now, ${num3(p.points[p.days])} at the end, ${per}.`;
+		const used = p.sp.filter(d => p.taken[d.id]).map(d => `${R.esc(d.label)} x${p.taken[d.id]}`).join(", ");
+		const tail = used ? ` Taken in these weeks: ${used}.` : "";
+		const blocks = Object.entries(p.firstBlock).sort((a, b) => a[1].day - b[1].day);
+		if (blocks.length) {
+			const [id, b] = blocks[0];
+			const d = p.sp.find(x => x.id === id);
+			const more = blocks.length > 1 ? ` ${blocks.length - 1} more decision${blocks.length > 2 ? "s wait" : " waits"} for the store later.` : "";
+			return `<b>${R.esc(d.label)} cannot be paid in week ${weekOf(b.day)}</b> (day ${b.day}, ${R.esc(dateOf(b.day))}): it needs ${num3(b.need)} ${R.esc(R.label(b.id))} and ${R.whole(b.have)} is in store. It waits until the store fills again.${more}${tail}`;
+		}
+		if (p.fills !== null && p.fills <= p.days) return `<b>${name} is full in week ${weekOf(p.fills)}</b> (day ${p.fills}, ${R.esc(dateOf(p.fills))}): ${R.whole(cur)} in store, ${per}.${tail}`;
+		return `<b>${name}</b> holds for the ${p.P.weeks} weeks shown: ${R.whole(cur)} now, ${R.whole(p.points[p.days])} at the end, ${per}.${tail}`;
 	}
 
 	// --- render ----------------------------------------------------------------------------------------------
 	let lastValues = {};
+	// The title says how the decisions are used, so it follows the use sliders.
+	function titleText() {
+		const base = B.title || R.D.title;
+		if (!decisions.length) return base;
+		const uses = specs().map(d => d.use);
+		const phrase = uses.every(u => u >= 1) ? "all decisions on cooldown" : uses.every(u => u <= 0) ? "no decision taken"
+			: uses.every(u => Math.abs(u - uses[0]) < 1e-9) ? `decisions used on ${Math.round(uses[0] * 100)}% of their cooldowns` : "decisions used as set";
+		return base + ", " + phrase;
+	}
+	function fit() {
+		// The chart is as tall as the ledger beside it.
+		const chart = ui.svg && ui.svg.closest(".sheet-chart"), ledger = ui.root.querySelector(".ledger");
+		if (!chart || !ledger || !ledger.offsetHeight) return;
+		const box = ui.svg.getBoundingClientRect();
+		if (!box.width) return;
+		const extra = chart.offsetHeight - box.height;
+		const want = Math.max(220, Math.min(700, Math.round((ledger.offsetHeight - extra) * W / box.width)));
+		if (Math.abs(want - H) > 3 && ui.fits < 4) { H = want; ui.fits++; ui.svg.setAttribute("viewBox", `0 0 ${W} ${H}`); if (ui.proj) drawChart(ui.proj); }
+	}
 	function render() {
 		if (!ui) return;
+		ui.title.textContent = titleText();
 		const values = evaluate();
 		lastValues = values;
 		for (const row of rows) {
@@ -201,7 +303,7 @@ PROTO.register("balance_sheet", (() => {
 		}
 		ui.warn.hidden = !ui.warn.childElementCount;
 		const p = project(values);
-		if (p) { drawChart(p); ui.sum.innerHTML = summary(p); ui.proj = p; }
+		if (p) { ui.proj = p; drawChart(p); ui.sum.innerHTML = summary(p); ui.fits = 0; fit(); }
 	}
 
 	function build(root) {
@@ -209,9 +311,9 @@ PROTO.register("balance_sheet", (() => {
 		const body = B.sections.map(sec => `<tbody class="sec"><tr class="head"><th colspan="3">${R.esc(sec.name)}</th></tr>${sec.rows.map(r => `<tr class="row ${r.kind}" data-id="${R.esc(r.id)}"><td class="l">${R.esc(r.label)}</td><td class="v"></td><td class="d"></td></tr>`).join("")}</tbody>`).join("");
 		const foot = totals.length ? `<tbody class="totals">${totals.map(t => `<tr class="row total" data-id="${R.esc(t.id)}"><td class="l">${R.esc(t.label)}</td><td class="v"></td><td class="d"></td></tr>`).join("")}</tbody>` : "";
 		const chart = B.projection ? `<div class="sheet-chart"><h4>${R.esc(B.projection.label || "Projection")}</h4><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${R.esc(B.projection.label || "Projection")}"></svg><p class="sum"></p><p class="hint">Drawn at today's slider values over the next ${B.projection.weeks} weeks. Move a slider and the line follows.</p></div>` : "";
-		root.innerHTML = `<div class="hoi-panel sheet-window"><h3>${R.esc(B.title || R.D.title)}</h3><div class="sheet-warns" hidden></div>
+		root.innerHTML = `<div class="hoi-panel sheet-window"><h3 class="sheet-title"></h3><div class="sheet-warns" hidden></div>
 			<div class="sheet-body"><div class="ledger"><table><thead><tr><th class="l"></th><th>${R.esc(periodHead)}</th><th>a day</th></tr></thead>${body}${foot}</table></div>${chart}</div></div>`;
-		ui = { warn: root.querySelector(".sheet-warns"), svg: root.querySelector(".sheet-chart svg"), sum: root.querySelector(".sheet-chart .sum"), proj: null };
+		ui = { root, fits: 0, title: root.querySelector(".sheet-title"), warn: root.querySelector(".sheet-warns"), svg: root.querySelector(".sheet-chart svg"), sum: root.querySelector(".sheet-chart .sum"), proj: null };
 		els = { rows: {}, totals: {} };
 		root.querySelectorAll("tr.row").forEach(tr => {
 			const id = tr.dataset.id;
@@ -238,7 +340,7 @@ PROTO.register("balance_sheet", (() => {
 				const p = ui.proj;
 				if (!p || hover === null) return "";
 				const v = p.points[Math.min(hover, p.days)];
-				return `<b>Week ${Math.floor(hover / 7) + 1}, day ${hover}</b><br>${R.esc(dateOf(hover))}<br>${R.esc(p.res ? p.res.label : p.P.resource)}: <b>${num3(v)}</b>`;
+				return `<b>Week ${Math.floor(hover / 7) + 1}, day ${hover}</b><br>${R.esc(dateOf(hover))}<br>${R.esc(p.res ? p.res.label : p.P.resource)}: <b>${R.whole(v)}</b>`;
 			});
 		}
 	}
@@ -247,24 +349,25 @@ PROTO.register("balance_sheet", (() => {
 		mount(root) {
 			build(root);
 			R.onChange(render);
+			window.addEventListener("resize", () => { if (ui) { ui.fits = 0; fit(); } });
 		},
 		tick() {
 			const values = evaluate();
-			for (const row of rows) {
-				if (!row.resource || row.kind === "stat") continue;
-				R.addRes(row.resource, sign(row) * values[row.id] / DAYS);
-			}
-			// Say once when a store runs dry or fills.
 			const s = st();
+			const sp = specs();
+			stepDay(R.S.res, s.dec, R.S.day, sp, feedsOf(values), {
+				take: d => R.log(`<b>${R.esc(d.label)}</b> taken: ${[payText(d.pays, -1), payText(d.gives, 1)].filter(Boolean).join(", ")}.`),
+				block: (d, id, need, have) => R.log(`<b>${R.esc(d.label)}</b> is ready but cannot be paid: it needs ${num3(need)} ${R.esc(R.label(id))} and ${R.whole(have)} is in store.`),
+			});
+			// Say once when a store fills.
 			for (const id of new Set(rows.filter(r => r.resource).map(r => r.resource))) {
 				const r = resById[id];
 				if (!r) continue;
 				const v = R.S.res[id];
-				if (r.min !== undefined && v <= R.num(r.min)) { if (!s.dry[id]) { s.dry[id] = true; R.log(`<b>${R.esc(r.label)}</b> ran dry.`); } } else s.dry[id] = false;
 				if (r.max !== undefined && v >= R.num(r.max)) { if (!s.full[id]) { s.full[id] = true; R.log(`<b>${R.esc(r.label)}</b> is full.`); } } else s.full[id] = false;
 			}
 		},
-		reset() { R.S.kind.sheet = { dry: {}, full: {} }; },
+		reset() { R.S.kind.sheet = { dry: {}, full: {}, dec: {} }; },
 		test(cond) {
 			const key = cond.row !== undefined ? cond.row : cond.total;
 			if (key === undefined) return undefined;

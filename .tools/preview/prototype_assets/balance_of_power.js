@@ -1,10 +1,13 @@
-// Balance of power draft: a bar with two sides and ranges, a marker that drifts every day, sources that push it
-// and actions that pay to push it. The range the marker sits in gives its modifier, shown under Active effects.
+// Balance of power draft: a bar with two sides and ranges, a needle that drifts every day, sources that push it
+// and actions that pay to push it. The range the needle sits in gives its modifier, shown under Active effects.
+// The window follows the game's own: art with the two sides and the bar in its frame, the range name in the plate
+// below, and the actions as a list under it. Range names are not printed in the bar, as in the game.
 PROTO.register("balance_of_power", (() => {
 	const R = PROTO;
 	const B = R.D.balance_of_power;
 	const BOP_SOURCE = "bop";
 	const OPS = { ">": (a, b) => a > b, ">=": (a, b) => a >= b, "<": (a, b) => a < b, "<=": (a, b) => a <= b, "=": (a, b) => a === b, "!=": (a, b) => a !== b };
+	const OP_WORDS = { ">": "above", ">=": "at least", "<": "below", "<=": "at most", "=": "exactly", "!=": "not" };
 	const CENTER_COLOR = "#7b858c";
 	const ranges = B.ranges.slice().sort((a, b) => a.min - b.min);
 	const rangeById = Object.fromEntries(ranges.map(r => [r.id, r]));
@@ -13,8 +16,11 @@ PROTO.register("balance_of_power", (() => {
 	const st = () => (R.S.kind.bop ||= { value: R.num(B.start), range: null, cd: {} });
 	const clamp = v => Math.max(-1, Math.min(1, v));
 	const pts = v => Math.round(v * 1000) / 10;
-	const ptsText = v => (pts(v) > 0 ? "+" : "") + pts(v);
-	const span = r => `${pts(r.min)} to ${pts(r.max)}`;
+	// The balance itself is a stored amount and shows whole, as the game shows it. A rate keeps one decimal.
+	const sign = n => (n > 0 ? "+" : "");
+	const whole = v => sign(Math.round(v * 100)) + R.whole(v * 100);
+	const rate = v => sign(pts(v)) + R.fmt(pts(v));
+	const span = r => `${R.whole(r.min * 100)} to ${R.whole(r.max * 100)}`;
 
 	function rangeOf(v) {
 		for (const r of ranges) if (v >= r.min && v < r.max) return r;
@@ -50,13 +56,40 @@ PROTO.register("balance_of_power", (() => {
 		}
 	}
 
+	// --- conditions in words ------------------------------------------------------------------------
+	// "Deep Tide is below 85", for the line on an action and for the reason a click is refused.
+	function needText(c) {
+		if (!c) return "";
+		if (Array.isArray(c)) return c.map(needText).join(", ");
+		if (c.all) return c.all.map(needText).join(", ");
+		if (c.any) return c.any.map(needText).join(" or ");
+		if (c.text) return R.esc(c.text);
+		if (c.not) return c.not.range ? `the balance is not in ${R.esc(rangeById[c.not.range]?.name || c.not.range)}` : "not " + needText(c.not);
+		if (c.range) return `the balance is in ${R.esc(rangeById[c.range]?.name || c.range)}`;
+		if (c.bop) return `the balance is ${OP_WORDS[c.bop] || c.bop} ${R.whole(R.num(c.value) * 100)}`;
+		if (c.resource) return `${R.esc(R.label(c.resource))} is ${OP_WORDS[c.op || ">="]} ${R.fmt(R.num(c.value))}`;
+		if (c.number) return `${R.esc(R.label(c.number))} is ${OP_WORDS[c.op || ">="]} ${R.fmt(R.num(c.value))}`;
+		return R.describeCond(c);
+	}
+	function failing(c) {
+		if (!c) return null;
+		if (Array.isArray(c)) return c.map(failing).find(Boolean) || null;
+		if (c.all) return c.all.map(failing).find(Boolean) || null;
+		return R.test(c) ? null : c;
+	}
+	function failText(c) {
+		const leaf = failing(c) || c;
+		const now = leaf.resource ? ` (it is ${R.whole(R.S.res[leaf.resource] ?? 0)})` : leaf.bop ? ` (it is ${whole(st().value)})` : "";
+		return `Only while ${needText(leaf)}${now}`;
+	}
+
 	// --- actions ----------------------------------------------------------------------------------
 	const cooldownLeft = a => Math.max(0, (st().cd[a.id] || 0) - R.S.day);
-	const affordable = a => Object.entries(a.cost || {}).every(([id, v]) => (R.S.res[id] ?? 0) >= R.num(v));
+	const lacking = a => Object.entries(a.cost || {}).find(([id, v]) => (R.S.res[id] ?? 0) < R.num(v));
 	function actionState(a) {
 		if (cooldownLeft(a) > 0) return "cooldown";
 		if (!R.test(a.available)) return "unavailable";
-		if (!affordable(a)) return "poor";
+		if (lacking(a)) return "poor";
 		return "open";
 	}
 
@@ -66,11 +99,26 @@ PROTO.register("balance_of_power", (() => {
 		return entries.map(([id, v]) => `<span class="${(R.S.res[id] ?? 0) >= R.num(v) ? "met" : "unmet"}">${R.esc(R.label(id))} ${R.fmt(R.num(v))}</span>`).join(", ");
 	}
 
+	// What the action does, in short: the push on the balance and every gain it adds.
+	function effectParts(a) {
+		const d = R.num(a.delta);
+		const out = [`<span class="${d >= 0 ? "to-right" : "to-left"}">${d >= 0 ? "▶" : "◀"} Balance ${d >= 0 ? "+" : "-"}${R.fmt(pts(Math.abs(d)))} toward ${R.esc((d >= 0 ? B.right : B.left).name)}</span>`];
+		for (const e of a.effects || []) {
+			if (e.add) for (const [id, amount] of Object.entries(e.add)) {
+				const v = R.num(amount);
+				out.push(`<span class="${v >= 0 ? "pos" : "neg"}">${R.esc(R.label(id))} ${v > 0 ? "+" : ""}${R.fmt(v)}</span>`);
+			}
+			if (e.modifier) out.push(`Gains <b>${R.esc(e.modifier.name)}</b>`);
+			if (e.text) out.push(R.esc(e.text));
+		}
+		return out;
+	}
+
 	function actionTip(a) {
 		const s = actionState(a);
 		const d = R.num(a.delta);
 		const lines = [`<b>${R.esc(a.name)}</b>`, `<i>${R.esc(a.description)}</i>`];
-		lines.push(`Pushes the balance toward ${R.esc((d >= 0 ? B.right : B.left).name)} by <span class="${d >= 0 ? "pos" : "neg"}">${R.esc(pts(Math.abs(d)))}</span> points.`);
+		lines.push(`Pushes the balance toward ${R.esc((d >= 0 ? B.right : B.left).name)} by <span class="${d >= 0 ? "pos" : "neg"}">${R.fmt(pts(Math.abs(d)))}</span> points.`);
 		lines.push("Cost: " + costHtml(a));
 		if (a.cooldown !== undefined) lines.push(`Cooldown: ${R.fmt(R.num(a.cooldown))} days`);
 		if (a.available) lines.push("Available if:<br>" + R.met(a.available));
@@ -80,22 +128,34 @@ PROTO.register("balance_of_power", (() => {
 		return lines.join("<br>");
 	}
 
-	function use(a) {
-		if (actionState(a) !== "open") return;
+	function refusal(a, state) {
+		if (state === "cooldown") return `${R.esc(a.name)} is on cooldown, ready again in ${cooldownLeft(a)} days`;
+		if (state === "unavailable") return failText(a.available);
+		const [id, v] = lacking(a);
+		return `Needs ${R.fmt(R.num(v))} ${R.esc(R.label(id))} (you have ${R.whole(R.S.res[id] ?? 0)})`;
+	}
+
+	function use(a, btn) {
+		const state = actionState(a);
+		if (state !== "open") { R.refuse(btn, refusal(a, state)); return; }
 		for (const [id, v] of Object.entries(a.cost || {})) R.addRes(id, -R.num(v));
 		const d = R.num(a.delta);
 		st().value = clamp(st().value + d);
 		if (a.cooldown !== undefined) st().cd[a.id] = R.S.day + Math.round(R.num(a.cooldown));
 		R.apply(a.effects, a.name);
-		R.log(`<b>${R.esc(a.name)}</b>: the balance moves ${R.esc(pts(Math.abs(d)))} points toward ${R.esc((d >= 0 ? B.right : B.left).name)}.`);
+		R.log(`<b>${R.esc(a.name)}</b>: the balance moves ${R.fmt(pts(Math.abs(d)))} points toward ${R.esc((d >= 0 ? B.right : B.left).name)}.`);
 		settle(true);
 		R.changed();
 	}
 
 	// --- tooltips ---------------------------------------------------------------------------------
+	function effectLine(r) {
+		return [r.effects_text, r.modifier ? `${r.modifier.name}: ${r.modifier.text}` : ""].filter(Boolean);
+	}
+
 	function rangeTip(r) {
 		const side = sideOf(r);
-		const lines = [`<b>${R.esc(r.name)}</b>`, `Covers ${span(r)} points${side ? `, favours ${R.esc(side.name)}` : ", neither side"}.`, `<i>${R.esc(r.description)}</i>`];
+		const lines = [`<b>${R.esc(r.name)}</b>`, `Covers ${span(r)}${side ? `, favours ${R.esc(side.name)}` : ", neither side"}.`, `<i>${R.esc(r.description)}</i>`];
 		if (r.effects_text) lines.push(R.esc(r.effects_text));
 		if (r.modifier) lines.push(`Modifier <b>${R.esc(r.modifier.name)}</b>: ${R.esc(r.modifier.text)}`);
 		lines.push(here().id === r.id ? `<span class="met">The balance is here now.</span>` : `<span class="unmet">Its modifier is not active.</span>`);
@@ -104,9 +164,9 @@ PROTO.register("balance_of_power", (() => {
 
 	function markerTip() {
 		const t = trend();
-		const lines = [`<b>Balance ${ptsText(st().value)}</b> (value ${Math.round(st().value * 1000) / 1000})`, `In <b>${R.esc(here().name)}</b>.`, "Daily push, in points:"];
-		for (const p of t.parts) lines.push(`&nbsp;&nbsp;<span class="${p.active ? (p.per_day >= 0 ? "pos" : "neg") : "unmet"}">${R.esc(p.name)} ${p.active ? ptsText(p.per_day) : "(idle)"}</span>`);
-		lines.push(`Total <b>${ptsText(t.total)}</b> a day, <b>${ptsText(t.total * 7)}</b> a week.`);
+		const lines = [`<b>Balance ${whole(st().value)}</b>`, `In <b>${R.esc(here().name)}</b>.`, "Daily push, in points:"];
+		for (const p of t.parts) lines.push(`&nbsp;&nbsp;<span class="${p.active ? (p.per_day >= 0 ? "pos" : "neg") : "unmet"}">${R.esc(p.name)} ${p.active ? rate(p.per_day) : "(idle)"}</span>`);
+		lines.push(`Total <b>${rate(t.total)}</b> a day, <b>${rate(t.total * 7)}</b> a week.`);
 		return lines.join("<br>");
 	}
 
@@ -119,36 +179,39 @@ PROTO.register("balance_of_power", (() => {
 	}
 
 	function mount(root) {
-		const ticks = [-1, ...ranges.slice(1).map(r => r.min), 1];
 		root.innerHTML = `
 			<div class="hoi-panel bop-window" style="--left:${B.left.color};--right:${B.right.color}">
 				<h3>${R.esc(B.title || R.D.title)}</h3>
-				<div class="bop-readout"></div>
-				<div class="bop-row">
-					<div class="bop-side left has-tip" tabindex="0"><div class="icon">${iconHtml(B.left)}</div><div class="plate">${R.esc(B.left.name)}</div></div>
-					<div class="bop-barwrap">
-						<div class="bop-bar">${ranges.map(r => {
-							const mid = Math.abs((r.min + r.max) / 2);
-							return `<div class="seg has-tip" tabindex="0" data-range="${R.esc(r.id)}" style="flex:${r.max - r.min} 1 0;--c:${colorOf(r)};--dark:${(0.5 - 0.5 * mid).toFixed(2)}"><span>${R.esc(r.name)}</span></div>`;
-						}).join("")}<div class="marker has-tip" tabindex="0" aria-label="Current balance"><i class="line"></i><i class="diamond"></i></div></div>
-						<div class="bop-ticks">${ticks.map((t, i) => `<span style="left:${(t + 1) * 50}%" class="${i === 0 ? "first" : i === ticks.length - 1 ? "last" : ""}">${pts(t)}</span>`).join("")}</div>
-						<div class="bop-trend has-tip" tabindex="0"></div>
+				<div class="bop-grid">
+					<div class="bop-game">
+						<div class="bop-readout"></div>
+						<div class="bop-row">
+							<div class="bop-name">${R.esc(B.left.name)} vs. ${R.esc(B.right.name)}</div>
+							<div class="bop-side left has-tip" tabindex="0"><div class="icon">${iconHtml(B.left)}</div><div class="plate">${R.esc(B.left.name)}</div></div>
+							<div class="bop-frame"><div class="bop-bar">${ranges.map(r =>
+								`<div class="seg has-tip" tabindex="0" data-range="${R.esc(r.id)}" style="flex:${r.max - r.min} 1 0;--c:${colorOf(r)};--dark:${(0.5 - 0.5 * Math.abs((r.min + r.max) / 2)).toFixed(2)}"></div>`).join("")}<div class="marker has-tip" tabindex="0" aria-label="Current balance"><i class="line"></i><i class="diamond"></i></div></div></div>
+							<div class="bop-side right has-tip" tabindex="0"><div class="icon">${iconHtml(B.right)}</div><div class="plate">${R.esc(B.right.name)}</div></div>
+							<div class="bop-plate"></div>
+							<div class="bop-trend has-tip" tabindex="0"></div>
+						</div>
+						<section class="bop-actions"><h4>Actions</h4><div class="body"></div></section>
+						<section class="bop-sources"><h4>Sources</h4><div class="body"></div></section>
 					</div>
-					<div class="bop-side right has-tip" tabindex="0"><div class="icon">${iconHtml(B.right)}</div><div class="plate">${R.esc(B.right.name)}</div></div>
-				</div>
-				<div class="bop-lower">
-					<section class="bop-current"><h4>Current range</h4><div class="body"></div></section>
-					<section class="bop-sources"><h4>Sources</h4><div class="body"></div></section>
-					<section class="bop-actions"><h4>Actions</h4><div class="body"></div></section>
+					<div class="bop-info">
+						<section class="bop-current"><h4>Current range</h4><div class="body"></div></section>
+						<section class="bop-ranges"><h4>Ranges</h4><div class="body"></div></section>
+					</div>
 				</div>
 			</div>`;
 		ui = {
 			readout: root.querySelector(".bop-readout"),
 			marker: root.querySelector(".marker"),
+			plate: root.querySelector(".bop-plate"),
 			trend: root.querySelector(".bop-trend"),
 			current: root.querySelector(".bop-current .body"),
 			sources: root.querySelector(".bop-sources .body"),
 			actions: root.querySelector(".bop-actions .body"),
+			rangeRows: {},
 			segs: {},
 		};
 		root.querySelectorAll(".seg").forEach(el => {
@@ -160,6 +223,7 @@ PROTO.register("balance_of_power", (() => {
 		R.setTip(ui.trend, markerTip);
 		R.setTip(root.querySelector(".bop-side.left"), () => `<b>${R.esc(B.left.name)}</b><br>The balance moves here as the value falls toward -100.<br>${R.esc(ranges.filter(r => r.side === "left").map(r => r.name).join(", "))}`);
 		R.setTip(root.querySelector(".bop-side.right"), () => `<b>${R.esc(B.right.name)}</b><br>The balance moves here as the value rises toward 100.<br>${R.esc(ranges.filter(r => r.side === "right").map(r => r.name).join(", "))}`);
+		R.setTip(ui.plate, () => rangeTip(here()));
 		ui.srcRows = [];
 		const names = [{ drift: true }, ...B.sources.map(src => ({ source: src }))];
 		names.forEach((entry, i) => {
@@ -167,8 +231,8 @@ PROTO.register("balance_of_power", (() => {
 			R.setTip(row, () => {
 				const p = trend().parts[i];
 				return entry.drift
-					? `<b>Drift</b><br>The balance moves ${ptsText(p.per_day)} points a day with nothing else acting.`
-					: `<b>${R.esc(p.name)}</b><br>${ptsText(p.per_day)} points a day (${ptsText(p.per_day * 7)} a week) toward ${R.esc((p.per_day >= 0 ? B.right : B.left).name)}.<br>Active if:<br>${R.met(entry.source.active)}`;
+					? `<b>Drift</b><br>The balance moves ${rate(p.per_day)} points a day with nothing else acting.`
+					: `<b>${R.esc(p.name)}</b><br>${rate(p.per_day)} points a day (${rate(p.per_day * 7)} a week) toward ${R.esc((p.per_day >= 0 ? B.right : B.left).name)}.<br>Active if:<br>${R.met(entry.source.active)}`;
 			});
 			ui.sources.appendChild(row);
 			ui.srcRows.push(row);
@@ -176,11 +240,23 @@ PROTO.register("balance_of_power", (() => {
 		ui.net = document.createElement("div");
 		ui.net.className = "src-row net";
 		ui.sources.appendChild(ui.net);
+		ui.rangesBody = root.querySelector(".bop-ranges .body");
+		ranges.forEach(r => {
+			const row = document.createElement("div");
+			const side = sideOf(r);
+			row.className = "range-row";
+			row.style.cssText = `--c:${colorOf(r)}`;
+			row.innerHTML = `<div class="top"><i class="sw"></i><b>${R.esc(r.name)}</b><span class="sp">${span(r)}</span><span class="here-mark"></span></div>`
+				+ `<div class="fx">${effectLine(r).map(t => R.esc(t)).join("<br>") || "No effect."}</div>`;
+			R.setTip(row, () => rangeTip(r));
+			ui.rangesBody.appendChild(row);
+			ui.rangeRows[r.id] = row;
+		});
 		ui.actionBtns = B.actions.map(a => {
 			const btn = document.createElement("button");
 			btn.type = "button";
 			R.setTip(btn, () => actionTip(a));
-			btn.onclick = () => use(a);
+			btn.onclick = () => use(a, btn);
 			ui.actions.appendChild(btn);
 			return btn;
 		});
@@ -196,36 +272,45 @@ PROTO.register("balance_of_power", (() => {
 		const t = trend();
 		const side = sideOf(r);
 		for (const [id, el] of Object.entries(ui.segs)) el.classList.toggle("here", id === r.id);
+		for (const [id, el] of Object.entries(ui.rangeRows)) {
+			el.classList.toggle("here", id === r.id);
+			el.querySelector(".here-mark").textContent = id === r.id ? "the balance is here" : "";
+		}
 		ui.marker.style.left = (s.value + 1) * 50 + "%";
-		ui.readout.innerHTML = `<span class="lbl">Balance</span> <b>${ptsText(s.value)}</b> <span class="lbl">in</span> <b style="color:${colorOf(r)}">${R.esc(r.name)}</b>`;
+		ui.readout.innerHTML = `<span class="lbl">Balance</span> <b>${whole(s.value)}</b> <span class="lbl">from -100 (${R.esc(B.left.name)}) to +100 (${R.esc(B.right.name)})</span>`;
+		ui.plate.textContent = r.name;
+		ui.plate.style.color = colorOf(r);
 		const dir = Math.abs(t.total) < 1e-9 ? "steady" : t.total > 0 ? "right" : "left";
 		const arrows = Math.abs(pts(t.total)) >= 0.5 ? 2 : 1;
 		ui.trend.className = `bop-trend has-tip ${dir}`;
-		ui.trend.style.left = Math.min(92, Math.max(8, (s.value + 1) * 50)) + "%";
-		ui.trend.innerHTML = dir === "steady" ? `<span class="arrow">◆</span> steady` : `<span class="arrow">${(dir === "right" ? "▶" : "◀").repeat(arrows)}</span> ${ptsText(t.total)} a day`;
+		ui.trend.innerHTML = dir === "steady" ? `<span class="arrow">◆</span> steady`
+			: `<span class="arrow">${(dir === "right" ? "▶" : "◀").repeat(arrows)}</span> ${rate(t.total)} a day toward ${R.esc((dir === "right" ? B.right : B.left).name)}`;
 
 		ui.current.innerHTML = `
 			<div class="name" style="color:${colorOf(r)}">${R.esc(r.name)}</div>
-			<div class="meta">Covers ${span(r)} points${side ? `, favours ${R.esc(side.name)}` : ""}</div>
+			<div class="meta">Balance ${whole(s.value)}. Covers ${span(r)}${side ? `, favours ${R.esc(side.name)}` : ", neither side"}</div>
 			<p>${R.esc(r.description)}</p>
 			${r.effects_text ? `<p>${R.esc(r.effects_text)}</p>` : ""}
-			${r.modifier ? `<div class="mod-line"><b>${R.esc(r.modifier.name)}</b>: ${R.esc(r.modifier.text)}</div>` : `<div class="mod-line none">No modifier in this range.</div>`}`;
+			${r.modifier ? `<div class="mod-line"><b>${R.esc(r.modifier.name)}</b>: ${R.esc(r.modifier.text)}</div>` : ""}`;
 
 		t.parts.forEach((p, i) => {
 			const row = ui.srcRows[i];
 			row.className = `has-tip src-row ${p.active ? "on" : "off"}`;
-			row.innerHTML = `<span class="n">${R.esc(p.name)}</span><span class="w ${p.per_day >= 0 ? "right" : "left"}">${p.active ? ptsText(p.per_day * 7) : "idle"}</span>`;
+			row.innerHTML = `<span class="n">${R.esc(p.name)}</span><span class="w ${p.per_day >= 0 ? "right" : "left"}">${p.active ? rate(p.per_day * 7) + " a week" : "idle"}</span>`;
 		});
-		ui.net.innerHTML = `<span class="n">Net a week</span><span class="w ${t.total >= 0 ? "right" : "left"}">${ptsText(t.total * 7)}</span>`;
+		ui.net.innerHTML = `<span class="n">Net a week</span><span class="w ${t.total >= 0 ? "right" : "left"}">${rate(t.total * 7)}</span>`;
 
 		B.actions.forEach((a, i) => {
 			const state = actionState(a);
 			const d = R.num(a.delta);
 			const btn = ui.actionBtns[i];
-			btn.className = `hoi-btn has-tip bop-action ${state === "open" ? "" : "disabled"} ${d >= 0 ? "to-right" : "to-left"}`;
+			btn.className = `has-tip bop-action ${state}`;
 			btn.setAttribute("aria-disabled", state === "open" ? "false" : "true");
 			const cd = cooldownLeft(a);
-			btn.innerHTML = `<span class="top"><b>${R.esc(a.name)}</b><span class="push">${d >= 0 ? "▶" : "◀"} ${R.esc(pts(Math.abs(d)))}</span></span><span class="cost">${costHtml(a)}</span>${cd > 0 ? `<span class="cd">Ready in ${cd} days</span>` : ""}`;
+			const cond = a.available ? `<span class="need ${R.test(a.available) ? "met" : "unmet"}">Only while ${needText(a.available)}</span>` : "";
+			btn.innerHTML = `<span class="top"><b>${R.esc(a.name)}</b>${cd > 0 ? `<span class="cd">Ready in ${cd} days</span>` : a.cooldown !== undefined ? `<span class="cdn">Cooldown ${R.fmt(R.num(a.cooldown))} days</span>` : ""}</span>`
+				+ `<span class="cost">Costs ${costHtml(a)}</span><span class="fx">${effectParts(a).join(", ")}</span>${cond}`;
+			void d;
 		});
 	}
 
@@ -248,7 +333,7 @@ PROTO.register("balance_of_power", (() => {
 		},
 		describe(cond) {
 			if (cond.range !== undefined) return `Balance of power is in: ${R.esc(rangeById[cond.range]?.name || cond.range)}`;
-			if (cond.bop !== undefined) return `Balance of power ${R.esc(cond.bop)} ${pts(R.num(cond.value))} points`;
+			if (cond.bop !== undefined) return `Balance of power ${R.esc(cond.bop)} ${R.whole(R.num(cond.value) * 100)} points`;
 			return undefined;
 		},
 	};
