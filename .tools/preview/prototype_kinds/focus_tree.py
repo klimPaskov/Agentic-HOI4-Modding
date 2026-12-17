@@ -48,6 +48,10 @@ def plan_faults(design: Dict[str, Any], plan: Dict[str, Any], drafted: Dict[Any,
 			sprites = [i.get("sprite") for i in plan_focus.get("icons") or [] if isinstance(i, dict)]
 			if icon not in sprites:
 				faults.append(f"focus '{fid}': the Agent Tools plan has icon {sprites or 'none'}, the design says {icon}. Set the plan's icon to the design's")
+	palettes = plan.get("continuousFocusPaletteIds") or []
+	wanted = [p for p in (design.get("focus_tree") or {}).get("continuous_palette_ids") or [] if isinstance(p, str)]
+	if sorted(palettes) != sorted(wanted):
+		faults.append(f"focus_tree.agent_tools.plan.continuousFocusPaletteIds is {palettes}, the design names {wanted} (focus_tree.continuous_palette_ids). The base game's palette is not the mod's: empty it, hoi4.focus_rewrite accepts an empty list")
 	continuous = plan.get("continuousFocusIds")
 	if continuous:
 		faults.append(f"focus_tree.agent_tools.plan.continuousFocusIds lists {len(continuous)} continuous focuses ({', '.join(str(c) for c in continuous[:3])}...) that are not the draft's own: empty it, the draft has none")

@@ -600,9 +600,7 @@
 			"plan": {
 				"branchGroups": [],
 				"continuousFocusIds": [],
-				"continuousFocusPaletteIds": [
-					"generic_focus"
-				],
+				"continuousFocusPaletteIds": [],
 				"countryAssignment": {
 					"countryTags": [
 						"KSM"

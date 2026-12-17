@@ -2,7 +2,7 @@
 PROTO.register("focus_tree", (() => {
 	const R = PROTO;
 	const T = R.D.focus_tree;
-	const XU = 66, YU = 100, NODE_W = 124, ICON = 56, NODE_H = 78, PAD_BOTTOM = 70;
+	const XU = 66, YU = 120, NODE_W = 124, ICON = 56, NODE_H = 78, PAD_BOTTOM = 70;
 	const byId = Object.fromEntries(T.focuses.map(f => [f.id, f]));
 	// Every place comes from HOI4 Agent Tools (focus_tree.agent_tools.layout), the one layout logic. The page keeps them apart from
 	// the design's focuses, so an export never writes a place of its own into them.
@@ -52,7 +52,7 @@ PROTO.register("focus_tree", (() => {
 		const busy = s === "open" && st().current && st().current !== f.id;
 		const hint = busy ? `Cannot start now: already working on ${R.esc(byId[st().current].name)}.`
 			: { open: "Click to start this focus.", current: "In progress.", done: "Completed.", locked: "Complete the required focuses first.", excluded: "A mutually exclusive focus was taken.", unavailable: "Its conditions are not met yet." }[s];
-		return `<span class="${(s === "open" && !busy) || s === "done" ? "met" : "unmet"}">${hint}</span>`;
+		return `<span class="${(s === "open" && !busy) || s === "done" ? "met" : s === "current" ? "neutral" : "unmet"}">${hint}</span>`;
 	}
 	// The small tooltip of a hover: the name, the length and what a click does. The full text is pinned on a click.
 	function shortTip(f) {
@@ -71,12 +71,70 @@ PROTO.register("focus_tree", (() => {
 		return { left: (p.x - minX) * XU + T.pad, top: p.y * YU + 16 };
 	}
 
-	// Every required parent has its own line into the child, entering at its own point of the child's top edge: two required
-	// parents do not look like one parent that splits. A line from an OR group is dashed, as in the game.
+	// --- links ----------------------------------------------------------------------------------------
+	// A link is an elbow (down, across, down) unless that crosses another focus's box. Then it is routed around the boxes on a coarse
+	// grid, with few turns, so a moved focus never has a link running through three others.
+	const BOX_H = 86, CELL = 6;
+	const crosses = (pts, rects) => {
+		for (let i = 0; i + 1 < pts.length; i++) {
+			const [xa, ya] = pts[i], [xb, yb] = pts[i + 1];
+			const x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), y0 = Math.min(ya, yb), y1 = Math.max(ya, yb);
+			if (rects.some(r => x1 > r.left - 2 && x0 < r.left + NODE_W + 2 && y1 > r.top - 2 && y0 < r.top + BOX_H + 2)) return true;
+		}
+		return false;
+	};
+	function route(from, to, rects, width, height) {
+		const cols = Math.ceil(width / CELL) + 2, rows = Math.ceil(height / CELL) + 2;
+		const blocked = new Uint8Array(cols * rows);
+		for (const r of rects) {
+			const pad = 3;
+			for (let cy = Math.max(0, Math.floor((r.top - pad) / CELL)); cy <= Math.min(rows - 1, Math.floor((r.top + BOX_H + pad) / CELL)); cy++) {
+				for (let cx = Math.max(0, Math.floor((r.left - pad) / CELL)); cx <= Math.min(cols - 1, Math.floor((r.left + NODE_W + pad) / CELL)); cx++) blocked[cy * cols + cx] = 1;
+			}
+		}
+		const s = { cx: Math.floor(from.x / CELL), cy: Math.floor((from.y + 3) / CELL) }, g = { cx: Math.floor(to.x / CELL), cy: Math.floor((to.y - 3) / CELL) };
+		blocked[s.cy * cols + s.cx] = 0; blocked[g.cy * cols + g.cx] = 0;
+		const DIRS = [[0, 1], [1, 0], [-1, 0], [0, -1]]; // down first, as a link leaves and enters downward
+		const best = new Map(), prev = new Map(), heap = [];
+		const push = (cost, key) => { heap.push([cost, key]); let i = heap.length - 1; while (i > 0) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
+		const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { let m = i; const l = 2 * i + 1, r = l + 1; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+		const startKey = (s.cy * cols + s.cx) * 4;
+		best.set(startKey, 0); push(0, startKey);
+		let goalKey = null;
+		while (heap.length) {
+			const [cost, key] = pop();
+			if (cost > best.get(key)) continue;
+			const dir = key % 4, cell = (key - dir) / 4, cx = cell % cols, cy = (cell - cx) / cols;
+			if (cx === g.cx && cy === g.cy && dir === 0) { goalKey = key; break; }
+			for (let d = 0; d < 4; d++) {
+				const nx = cx + DIRS[d][0], ny = cy + DIRS[d][1];
+				if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || blocked[ny * cols + nx]) continue;
+				const nk = (ny * cols + nx) * 4 + d, nc = cost + 1 + (d === dir ? 0 : 6);
+				if (nc < (best.get(nk) ?? Infinity)) { best.set(nk, nc); prev.set(nk, key); push(nc, nk); }
+			}
+		}
+		if (goalKey === null) return null;
+		const cells = [];
+		for (let k = goalKey; k !== undefined; k = prev.get(k)) { const dir = k % 4, cell = (k - dir) / 4; cells.push([(cell % cols) * CELL + CELL / 2, Math.floor(cell / cols) * CELL + CELL / 2, dir]); }
+		cells.reverse();
+		const pts = [[from.x, from.y]];
+		for (let i = 1; i + 1 < cells.length; i++) if (cells[i][2] !== cells[i + 1][2]) pts.push([cells[i][0], cells[i][1]]);
+		pts.push([to.x, to.y]);
+		// The first and last drops use the real x of the line, and every corner next to them follows.
+		const sx = cells[0][0], gx = cells[cells.length - 1][0];
+		for (let i = 1; i < pts.length - 1; i++) { if (pts[i][0] === sx && i === 1) pts[i][0] = from.x; if (pts[i][0] === gx && i === pts.length - 2) pts[i][0] = to.x; }
+		const out = [pts[0]];
+		for (const q of pts.slice(1)) out.push(q);
+		return out;
+	}
+
+	// Every required parent has its own line into the focus, entering at its own point of the top edge, with the horizontals at least
+	// 10 px apart: two required parents do not look like one parent that splits. A line from an OR group is dashed, as in the game.
 	function drawLines(svg, width, height) {
 		svg.setAttribute("width", width);
 		svg.setAttribute("height", height);
 		const parts = [];
+		const rects = T.focuses.map(f => ({ id: f.id, ...position(f) }));
 		for (const f of T.focuses) {
 			const to = position(f);
 			const incoming = [];
@@ -85,15 +143,21 @@ PROTO.register("focus_tree", (() => {
 			}
 			incoming.sort((a, b) => a.from.left - b.from.left);
 			const n = incoming.length;
-			const step = n > 1 ? Math.min(14, 44 / (n - 1)) : 0;
+			const step = n > 1 ? Math.min(24, 60 / (n - 1)) : 0;
 			incoming.forEach((line, i) => {
 				const x1 = line.from.left + NODE_W / 2, y1 = line.from.top + NODE_H;
 				const x2 = to.left + NODE_W / 2 + (i - (n - 1) / 2) * step, y2 = to.top + 4;
-				// The lines that run furthest sideways bend lowest, so a horizontal never crosses the drop of another line.
+				// The line that runs furthest sideways bends lower, so a horizontal never crosses the drop of another line.
 				const level = x1 < to.left + NODE_W / 2 ? i : n - 1 - i;
-				const mid = y2 - 10 - 4 * Math.min(level, 3);
+				const mid = y2 - 8 - 12 * Math.min(level, 1);
+				let pts = [[x1, y1], [x1, mid], [x2, mid], [x2, y2]];
+				const others = rects.filter(r => r.id !== f.id && r.id !== line.id);
+				if (crosses(pts, others)) {
+					const around = route({ x: x1, y: y1 }, { x: x2, y: y2 }, rects.filter(r => r.id !== line.id && r.id !== f.id), width, height);
+					if (around) pts = around;
+				}
 				const cls = `link ${line.or ? "or" : "and"} ${done(line.id) ? "lit" : ""}`;
-				parts.push(`<path class="${cls}" d="M${x1},${y1} V${mid} H${x2} V${y2}"/>`);
+				parts.push(`<path class="${cls}" data-from="${line.id}" data-to="${f.id}" d="M${pts.map(q => q.join(",")).join(" L")}"/>`);
 			});
 			for (const id of f.mutually_exclusive || []) {
 				if (id < f.id || !byId[id]) continue;
@@ -138,7 +202,7 @@ PROTO.register("focus_tree", (() => {
 			panel.querySelector(".cancel").onclick = () => { R.log(`Cancelled <b>${R.esc(cur.name)}</b>, its progress is lost.`); st().current = null; st().progress = 0; R.changed(); };
 		} else {
 			const count = Object.keys(st().done).length;
-			panel.innerHTML = `<span class="lbl">No focus selected.</span> Pick an open focus. <span class="days">${count} of ${T.focuses.length} completed</span>`;
+			panel.innerHTML = `<span class="lbl">No focus in progress.</span> Pick an open focus. <span class="days">${count} of ${T.focuses.length} completed</span>`;
 		}
 	}
 

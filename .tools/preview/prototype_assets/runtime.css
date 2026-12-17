@@ -81,3 +81,4 @@ body>header{position:static}
 .tv-bar .tv-relayout{min-width:112px}
 .tv-bar .tv-relayout.armed{min-width:150px;color:#fff;box-shadow:inset 0 0 0 1px var(--hoi-red);background:linear-gradient(180deg,#7a3430,#4e1f1c)}
 .paid{color:var(--hoi-text)}
+.neutral{color:var(--hoi-text)}
