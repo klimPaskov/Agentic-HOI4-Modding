@@ -1,0 +1,81 @@
+{
+ "schema": "hoi4-prototype/1",
+ "kind": "tech_tree",
+ "slug": "kessmark-research",
+ "title": "Highland sciences",
+ "start_date": "1936-01-01",
+ "loop": "The Kessmark Highland League starts with two research slots and three folders: alpine infantry for the Alpine Corps, cable railways for the Survey Archive, and hydro dams for the Highland Ironworks. The player puts open technologies into the slots, and each day every slot gains progress. A technology researched before its year takes longer for each year ahead, so the player weighs an early alpine jump against the Pass Tolls and the political power it could have gone to. Two technologies exclude each other, and one grants a third slot, so the choice of order decides how fast the rest of the tree opens.",
+ "numbers": [
+  {"id": "base_slots", "label": "Research slots", "value": 2, "min": 1, "max": 4, "step": 1, "source": "vanilla", "ref": "common/defines/00_defines.lua line 305, BASE_RESEARCH_SLOTS = 2"},
+  {"id": "base_days", "label": "Base research time", "value": 110, "min": 40, "max": 220, "step": 10, "unit": "days", "source": "vanilla", "ref": "common/defines/00_defines.lua line 713, BASE_TECH_COST = 110, multiplied by each technology's cost and the ahead of time penalty"},
+  {"id": "ahead_penalty", "label": "Ahead of time penalty", "value": 2, "min": 0, "max": 3, "step": 0.1, "unit": "per year ahead", "source": "vanilla", "ref": "common/defines/00_defines.lua line 712, BASE_YEAR_AHEAD_PENALTY_FACTOR = 2", "note": "The page adds this factor once for each year ahead. How the game combines it with a technology's own ratio is not read here."},
+  {"id": "pp_per_day", "label": "Political power gain", "value": 2, "min": 0.5, "max": 4, "step": 0.25, "unit": "a day", "source": "vanilla", "ref": "base political power gain of a country in the base game, 2 a day before modifiers"},
+  {"id": "toll_daily", "label": "Pass Tolls daily gain", "value": 0.12, "min": 0, "max": 0.5, "step": 0.01, "unit": "a day", "source": "mod", "ref": "common/scripted_effects/KSM_dynamic_effects.txt, @KSM_toll_daily_gain_x100 = 12 (0.12 a day)"},
+  {"id": "cable_tolls", "label": "Survey toll gain", "value": 0.04, "min": 0, "max": 0.15, "step": 0.01, "unit": "a day", "source": "design", "ref": "chosen so two survey technologies raise the 0.12 daily tolls by about two thirds"},
+  {"id": "manual_pp", "label": "Printed manuals political power", "value": 40, "min": 0, "max": 100, "step": 5, "source": "design", "ref": "about 20 days of the base political power gain, the price of printing the manuals for every canton"}
+ ],
+ "resources": [
+  {"id": "political_power", "label": "Political power", "icon": "⚖", "start": 50, "min": 0, "max": 2000, "per_day": "$pp_per_day", "description": "Spent on decisions and advisors."},
+  {"id": "pass_tolls", "label": "Pass Tolls", "icon": "▲", "start": 25, "min": 0, "max": 100, "per_day": "$toll_daily", "description": "The League's own store, 0 to 100, collected at the mountain passes. It rises each day and with technologies and pays for the High Passes decisions."}
+ ],
+ "tech_tree": {
+  "title": "Highland sciences",
+  "slots": "$base_slots",
+  "base_days": "$base_days",
+  "ahead_penalty_per_year": "$ahead_penalty",
+  "folders": [
+   {"id": "alpine", "name": "Alpine Infantry"},
+   {"id": "cable", "name": "Cable Railways"},
+   {"id": "hydro", "name": "Hydro Dams"}
+  ],
+  "techs": [
+   {"id": "frost_tempered_kit", "name": "Frost-Tempered Kit", "folder": "alpine", "year": 1936, "y": 1, "icon": "GFX_tech_recon_medium", "cost": 1.0,
+    "description": "Boots and kit tested on glacier ice shrug off the cold that stops lowland columns, as the Peak Wardens always made them.",
+    "effects": [{"add": {"pass_tolls": 5}}, {"text": "Infantry equipment: +5% production speed"}]},
+   {"id": "ridge_signals", "name": "Ridge Signals", "folder": "alpine", "year": 1936, "y": 0, "icon": "GFX_tech_signal_company_medium", "cost": 1.0, "prerequisites": ["frost_tempered_kit"],
+    "description": "Heliograph posts along the ridges relay every sighting down to the valley commands.",
+    "effects": [{"text": "Mountain detection: +10%"}]},
+   {"id": "high_altitude_gear", "name": "High Altitude Gear", "folder": "alpine", "year": 1937, "y": 2, "icon": "GFX_tech_field_hospital_medium", "cost": 1.2, "prerequisites": ["frost_tempered_kit"],
+    "description": "Ropes, crampons and thin-air training let our troops fight above the height where lowland columns turn back.",
+    "effects": [{"text": "Mountain movement: +40%"}]},
+   {"id": "skirmisher_doctrine", "name": "Skirmisher Doctrine", "folder": "alpine", "year": 1938, "y": 0, "icon": "GFX_tech_engineers_medium", "cost": 1.3, "prerequisites": ["ridge_signals"], "xor": ["fortress_doctrine"],
+    "description": "Fast ridge raiders for the Three Banners. The staff cannot train both this and the fortress lines.",
+    "effects": [{"text": "Infantry attack: +20%"}, {"add": {"pass_tolls": 5}}]},
+   {"id": "fortress_doctrine", "name": "Fortress Doctrine", "folder": "alpine", "year": 1938, "y": 1, "icon": "GFX_tech_field_hospital_medium", "cost": 1.3, "prerequisites": ["ridge_signals"], "xor": ["skirmisher_doctrine"],
+    "description": "Fortified pass lines where the Peak Wardens wait. The staff cannot train both this and the raiders.",
+    "effects": [{"text": "Defence: +25%"}, {"add": {"pass_tolls": 5}}]},
+   {"id": "alpine_doctrine", "name": "Alpine Doctrine", "folder": "alpine", "year": 1939, "y": 1, "icon": "GFX_tech_recon_medium", "cost": 1.6, "prerequisites": ["ridge_signals", "high_altitude_gear"],
+    "description": "Armies that fight from the heights, as the first wardens did before the League was formed.",
+    "effects": [{"modifier": {"name": "Alpine doctrine", "text": "Pass Tolls +0.03 a day", "per_day": {"pass_tolls": 0.03}}}]},
+
+   {"id": "survey_charts", "name": "Survey Charts", "folder": "cable", "year": 1936, "y": 0, "icon": "GFX_tech_recon_medium", "cost": 0.8,
+    "description": "Old route surveys from the Survey Archive, copied before they crumble.",
+    "effects": [{"modifier": {"name": "Survey study", "text": "Pass Tolls +{$cable_tolls} a day", "per_day": {"pass_tolls": "$cable_tolls"}}}]},
+   {"id": "cantonal_engineers", "name": "Cantonal Engineers", "folder": "cable", "year": 1937, "y": 0, "icon": "GFX_tech_signal_company_medium", "cost": 1.2, "prerequisites": ["survey_charts"],
+    "description": "The Alpine Schools train a third team of engineers, and the Council of Cantons funds it.",
+    "effects": [{"add_slot": 1}]},
+   {"id": "gradient_tables", "name": "Gradient Tables", "folder": "cable", "year": 1937, "y": 1, "icon": "GFX_tech_engineers_medium", "cost": 1.1, "prerequisites": ["survey_charts"],
+    "description": "Tables of every gradient, a century of them, ready for the Toll Stations.",
+    "effects": [{"modifier": {"name": "Gradient tables", "text": "Pass Tolls +{$cable_tolls} a day", "per_day": {"pass_tolls": "$cable_tolls"}}}, {"add": {"pass_tolls": 10}}]},
+   {"id": "printed_manuals", "name": "Printed Manuals", "folder": "cable", "year": 1938, "y": 0, "icon": "GFX_tech_field_hospital_medium", "cost": 1.4, "prerequisites": ["cantonal_engineers"],
+    "description": "Standard manuals that keep a lesson whole for the next class of engineers.",
+    "effects": [{"add": {"political_power": "$manual_pp"}}, {"text": "Research speed: +5%"}]},
+
+   {"id": "tunnel_blasting", "name": "Tunnel Blasting", "folder": "hydro", "year": 1936, "y": 0, "icon": "GFX_concentrated_industry_medium", "cost": 1.0,
+    "description": "The Highland Ironworks learns to blast long tunnels through granite.",
+    "effects": [{"text": "Industrial capacity: +5%"}]},
+   {"id": "turbine_halls", "name": "Turbine Halls", "folder": "hydro", "year": 1937, "y": 0, "icon": "GFX_concentrated_industry2_medium", "cost": 1.2, "prerequisites": ["tunnel_blasting"],
+    "description": "Turbines in the mountain streams feed the foundries without coal.",
+    "effects": [{"modifier": {"name": "Hydro power", "text": "Pass Tolls +0.02 a day", "per_day": {"pass_tolls": 0.02}}}]},
+   {"id": "glacier_concrete", "name": "Glacier Concrete", "folder": "hydro", "year": 1938, "y": 1, "icon": "GFX_dispersed_industry_medium", "cost": 1.3, "prerequisites": ["tunnel_blasting"],
+    "description": "A binder that cures in frost and sets harder than any quarry stone.",
+    "effects": [{"add": {"political_power": 25}}, {"text": "Infrastructure: +10% construction speed"}]},
+   {"id": "cavern_foundries", "name": "Cavern Foundries", "folder": "hydro", "year": 1939, "y": 0, "icon": "GFX_concentrated_industry3_medium", "cost": 1.6, "prerequisites": ["turbine_halls", "glacier_concrete"],
+    "description": "Foundries cut into the mountain, cooled by meltwater.",
+    "effects": [{"text": "Factories: +10% production efficiency"}]},
+   {"id": "highland_synthesis", "name": "Highland Synthesis", "folder": "hydro", "year": 1940, "y": 0, "icon": "GFX_concentrated_industry5_medium", "cost": 2.0, "prerequisites": ["cavern_foundries", "printed_manuals"],
+    "description": "Old surveys and new foundries meet. The League Complete has the tools it needed.",
+    "effects": [{"add": {"pass_tolls": 15}}, {"text": "Research speed: +10%"}]}
+  ]
+ }
+}
