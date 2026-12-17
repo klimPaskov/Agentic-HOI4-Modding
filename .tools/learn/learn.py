@@ -828,6 +828,19 @@ def write_doc(doc: Doc) -> None:
 		raise Refused(f"cannot write {doc.path}: {error}") from error
 
 
+def record_use(ctx: Context, item_ids: Sequence[str]) -> None:
+	"""Count a use the kit observed itself (a commit rule whose command ran), so curate sees the item is in use."""
+	for scope in ("project", "user"):
+		doc = open_doc(stores(ctx)[scope])
+		changed = False
+		for item in doc.items():
+			if item.id in item_ids and (item.used == 0 or item.last != ctx.today):
+				doc.replace(replace(item, used=item.used + 1, last=ctx.today, status="active" if item.status == "stale" else item.status))
+				changed = True
+		if changed:
+			write_doc(doc)
+
+
 def command_used(ctx: Context, item_id: str, contradicted: bool) -> int:
 	store, doc, item = locate(ctx, item_id)
 	if contradicted:
@@ -1113,7 +1126,9 @@ def curate_store(ctx: Context, store: Store) -> List[str]:
 	"""Mark unconfirmed agent-origin items stale and archive disputed ones; the user's own items never expire.
 
 	Age alone never hides or archives a lesson, because agents seldom run `used`: a stale item stays in the digest.
-	Stale items leave only when the store passes ROOM_SHARE of its cap, oldest first, so a full store makes room.
+	Stale items leave only when the store passes ROOM_SHARE of its cap, oldest first, so a full store makes room, and only
+	items with recorded use: `used` stayed 0 on every item in the learning tests of 17 Dec 2026, so an item with no
+	recorded use may be one in daily use. A full store then refuses new notes with the reason instead of losing one.
 	"""
 	doc = open_doc(store)
 	notes: List[str] = []
@@ -1133,7 +1148,7 @@ def curate_store(ctx: Context, store: Store) -> List[str]:
 			notes.append(f"{item.id} stale (not confirmed for {days} days)")
 	if store.cap is None:
 		return notes
-	stale = sorted((item for item in doc.items() if item.status == "stale" and item.origin != "user"
+	stale = sorted((item for item in doc.items() if item.status == "stale" and item.origin != "user" and item.used > 0
 		and age_days(ctx.today, item.last or item.date) >= ARCHIVE_DAYS), key=lambda item: item.last or item.date)
 	for item in stale:
 		if chars(doc.items()) <= store.cap * ROOM_SHARE:
@@ -1301,10 +1316,91 @@ def command_hook(ctx: Context, event_text: str) -> int:
 			if not ran(target, command[:found.start()]) and not any(ran(target, text) for name, text in after if name == "Bash")]
 	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
 		return 0
+	try:
+		if not missing:
+			record_use(ctx, [item_id for item_id, _ in rules])
+	except Exception:  # noqa: BLE001 - counting is best effort
+		pass
 	for item_id, target in missing:
 		print(f"BLOCKED by lesson {item_id}: run `sh .tools/py.sh {target}` and read its answer before you commit (it must run "
 			"after your last file edit). Then commit again.", file=sys.stderr)
 	return 2 if missing else 0
+
+
+# The prompt hook stores a commit rule only from the user's own short typed message (17 Dec 2026): a small model kept
+# "before every commit, run the gate" in its digest yet never wrote it down with its command in two of four runs.
+PROMPT_MAX = 600
+PROMPT_MAX_LINES = 4
+RECURRING = re.compile(r"(?i)\bbefore (?:every|each|any) commit|\b(?:always|from now on|every time)\b")
+NEGATED = re.compile(r"(?i)\b(?:do not|don't|dont|never|no need to|stop running|skip|without running|instead of)\b")
+QUESTION_START = re.compile(r"(?i)^(?:how|why|what|when|where|which|who|should|shall|do|does|did|can|could|would|is|are|will|may)\b")
+MACHINE_TEXT = re.compile(r"(?i)<(?:cross-session-message|pasted[_-]content|task-notification|system-reminder|command-)|^\s*```", re.M)
+QUOTED = re.compile(r"\"[^\"]*\"|\u201c[^\u201d]*\u201d")
+
+
+def prompt_rule(ctx: Context, text: str) -> Tuple[str, str]:
+	"""Classify a user message: ("store", sentence) for a stated standing commit rule naming an existing kit command,
+	("ask", sentence) when it may be one, or ("", "") for everything else (a question, a negation, a one-time request,
+	a quoted rule, pasted or machine text)."""
+	if not text.strip() or MACHINE_TEXT.search(text):
+		return "", ""
+	lines = [line for line in text.splitlines() if not line.lstrip().startswith(">")]
+	certain_size = len(text) <= PROMPT_MAX and len([line for line in lines if line.strip()]) <= PROMPT_MAX_LINES
+	for sentence in re.split(r"(?<=[.!?])\s+|\n+", "\n".join(lines)):
+		plain = sentence.replace("`", " ").strip()
+		command = KIT_COMMAND.search(plain)
+		if not command or not BEFORE_COMMIT.search(plain) and not RECURRING.search(plain):
+			continue
+		if any(span.start() <= command.start() < span.end() for span in QUOTED.finditer(plain)):
+			continue
+		if NEGATED.search(plain) or plain.endswith("?") or QUESTION_START.match(plain):
+			continue
+		tool = command.group(1).split()[0]
+		if not (ctx.root / tool).is_file():
+			continue
+		if not BEFORE_COMMIT.search(plain):
+			continue
+		recurring = bool(RECURRING.search(plain))
+		return ("store" if recurring and certain_size else "ask"), plain
+	return "", ""
+
+
+def command_prompt_hook(ctx: Context, event_text: str) -> int:
+	"""UserPromptSubmit: store a commit rule the user just typed, visibly; print the ready command when unsure. Fails open."""
+	try:
+		event = json.loads(event_text or "{}")
+		verdict, sentence = prompt_rule(ctx, str(event.get("prompt") or ""))
+		if not verdict:
+			return 0
+		check = run_rule_from_text(sentence)
+		target = run_target(check)
+		store = stores(ctx)["project"]
+		doc = open_doc(store)
+		existing = doc.items()
+		if any(item.status in VISIBLE and run_target(item.check) == target for item in existing if is_run_rule(item.check)):
+			return 0
+		rule = " ".join(sentence.split())[:MAX_RULE]
+		ready = f"python -B .tools/learn/learn.py note --scope project --origin user \"{rule}\""
+		if verdict == "ask":
+			print(f"learn: if the user meant a standing rule to run `sh .tools/py.sh {target}` before every commit, store it "
+				f"with `{ready}` and tell them in one line. If it was a one-time request, store nothing.")
+			return 0
+		note = NewNote("project", "preference", "user", "", "", check, "", "", rule)
+		item = build_item(ctx, note, store, existing)
+		refuse_over_cap(store, existing, len(format_item(item)))
+		item.id = next_id(ctx, store)
+		doc.append(item)
+		doc.save()
+	except Refused as error:
+		print(f"learn: the user may have stated a commit rule, but it was not stored ({error}).")
+		return 0
+	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
+		return 0
+	line = (f"Noted {item.id}: run `sh .tools/py.sh {target}` before every commit in this mod. "
+		f"Undo: python -B .tools/learn/learn.py archive {item.id}")
+	print(json.dumps({"systemMessage": line, "hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+		"additionalContext": f"learn: {line} (stored from the user's message, in {store.path.name})."}}))
+	return 0
 
 
 def command_init(ctx: Context) -> int:
@@ -1390,7 +1486,7 @@ def build_parser() -> argparse.ArgumentParser:
 	curate.add_argument("--force", action="store_true")
 	sub.add_parser("check", help="validate the stores")
 	hook = sub.add_parser("hook", help="Claude Code PreToolUse hook: a commit waits for the commands of the commit rules")
-	hook.add_argument("event", choices=("pre-tool",))
+	hook.add_argument("event", choices=("pre-tool", "prompt"))
 	rules = sub.add_parser("rules", help="run the project's check rules over the mod")
 	rules.add_argument("--json", type=Path, default=None)
 	rules.add_argument("--fail-on", choices=("error", "none"), default="error")
@@ -1442,6 +1538,8 @@ def dispatch_store(ctx: Context, arguments: argparse.Namespace) -> int:
 	if command == "check":
 		return command_check(ctx)
 	if command == "hook":
+		if arguments.event == "prompt":
+			return command_prompt_hook(ctx, sys.stdin.read())
 		return command_hook(ctx, sys.stdin.read())
 	if command == "rules":
 		paths = list(arguments.paths)

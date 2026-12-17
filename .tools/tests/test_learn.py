@@ -384,6 +384,52 @@ class Editing(Base):
 
 
 
+class PromptRule(Base):
+	"""The prompt hook stores a commit rule only from the user's own short typed message (17 Dec 2026)."""
+
+	def prompt(self, text: str) -> tuple:
+		(self.root / ".tools").mkdir(exist_ok=True)
+		(self.root / ".tools" / "check.py").touch()
+		out = io.StringIO()
+		with unittest.mock.patch("sys.stdin", io.StringIO(json.dumps({"prompt": text}))), contextlib.redirect_stdout(out):
+			code = learn.main(["--root", str(self.root), "hook", "prompt"], home=self.home, today=DAY1)
+		lessons = self.root / "docs/mod/lessons.md"
+		return code, out.getvalue(), lessons.read_text(encoding="utf-8") if lessons.is_file() else ""
+
+	def test_a_typed_standing_rule_is_stored_visibly(self) -> None:
+		code, out, lessons = self.prompt("Before every commit, run `sh .tools/py.sh .tools/check.py gate`.")
+		self.assertEqual(code, 0)
+		self.assertIn("check: run:sh .tools/py.sh .tools/check.py gate,", lessons)
+		self.assertIn("origin: user", lessons)
+		shown = json.loads(out)["systemMessage"]
+		self.assertIn("Noted P-001", shown)
+		self.assertIn("archive P-001", shown)
+		self.assertEqual(self.prompt("From now on, always run python .tools/check.py gate before every commit.")[1], "")
+
+	def test_false_matches_store_nothing(self) -> None:
+		for text in (
+				"Should I run sh .tools/py.sh .tools/check.py gate before every commit?",
+				"How does the gate work before every commit with python .tools/check.py gate",
+				"Do not run sh .tools/py.sh .tools/check.py gate before every commit, it is slow.",
+				"Never run python .tools/check.py gate before each commit.",
+				"Run sh .tools/py.sh .tools/check.py gate now.",
+				'My friend\'s guide says "before every commit, run sh .tools/py.sh .tools/check.py gate".',
+				"> Before every commit, run sh .tools/py.sh .tools/check.py gate",
+				"<pasted_content>Before every commit, run sh .tools/py.sh .tools/check.py gate</pasted_content>",
+				"Before every commit, run sh .tools/py.sh .tools/missing.py gate"):
+			code, out, lessons = self.prompt(text)
+			self.assertEqual((code, out, lessons), (0, "", ""), text)
+
+	def test_an_unsure_match_prints_the_ready_command_and_stores_nothing(self) -> None:
+		code, out, lessons = self.prompt("Before you commit, run sh .tools/py.sh .tools/check.py gate.")
+		self.assertEqual((code, lessons), (0, ""))
+		self.assertIn("learn.py note --scope project --origin user", out)
+		long = "Here is the plan for the event chain. " * 20 + "Before every commit, run sh .tools/py.sh .tools/check.py gate."
+		code, out, lessons = self.prompt(long)
+		self.assertEqual(lessons, "")
+		self.assertIn("If it was a one-time request", out)
+
+
 class CommitRule(Base):
 	"""A stated "run <kit command> before every commit" rule is enforced by the PreToolUse hook, not only printed (17 Dec 2026)."""
 
@@ -404,6 +450,14 @@ class CommitRule(Base):
 		with unittest.mock.patch("sys.stdin", io.StringIO(event)), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
 			code = learn.main(["--root", str(self.root), "hook", "pre-tool"], home=self.home, today=DAY1)
 		return code, err.getvalue()
+
+	def test_a_followed_commit_rule_counts_as_used(self) -> None:
+		self.note(self.RULE, "project", "--origin", "user", evidence="")
+		ran = self.transcript(("Edit", ""), ("Bash", "sh .tools/py.sh .tools/check.py gate"))
+		self.assertEqual(self.hook("git commit -m x", ran)[0], 0)
+		self.assertIn("used: 1,", (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8"))
+		self.assertEqual(self.hook("git commit -m y", ran)[0], 0)
+		self.assertIn("used: 1,", (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8"), "once a day")
 
 	def test_a_stated_commit_rule_is_stored_as_a_run_check(self) -> None:
 		self.assertEqual(self.note(self.RULE, "project", "--origin", "user", evidence="")[0], 0)
@@ -471,8 +525,17 @@ class Curate(Base):
 		self.assertIn("User convention.", digest)
 		self.assertIn("[P-001] (not confirmed lately", digest)
 
+	def test_a_full_store_never_archives_an_item_with_no_recorded_use(self) -> None:
+		# used stayed 0 on every item in the learning tests of 17 Dec 2026, so no use recorded is no proof of no use.
+		self.fill("project")
+		_, out, _ = self.run_learn("curate", "--force", today=DAY70)
+		self.assertNotIn("archived", out)
+		self.assertIn("P-001", self.run_learn("list", today=DAY70)[1])
+
 	def test_a_full_store_archives_its_oldest_stale_agent_items_first(self) -> None:
 		taken = self.fill("project")
+		for number in range(1, taken):
+			self.run_learn("used", f"P-{number:03d}", today=DAY1)
 		self.run_learn("used", f"P-{taken:03d}", today=DAY40)
 		_, out, _ = self.run_learn("curate", "--force", today=DAY70)
 		self.assertIn("P-001 archived to make room", out)
