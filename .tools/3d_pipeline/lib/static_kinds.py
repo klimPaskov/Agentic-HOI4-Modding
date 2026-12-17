@@ -1094,32 +1094,6 @@ def smoothstep(t: float) -> float:
     return t * t * (3 - 2 * t)
 
 
-def turn_before_shot(frames: int, recoil: np.ndarray, degrees: float, ease_frames: int) -> np.ndarray:
-    """The turret's extra turn (degrees about z) per frame for an attack: eased in to `degrees` over `ease_frames`, held
-    while the gun recoils, eased back after the last recoil frame. `recoil` is the barrel's displacement per frame."""
-
-    peak = float(np.max(recoil)) if len(recoil) else 0.0
-    moving = np.nonzero(recoil > 0.05 * peak)[0] if peak > 0 else np.array([], dtype=int)
-    first, last = (int(moving[0]), int(moving[-1])) if len(moving) else (frames // 3, frames // 3)
-    # The turn always takes `ease_frames` (never a snap): it ends at the first recoil frame when the clip leaves room
-    # before it, else it starts at frame 0 and the gun fires while the turret is still coming round. Vanilla's light tank
-    # fires on its second frame, and a turn squeezed into those frames snapped the turret 21.7 degrees in two.
-    ease_frames = max(1, ease_frames)
-    start = max(0, first - ease_frames)
-    end = start + ease_frames
-    hold_until = max(last, end)
-    ease_out = max(1, min(ease_frames, frames - 1 - hold_until))
-    out = np.zeros(frames)
-    for f in range(frames):
-        if f <= end:
-            out[f] = degrees * smoothstep((f - start) / ease_frames)
-        elif f <= hold_until:
-            out[f] = degrees
-        else:
-            out[f] = degrees * (1 - smoothstep((f - hold_until) / ease_out))
-    return out
-
-
 def spin_frames(seconds: float, degrees_per_frame: float, fps: int = HOI4_FPS) -> int:
     """A looping spin's frame count: about `seconds` long and a whole number of turns, so the loop does not jump."""
 

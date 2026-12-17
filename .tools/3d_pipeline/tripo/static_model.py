@@ -267,11 +267,10 @@ def clip_motion(game: Path, contract: dict) -> tuple[dict, Optional[float]]:
         if contract["kind"] == "vehicle":
             if barrel_length is None and clip["mesh"] == contract["clips"]["attack"]["mesh"]:
                 barrel_length = vanilla_barrel_length(mesh)
-            if role == "attack" and "barrel_tip" in motion:
-                recoil = np.linalg.norm(motion["barrel_tip"]["d"], axis=1)
-                turn = contract["attack_turn"]
-                extras["turret"] = [{"type": "turn", "axis": [0.0, 0.0, 1.0],
-                                     "degrees": [round(float(v), 4) for v in sk.turn_before_shot(frames, recoil, turn["degrees"], turn["ease_frames"])]}]
+            # The attack plays vanilla's own attack: the hull pitches back and settles and the barrel recoils. Vanilla's
+            # tanks never turn the turret for the shot (it sweeps only in the idle). A turn added before the shot made a
+            # tank whose turret clears the hull only a few degrees play nearly its move clip (UNIT-ANIM-SAME), where
+            # vanilla's own move and attack lie 25 to 29 % apart.
         gear = (contract.get("parts") or {}).get("wheels") if contract["kind"] == "artillery" else None
         spin = vanilla_wheel_spin(mesh, motion, [gear] if gear else None) if contract["kind"] in ("vehicle", "artillery") else None
         motions[role] = {

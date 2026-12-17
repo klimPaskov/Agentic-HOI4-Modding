@@ -419,22 +419,6 @@ class ClipTests(unittest.TestCase):
         _out, frames = sk.resample(motion, 15.0, count=21)
         self.assertEqual(frames, 21)
 
-    def test_turn_before_shot_is_held_through_the_recoil(self):
-        recoil = np.zeros(60)
-        recoil[30:40] = np.hanning(10)
-        turn = sk.turn_before_shot(60, recoil, 20.0, 12)
-        self.assertAlmostEqual(turn[0], 0.0)
-        self.assertAlmostEqual(turn[32], 20.0)
-        self.assertAlmostEqual(turn[38], 20.0)
-        self.assertAlmostEqual(turn[-1], 0.0, places=6)
-        self.assertLess(np.abs(np.diff(turn)).max(), 2.5)
-        early = np.zeros(60)
-        early[1:8] = 1.0  # a gun that fires on its second frame, as vanilla's light tank does
-        turn = sk.turn_before_shot(60, early, 20.0, 12)
-        self.assertLess(np.abs(np.diff(turn)).max(), 2.6)  # still eased over 12 frames, not snapped
-        self.assertAlmostEqual(turn[12], 20.0)
-        self.assertAlmostEqual(turn[-1], 0.0, places=6)
-
     def test_spin_closes_whole_turns(self):
         frames = sk.spin_frames(1.85, 36.0)
         self.assertEqual(((frames - 1) * 36.0) % 360.0, 0.0)
@@ -563,9 +547,7 @@ class ContractTests(unittest.TestCase):
         self.assertLess(min(spin[-1] % 360.0, 360.0 - spin[-1] % 360.0), 12.0)  # the wheels close whole turns over the loop
         self.assertIsNone(tank["idle"]["wheel_spin"])
         self.assertGreater(barrel, 0)
-        turn = tank["attack"]["extras"]["turret"][0]["degrees"]
-        self.assertAlmostEqual(max(turn), sk.kind_contract("vehicle")["attack_turn"]["degrees"], places=3)
-        self.assertEqual(len(turn), tank["attack"]["frames"])
+        self.assertNotIn("turret", tank["attack"]["extras"])  # vanilla's attack never turns the turret for the shot
         plane, _ = static_model.clip_motion(GAME, sk.kind_contract("plane"))
         spin = plane["idle"]["extras"]["propeller"][0]["degrees_per_frame"]
         self.assertEqual(((plane["idle"]["frames"] - 1) * spin) % 360.0, 0.0)  # the loop closes a whole turn

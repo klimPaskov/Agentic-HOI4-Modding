@@ -448,23 +448,6 @@ def labelled_samples(mesh, count: int = 60000):  # the count the Blender stage s
     return samples, labels
 
 
-def attack_turn(game: Path, clip: dict) -> dict:
-    """The turret's turn before the shot, measured on vanilla's idle: its widest traverse and its fastest rate."""
-
-    mesh = pdx_deform.load_mesh(game / clip["mesh"])
-    anim = pdx_deform.load_anim(game / clip["anim"])
-    motion, frames = sk.resample(sk.local_motion(mesh, anim), anim.fps)
-    q = motion["turret"]["q"]
-    angles = np.array([sk.rotation_angle(v) for v in q])
-    rates = np.array([sk.rotation_angle(sk._quaternion_from_matrix(sk.quaternion_matrix(q[k]).T @ sk.quaternion_matrix(q[k + 1]))) for k in range(len(q) - 1)])
-    degrees = float(angles.max())
-    return {
-        "degrees": round(degrees, 2),
-        "ease_frames": int(math.ceil(1.5 * degrees / max(float(rates.max()), 1e-6))),
-        "source": f"{clip['anim']}: the turret's widest turn from rest, and the frames its fastest rate needs for it (eased, so 1.5 times)",
-    }
-
-
 def ship_rules(game: Path, measured: List[dict]) -> dict:
     """The waterline: vanilla hulls end at z = 0; the beam there against the widest beam, and how far the keel goes below."""
 
@@ -860,7 +843,6 @@ def add_kind_rules(contract: dict, game: Path, measured: list, definitions: dict
         contract["rules"]["tracks"] = track_rules(game, ENTITY_REFERENCE["vehicle"], [e["rel"] for e in measured])
         speed = re.search(r"texture_anim_speed\s*=\s*([0-9.]+)", definitions["entity"][entity_name]["text"])
         contract["rules"]["tracks"]["texture_anim_speed"] = float(speed.group(1)) if speed else None
-        contract["attack_turn"] = attack_turn(game, contract["clips"]["idle"])
         contract["rules"]["move_ground"] = move_ground_entry(game, measured)
     if kind == "plane":
         contract["rules"] = {"propeller": PROPELLER_RULE}

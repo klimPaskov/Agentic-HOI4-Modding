@@ -573,11 +573,6 @@
      },
      "source": "the hull's bob on its suspension in vanilla light tank moves (chassie against tank_base), the largest, as a share of the height"
     }
-   },
-   "attack_turn": {
-    "degrees": 21.7,
-    "ease_frames": 27,
-    "source": "gfx/models/units/tanks/GER_tank_light_idle.anim: the turret's widest turn from rest, and the frames its fastest rate needs for it (eased, so 1.5 times)"
    }
   },
   "plane": {
