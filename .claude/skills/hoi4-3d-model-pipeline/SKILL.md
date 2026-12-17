@@ -40,9 +40,11 @@ Each gate is defined once in the guide:
 - **Route**: choose it before any provider call ([Route selection](references/production-guide.md#route-selection-and-component-completion)).
 - **Unit type and body**: a land unit names one `unit_type`, which sets its body preset, rig and animations; `measure_body.py <job>` checks the generation fits that body before any rig is paid for, and escalates a body no preset fits ([Unit types](references/production-guide.md#unit-types-and-the-unit-route)).
 - **Files**: `check_unit_files.py` checks the exported bytes and the registration; `check_holes.py` renders the unit and fails holes larger than vanilla's own specks (on the provider `.glb` before the rig, and after export); `run_pilot.py --status` names the next step after any failure.
-- **Generator**: Tripo is the default (`"provider": "tripo"`). It runs in the
-  Tripo web app under the user's own sign-in, never through an API, so it needs
-  no key and no provider tool call, and follows
+- **Generator**: Tripo is the default (`"provider": "tripo"`). It runs under
+  the user's own sign-in, through Tripo Studio MCP when the client has it
+  connected (`tripo/mcp_plan.py` lists the calls, `tripo/mcp_fetch.py` saves
+  the downloads), otherwise in the Tripo web app, so it needs no key, and
+  follows
   the route in `docs/3d-units.md`: a 3D-ready picture (neutral pose, empty
   hands), model, rig, candidate presets, export, clips picked by measurement
   with the map camera's readings as advice only (`pose_check.py --map`, the

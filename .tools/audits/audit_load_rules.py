@@ -27,6 +27,10 @@ Rules, under the `.tools/lib/report.py` contract:
   `Unexpected token: id` and drops the character (found by loading the Atlantis proof mod, 5 Dec: an admiral and a field
   marshal copied the `id = -1` of the country leader). Delete the line (`hoi4-characters-leaders`).
 
+- `LOAD-DESCRIPTOR-VERSION`, `LOAD-IDEA-HIDDEN-KEY`, `LOAD-COUNTRY-NAMES` and `LOAD-COUNTRY-BOOKMARK`: see `country_rules.py`
+  (found by loading the Atlantis proof mod in game 1.20.1: `supported_version="1.*"`, `hidden = yes` in an idea, a new
+  country without a name list and without a bookmark entry).
+
 Files named `hoi4ms_*` are Setup components and are skipped.
 
 Usage:
@@ -44,14 +48,15 @@ import argparse
 import re
 import sys
 from pathlib import Path
-from typing import Dict, Iterable, List, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # .tools, for the shared lib package
 from lib.report import Finding, PathFilter, add_arguments, exit_code, merge_json, print_findings, requested_paths
+import country_rules  # descriptor, idea and new-country load rules (see its docstring)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECK = "load-rules"
-LEVELS = {"LOAD-SCRIPT-BOM": "error", "LOAD-SCRIPT-ARGUMENTS": "error", "LOAD-LEADER-ID": "error"}
+LEVELS = {"LOAD-SCRIPT-BOM": "error", "LOAD-SCRIPT-ARGUMENTS": "error", "LOAD-LEADER-ID": "error", **country_rules.LEVELS}
 BOM = b"\xef\xbb\xbf"
 SCRIPT_SUFFIXES = (".txt", ".gui", ".gfx", ".asset", ".mod")
 SCRIPT_FOLDERS = ("common", "events", "history", "interface")
@@ -154,7 +159,7 @@ def scan_leader_ids(root: Path, path: Path, text: str) -> List[Finding]:
 	return findings
 
 
-def scan(root: Path, paths: Iterable[str] = ()) -> List[Finding]:
+def scan(root: Path, paths: Iterable[str] = (), game: Optional[Path] = None) -> List[Finding]:
 	selector = PathFilter(list(paths))
 	names, findings = definitions(root)
 	findings = [item for item in findings if selector.matches(item.path)]
@@ -171,16 +176,26 @@ def scan(root: Path, paths: Iterable[str] = ()) -> List[Finding]:
 			findings += scan_calls(root, path, raw.decode("utf-8-sig", errors="replace"), names)
 			if name.startswith("common/characters/"):
 				findings += scan_leader_ids(root, path, raw.decode("utf-8-sig", errors="replace"))
+	findings += country_rules.scan(root, game, selector)
 	return sorted(findings, key=lambda f: (f.path, f.line, f.rule, f.message))
+
+
+def find_game() -> Optional[Path]:
+	try:
+		from lib import game
+		return game.game_dir()
+	except Exception:  # noqa: BLE001 - without the game the country rules still run on the mod's own files
+		return None
 
 
 def main() -> int:
 	parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
 	parser.add_argument("--json", type=Path, help="also write the findings as JSON")
 	parser.add_argument("--root", type=Path, default=REPO_ROOT, help=argparse.SUPPRESS)
+	parser.add_argument("--game", type=Path, help="base game folder (default: found like the other checks; it only sharpens the country rules)")
 	add_arguments(parser)
 	arguments = parser.parse_args()
-	findings = scan(arguments.root, requested_paths(arguments) or ())
+	findings = scan(arguments.root, requested_paths(arguments) or (), arguments.game or find_game())
 	print_findings(CHECK, findings)
 	if arguments.json:
 		merge_json(arguments.json, findings, LEVELS)

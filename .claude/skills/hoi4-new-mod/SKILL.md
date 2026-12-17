@@ -113,4 +113,5 @@ A blocker is only a true blocker: a decision, asset or approval only the user ca
 - `references/creative-brief.md`: the brief template and the build plan in phases.
 - `references/mod-consultation.md`: the mod-defining questions with suggested answers, and how to record them.
 - `references/canon-policy.md`: established and proposed material, and how a proposal is promoted.
+- `references/new-country-load-package.md`: the name list, bookmark, descriptor version and idea rules a new country needs to load and show in the game. `.tools/audits/new_country.py` writes the name list and bookmark.
 - `references/feature-ledger.md`: the ledger format (including `scope.kind` and `scope.request` for a big request in an existing mod), the feature catalogue by surface, machine checks and blockers.
