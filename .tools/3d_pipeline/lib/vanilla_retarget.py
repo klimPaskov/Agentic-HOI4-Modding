@@ -32,7 +32,7 @@ import numpy as np
 from . import clip_transfer as CT
 from . import pdx_deform
 from .clip_transfer import Rig, TransferError, arc, body_frame, matrix_to_quat, mirrored, rotation_part, side_swapped
-from .tripo_arm_seat import get, short, trs
+from .tripo_arm_seat import get, short
 
 FLIP = np.diag([1.0, 1.0, -1.0])
 FLIP4 = np.diag([1.0, 1.0, -1.0, 1.0])
@@ -289,6 +289,56 @@ def joint_positions(rig: Rig, times: np.ndarray, tracks: Dict[int, Dict[str, np.
 # ---- the attach points -------------------------------------------------------------------------------
 
 
+class _Placement:
+    """What every attach point needs of the two figures: the body frames, the height ratio and whether the sides are named the other way."""
+
+    def __init__(self, target: Rig, source: SourceRig):
+        self.target, self.source, self.skeleton = target, source, source.skeleton
+        self.frame = body_frame(target) @ body_frame(source.rig).T
+        self.ratio = rig_height(target) / max(rig_height(source.rig), 1e-12)
+        self.swap = mirrored(target) != mirrored(source.rig)
+
+    def on_the_ground(self, offset: np.ndarray, node_rotation: np.ndarray) -> Tuple[Optional[int], np.ndarray, np.ndarray]:
+        """A point of the game's `Root`: below the hips, on the ground, beside the hips' parent."""
+
+        target = self.target
+        hips = target.rest_world[target.joints["Hips"]][:3, 3]
+        toe = min(target.rest_world[target.joints[n]][1, 3] for n in foot_names(target))
+        game_toe = min(self.source.rig.rest_world[self.source.rig.joints[n]][1, 3] for n in foot_names(self.source.rig))
+        base = np.array([hips[0], toe - self.ratio * game_toe, hips[2]])
+        return target.parent.get(target.joints["Hips"]), base + self.ratio * self.frame @ offset, self.frame @ node_rotation
+
+    def on_a_joint(self, vanilla_parent: str, mixamo_parent: str, offset: np.ndarray, node_rotation: np.ndarray):
+        """A point on a body joint, turned by the arc that takes the game's arm axis to the target's when it hangs off a hand."""
+
+        target, skeleton = self.target, self.skeleton
+        mapped = side_swapped(mixamo_parent) if self.swap else mixamo_parent
+        holder = target.joints.get(mapped)
+        if holder is None:
+            return None
+        side = vanilla_parent[: -len("Hand")] if vanilla_parent.endswith("Hand") else ""
+        align = self.frame
+        if side:
+            own = side_swapped(side) if self.swap else side
+            forearm = target.rest_world[target.joints[f"{own}ForeArm"]][:3, 3]
+            hand = target.rest_world[target.joints[mapped]][:3, 3]
+            align = arc(self.frame @ (skeleton.position(f"{side}Hand") - skeleton.position(f"{side}ForeArm")), hand - forearm) @ self.frame
+        return holder, target.rest_world[holder][:3, 3] + self.ratio * align @ offset, align @ node_rotation
+
+
+def _register(target: Rig, name: str, holder: Optional[int], world: np.ndarray, prefix: str) -> None:
+    holder_world = target.rest_world[holder] if holder is not None else np.eye(4)
+    local = np.linalg.inv(holder_world) @ world
+    target.nodes.append({"name": prefix + name, "translation": [float(v) for v in local[:3, 3]],
+                         "rotation": [float(v) for v in matrix_to_quat(rotation_part(local))]})
+    index = len(target.nodes) - 1
+    if holder is not None:
+        target.nodes[holder].setdefault("children", []).append(index)
+    if target.doc.get("skins"):
+        target.doc["skins"][0]["joints"].append(index)
+    target.joints[name] = index
+
+
 def add_attach_bones(target: Rig, source: SourceRig, only: Optional[Sequence[str]] = None) -> List[str]:
     """Add the game's attach points to `target` as unskinned child bones (in the skin's joint list, so an exporter keeps them). Returns their names.
 
@@ -296,68 +346,31 @@ def add_attach_bones(target: Rig, source: SourceRig, only: Optional[Sequence[str
     then scaled by the ratio of the two figures' heights. A target that names its sides the other way round gets the bone on the same side of
     the body."""
 
+    placement = _Placement(target, source)
     skeleton = source.skeleton
-    frame = body_frame(target) @ body_frame(source.rig).T
-    ratio = rig_height(target) / max(rig_height(source.rig), 1e-12)
-    swap = mirrored(target) != mirrored(source.rig)
-    prefix = ""
     hips_node = target.nodes[target.joints["Hips"]].get("name", "Hips")
-    if ":" in hips_node:
-        prefix = hips_node.rsplit(":", 1)[0] + ":"
+    prefix = hips_node.rsplit(":", 1)[0] + ":" if ":" in hips_node else ""
     added: List[str] = []
-    new_worlds: List[np.ndarray] = []
+    worlds: List[np.ndarray] = []
     for name, (vanilla_parent, mixamo_parent) in ATTACH.items():
-        if only is not None and name not in only:
-            continue
-        if not skeleton.has(name) or name in target.joints:
+        if (only is not None and name not in only) or not skeleton.has(name) or name in target.joints:
             continue
         node_world = FLIP4 @ skeleton.world[skeleton.index(name)] @ FLIP4
         parent_world = FLIP4 @ skeleton.world[skeleton.index(vanilla_parent)] @ FLIP4
-        offset = node_world[:3, 3] - parent_world[:3, 3]
-        node_rotation = rotation_part(node_world)
-        if mixamo_parent is None:
-            holder = target.parent.get(target.joints["Hips"])
-            hips = target.rest_world[target.joints["Hips"]][:3, 3]
-            toe = min(target.rest_world[target.joints[n]][1, 3] for n in foot_names(target))
-            base = np.array([hips[0], toe - ratio * min(source.rig.rest_world[source.rig.joints[n]][1, 3] for n in foot_names(source.rig)), hips[2]])
-            position = base + ratio * frame @ offset
-            rotation = frame @ node_rotation
-            holder_world = target.rest_world[holder] if holder is not None else np.eye(4)
-        else:
-            side = vanilla_parent[:-len("Hand")] if vanilla_parent.endswith("Hand") else ""
-            mapped = side_swapped(mixamo_parent) if swap else mixamo_parent
-            holder = target.joints.get(mapped)
-            if holder is None:
-                continue
-            holder_world = target.rest_world[holder]
-            if side:
-                s_forearm, s_hand = (skeleton.position(f"{side}ForeArm"), skeleton.position(f"{side}Hand"))
-                t_forearm = target.rest_world[target.joints[f"{side_swapped(side) if swap else side}ForeArm"]][:3, 3]
-                t_hand = target.rest_world[target.joints[mapped]][:3, 3]
-                align = arc(frame @ (s_hand - s_forearm), t_hand - t_forearm) @ frame
-            else:
-                align = frame
-            position = holder_world[:3, 3] + ratio * align @ offset
-            rotation = align @ node_rotation
+        offset, node_rotation = node_world[:3, 3] - parent_world[:3, 3], rotation_part(node_world)
+        placed = placement.on_the_ground(offset, node_rotation) if mixamo_parent is None else placement.on_a_joint(vanilla_parent, mixamo_parent, offset, node_rotation)
+        if placed is None:
+            continue
+        holder, position, rotation = placed
         world = np.eye(4)
         world[:3, :3], world[:3, 3] = rotation, position
-        local = np.linalg.inv(holder_world) @ world
-        node = {"name": prefix + name, "translation": [float(v) for v in local[:3, 3]],
-                "rotation": [float(v) for v in matrix_to_quat(rotation_part(local))]}
-        target.nodes.append(node)
-        index = len(target.nodes) - 1
-        if holder is not None:
-            target.nodes[holder].setdefault("children", []).append(index)
-        skins = target.doc.get("skins")
-        if skins:
-            skins[0]["joints"].append(index)
-        new_worlds.append(world)
+        _register(target, name, holder, world, prefix)
+        worlds.append(world)
         added.append(name)
-        target.joints[name] = index
-    if added and target.doc.get("skins") and "inverseBindMatrices" in target.doc["skins"][0]:
-        skin = target.doc["skins"][0]
+    skin = (target.doc.get("skins") or [{}])[0]
+    if added and "inverseBindMatrices" in skin:
         old = get(target.doc, target.blob, skin["inverseBindMatrices"])
-        extra = np.array([np.linalg.inv(w).T.reshape(16) for w in new_worlds])
+        extra = np.array([np.linalg.inv(w).T.reshape(16) for w in worlds])
         skin["inverseBindMatrices"] = CT._append(target.doc, target.blob, np.concatenate([old[: len(skin["joints"]) - len(added)], extra]), "MAT4")
     refresh(target)
     return added

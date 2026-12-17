@@ -3,7 +3,6 @@ no Blender. One test reads the real game folder, and runs only when HOI4_GAME_DI
 
 from __future__ import annotations
 
-import json
 import os
 import sys
 import tempfile
