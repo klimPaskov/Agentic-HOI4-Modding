@@ -41,6 +41,8 @@ class NewCountryTest(unittest.TestCase):
 		return new_country.main([tag, *TEXTS, *extra, "--root", str(self.root), "--game", str(game or self.game)])
 
 	def test_the_written_files_pass_load_rules(self):
+		self.write("history/states/697-Kessmark.txt", "state = {\n\tid = 697\n\tresources = { steel = 4 }\n\thistory = {\n\t\towner = KSM\n"
+			"\t\tbuildings = { industrial_complex = 3 arms_factory = 2 }\n\t}\n}\n")
 		self.assertEqual(len(rules.scan(self.root, (), self.game)), 2)
 		self.assertEqual(self.run_for(), 0)
 		self.assertEqual(rules.scan(self.root, (), self.game), [])
