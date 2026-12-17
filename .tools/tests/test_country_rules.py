@@ -19,7 +19,7 @@ import check
 NAMES = "KSM = {\n\tmale = {\n\t\tnames = { Brannoc Hale \"Torvin Two\" }\n\t}\n\tsurnames = { Karrowick }\n\tcallsigns = { }\n}\n"
 BOOKMARK = "bookmarks = {\n\tbookmark = {\n\t\tname = \"KSM_B\"\n\t\tdate = 1936.1.1.12\n\t\t\"KSM\"={\n\t\t\thistory = \"KSM_D\"\n\t\t}\n\t}\n}\n"
 IDEAS = ("ideas = {\n\tcountry = {\n\t\tKSM_children_of_the_hills = {\n\t\t\tpicture = generic_navy_bonus\n\t\t}\n"
-	"\t\tATL_sea_blood = {\n\t\t\tpicture = generic_navy_bonus\n\t\t\thidden = yes\n\t\t\tremoval_cost = -1\n\t\t}\n\t}\n}\n")
+	"\t\tKSM_hill_blood = {\n\t\t\tpicture = generic_navy_bonus\n\t\t\thidden = yes\n\t\t\tremoval_cost = -1\n\t\t}\n\t}\n}\n")
 
 
 def state(owner="KSM", civilian=3, military=2, resources=True, extra="", dated=""):
@@ -82,7 +82,7 @@ class CountryRulesTest(unittest.TestCase):
 		self.assertEqual(self.found(), [("LOAD-IDEA-HIDDEN-KEY", "common/ideas/KSM_ideas.txt", 8)])
 
 	def test_the_hidden_ideas_block_and_a_hidden_ledger_are_fine(self):
-		self.write("common/ideas/a.txt", "ideas = {\n\thidden_ideas = {\n\t\tATL_x = {\n\t\t\tledger = hidden\n\t\t\tremoval_cost = -1\n\t\t}\n\t}\n}\n")
+		self.write("common/ideas/a.txt", "ideas = {\n\thidden_ideas = {\n\t\tKSM_x = {\n\t\t\tledger = hidden\n\t\t\tremoval_cost = -1\n\t\t}\n\t}\n}\n")
 		self.assertEqual(self.found(), [])
 
 	def test_a_new_country_without_names_or_a_bookmark_is_two_errors(self):

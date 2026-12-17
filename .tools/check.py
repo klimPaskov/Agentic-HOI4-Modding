@@ -13,6 +13,7 @@
 	python -B .tools/check.py gate                       # may a whole-mod build stop? (docs/mod/ledger.json; see audits/mod_gate.py)
 	python -B .tools/check.py model-ceiling              # no agent pins a model above sonnet and the ceiling hooks are registered
 	python -B .tools/check.py map-guard                  # a map write passes the baseline of a full map inspect (audits/map_guard.py)
+	python -B .tools/check.py checkpoint-guard           # no write while a checkpoint reply is unrecorded (audits/checkpoint_guard.py)
 
 `quick` runs only the checks whose inputs the changed paths can affect and reports only
 findings located in those paths. `full` runs every check over the whole repository. Both print
@@ -465,7 +466,8 @@ def print_report(checks: Sequence[Check], outcomes: Sequence[Tuple[List[Finding]
 # Modes that need no packages and run as hooks (the Stop hook at every turn's end, the tool hooks at every call), so they
 # skip the virtual-environment relaunch: the completion gate, the planning round and autonomy level, the model ceiling,
 # and the map write guard (a map write hands back the baseline of a full map inspect).
-HOOK_MODES = {"gate": "mod_gate", "plan": "mod_plan", "model-ceiling": "model_ceiling", "map-guard": "map_guard", "game-load": "game_load"}
+HOOK_MODES = {"gate": "mod_gate", "plan": "mod_plan", "model-ceiling": "model_ceiling", "map-guard": "map_guard",
+	"game-load": "game_load", "checkpoint-guard": "checkpoint_guard"}
 
 
 def main() -> int:
@@ -478,7 +480,7 @@ def main() -> int:
 	if relaunched is not None:
 		return relaunched
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load"))
+	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard"))
 	parser.add_argument("--paths", nargs="+", metavar="PATH", help="quick: check these paths instead of the git changes")
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")
