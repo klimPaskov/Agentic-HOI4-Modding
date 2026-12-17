@@ -1,4 +1,4 @@
-"""No benchmark story in installed files: a live demo builds an Atlantis mod and must not copy kit content.
+"""No benchmark story in installed files: a live demo builds the benchmark mod from one prompt and must not copy kit content.
 
 Run from the mod root: `python -B .tools/tests/test_no_benchmark_leak.py`.
 """
