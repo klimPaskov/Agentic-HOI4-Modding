@@ -14901,6 +14901,54 @@
       ]
     },
     {
+      "id": "workflow.portraits.cloud",
+      "display_name": "Comfy Cloud portrait production (removed, installs nothing but a notice)",
+      "description": "Removed route. Installs only a notice that Comfy Cloud is no longer offered, kept so that HOI4 Agentic Setup 0.9.8 projects that chose it still install. Deleted once Setup 1.0.0 retires the component.",
+      "category": "workflow",
+      "optional": true,
+      "platforms": [
+        "all"
+      ],
+      "source": {
+        "kind": "file",
+        "path": ".tools/setup/removed/hoi4-comfyui-cloud-SKILL.md"
+      },
+      "destination": {
+        "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md",
+        "ownership": "managed",
+        "outside_project": false
+      },
+      "dependencies": [
+        "workflow.portraits.core",
+        "workflow.portraits.router",
+        "workflow.portraits.subagent",
+        "workflow.portraits.config"
+      ],
+      "conflicts": [
+        "another portrait provider skill"
+      ],
+      "conflict_policy": "replace_if_unmodified",
+      "validation": [],
+      "update": {
+        "strategy": "replace_if_unmodified",
+        "remove_obsolete": true,
+        "preserve_local_additions": true
+      },
+      "capabilities": [
+        "selected provider route"
+      ],
+      "notes": [
+        "Deprecated: Comfy Cloud is removed. Choose local ComfyUI or RunPod."
+      ],
+      "expected_files": [
+        {
+          "path": ".tools/setup/removed/hoi4-comfyui-cloud-SKILL.md",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size": 0
+        }
+      ]
+    },
+    {
       "id": "workflow.portraits.local",
       "display_name": "Loopback ComfyUI portrait production",
       "description": "Install only the loopback ComfyUI portrait route selected for this project.",
