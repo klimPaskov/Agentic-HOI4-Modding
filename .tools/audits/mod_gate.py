@@ -1031,6 +1031,46 @@ def last_assistant_text(rows: Sequence[Dict[str, Any]]) -> str:
 	return ""
 
 
+# Questions the kit says the agent never asks (`hoi4-feature-planning/references/consultation-questions.md`, Never ask):
+# approval of the names, lore or look it chose, which it records under `## Decided alone` instead. One match blocks the
+# stop once. Asking for error.log lines stays allowed, because the manual recipe of `hoi4-live-playtest` asks for them.
+NEVER_ASK = (
+	("approval of names or lore it chose", re.compile(
+		r"(proposals?|placeholders?|provisional)[^.?!\n]{0,40}until you (approve|confirm|sign off)"
+		r"|need[s]? your (approval|sign-?off)[^.?!\n]{0,80}\b(names?|lore|canon|house|leader|style|look|flag|portraits?|image provider)", re.I)),
+)
+
+
+def never_ask_hits(text: str) -> List[str]:
+	return [label for label, pattern in NEVER_ASK if pattern.search(text)]
+
+
+# A sentence that states the mod was loaded, run or seen in the game. A negated one ("never ran the game") is not a claim.
+LOAD_CLAIM = re.compile(r"\b(loads|loaded|boots|booted|runs|ran|tested|checked|looked at it|was seen|seen|works)"
+	r"( cleanly| fine| without errors| so far)? in(-| )(the )?game\b", re.I)
+LOAD_NEGATED = re.compile(r"\b(not|never|no|unchecked|untested|without)\b[^.!?\n]{0,40}$", re.I)
+REPORT_FILES = ("docs/mod/completion-report.md", "docs/mod/completion_report.md")
+
+
+def load_claims(text: str) -> List[str]:
+	"""The load claims in a text, each as the sentence part before the claim and the claim."""
+	found: List[str] = []
+	for match in LOAD_CLAIM.finditer(text):
+		start = max(text.rfind(".", 0, match.start()), text.rfind("\n", 0, match.start())) + 1
+		before = text[start:match.start()]
+		if not LOAD_NEGATED.search(before):
+			found.append((before + match.group(0)).strip()[-120:])
+	return found
+
+
+def unbacked_load_claims(root: Path, answer: str) -> List[str]:
+	"""Load claims in the answer or the completion report while this run holds no clean game-load record."""
+	if game_load.record_state(root) == "clean":
+		return []
+	texts = [answer] + [(root / name).read_text(encoding="utf-8", errors="replace") for name in REPORT_FILES if (root / name).is_file()]
+	return [claim for text in texts for claim in load_claims(text)]
+
+
 def agent_tools_down_line(failure: str) -> str:
 	return (f"HOI4 Agent Tools is not connected this session ({failure}). Tell the user in your first answer, suggest restarting "
 		"the session or HOI4 Agentic Setup's repair, and report every check it would run (script validation, inspect, lint) as "
@@ -1046,7 +1086,24 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 		print(json.dumps({"decision": "block", "reason": "Your answer does not say that HOI4 Agent Tools is unavailable. "
 			+ agent_tools_down_line(failure) + " Correct the answer now."}))
 		return 0
-	if gate_off() or not (root / LEDGER).is_file():
+	if gate_off():
+		return 0
+	hits = [] if payload.get("stop_hook_active") else never_ask_hits(last_assistant_text(rows))
+	if hits:
+		# Once per stop, also at a checkpoint: the answer asks for something the kit says the agent decides or never asks.
+		print(json.dumps({"decision": "block", "reason": "Your answer asks the user for " + " and ".join(hits) + ", which the kit "
+			"never asks (hoi4-feature-planning, consultation-questions.md, Never ask). Decide it yourself, record it under "
+			"`## Decided alone` with the reason, say the user can overrule it, and rewrite the answer without asking for approval. A checkpoint agreement and the recorded in-game testing question stay."}))
+		return 0
+	if not (root / LEDGER).is_file():
+		return 0
+	claims = [] if payload.get("stop_hook_active") else unbacked_load_claims(root, last_assistant_text(rows))
+	if claims:
+		# Once per stop: a user's "it works" or an agent's guess must never read as a load this run recorded.
+		print(json.dumps({"decision": "block", "reason": "Your answer or the completion report says the mod was loaded or seen in "
+			f"the game (\"{claims[0]}\"), but this run holds no clean game-load record (`{game_load.RECORD.as_posix()}`). Write "
+			"\"Not loaded in the game by me\" instead, keep a user's report as the user's words (\"you said it works so far\"), and "
+			"give the manual check of `hoi4-live-playtest`."}))
 		return 0
 	ledger, _ = load_ledger(root)
 	if ledger is not None and ledger.get("awaiting_user"):

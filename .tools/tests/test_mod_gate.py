@@ -270,6 +270,33 @@ class GateTest(unittest.TestCase):
 		self.write("localisation/english/a_l_english.yml", 'l_english: KEY:0 "x"')
 		self.assertEqual(self.stop_with({"transcript_path": claim}).get("decision"), "block", "a file changed after the stamp")
 
+	def test_stop_hook_blocks_an_approval_request_for_names_once_even_without_a_ledger(self):
+		for text in ("Houses: named after the ten founders, which are proposals until you approve them.",
+				"Two things need your approval or input from me: the lore (house names) and the image provider."):
+			path = self.transcript(self.said(text))
+			blocked = self.stop_with({"transcript_path": path})
+			self.assertEqual(blocked.get("decision"), "block", text)
+			self.assertIn("Decided alone", blocked["reason"])
+			self.assertEqual(self.stop_with({"transcript_path": path, "stop_hook_active": True}), {}, "once, never in a loop")
+		for text in ("The house names are my picks in canon.md. Overrule any of them.",
+				"Do you agree with the plan, or do you want changes?",
+				"If you see error lines naming the mod in error.log, send them and I will fix them."):
+			self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said(text))}), {}, text)
+
+	def test_stop_hook_blocks_a_game_load_claim_without_a_record_once(self):
+		self.ledger([feature("country")])
+		path = self.transcript(self.said("Release notes written. The user looked at it in game and it works."))
+		blocked = self.stop_with({"transcript_path": path})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("Not loaded in the game by me", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": path, "stop_hook_active": True}).get("reason", ""
+			).find("Not loaded in the game"), -1, "once, never in a loop")
+		self.write("docs/mod/completion-report.md", "# Report\n\nThe mod loads cleanly in game.\n")
+		blocked = self.stop_with({"transcript_path": self.transcript(self.said("Report written."))})
+		self.assertIn("loads cleanly in game", blocked.get("reason", ""))
+		for text in ("Not verified: I never ran the game.", "It was not tested in game by me.", "You said it works so far."):
+			self.assertEqual(mod_gate.load_claims(text), [], text)
+
 	def test_ready_claim_wording(self):
 		for text in ("The mod is ready to play.", "Your build is now ready for testing.", "It's ready.", "Ready to review!"):
 			self.assertTrue(mod_gate.claims_ready(text), text)
