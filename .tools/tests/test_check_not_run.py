@@ -85,7 +85,21 @@ class NotRun(unittest.TestCase):
 	def test_a_full_run_has_no_total_line(self):
 		code, output = self.run_checks([passing()], "full")
 		self.assertEqual(code, 0)
-		self.assertEqual(output, "passes: 0 error, 0 warning, 0 review\n")
+		self.assertEqual(output, "passes: 0 error, 0 warning, 0 review\ncheck.py full: PASSED, exit 0: 0 errors\n")
+
+	def test_the_last_line_states_the_result_and_exit_code_so_a_tail_shows_it(self):
+		# A test run piped `check.py full` through `tail -50` and read exit 0 from the pipe after 163 errors (18 Dec 2026).
+		found = Finding("half", "X-1", "error", "events/a.txt", 1, "bad")
+		code, output = self.run_checks([made("half", lambda paths: ([found], None)), made("crashes", crashing)], "full")
+		self.assertEqual(code, 2)
+		self.assertEqual(output.splitlines()[-1], "check.py full: FAILED, exit 2: 1 error, 1 check did not run")
+		code, output = self.run_checks([made("half", lambda paths: ([found], None))], "full")
+		self.assertEqual((code, output.splitlines()[-1]), (1, "check.py full: FAILED, exit 1: 1 error"))
+		optional = made("service", check.run_report_tool("service", "audits/no_such_audit.py", optional=True))
+		code, output = self.run_checks([passing(), optional], "quick", "--paths", "events/a.txt")
+		self.assertEqual(code, 0)
+		self.assertEqual(output.splitlines()[-1],
+			"check.py quick: INCOMPLETE (a check that did not run is not a pass), exit 0: 1 check did not run")
 
 	def test_the_json_report_lists_what_did_not_run(self):
 		optional = made("service", check.run_report_tool("service", "audits/no_such_audit.py", optional=True))

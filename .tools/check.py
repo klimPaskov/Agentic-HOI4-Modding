@@ -560,9 +560,21 @@ def main() -> int:
 			"not_run": not_run,
 			"findings": to_json(sorted(all_findings, key=lambda f: (f.check, f.path, f.line, f.rule, f.message))),
 		}, indent=2, sort_keys=True), encoding="utf-8")
-	if failures:
-		return 2
-	return 1 if any(finding.level == "error" for finding in all_findings) else 0
+	errors = sum(1 for finding in all_findings if finding.level == "error")
+	code = 2 if failures else 1 if errors else 0
+	print(result_line(arguments.mode, code, errors, len(not_run)))
+	return code
+
+
+def result_line(mode: str, code: int, errors: int, not_run: int) -> str:
+	"""The last line of a run: the result and the exit code, so output cut to its tail (`| tail`) still shows them,
+	because a pipe reports the exit code of its last command, not this one."""
+	# No error count when nothing was found and a check did not run: "0 errors" would read as a pass.
+	parts = [f"{errors} error{'s' if errors != 1 else ''}"] if errors or not not_run else []
+	if not_run:
+		parts.append(f"{not_run} check{'s' if not_run != 1 else ''} did not run")
+	verdict = "FAILED" if code else "INCOMPLETE (a check that did not run is not a pass)" if not_run else "PASSED"
+	return f"check.py {mode}: {verdict}, exit {code}: " + ", ".join(parts)
 
 
 if __name__ == "__main__":
