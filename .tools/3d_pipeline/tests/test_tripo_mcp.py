@@ -233,6 +233,15 @@ class Plan(unittest.TestCase):
         tools = [call["tool"] for call in config["steps"]["smart_mesh_texture"]["calls"]]
         self.assertEqual(tools, ["tripo_texture_model", "tripo_generate_pbr"])
 
+    def test_every_file_step_exports_because_the_asset_read_gives_no_model_file(self) -> None:
+        # tripo_get_model_asset returns a preview picture, never a model file (live MCP, December 2026)
+        config = tripo_mcp.load()
+        self.assertEqual(config["steps"]["export_model"]["calls"][0]["tool"], "tripo_export_model")
+        for name, step in config["steps"].items():
+            for call in step.get("calls", []):
+                self.assertNotEqual((call["tool"], call.get("fetch")), ("tripo_get_model_asset", "model"), name)
+        self.assertIn("tripo_export_model", tripo_mcp.EXPORT_FIRST)
+
 
 class Record(unittest.TestCase):
     def test_a_finished_call_goes_into_the_ledger_with_its_reference_price(self) -> None:

@@ -69,6 +69,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|mcp__.*__hoi4_.*_(write|rewrite)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" checkpoint-guard --hook pre-tool",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "PostToolUse": [

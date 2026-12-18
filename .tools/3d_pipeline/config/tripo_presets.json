@@ -8,7 +8,7 @@
     "preset_clip": {"credits": 0, "what": "Animate, Preset tile, or a clip this account made before"},
     "text_to_motion": {"credits": 20, "what": "Animate, text to motion, one clip up to 5 seconds, prompt under 266 characters"},
     "smart_mesh": {"credits": 100, "what": "Smart Mesh, 4 variants, Triangle, at the polycount the preset names. A Smart Mesh trial makes it free while the button shows Trial"},
-    "smart_mesh_texture": {"credits": 20, "what": "Texture on the chosen Smart Mesh variant"},
+    "smart_mesh_texture": {"credits": 20, "what": "Texture on the chosen Smart Mesh variant, from the bottom bar. The Texture page at 2K reads 10"},
     "export": {"credits": 0, "what": "Export, GLB, 2K"}
   },
   "steps": {
@@ -100,7 +100,7 @@
       "cap_note": "A shield is a third model (30): the cap is then 230, and the owner agrees first.",
       "canvas": "armed_unit",
       "effects": ["firearm", "eye_glow", "spell_cast", "smoke_death"],
-      "proven": "Passed two fresh reviews on two units, one with a polearm and one with a glaive and a shield (November 2026)."
+      "proven": "Passed two fresh reviews on two units at the model and rig stage, one with a polearm and one with a glaive and a shield (November 2026). The weapon contract (the weapon held in place on its bone in every clip) is not verified yet, and no firearm unit has passed. Treat a weapon as the open part of this type."
     },
     "large_creature": {
       "label": "Large creature on two legs",
@@ -224,7 +224,7 @@
       "cap": 120,
       "canvas": "plain_model",
       "effects": ["firearm", "spell_cast"],
-      "proven": "A heavy mount with a load passed (November 2026). A slim mount with a seated rider is not proven yet."
+      "proven": "A heavy mount with a load passed (November 2026). A slim mount with a seated rider is not proven yet. A rider with a lance made as one model with the horse failed its review on the kit's mount clips (December 2026): the death turned the belly up and hid the rider, defend splayed the legs and attack was only a rear-up. Make the rider its own job."
     },
     "quadruped": {
       "label": "Beast on four legs",
@@ -329,7 +329,7 @@
       "canvas": "static_model",
       "effects": [],
       "effects_reason": "Vanilla's gun entity already fires its muzzle flash, breech smoke, tyre tracks and firing sound at the muzzle, smoke and wheel locators, and the route keeps them. The kit's cannon profiles place their effects at a tank's barrel locator, which a towed gun has not got.",
-      "proven": "Not proven: only a procedural stand-in (box carriage, cylinder barrel, disc wheels) has passed the route's checks (December 2026). No Tripo gun has been made or reviewed yet. Ask before you spend."
+      "proven": "A heavy towed howitzer passed the checks and a fresh review offline (December 2026), sized to vanilla's artillery by footprint. Its barrel proportion is still open, and it has not been loaded in the game yet."
     },
     "plane": {
       "label": "Plane",
@@ -348,7 +348,7 @@
       "cap": 150,
       "canvas": "static_model",
       "effects": ["plane_crash"],
-      "proven": "Passed two fresh reviews (November 2026)."
+      "proven": "Passed two fresh reviews on a test plane made from a prompt (November 2026). That proves the route only: no plane made from a mod's detailed reference has passed yet, and none has been loaded in the game."
     },
     "ship": {
       "label": "Ship",
@@ -367,7 +367,7 @@
       "cap": 150,
       "canvas": "static_model",
       "effects": ["ship_death"],
-      "proven": "Passed two fresh reviews (November 2026)."
+      "proven": "Passed two fresh reviews on a test ship made from a prompt (November 2026). That proves the route only: no ship made from a mod's detailed reference has passed yet, and none has been loaded in the game."
     },
     "building": {
       "label": "Building",
@@ -392,7 +392,7 @@
       "cap": 150,
       "canvas": "static_model",
       "effects": ["building_destroyed"],
-      "proven": "Not proven: earlier passes were on simplified redraws and do not count (November 2026)."
+      "proven": "A coastal fortress casemate passed a fresh review offline, and a forge works loaded in the game on Linux (December 2026). Earlier passes on simplified redraws do not count."
     },
     "landmark": {
       "label": "Landmark",
@@ -417,7 +417,7 @@
       "cap": 150,
       "canvas": "static_model",
       "effects": ["building_destroyed"],
-      "proven": "Not proven: earlier passes were on simplified redraws and do not count (November 2026)."
+      "proven": "A lighthouse with a keeper's cottage passed a fresh review offline (December 2026), not loaded in the game yet. Earlier passes on simplified redraws do not count."
     }
   }
 }

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "about": "How tripo/batch_run.py recovers a unit whose stage failed, with no human. Ladder per failed stage: retry with the next settings of that stage (at most max_retries), then replace (replace_tries times: a picture unit gets a fresh generation in a new run folder, a unit with a rigged export re-runs from the stage before the failed one), then report. retry_settings maps a stage name to a list of alternative settings, one per retry (the last one is reused when the list is shorter than max_retries); `default` serves any stage not named. `again: true` forgets the failed stage and the ones after it. `reingest` goes to the intake. For the `generate` stage the other keys override the hd_model settings of config/tripo_mcp.json (face_limit, texture_quality, delight) in the call the plan writes. stage_credits is the estimate of one paid attempt of a stage, checked against credit_cap (null for no cap) before the attempt starts.",
+  "max_retries": 2,
+  "replace_tries": 1,
+  "credit_cap": null,
+  "stage_credits": {"generate": 30},
+  "retry_settings": {
+    "default": [{"again": true}],
+    "generate": [{"face_limit": 30000}, {"texture_quality": "detailed", "delight": false}],
+    "intake": [{"again": true, "reingest": true}],
+    "pilot": [{"again": true, "reingest": true}]
+  }
+}

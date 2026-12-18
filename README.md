@@ -28,11 +28,14 @@ Make focus trees, events, decisions and maps, fix broken script and balance the 
 
 ## Get started
 
-1. Download **[HOI4 Agentic Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest)** and create a mod or import an existing one.
+1. Download **[HOI4 Agentic Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest)** and create a mod or import an existing one. This is the way to install the kit.
 2. Pick your coding client and the workflows you want. The app installs the kit, the HOI4 tools and the MCP registrations, and can update, repair or remove them later.
 3. Open the mod in your coding client and describe what you want to build or fix.
 
-New to this? The [first-run guide](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/first-run.md) lists the two prerequisites and how to check that your agent works.
+New to this? The [first-run guide](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/first-run.md) lists what you need first (Hearts of Iron IV, Git and a coding client, then Python and Node.js for your system) and how to check that your agent works.
+
+> [!NOTE]
+> HOI4 Agentic Setup installs a pinned kit version. The Download badge and the [releases](https://github.com/klimPaskov/Agentic-HOI4-Modding/releases/latest) are kit packages for a manual install.
 
 Windows or macOS warns about an unknown publisher the first time? That is expected for the free builds. Follow the [Run anyway and Open Anyway guide](https://github.com/klimPaskov/HOI4-Mod-Setup/blob/main/docs/RUN_ANYWAY.md).
 
@@ -51,8 +54,8 @@ Something missing or untested? See the [known limits](docs/known-limits.md). The
 
 - **[HOI4 Agent Tools](https://github.com/klimPaskov/hoi4-agent-tools)** builds focus trees, events, decisions and maps, previews them, finds modding rules and fixes script.
 - **[hoi4-imagegen](https://github.com/klimPaskov/hoi4-imagegen-mcp)** makes focus icons, event pictures, portraits, flags and the rest at the game's sizes. Sign in with ChatGPT or use an API key.
-- **Live testing** (optional) drives the running game through HOI4 Live Tools. See the [live-testing setup](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/.claude/skills/hoi4-live-playtest/references/setup.md).
-- **3D models** (optional; tested on Windows, where HOI4 Agentic Setup installs it in one step; macOS and Linux use [manual commands](docs/3d-setup.md#macos-and-linux)) made in Tripo's web app in your own browser (recommended, no API key) or with Meshy, then Blender and `io_pdx_mesh`. See [3D units](docs/3d-units.md), or [3D resources](docs/3d-resources.md) for every 3D page, tool and link in one list.
+- **Live testing** (optional, Windows and macOS) drives the running game through HOI4 Live Tools. See the [live-testing setup](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/.claude/skills/hoi4-live-playtest/references/setup.md).
+- **3D models** (optional; Windows, Apple silicon Macs and Linux from HOI4 Agentic Setup 1.0.0 on, not Intel Macs; see [3D setup](docs/3d-setup.md)) made with the Tripo Studio MCP (first choice) or in Tripo's website in your own browser (the cheaper route) or with Meshy, then Blender and `io_pdx_mesh`. See [3D units](docs/3d-units.md), or [3D resources](docs/3d-resources.md) for every 3D page, tool and link in one list.
 
 ## Repository layout
 
@@ -65,7 +68,7 @@ Something missing or untested? See the [known limits](docs/known-limits.md). The
 | `hoi4_wiki/` | The offline HOI4 wiki |
 | `docs/` | Guides and references |
 
-Skills, agents and instructions are written once, for Claude Code. `python .tools/sync/generators.py` regenerates every other client's copy ([details](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/.tools/sync/README.md)).
+Skills, agents and instructions are written once, for Claude Code. `sh .tools/py.sh .tools/sync/generators.py` regenerates every other client's copy ([details](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/.tools/sync/README.md)).
 
 ## License
 

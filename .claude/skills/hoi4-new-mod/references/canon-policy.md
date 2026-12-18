@@ -24,7 +24,7 @@ A mod built over many sessions drifts when one session's invention becomes the n
 A proposal becomes established when:
 
 - the user approves it, by name or by approving the feature spec or picture round that contains it; or
-- the brief's autonomy says "ask once, then build" and the proposal fills a gap the user left to the agent: record it as established with origin `agent default`, so the user can still overrule it.
+- the user left the matter to the agent and the proposal fills a gap the user left to the agent: record it as established with origin `agent default`, so the user can still overrule it.
 
 A promoted proposal moves to Established with its origin and date. A rejected one is removed, and every feature that used it is reopened in the ledger (`passes: false`).
 
@@ -36,10 +36,10 @@ A promoted proposal moves to Established with its origin and date. A rejected on
 ## Established
 | Item | Fact | Source or origin | Date |
 | --- | --- | --- | --- |
-| Capital of Atlantis | Poseidonis | user | 2026-01-01 |
+| Capital of Kessmark | Karrowick | user | 2026-01-01 |
 
 ## Proposed
 | Item | Proposal | Needed by feature | Status |
 | --- | --- | --- | --- |
-| First head of state | Admiral Kleito Varos | country-atl | proposed |
+| First head of state | General Ilsa Brandt | country-ksm | proposed |
 ```

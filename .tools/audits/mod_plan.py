@@ -4,10 +4,12 @@
 	python -B .tools/check.py plan                                   # what the plan still needs; exit 0 ready, 1 open
 	python -B .tools/check.py plan --start mod|addition --name "<mod>" [--request <slug>]   # write the planning files
 	python -B .tools/check.py plan --level                           # the autonomy level in force and what it changes
-	python -B .tools/check.py plan --autonomy interactive|balanced|autonomous --user-said "<their words>" [--everywhere]
+	python -B .tools/check.py plan --autonomy checkpoints|interactive|autonomous --user-said "<their words>" [--everywhere]
 	python -B .tools/check.py plan --choose "<direction or blend>" --user-said "<their words>"
 	python -B .tools/check.py plan --choose "<direction>" --reason "<why>"        # the agent picks (autonomous level)
 	python -B .tools/check.py plan --review <phase> --user-said "<their words>"   # the user looked at a finished phase
+	python -B .tools/check.py plan --checkpoint concept|ledger|playable|release --shown "<shown>" | --user-said "<reply>"
+	python -B .tools/check.py plan --check-skill                     # the skill defines exactly the four checkpoints and three levels
 
 Effort follows the request. A small request has no ledger and no plan. A big request on an existing mod (`scope.kind`
 `addition`) gets the light round, a whole mod (`mod`) the full one:
@@ -22,11 +24,13 @@ Effort follows the request. A small request has no ledger and no plan. A big req
 
 The autonomy level decides who settles what. It comes from the user's words in this mod (`--autonomy`, stored in the
 ledger's `planning.autonomy`), then the user's standing preference (an active `Autonomy: <level>.` item in the learning
-system's user file, `~/.hoi4-agent/user.md` or `$HOI4_AGENT_HOME/user.md`), then the default, interactive:
+system's user file, `~/.hoi4-agent/user.md` or `$HOI4_AGENT_HOME/user.md`), then the default, checkpoints:
 
-- interactive: the user picks the direction, answers every genuine question and looks at each finished phase;
-- balanced: the user picks the direction of a whole mod and looks at the finished core; the agent settles the rest;
-- autonomous: the agent picks and records its reasons; the user can overrule any recorded default later.
+- checkpoints (the default, D-309): the user decides at exactly four stops (`concept`, `ledger`, `playable`, `release`), each
+  recorded with `plan --checkpoint <name> --shown "<what was shown>"` and, after the user's reply, `--user-said "<words>"`;
+  the agent decides every reversible detail and lists them under `## Decided alone` in `docs/mod/decisions.md`;
+- interactive: the user picks the direction, answers every design choice and looks at each finished phase;
+- autonomous: the agent picks and records its reasons, runs to the end and reports; the user can overrule any default later.
 
 Whenever the user must decide, the gate checks that the words passed with `--user-said` appear in a message the user
 sent (the prompt hook records them), so a decision cannot be claimed without the user. The gate (`mod_gate.py`) runs
@@ -54,8 +58,12 @@ DIRECTIONS = Path("docs/mod/directions.md")
 VISION = Path("docs/mod/vision.md")
 STATE = Path(".tmp/mod-gate/state.json")
 LEARN = Path(".tools/learn/learn.py")
-LEVELS = ("interactive", "balanced", "autonomous")
-DEFAULT_LEVEL = "interactive"
+LEVELS = ("checkpoints", "interactive", "autonomous")
+DEFAULT_LEVEL = "checkpoints"
+# D-309: the default level stops at exactly these four checkpoints, in this order. `check.py plan --check-skill` and
+# `tests/test_autonomy_skill.py` fail when the skill's text names anything else. A legacy level name keeps working.
+CHECKPOINTS = ("concept", "ledger", "playable", "release")
+LEGACY_LEVELS = {"balanced": "checkpoints"}
 TIERS: Dict[str, Dict[str, Any]] = {
 	"full": {"sources": 6, "kinds": 3, "directions": 3, "pillars": (3, 6), "not_this": True},
 	"light": {"sources": 3, "kinds": 1, "directions": 2, "pillars": (1, 4), "not_this": False},
@@ -66,20 +74,21 @@ DIRECTION_HEAD = re.compile(r"^##\s+Direction\s+([A-Z0-9]+)\s*:\s*(\S.*)$")
 ASPECTS = ("Gameplay", "Look", "Lore", "Mechanics", "Build")
 PILLAR_LINE = re.compile(r"^\s*-\s*\[(V-\d+)\]\s+(.{8,})$")
 TEMPLATE_MARK = re.compile(r"<[a-z][^<>]{2,}>")
-USER_ITEM = re.compile(r"^- \[U-\d+\] Autonomy:\s*(interactive|balanced|autonomous)\b(.*)$", re.IGNORECASE)
+USER_ITEM = re.compile(r"^- \[U-\d+\] Autonomy:\s*(checkpoints|interactive|balanced|autonomous)\b(.*)$", re.IGNORECASE)
 # What the user may say about how much to be asked. Matched on each message by the prompt hook.
 AUTONOMY_WORDS = (
 	("autonomous", re.compile(r"\b(autonomous(ly)?|on your own|without (asking|questions)|don'?t ask( me)?|no questions|"
 		r"just (build|do) it|decide (everything )?yourself|full autonomy)\b", re.IGNORECASE)),
-	("balanced", re.compile(r"\b(balanced|only ask( me)?( about| for)? (the )?(big|important|major|key)|ask (me )?only "
+	("checkpoints", re.compile(r"\b(balanced|checkpoints?|only ask( me)?( about| for)? (the )?(big|important|major|key)|ask (me )?only "
 		r"(about |for )?(the )?(big|important|major|key))\b", re.IGNORECASE)),
 	("interactive", re.compile(r"\b(interactive(ly)?|ask me (about )?(everything|more)|check (in )?with me|"
 		r"let me (decide|choose|pick)|step by step with me)\b", re.IGNORECASE)),
 )
 
 RULES: Dict[str, Dict[str, Any]] = {
+	"checkpoints": {"ask_direction": ("full", "light"), "reviews": "playable",
+		"questions": "only at the four checkpoints (" + ", ".join(CHECKPOINTS) + "); reversible details you decide alone and list in the report"},
 	"interactive": {"ask_direction": ("full", "light"), "reviews": "each", "questions": "every genuine question, grouped, each with a suggestion"},
-	"balanced": {"ask_direction": ("full",), "reviews": "core", "questions": "only decisions that are hard to undo or change the mod's identity"},
 	"autonomous": {"ask_direction": (), "reviews": "none", "questions": "none; record each default with its reason and list them in the report"},
 }
 
@@ -193,14 +202,16 @@ def user_level() -> Optional[str]:
 def resolve_level(ledger: Optional[Dict[str, Any]], state: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
 	"""The level in force and where it came from."""
 	stated = planning_of(ledger).get("autonomy")
-	if isinstance(stated, dict) and stated.get("level") in LEVELS:
-		return str(stated["level"]), "the user's words in this mod"
+	raw_stated = stated.get("level") if isinstance(stated, dict) else None
+	if isinstance(raw_stated, str) and LEGACY_LEVELS.get(raw_stated, raw_stated) in LEVELS:
+		return LEGACY_LEVELS.get(raw_stated, raw_stated), "the user's words in this mod"
 	pending = (state or {}).get("autonomy")
-	if isinstance(pending, dict) and pending.get("level") in LEVELS:
-		return str(pending["level"]), "the user's words in this mod"
+	raw_pending = pending.get("level") if isinstance(pending, dict) else None
+	if isinstance(raw_pending, str) and LEGACY_LEVELS.get(raw_pending, raw_pending) in LEVELS:
+		return LEGACY_LEVELS.get(raw_pending, raw_pending), "the user's words in this mod"
 	level = user_level()
 	if level:
-		return level, "the user's standing preference"
+		return LEGACY_LEVELS.get(level, level), "the user's standing preference"
 	return DEFAULT_LEVEL, "the default"
 
 
@@ -215,7 +226,7 @@ def level_line(level: str, origin: str) -> str:
 	rules = RULES[level]
 	direction = {("full", "light"): "the user picks the creative direction", ("full",): "the user picks the direction of a whole mod",
 		(): "you pick the direction and record why"}[rules["ask_direction"]]
-	reviews = {"each": "show the user each finished phase", "core": "show the user the finished core",
+	reviews = {"each": "show the user each finished phase", "playable": "stop at each of the four checkpoints",
 		"none": "no phase reviews"}[rules["reviews"]]
 	return (f"Autonomy: {level} ({origin}). {direction}; questions: {rules['questions']}; {reviews}. The user can change it "
 		"at any time; record their words with `python -B .tools/check.py plan --autonomy <level> --user-said \"<words>\"`.")
@@ -354,12 +365,106 @@ def feature_vision_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 	return problems
 
 
+# The four checkpoints of the default level (D-309). A checkpoint is passed only by a recorded stop and the user's reply
+# after it: `plan --checkpoint <name> --shown "<what you showed>"` records the stop (and the wait), and
+# `plan --checkpoint <name> --user-said "<words>"` records the reply, which must be in a message sent after the stop.
+
+
+def checkpoint_entry(ledger: Dict[str, Any], name: str) -> Dict[str, Any]:
+	entries = planning_of(ledger).get("checkpoints")
+	entry = entries.get(name) if isinstance(entries, dict) else None
+	return entry if isinstance(entry, dict) else {}
+
+
+def said_after(root: Path, words: str, since: str) -> bool:
+	wanted = normal(words)
+	state = load_json(root / STATE) or {}
+	prompts = state.get("prompts")
+	rows = [item for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else []
+	return bool(wanted) and any(wanted in normal(str(item.get("text", ""))) and str(item.get("at", "")) >= since for item in rows)
+
+
+def checkpoint_done(root: Path, ledger: Dict[str, Any], name: str) -> bool:
+	entry = checkpoint_entry(ledger, name)
+	stop, reply = entry.get("stop"), entry.get("reply")
+	return (isinstance(stop, dict) and isinstance(reply, dict) and bool(stop.get("shown"))
+		and said_after(root, str(reply.get("user_said", "")), str(stop.get("at", "9999"))))
+
+
+def checkpoint_hint(name: str) -> str:
+	return (f"show the user what the `{name}` checkpoint covers, run `check.py plan --checkpoint {name} --shown \"<what you showed>\"` "
+		f"(it records the stop and the wait), end the turn, then record their reply with `check.py plan --checkpoint {name} --user-said \"<words>\"`")
+
+
+def checkpoint_problems(root: Path, ledger: Dict[str, Any], level: str, phases_passed: bool = False) -> List[str]:
+	"""Checkpoints still owed while building: `concept` and `ledger` before the first feature, `playable` before a later phase."""
+	if level != "checkpoints":
+		return []
+	problems = [f"checkpoint `{name}` has no recorded stop and reply: {checkpoint_hint(name)}" for name in CHECKPOINTS[:2]
+		if not checkpoint_done(root, ledger, name)]
+	scope = ledger.get("scope")
+	phases = [str(row.get("id")) for row in scope.get("phases", []) if isinstance(row, dict)] if isinstance(scope, dict) else []
+	rows = [row for row in ledger.get("features", []) if isinstance(row, dict)] if isinstance(ledger.get("features"), list) else []
+	later = [str(row.get("id")) for row in rows if len(phases) > 1 and row.get("phase") in phases[1:] and row.get("passes") is True]
+	if later and not checkpoint_done(root, ledger, "playable"):
+		problems.append(f"checkpoint `playable`: feature {later[0]} of a later phase has passed but the user has not played the first "
+			f"phase: {checkpoint_hint('playable')}")
+	return problems
+
+
+def final_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
+	"""What the last gate still needs once every feature has passed: the `playable` and `release` stops, the decided-alone list."""
+	if planning_of(ledger).get("tier") == "legacy":
+		return []
+	level, _ = resolve_level(ledger, load_json(root / STATE))
+	problems = []
+	if level == "checkpoints":
+		problems += [f"checkpoint `{name}` has no recorded stop and reply: {checkpoint_hint(name)}" for name in CHECKPOINTS[2:]
+			if not checkpoint_done(root, ledger, name)]
+	if level in ("checkpoints", "autonomous"):
+		text = read(root / DECISIONS)
+		match = re.search(r"^##\s+Decided alone\s*$(.*?)(?=^##\s|\Z)", text, re.MULTILINE | re.DOTALL)
+		if not match or not re.search(r"\w{3}", match.group(1)):
+			problems.append("report: `docs/mod/decisions.md` needs a `## Decided alone` section listing every reversible detail you "
+				"settled without asking (each with its reason, or `none`); the final report repeats it")
+	return problems
+
+
+def checkpoint(root: Path, name: str, shown: str, said: str) -> int:
+	path = root / LEDGER
+	ledger = load_json(path)
+	if ledger is None:
+		print(f"{LEDGER.as_posix()} does not exist; run `plan --start` first")
+		return 2
+	if name not in CHECKPOINTS:
+		print(f"plan: the checkpoints are {', '.join(CHECKPOINTS)}")
+		return 2
+	entries = ledger.setdefault("planning", {}).setdefault("checkpoints", {})
+	if shown:
+		entries[name] = {"stop": {"shown": shown[:600], "at": now()}}
+		ledger["awaiting_user"] = {"question": f"checkpoint {name}: {shown[:200]}", "since": now()}
+		save_json(path, ledger)
+		print(f"Checkpoint `{name}`: stop recorded and the wait set. End the turn now; the user's next message is the reply.")
+		return 0
+	stop = entries.get(name, {}).get("stop") if isinstance(entries.get(name), dict) else None
+	if not isinstance(stop, dict):
+		print(f"plan: checkpoint `{name}` has no recorded stop; run `plan --checkpoint {name} --shown \"<what you showed>\"` and end the turn first")
+		return 1
+	if not said_after(root, said, str(stop.get("at", ""))):
+		print("plan: the --user-said words are not in a message the user sent after the stop; quote their reply exactly")
+		return 1
+	entries[name]["reply"] = {"user_said": said, "at": now()}
+	save_json(path, ledger)
+	print(f"Checkpoint `{name}` passed.")
+	return 0
+
+
 def review_problems(root: Path, ledger: Dict[str, Any], level: str) -> List[str]:
 	"""A phase the level wants reviewed is shown to the user before a later phase's feature passes."""
 	mode = RULES[level]["reviews"]
 	scope = ledger.get("scope")
 	phases = [str(row.get("id")) for row in scope.get("phases", []) if isinstance(row, dict)] if isinstance(scope, dict) else []
-	if mode == "none" or len(phases) < 2:
+	if mode in ("none", "playable") or len(phases) < 2:
 		return []
 	reviewed = planning_of(ledger).get("reviews")
 	reviewed = reviewed if isinstance(reviewed, list) else []
@@ -368,8 +473,6 @@ def review_problems(root: Path, ledger: Dict[str, Any], level: str) -> List[str]
 	problems = []
 	for index, phase in enumerate(phases[1:], start=1):
 		earlier = phases[index - 1]
-		if mode == "core" and index > 1:
-			break
 		if earlier in done:
 			continue
 		later = [str(row.get("id")) for row in rows if row.get("phase") == phase and row.get("passes") is True]
@@ -474,10 +577,46 @@ def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[st
 	problems += steps + vision_problems(root, tier)
 	if building:
 		problems += (feature_vision_problems(root, ledger) + review_problems(root, ledger, level) + setup_problems(root)
-			+ audit_problems(root, ledger))
+			+ audit_problems(root, ledger) + checkpoint_problems(root, ledger, level))
 	elif not problems:
 		problems.append("planning: research, directions, the choice and the vision are done; write the feature ledger "
-			"(each feature names its `vision` pillars), agree it as the level requires, and set `state` to `building`")
+			"(each feature names its `vision` pillars), agree it as the level requires (at the default level that is the `concept` "
+			"and `ledger` checkpoints), and set `state` to `building`")
+	return problems
+
+
+# The kit check of D-309: the skill's own text must define the default and the two other levels, and the four checkpoints.
+SKILL_DIR = Path(".claude/skills/hoi4-new-mod")
+
+
+def skill_problems(root: Path) -> List[str]:
+	"""Problems in the hoi4-new-mod skill's definition of the autonomy levels and checkpoints (empty when it is right)."""
+	rounds = read(root / SKILL_DIR / "references" / "planning-round.md")
+	skill = read(root / SKILL_DIR / "SKILL.md")
+	if not rounds or not skill:
+		return [f"{SKILL_DIR.as_posix()}: SKILL.md or references/planning-round.md is missing"]
+	problems = []
+	header = next((line for line in rounds.splitlines() if line.startswith("|") and "Interactive" in line and "Autonomous" in line), "")
+	cells = [cell.strip() for cell in header.strip("|").split("|") if cell.strip()]
+	names = [re.sub(r"\s*\(default\)", "", cell).strip().lower() for cell in cells]
+	if sorted(names) != sorted(LEVELS):
+		problems.append(f"planning-round.md: the levels table must have exactly the columns {', '.join(LEVELS)}, found {names}")
+	defaults = [re.sub(r"\s*\(default\)", "", cell).strip().lower() for cell in cells if "(default)" in cell.lower()]
+	if defaults != [DEFAULT_LEVEL]:
+		problems.append(f"planning-round.md: only `{DEFAULT_LEVEL}` may be marked `(default)` in the levels table, found {defaults}")
+	section = re.search(r"^## Checkpoints\s*$(.*?)(?=^## |\Z)", rounds, re.MULTILINE | re.DOTALL)
+	listed = re.findall(r"^\d+\.\s+\*\*`?([a-z]+)`?\*\*", section.group(1), re.MULTILINE) if section else []
+	if tuple(listed) != CHECKPOINTS:
+		problems.append(f"planning-round.md: the `## Checkpoints` list must name exactly {', '.join(CHECKPOINTS)} in that order, found {listed}")
+	if "Decided alone" not in rounds or "Decided alone" not in skill:
+		problems.append("the skill and planning-round.md must tell the agent to list the reversible details it decided alone (`## Decided alone`)")
+	for name in CHECKPOINTS:
+		if f"`{name}`" not in skill:
+			problems.append(f"SKILL.md does not name the `{name}` checkpoint")
+	if re.search(r"Interactive\s*\(default\)", rounds + skill, re.IGNORECASE):
+		problems.append("the skill still names Interactive as the default level")
+	if "plan --checkpoint" not in rounds:
+		problems.append("planning-round.md does not give the `plan --checkpoint` command that records a stop")
 	return problems
 
 
@@ -634,9 +773,12 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 	group.add_argument("--autonomy", choices=LEVELS, help="record the level the user stated (needs --user-said)")
 	group.add_argument("--choose", metavar="CHOICE", help="record the chosen direction or blend")
 	group.add_argument("--review", metavar="PHASE", help="record that the user looked at a finished phase")
+	group.add_argument("--checkpoint", metavar="NAME", help="the default level's stop: concept, ledger, playable or release (with --shown, then with --user-said)")
+	group.add_argument("--check-skill", action="store_true", help="fail unless the hoi4-new-mod skill defines exactly the four checkpoints and the three levels")
 	parser.add_argument("--name", default="", help="with --start: the mod's name")
 	parser.add_argument("--request", default="", help="with --start addition: the request's slug")
 	parser.add_argument("--user-said", default="", help="the user's own words, as sent")
+	parser.add_argument("--shown", default="", help="with --checkpoint: what you showed the user at the stop")
 	parser.add_argument("--reason", default="", help="with --choose: why you picked it, when the level lets you")
 	parser.add_argument("--everywhere", action="store_true", help="with --autonomy: also store it as the user's standing preference")
 	parser.add_argument("--root", type=Path, default=root, help=argparse.SUPPRESS)
@@ -656,6 +798,16 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 		return record_level(base, args.autonomy, args.user_said, args.everywhere)
 	if args.choose:
 		return choose(base, args.choose, args.user_said, args.reason)
+	if args.check_skill:
+		found = skill_problems(base)
+		for line in found:
+			print(f"- {line}")
+		print("The skill defines the checkpoints and levels." if not found else f"{len(found)} problem(s).")
+		return 1 if found else 0
+	if args.checkpoint:
+		if bool(args.shown) == bool(args.user_said):
+			parser.error("--checkpoint needs exactly one of --shown (the stop) or --user-said (the reply)")
+		return checkpoint(base, args.checkpoint, args.shown, args.user_said)
 	if args.review:
 		if not args.user_said:
 			parser.error("--review needs --user-said")

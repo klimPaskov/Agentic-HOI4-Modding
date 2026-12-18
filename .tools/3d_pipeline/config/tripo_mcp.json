@@ -345,13 +345,14 @@
     "export_model": {
       "calls": [
         {
-          "tool": "tripo_get_model_asset",
+          "tool": "tripo_export_model",
           "arguments": {
-            "model_id": "<model_id of the finished model>"
+            "source_model_id": "<model_id of the finished model>",
+            "format": "glb"
           },
           "price": "export",
           "fetch": "model",
-          "note": "Its model_url is the GLB. Fetch it with tripo/mcp_fetch.py."
+          "note": "tripo_get_model_asset gives no model file (only a preview picture). The export answers with task.export_id: read it with tripo_get_model_export, whose download_url is the GLB, and fetch that with tripo/mcp_fetch.py (live test, December 2026)."
         }
       ]
     }

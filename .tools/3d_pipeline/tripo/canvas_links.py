@@ -26,7 +26,7 @@ sys.path.insert(0, str(PIPELINE_ROOT))
 from lib import tripo_presets
 
 GUIDE = "docs/3d-canvas.md"
-ALLOWED_HOSTS = ("https://studio.tripo3d.ai/", "https://www.tripo3d.ai/")
+ALLOWED_HOSTS = ("https://studio.tripo3d.ai/", "https://www.tripo3d.ai/")  # referral-ok: host prefixes, not a link
 
 
 def lookup(config: Path = tripo_presets.CONFIG) -> List[Dict[str, Any]]:

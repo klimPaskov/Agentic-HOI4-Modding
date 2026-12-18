@@ -1,6 +1,6 @@
 # Tripo card: <asset_slug>
 
-One card per unit or static model. Write it with `py -3.13 -B .tools/3d_pipeline/tripo/make_card.py --jobs-config <your 3d_jobs.json> <asset_slug>`, which fills this template from the job entry and its preset (`config/tripo_presets.json`), keeps only the steps the job needs and refuses an entry that would leave a step open. Start a new job with `tripo/new_job.py`, which writes the entry from the preset. Follow the card top to bottom in [Tripo Studio](https://studio.tripo3d.ai). Write the credit balance where it asks. Press each paid button once.
+One card per unit or static model. Write it with `py -3.13 -B .tools/3d_pipeline/tripo/make_card.py --jobs-config <your 3d_jobs.json> <asset_slug>`, which fills this template from the job entry and its preset (`config/tripo_presets.json`), keeps only the steps the job needs and refuses an entry that would leave a step open. Start a new job with `tripo/new_job.py`, which writes the entry from the preset. Follow the card top to bottom in Tripo Studio (no account yet: the [Tripo referral link](https://studio.tripo3d.ai/?utm_source=creator_invite&utm_medium=linkcopy&utm_campaign=referral_landing_page&invite_code=WZ7AIS&uid=2251799817726814)). Write the credit balance where it asks. Press each paid button once.
 
 | | |
 | --- | --- |
@@ -69,7 +69,7 @@ How to write `<every detail>`:
 1. On the home page add the picture and pick **Clean Topology** (Smart Mesh). Set Triangle and polycount <polycount> (<polycount reason>). For a building, open **Topology**, turn off **Use Same Polygon Count** and give the four variants four counts up to the budget (6,000, 8,000, 10,000, 12,000).
 2. The button shows **Trial** or a struck price while this account has a Smart Mesh trial. Then it is free. Otherwise it must read **100**. Press it once. It makes 4 variants.
 3. Turn each variant and look at every side. Pick the one whose parts are cleanest and closest to the picture: round wheels and a round barrel, closed walls and roofs, no loose slabs or wedges. Free check first: export each untextured variant (each from its own tab) and run `static_model.py <job> --out <folder> --geometry-only` on it. Texture only a variant whose check prints `geometry pass`.
-4. **Write the ledger line now.** The **Texture 20** button in the bottom bar starts the paid texture at the first click, with no settings dialog in between. Then press **Texture** on that variant once. It must read **20**.
+4. **Write the ledger line now.** The **Texture 20** button in the bottom bar starts the paid texture at the first click, with no settings dialog in between. Then press **Texture** on that variant once. It must read **20**. To pay half, open the **Texture** page instead, set 2K there and read **10** on **Generate Texture** before you press it (the page opens at 4K, which reads 20).
 <!-- /static -->
 <!-- model -->
 ## 2. Model (30)

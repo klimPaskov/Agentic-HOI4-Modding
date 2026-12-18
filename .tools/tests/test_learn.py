@@ -96,7 +96,7 @@ class NoteAndDigest(Base):
 
 	def test_user_notes_go_to_the_home_folder_and_print_before_project_notes(self) -> None:
 		self.note("Never add a Co-Authored-By trailer.", "user", "--origin", "user")
-		self.note("Events use the ATL prefix.")
+		self.note("Events use the KSM prefix.")
 		self.assertTrue((self.home / "user.md").is_file())
 		_, digest, _ = self.run_learn("digest")
 		self.assertLess(digest.index("U-001"), digest.index("P-001"))
@@ -259,10 +259,10 @@ class CheckRules(Base):
 
 	def test_rules_report_forbidden_and_missing_text(self) -> None:
 		self.note("No old tree name.", "project", "--check", self.SPEC, "--bad", "focus_tree_old = x", "--good", "focus_tree_new = x")
-		self.note("Every event file declares the namespace.", "project", "--check", "require:^add_namespace@events/*.txt", "--bad", "country_event = {", "--good", "add_namespace = atl")
+		self.note("Every event file declares the namespace.", "project", "--check", "require:^add_namespace@events/*.txt", "--bad", "country_event = {", "--good", "add_namespace = ksm")
 		self.write("common/national_focus/a.txt", "a = 1\nfocus_tree_old = yes\n")
 		self.write("common/national_focus/b.txt", "focus_tree_new = yes\n")
-		self.write("events/ok.txt", "add_namespace = atl\n")
+		self.write("events/ok.txt", "add_namespace = ksm\n")
 		self.write("events/missing.txt", "country_event = {}\n")
 		code, out, _ = self.run_learn("rules")
 		self.assertEqual(code, 1)
@@ -767,11 +767,11 @@ class SkillGaps(Base):
 class KitCandidates(Base):
 	def setUp(self) -> None:
 		super().setUp()
-		self.write("descriptor.mod", 'name="Atlantis Reborn"\nversion="1"\n')
-		self.write("CLAUDE.md", "# Mod\n\nEvery id uses the prefix `ATL_` in this mod.\n")
+		self.write("descriptor.mod", 'name="Kessmark Reborn"\nversion="1"\n')
+		self.write("CLAUDE.md", "# Mod\n\nEvery id uses the prefix `KSM_` in this mod.\n")
 
 	def test_a_candidate_naming_the_mod_is_refused(self) -> None:
-		for rule in ("The Atlantis Reborn events need a hidden option.", "Name every effect ATL_something."):
+		for rule in ("The Kessmark Reborn events need a hidden option.", "Name every effect KSM_something."):
 			code, out, err = self.note(rule, "kit")
 			self.assertEqual(code, 1, rule)
 			self.assertIn("must not identify the mod", err)
@@ -788,7 +788,7 @@ class KitCandidates(Base):
 		self.assertNotIn("K-001", self.run_learn("digest")[1])
 
 	def test_the_evidence_is_checked_for_the_mod_name_too(self) -> None:
-		code, _, _ = self.note("A hidden option needs a trigger.", "kit", evidence="seen in Atlantis Reborn")
+		code, _, _ = self.note("A hidden option needs a trigger.", "kit", evidence="seen in Kessmark Reborn")
 		self.assertEqual(code, 1)
 
 
