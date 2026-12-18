@@ -58,6 +58,24 @@ Each kind of model has a preset in `.tools/3d_pipeline/config/tripo_presets.json
 | `building` | buildings on the map | static, Smart Mesh |
 | `landmark` | landmarks | static, Smart Mesh |
 
+### Military units: one preset per kind
+
+A standard military unit, one like the game's own, takes its kind's preset as it is. Only the model is new and made in Tripo. The skeleton, the clips, the entity, the sounds and the size come from the base game, so the unit works the same way every time. This is the default path: pick the kind, make the model, and the preset does the rest.
+
+| Kind | Preset | Fixed by the preset | Goes on the game's |
+| --- | --- | --- | --- |
+| Tank | `tank` | one rigid body on vanilla's light tank skeleton (`GER_tank_light.mesh`) and its idle, move, attack and death clips, the entity copied from `GER_light_armor_entity`, the game's tank sounds, a death that fires the game's vehicle explosion and fire | sub-unit `light_armor` |
+| Artillery | `artillery` | vanilla's towed gun clips (`artillery.mesh`), the gun placed in a copy of the game's artillery frame so the crew stays, the game's gun sounds | sub-unit `artillery_brigade` |
+| Ship | `ship` | vanilla's destroyer clips (idle bob, death), the entity copied from `destroyer_entity`, the game's ship sounds, sized by the job's `size_reference` | sub-unit `battleship`, `destroyer` and the other ship sprites |
+| Aircraft | `plane` | one rigid body with vanilla's plane idle, the entity copied from `ENG_light_plane_entity` with the game's gun and bomb sounds | equipment `small_plane_airframe`, `medium_plane_airframe` or `large_plane_airframe` (`--vanilla-equipment`) |
+| Infantry | `armed_humanoid` | Tripo's rig and clips, the weapon its own model | sub-unit `infantry` |
+| Cavalry | `mount_with_rider` and `rider` | the mount rigged by the kit, the rider its own job seated on it | sub-unit `cavalry` |
+| Motorised | none yet | a truck preset on vanilla's motorised frame (`generic_motorized_01.mesh`, idle and moving clips, crew kept) is planned and not in the kit yet | sub-unit `motorized` |
+
+Wire the finished unit with `wire_unit.py --use-for <TAG>` and the game's sub-unit or equipment above (step 12), so its stats, names and counters stay the game's.
+
+**Leaving the preset.** Leave it only when the design needs what the preset cannot give: a body that is not the kind's (a walking machine, a creature as cavalry), a part that must move on its own (a turret that turns or flies off, a rotor), or a clip the game has no match for. Start from the nearest preset and change only that part: an own rig, a made clip (20 credits each in Tripo), or a model made in parts (Tripo's Generate in Parts, which gives a turret or a rotor as its own closed part). Do not build a new route for one model. Each change costs credits and review rounds, and the parts it changes are no longer proven by the preset, so the unit needs its own fresh review of those parts.
+
 **Which preset.** `tripo/pick_preset.py` works it out from a few plain answers about the picture, by fixed rules, and prints one sentence to confirm with the cost of the card and of the Canvas workflow, then the `new_job.py` command to run after a yes. It refuses when no reference is given (a picture is made from references, never from a prompt alone), and a reference given with `--private` (an owner's drawing) is recorded in the job as never uploaded: it never goes to Tripo or any other online service, and the 3D-ready picture is made from it offline or by the mod's own image generation job.
 
 ```
