@@ -294,7 +294,7 @@ def reference_credits(step: str, config: Optional[Dict[str, Any]] = None, tool: 
     by_tool = {"tripo_generate_pbr": "pbr", "tripo_retarget_model": "preset_clip"}
     if tool in by_tool:
         return price(config, by_tool[tool])
-    names = {"hd_model": "hd_model", "weapon_model": "hd_model", "smart_mesh": "smart_mesh", "hd_static": "hd_static", "smart_mesh_texture": "smart_mesh_texture",
+    names = {"hd_model": "hd_model", "weapon_model": "hd_model", "smart_mesh": "smart_mesh", "hd_static": "hd_static", "multiview_images": "multiview_images", "smart_mesh_texture": "smart_mesh_texture",
              "auto_rig": "auto_rig", "preset_clips": "preset_clip", "made_clip": "text_to_motion", "retarget": "preset_clip",
              "segment": "segment"}
     return price(config, names.get(step))

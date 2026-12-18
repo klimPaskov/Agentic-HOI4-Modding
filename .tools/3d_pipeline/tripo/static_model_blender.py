@@ -13,8 +13,9 @@ motion relative to its parent (`lib.static_kinds.local_motion`), and where to wr
 2. Welds by position and collapse-decimates to the kind's triangle budget, checking the silhouettes (`lib.tripo_shape`).
 3. Cuts the rigid parts on planes found by rule (`turret_cut`, `barrel_cut`, `propeller_cut`), splits them apart and
    closes each cut with a cap that takes its colours from the faces around it, so a turning turret shows no hole. The
-   caps on a tank's turret cut (the ring on the hull, the turret's underside) are flat and take the atlas's darkest
-   patch (`hole_uv` from static_model.py), so the ring reads as a hole when the death blows the turret off.
+   caps on a tank's turret cut (the ring on the hull, the turret's underside) are flat. The ring on the hull takes the
+   atlas's darkest patch (`hole_uv` from static_model.py), so it reads as a hole when the death blows the turret off,
+   and the turret's underside keeps its rim colour.
 4. Builds the kind's skeleton (vanilla's bone names; rest places from the parts or from vanilla's shares of the box),
    binds each part rigidly to its bone, adds the `Collision` box and the locators, and gives every rendered shape the
    kind's PDX material. The shading is smooth only across faces within `CREASE_DEGREES` of each other, and no corner
@@ -945,11 +946,14 @@ report["shading"] = crease_shading(mesh, CREASE_DEGREES, flat=ring_caps)
 if ring_caps:
     hole = request.get("hole_uv")
     uv = mesh.uv_layers.active.data
+    # Only the ring on the hull reads as a hole. The thrown turret's underside keeps the one rim colour its cap took: a
+    # dark lid there faced the map camera through the whole flight and a reviewer read it as a black pan (December 2026).
+    holed = [p for p in ring_caps if face_part[p] != "turret"]
     if hole:
-        for p in ring_caps:
+        for p in holed:
             for loop_index in mesh.polygons[p].loop_indices:
                 uv[loop_index].uv = (float(hole[0]), float(hole[1]))
-    parts_report["ring_caps"] = {"faces": len(ring_caps), "hole_uv": hole}
+    parts_report["ring_caps"] = {"faces": len(ring_caps), "holed": len(holed), "hole_uv": hole}
 if slab is not None:
     report["slab"]["faces_shaded_flat"] = static_slab.shade_flat(mesh, slab)  # a corner shared with its sides must not lean
 
