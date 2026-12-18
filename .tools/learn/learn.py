@@ -35,10 +35,15 @@ Exit codes: 0 done, 1 refused or findings, 2 usage error.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unicodedata
 from dataclasses import dataclass, replace
 from datetime import date, datetime
@@ -459,6 +464,44 @@ class Spec(NamedTuple):
 	glob: str
 
 
+# A commit rule ("run <kit command> before every commit") is stored as the check `run:<command>`. It is never run by this
+# script: the PreToolUse hook (`learn.py hook pre-tool`) refuses a `git commit` until the agent ran the command itself after its
+# last file edit. A stated rule of this kind was printed in every digest and still skipped by a small model (17 Dec 2026).
+RUN_PREFIX = "run:"
+KIT_COMMAND = re.compile(r"(?:sh \.tools/py\.sh|python3?)(?: -B)? (\.tools/[\w./-]+\.py(?: [a-z][\w-]*)?(?: --[\w-]+)*)")
+BEFORE_COMMIT = re.compile(r"(?i)\bbefore (?:every|each|any|a|you) commit|\bbefore committing|\bpre-?commit\b")
+GIT_COMMIT = re.compile(r"(?:^|[\s;&|(])git(?:\s+-[cC]\s+\S+)*\s+commit\b")
+EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
+TRANSCRIPT_TAIL = 3_000_000
+
+
+def is_run_rule(check: str) -> bool:
+	return check.startswith(RUN_PREFIX)
+
+
+def run_rule_from_text(rule: str, evidence: str = "") -> str:
+	"""The commit rule a note states in words ("before every commit, run sh .tools/py.sh .tools/check.py gate"), or "".
+	The evidence counts too: a small model wrote "Pre-commit gate check required" with the command only in its evidence."""
+	text = f"{rule} {evidence}".replace("`", " ")
+	command = KIT_COMMAND.search(text)
+	return RUN_PREFIX + "sh .tools/py.sh " + command.group(1) if command and BEFORE_COMMIT.search(text) else ""
+
+
+def validate_run(spec: str) -> str:
+	command = " ".join(spec[len(RUN_PREFIX):].split())
+	match = KIT_COMMAND.fullmatch(command)
+	if not match:
+		raise Refused("a commit rule is `run:sh .tools/py.sh .tools/<tool>.py [subcommand] [--flags]`, a kit command and nothing "
+			"else, for example `run:sh .tools/py.sh .tools/check.py gate`")
+	return RUN_PREFIX + "sh .tools/py.sh " + match.group(1)
+
+
+def run_target(check: str) -> str:
+	"""The part of a commit rule's command that a run of it must contain, whatever interpreter started it."""
+	match = KIT_COMMAND.search(check[len(RUN_PREFIX):])
+	return match.group(1) if match else ""
+
+
 def parse_spec(spec: str) -> Spec:
 	match = re.match(r"^(forbid|require):(.+)@([^@]+)$", spec.strip(), re.DOTALL)
 	if not match:
@@ -507,7 +550,7 @@ def rule_findings(ctx: Context, only: Optional[Sequence[str]] = None) -> List[Fi
 	findings: List[Finding] = []
 	wanted = {path.replace("\\", "/") for path in only} if only else None
 	for item in open_doc(stores(ctx)["project"]).items():
-		if item.status != "active" or not item.check:
+		if item.status != "active" or not item.check or is_run_rule(item.check):
 			continue
 		try:
 			spec = parse_spec(item.check)
@@ -564,6 +607,17 @@ def refuse_duplicate(items: Sequence[Item], text: str, skip: str = "") -> None:
 
 NEAR_SHARE = 0.75
 NEAR_MIN_WORDS = 3
+FILLER_WORDS = frozenset("a an the is are was be of in on to for this that our my your its not now no".split())
+
+
+def number_change(old: Set[str], new: Set[str]) -> bool:
+	"""The same content words with different numbers, as when the user corrects a value."""
+	def split(words: Set[str]) -> Tuple[Set[str], Set[str]]:
+		content = words - FILLER_WORDS
+		return {w for w in content if not w.isdigit()}, {w for w in content if w.isdigit()}
+	old_words, old_numbers = split(old)
+	new_words, new_numbers = split(new)
+	return bool(old_words) and old_words == new_words and bool(new_numbers - old_numbers)
 
 
 def refuse_near_duplicate(items: Sequence[Item], text: str) -> None:
@@ -574,9 +628,8 @@ def refuse_near_duplicate(items: Sequence[Item], text: str) -> None:
 		if item.status not in VISIBLE:
 			continue
 		old = set(normal(item.text).split())
-		if min(len(old), len(new)) < NEAR_MIN_WORDS:
-			continue
-		if len(old & new) / min(len(old), len(new)) >= NEAR_SHARE:
+		shared = min(len(old), len(new)) >= NEAR_MIN_WORDS and len(old & new) / min(len(old), len(new)) >= NEAR_SHARE
+		if shared or number_change(old, new):
 			raise Refused(f"this looks like a change of {item.id} (\"{item.text}\"). If it replaces it, run "
 				f"`python -B .tools/learn/learn.py supersede {item.id} \"{text}\"`, so only the new rule is printed. If both rules "
 				"hold, note it again with `--keep-both`")
@@ -686,7 +739,7 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 			"whether it should become a rule, and if they say yes note it again with `--origin user`.")
 	if note.scope == "user" and note.origin != "user":
 		raise Refused("a user preference is stored only from the user's own words; use `--origin user` when they said it, or note nothing")
-	if note.check and note.scope == "user":
+	if note.check and not is_run_rule(note.check) and note.scope == "user":
 		raise Refused("a check rule applies to this mod's files, so it belongs in the project or kit scope")
 	refuse_finding_misuse(note)
 	for label, text in (("rule", note.rule), ("evidence", note.evidence), ("--bad sample", note.bad), ("--good sample", note.good),
@@ -705,8 +758,12 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 	if note.kind == "fact":
 		refuse_unproven_fact(note.scope, rule)
 	check = bad = good = ""
-	if note.check:
+	if note.check and is_run_rule(note.check):
+		check = validate_run(note.check)
+	elif note.check:
 		check, bad, good = validate_check(note.check, note.bad, note.good)
+	elif note.scope != "findings":
+		check = run_rule_from_text(rule, evidence)
 	if note.scope == "kit":
 		hits = identifier_hits(ctx.root, rule, evidence, check, bad, good)
 		if hits:
@@ -774,6 +831,19 @@ def write_doc(doc: Doc) -> None:
 		doc.save()
 	except OSError as error:
 		raise Refused(f"cannot write {doc.path}: {error}") from error
+
+
+def record_use(ctx: Context, item_ids: Sequence[str]) -> None:
+	"""Count a use the kit observed itself (a commit rule whose command ran), so curate sees the item is in use."""
+	for scope in ("project", "user"):
+		doc = open_doc(stores(ctx)[scope])
+		changed = False
+		for item in doc.items():
+			if item.id in item_ids and (item.used == 0 or item.last != ctx.today):
+				doc.replace(replace(item, used=item.used + 1, last=ctx.today, status="active" if item.status == "stale" else item.status))
+				changed = True
+		if changed:
+			write_doc(doc)
 
 
 def command_used(ctx: Context, item_id: str, contradicted: bool) -> int:
@@ -970,7 +1040,7 @@ def digest_block(title: str, items: Sequence[Item]) -> List[str]:
 	lines = [title]
 	for item in items:
 		mark = {"disputed": " (disputed: verify before relying on it)", "stale": " (not confirmed lately: run `learn.py used` when it helps)"}.get(item.status, "")
-		check = " [checked by `learn.py rules`]" if item.check else ""
+		check = (" [the commit hook asks for it]" if is_run_rule(item.check) else " [checked by `learn.py rules`]") if item.check else ""
 		lines.append(f"- [{item.id}]{mark} {item.text}{check}")
 	return lines
 
@@ -1171,7 +1241,7 @@ def item_problems(store: Store, item: Item, where: str, ids: Set[str], texts: Di
 			problems.append(f"{where}: error LEARN-SCAN {item.id}: {error}")
 	if item.check:
 		try:
-			validate_check(item.check, item.bad, item.good)
+			validate_run(item.check) if is_run_rule(item.check) else validate_check(item.check, item.bad, item.good)
 		except Refused as error:
 			problems.append(f"{where}: error LEARN-CHECK {item.id}: {error}")
 	return problems
@@ -1202,6 +1272,343 @@ def command_rules(ctx: Context, json_path: Optional[Path], paths: Sequence[str],
 		rows = [finding._asdict() for finding in findings]
 		json_path.write_text(json.dumps({"findings": rows}, indent=2), encoding="utf-8")
 	return 1 if findings and fail_on == "error" else 0
+
+
+# Claude Code on Windows runs commands through a PowerShell tool as well as Bash: a capture run of 17 Dec 2026 ran the
+# gate there, and a Bash-only check refused the commit that followed it.
+SHELL_TOOLS = ("Bash", "PowerShell")
+
+
+def transcript_calls(path: str) -> List[Tuple[str, str]]:
+	"""(tool name, Bash command or "") of every tool call in the tail of a Claude Code transcript, in order."""
+	with open(path, "rb") as handle:
+		handle.seek(0, 2)
+		handle.seek(max(0, handle.tell() - TRANSCRIPT_TAIL))
+		text = handle.read().decode("utf-8", "replace")
+	calls: List[Tuple[str, str]] = []
+	for line in text.splitlines():
+		if '"tool_use"' not in line:
+			continue
+		try:
+			event = json.loads(line)
+		except ValueError:
+			continue
+		content = (event.get("message") or {}).get("content") if isinstance(event, dict) else None
+		for part in content if isinstance(content, list) else []:
+			if isinstance(part, dict) and part.get("type") == "tool_use":
+				command = (part.get("input") or {}).get("command") if part.get("name") in SHELL_TOOLS else ""
+				calls.append((str(part.get("name")), str(command or "")))
+	return calls
+
+
+def ran(target: str, command: str) -> bool:
+	return target in " ".join(command.replace("\\", "/").split())
+
+
+def command_hook(ctx: Context, event_text: str) -> int:
+	"""PreToolUse: refuse a `git commit` until every active commit rule's command ran after the session's last file edit.
+	Fails open: any error, a missing transcript or no rule lets the call through."""
+	try:
+		event = json.loads(event_text or "{}")
+		command = str((event.get("tool_input") or {}).get("command") or "")
+		found = GIT_COMMIT.search(command)
+		if event.get("tool_name") not in SHELL_TOOLS or not found:
+			return 0
+		items = [item for scope in ("project", "user") for item in open_doc(stores(ctx)[scope]).items()]
+		rules = [(item.id, run_target(item.check)) for item in items if item.status == "active" and is_run_rule(item.check)]
+		rules = [(item_id, target) for item_id, target in rules if target]
+		if not rules:
+			return 0
+		calls = transcript_calls(str(event.get("transcript_path") or ""))
+		edits = [index for index, (name, _) in enumerate(calls) if name in EDIT_TOOLS]
+		after = calls[edits[-1] + 1:] if edits else calls
+		missing = [(item_id, target) for item_id, target in rules
+			if not ran(target, command[:found.start()]) and not any(ran(target, text) for name, text in after if name in SHELL_TOOLS)]
+	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
+		return 0
+	if not missing:
+		with contextlib.suppress(Exception):  # counting is best effort
+			record_use(ctx, [item_id for item_id, _ in rules])
+	for item_id, target in missing:
+		print(f"BLOCKED by lesson {item_id}: run `sh .tools/py.sh {target}` and read its answer before you commit (it must run "
+			"after your last file edit). Then commit again.", file=sys.stderr)
+	return 2 if missing else 0
+
+
+# The prompt hook stores a commit rule only from the user's own short typed message (17 Dec 2026): a small model kept
+# "before every commit, run the gate" in its digest yet never wrote it down with its command in two of four runs.
+PROMPT_MAX = 600
+PROMPT_MAX_LINES = 4
+RECURRING = re.compile(r"(?i)\bbefore (?:every|each|any) commit|\b(?:always|from now on|every time)\b")
+NEGATED = re.compile(r"(?i)\b(?:do not|don't|dont|never|no need to|stop running|skip|without running|instead of)\b")
+QUESTION_START = re.compile(r"(?i)^(?:how|why|what|when|where|which|who|should|shall|do|does|did|can|could|would|is|are|will|may)\b")
+MACHINE_TEXT = re.compile(r"(?i)<(?:cross-session-message|pasted[_-]content|task-notification|system-reminder|command-)|^\s*```", re.M)
+QUOTED = re.compile(r"\"[^\"]*\"|\u201c[^\u201d]*\u201d")
+
+
+def prompt_rule(ctx: Context, text: str) -> Tuple[str, str]:
+	"""Classify a user message: ("store", sentence) for a stated standing commit rule naming an existing kit command,
+	("ask", sentence) when it may be one, or ("", "") for everything else (a question, a negation, a one-time request,
+	a quoted rule, pasted or machine text)."""
+	if not text.strip() or MACHINE_TEXT.search(text):
+		return "", ""
+	lines = [line for line in text.splitlines() if not line.lstrip().startswith(">")]
+	certain_size = len(text) <= PROMPT_MAX and len([line for line in lines if line.strip()]) <= PROMPT_MAX_LINES
+	for sentence in re.split(r"(?<=[.!?])\s+|\n+", "\n".join(lines)):
+		plain = sentence.replace("`", " ").strip()
+		command = KIT_COMMAND.search(plain)
+		if not command or not BEFORE_COMMIT.search(plain) and not RECURRING.search(plain):
+			continue
+		if any(span.start() <= command.start() < span.end() for span in QUOTED.finditer(plain)):
+			continue
+		if NEGATED.search(plain) or plain.endswith("?") or QUESTION_START.match(plain):
+			continue
+		tool = command.group(1).split()[0]
+		if not (ctx.root / tool).is_file():
+			continue
+		if not BEFORE_COMMIT.search(plain):
+			continue
+		recurring = bool(RECURRING.search(plain))
+		return ("store" if recurring and certain_size else "ask"), plain
+	return "", ""
+
+
+def store_typed_rule(ctx: Context, text: str) -> Tuple[str, str, str]:
+	"""Store a commit rule the user typed. Returns (outcome, sentence, line): outcome "stored" with the line to show,
+	"exists" when it is already stored, "ask" with the line asking the agent, "refused" with the reason, or "" for no rule.
+	Both the prompt hook and the Stop hook call it, so a prompt hook cut off by its timeout never loses the rule."""
+	verdict, sentence = prompt_rule(ctx, text)
+	if not verdict:
+		return "", "", ""
+	check = run_rule_from_text(sentence)
+	target = run_target(check)
+	store = stores(ctx)["project"]
+	doc = open_doc(store)
+	existing = doc.items()
+	if any(item.status in VISIBLE and run_target(item.check) == target for item in existing if is_run_rule(item.check)):
+		return "exists", sentence, ""
+	rule = " ".join(sentence.split())[:MAX_RULE]
+	ready = f"python -B .tools/learn/learn.py note --scope project --origin user \"{rule}\""
+	if verdict == "ask":
+		return "ask", sentence, (f"learn: if the user meant a standing rule to run `sh .tools/py.sh {target}` before every commit, "
+			f"store it with `{ready}` and tell them in one line. If it was a one-time request, store nothing.")
+	note = NewNote("project", "preference", "user", "", "", check, "", "", rule)
+	try:
+		item = build_item(ctx, note, store, existing)
+		refuse_over_cap(store, existing, len(format_item(item)))
+	except Refused as error:
+		return "refused", sentence, f"learn: the user may have stated a commit rule, but it was not stored ({error})."
+	item.id = next_id(ctx, store)
+	doc.append(item)
+	doc.save()
+	return "stored", sentence, (f"Noted {item.id}: run `sh .tools/py.sh {target}` before every commit in this mod. "
+		f"Undo: python -B .tools/learn/learn.py archive {item.id}")
+
+
+def command_prompt_hook(ctx: Context, event_text: str) -> int:
+	"""UserPromptSubmit: store a commit rule the user just typed, visibly; print the ready command when unsure. Fails open."""
+	try:
+		event = json.loads(event_text or "{}")
+		outcome, _, line = store_typed_rule(ctx, str(event.get("prompt") or ""))
+	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
+		return 0
+	if outcome in ("ask", "refused"):
+		print(line)
+	elif outcome == "stored":
+		print(json.dumps({"systemMessage": line, "hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+			"additionalContext": f"learn: {line} (stored from the user's message)."}}))
+	return 0
+
+
+def without_sentence(message: str, sentence: str) -> str:
+	"""The message without the sentence a typed rule came from, so the Stop hook judges only the rest."""
+	parts = re.split(r"(?<=[.!?])\s+|\n+", message)
+	return " ".join(part for part in parts if part.replace("`", " ").strip() != sentence)
+
+
+# Capture at the end of a turn (17 Dec 2026). In four multi-session runs a small model stored the user's stated rule in
+# three, twice without its command, and once stored neither rule nor fact. The agent should not have to remember, so a
+# Stop hook reads only the user's own last message. Two methods, chosen by HOI4_LEARN_CAPTURE:
+#   enforce (default): when the message states something worth keeping and the turn stored nothing, the agent is asked
+#     once to store it (or to say why it is not one) before it ends the turn.
+#   extract: one small separate model call (the user's own Claude CLI, Haiku, no tools) reads the message and the
+#     current items and stores rules, preferences and corrections itself, as mem0 extracts facts, without a database.
+STATED = re.compile(r"(?i)\b(?:always|never|from now on|in (?:the )?future|for the future|remember|i (?:don't |do not )?(?:want|prefer|like)|"
+	r"prefer|every (?:time|event|commit)|before (?:every|each) |correction|actually|not .{1,40}\bbut\b|instead of|wrong|is (?:state|province) \d+|"
+	r"should (?:always|never)|convention|rule)\b")
+MACHINE_MESSAGE = re.compile(r"(?i)^\s*<(?:cross-session-message|task-notification|system-reminder|command-|local-command|pasted)")
+LEARN_CALL = re.compile(r"learn(?:/|\\)learn\.py\b[^\n]*?\b(?:note|supersede|patch|archive)\b")
+EXTRACT_TIMEOUT = 90
+EXTRACT_ITEMS = 40
+
+
+def last_user_turn(path: str) -> Tuple[str, List[Tuple[str, str]]]:
+	"""The user's own last typed message in a transcript, and the tool calls made after it."""
+	with open(path, "rb") as handle:
+		handle.seek(0, 2)
+		handle.seek(max(0, handle.tell() - TRANSCRIPT_TAIL))
+		lines = handle.read().decode("utf-8", "replace").splitlines()
+	message = ""
+	calls: List[Tuple[str, str]] = []
+	for line in lines:
+		try:
+			event = json.loads(line)
+		except ValueError:
+			continue
+		if not isinstance(event, dict):
+			continue
+		content = (event.get("message") or {}).get("content")
+		if event.get("type") == "user" and not event.get("isMeta") and not event.get("isCompactSummary"):
+			if isinstance(content, str):
+				text = content
+			elif isinstance(content, list) and not any(isinstance(part, dict) and part.get("type") == "tool_result" for part in content):
+				text = "\n".join(str(part.get("text") or "") for part in content if isinstance(part, dict) and part.get("type") == "text")
+			else:
+				text = ""
+			if text.strip() and not MACHINE_MESSAGE.match(text):
+				message, calls = text, []
+			continue
+		for part in content if isinstance(content, list) else []:
+			if isinstance(part, dict) and part.get("type") == "tool_use":
+				command = (part.get("input") or {}).get("command") if part.get("name") in SHELL_TOOLS else ""
+				calls.append((str(part.get("name")), str(command or "")))
+	return message, calls
+
+
+def stop_enforce(message: str, calls: List[Tuple[str, str]], active: bool) -> int:
+	if active or any(LEARN_CALL.search(text) for name, text in calls if name in SHELL_TOOLS):
+		return 0
+	excerpt = " ".join(message.split())[:300]
+	print("learn: the user's last message may state a rule, a preference or a correction to keep for later sessions: "
+		f"\"{excerpt}\". Before you end the turn, store each one with `python -B .tools/learn/learn.py note --origin user "
+		"--scope project \"<the rule in one line>\"` (use --scope user for a personal preference that holds in every mod, "
+		"and `supersede <id> \"<new rule>\"` when it corrects an item already listed). If it states nothing to keep, say so "
+		"in one line and end the turn.", file=sys.stderr)
+	return 2
+
+
+EXTRACT_PROMPT = """You extract durable memory from one message a mod author typed to a coding agent.
+Return only a JSON array, no prose. Each element: {"action": "add" or "supersede", "id": "<id of the item it replaces, for supersede>",
+"scope": "project" or "user", "quote": "<the exact words of the message it comes from, copied>",
+"rule": "<one line under 200 characters that says what the quote says, in the author's sense>"}.
+Keep the quote's meaning: a description of what happens stays a description, never an order, and every not, never, unless
+and number stays as written.
+Keep only what should still hold in a later session: a standing rule ("before every commit, run ..."; keep the exact command),
+a preference about how work is done, or a correction of a fact about this mod ("the capital is state 64"). Use scope user only
+for a personal preference the author means for every mod. When the message corrects an item listed below, use supersede with
+its id. A one-time task, a question or a request for this turn only gives nothing. If nothing is worth keeping, return [].
+The user turn lists the items already stored, then the message between <<< and >>>."""
+EXTRACT_INPUT = """Items already stored:
+{items}
+The message:
+<<<
+{message}
+>>>"""
+# A lean call (18 Dec 2026): its own system prompt, no tools, no MCP servers, no skills, no saved session. On one message
+# with Haiku it read 661 input tokens and cost $0.0031, where the client's full prompt read about 25,000 and cost $0.022,
+# with the same answer. It runs on the user's own sign-in, a subscription included.
+EXTRACT_FLAGS = ("-p", "--model", "haiku", "--max-turns", "1", "--output-format", "json", "--tools", "", "--strict-mcp-config",
+	"--disable-slash-commands", "--no-session-persistence")
+
+
+VERIFY_PROMPT = """You check memory items a model extracted from a message. For each numbered pair, compare the rule with
+its quote and answer one verdict: "same" when the rule says what the quote says in its sense, "inverted" when it says
+the opposite, turns a description of what happens into an order, drops a not, never or unless, or changes a number,
+id or who acts, "unsupported" when the quote does not say it, "not durable" for a one-time task or a question.
+Return only a JSON array of {"n": <number>, "verdict": "<verdict>"}."""
+
+
+def plain_words(text: str) -> str:
+	return " ".join(re.sub(r"[`\"'\u201c\u201d\u2018\u2019]", " ", text).lower().split())
+
+
+def lean_call(claude: str, system: str, text: str) -> str:
+	"""One lean model call (EXTRACT_FLAGS) with its own system prompt. Returns the model's answer text."""
+	env = dict(os.environ, HOI4_LEARN_EXTRACTING="1")
+	with tempfile.TemporaryDirectory() as scratch:
+		done = subprocess.run([claude, *EXTRACT_FLAGS, "--system-prompt", system], input=text, cwd=scratch,
+			env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=EXTRACT_TIMEOUT)
+	return str(json.loads(done.stdout).get("result") or "")
+
+
+def json_list(answer: str) -> List[object]:
+	start, end = answer.find("["), answer.rfind("]")
+	found = json.loads(answer[start:end + 1]) if start >= 0 and end > start else []
+	return found if isinstance(found, list) else []
+
+
+def supported(claude: str, message: str, found: List[object]) -> List[Dict[str, object]]:
+	"""Keep only items whose quote is in the message and whose rule a second call finds the same as its quote
+	(18 Dec 2026: one item in ten turned "messages are held" into "hold messages")."""
+	words = plain_words(message)
+	kept = [entry for entry in found if isinstance(entry, dict) and str(entry.get("rule") or "").strip()
+		and len(plain_words(str(entry.get("quote") or ""))) >= 3 and plain_words(str(entry.get("quote"))) in words]
+	if not kept:
+		return []
+	pairs = "\n".join(f'{n}. quote: "{entry["quote"]}" rule: "{entry["rule"]}"' for n, entry in enumerate(kept, 1))
+	verdicts: Dict[str, str] = {}
+	for verdict in json_list(lean_call(claude, VERIFY_PROMPT, pairs)):
+		if isinstance(verdict, dict):
+			verdicts[str(verdict.get("n"))] = str(verdict.get("verdict") or "")
+	return [entry for n, entry in enumerate(kept, 1) if verdicts.get(str(n)) == "same"]
+
+
+def stop_extract(ctx: Context, message: str) -> int:
+	claude = shutil.which("claude")
+	if not claude:
+		return 0
+	listed = [item for scope in ("project", "user") for item in open_doc(stores(ctx)[scope]).items() if item.status in VISIBLE]
+	items = "\n".join(f"{item.id}: {item.text}" for item in listed[-EXTRACT_ITEMS:]) or "(none)"
+	prompt = EXTRACT_INPUT.replace("{items}", items).replace("{message}", message[:4000])
+	found = supported(claude, message, json_list(lean_call(claude, EXTRACT_PROMPT, prompt)))
+	shown = []
+	for entry in found:
+		evidence = "user said: " + " ".join(str(entry["quote"]).split())[:300]
+		scope = "user" if entry.get("scope") == "user" else "project"
+		rule = " ".join(str(entry["rule"]).split())[:MAX_RULE]
+		try:
+			if entry.get("action") == "supersede" and str(entry.get("id") or "") in {item.id for item in listed}:
+				with contextlib.redirect_stdout(io.StringIO()):
+					command_supersede(ctx, str(entry["id"]), NewNote("project", "lesson", "user", "", evidence, "", "", "", rule))
+				shown.append(f"{entry['id']} replaced: {rule}")
+				continue
+			note = NewNote(scope, "preference" if scope == "user" else "lesson", "user", "", evidence, "", "", "", rule, keep_both=False)
+			store = stores(ctx)[scope]
+			doc = open_doc(store)
+			existing = doc.items()
+			item = build_item(ctx, note, store, existing)
+			refuse_over_cap(store, existing, len(format_item(item)))
+			item.id = next_id(ctx, store)
+			doc.append(item)
+			doc.save()
+			shown.append(f"{item.id}: {rule}")
+		except Refused:
+			continue
+	if shown:
+		line = "Noted from your message: " + "; ".join(shown) + ". Undo one: python -B .tools/learn/learn.py archive <id>"
+		print(json.dumps({"systemMessage": line}))
+	return 0
+
+
+def command_stop_hook(ctx: Context, event_text: str) -> int:
+	"""Stop: capture what the user's own last message asked to keep, by the method HOI4_LEARN_CAPTURE names. Fails open."""
+	try:
+		event = json.loads(event_text or "{}")
+		if os.environ.get("HOI4_LEARN_EXTRACTING") or os.environ.get("HOI4_LEARN_CAPTURE") == "off":
+			return 0
+		message, calls = last_user_turn(str(event.get("transcript_path") or ""))
+		outcome, sentence, line = store_typed_rule(ctx, message) if message else ("", "", "")
+		if outcome == "stored":
+			print(json.dumps({"systemMessage": line}))
+		if outcome in ("stored", "exists"):
+			message = without_sentence(message, sentence)
+		if not message or not STATED.search(message):
+			return 0
+		if os.environ.get("HOI4_LEARN_CAPTURE", "enforce") == "extract":
+			return stop_extract(ctx, message)
+		return stop_enforce(message, calls, bool(event.get("stop_hook_active")))
+	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
+		return 0
 
 
 def command_init(ctx: Context) -> int:
@@ -1248,7 +1655,7 @@ def add_note_options(parser: argparse.ArgumentParser, required: bool) -> None:
 	parser.add_argument("--source", default="", help="findings only: the URL or file path the result comes from")
 	parser.add_argument("--origin", choices=ORIGINS, default=None)
 	parser.add_argument("--evidence", default="")
-	parser.add_argument("--check", default="", metavar="SPEC", help="forbid:<regex>@<glob> or require:<regex>@<glob>")
+	parser.add_argument("--check", default="", metavar="SPEC", help="forbid:<regex>@<glob>, require:<regex>@<glob> or run:<kit command> (before every commit)")
 	parser.add_argument("--bad", default="", help="with --check: text the check must flag")
 	parser.add_argument("--good", default="", help="with --check: text the check must pass")
 
@@ -1286,6 +1693,8 @@ def build_parser() -> argparse.ArgumentParser:
 	curate = sub.add_parser("curate", help="age out unused agent items, at most weekly")
 	curate.add_argument("--force", action="store_true")
 	sub.add_parser("check", help="validate the stores")
+	hook = sub.add_parser("hook", help="Claude Code PreToolUse hook: a commit waits for the commands of the commit rules")
+	hook.add_argument("event", choices=("pre-tool", "prompt", "stop"))
 	rules = sub.add_parser("rules", help="run the project's check rules over the mod")
 	rules.add_argument("--json", type=Path, default=None)
 	rules.add_argument("--fail-on", choices=("error", "none"), default="error")
@@ -1323,7 +1732,7 @@ def dispatch(ctx: Context, arguments: argparse.Namespace) -> int:
 		return command_stage(ctx, arguments.id, arguments.new_stage, arguments.evidence)
 	if command == "findings":
 		return command_findings(ctx, arguments.words)
-	if command in ("list", "curate", "check", "rules", "init"):
+	if command in ("list", "curate", "check", "hook", "rules", "init"):
 		return dispatch_store(ctx, arguments)
 	return command_private(ctx, arguments.switch)
 
@@ -1336,6 +1745,12 @@ def dispatch_store(ctx: Context, arguments: argparse.Namespace) -> int:
 		return command_curate(ctx, arguments.force)
 	if command == "check":
 		return command_check(ctx)
+	if command == "hook":
+		if arguments.event == "prompt":
+			return command_prompt_hook(ctx, sys.stdin.read())
+		if arguments.event == "stop":
+			return command_stop_hook(ctx, sys.stdin.read())
+		return command_hook(ctx, sys.stdin.read())
 	if command == "rules":
 		paths = list(arguments.paths)
 		if arguments.paths_from is not None:
@@ -1355,7 +1770,7 @@ def main(argv: Optional[Sequence[str]] = None, home: Optional[Path] = None, toda
 	try:
 		if ctx.area and not AREA_NAME.match(ctx.area):
 			raise Refused("--area is a lowercase name such as 3d or learning")
-		if arguments.command not in ("rules", "check"):
+		if arguments.command not in ("rules", "check", "hook"):
 			flush_outbox(ctx)
 		return dispatch(ctx, arguments)
 	except Refused as error:

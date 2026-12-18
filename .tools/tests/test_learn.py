@@ -7,6 +7,7 @@ reads the clock.
 import contextlib
 import io
 import json
+import subprocess
 import os
 import re
 import sys
@@ -140,6 +141,14 @@ class NoteAndDigest(Base):
 		digest = self.run_learn("digest")[1]
 		self.assertIn("state 64", digest)
 		self.assertNotIn("state 42", digest)
+
+	def test_a_changed_number_is_a_correction_even_in_few_words(self) -> None:
+		# "Capital state: 42" and then "Capital state is 64" shared too few words for the share rule (17 Dec 2026).
+		self.assertEqual(self.note("Capital state: 42")[0], 0)
+		code, _, err = self.note("Capital state is 64")
+		self.assertEqual(code, 1)
+		self.assertIn("supersede P-001", err)
+		self.assertEqual(self.note("Capital state has 3 victory points")[0], 0)
 
 	def test_keep_both_keeps_a_similar_rule_on_purpose(self) -> None:
 		self.assertEqual(self.note("Event pictures in the north use the snow style.")[0], 0)
@@ -375,6 +384,243 @@ class Editing(Base):
 		self.assertEqual(self.note("Too many " + "y" * 150)[0], 0)
 
 
+
+class StopCapture(Base):
+	"""The Stop hook captures what the user's own last message asked to keep, so the agent need not remember (17 Dec 2026)."""
+
+	def transcript(self, message: str, *bash: str) -> str:
+		path = Path(self.temp.name) / "stop.jsonl"
+		lines = [json.dumps({"type": "user", "message": {"role": "user", "content": "Add an event."}}),
+			json.dumps({"type": "user", "message": {"role": "user", "content": message}})]
+		for command in bash:
+			lines.append(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": command}}]}}))
+			lines.append(json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "content": "always ok"}]}}))
+		path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+		return str(path)
+
+	def stop(self, transcript: str, active: bool = False, method: str = "enforce") -> tuple:
+		out, err = io.StringIO(), io.StringIO()
+		event = json.dumps({"transcript_path": transcript, "stop_hook_active": active})
+		with unittest.mock.patch("sys.stdin", io.StringIO(event)), unittest.mock.patch.dict(os.environ, {"HOI4_LEARN_CAPTURE": method}), \
+				contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+			code = learn.main(["--root", str(self.root), "hook", "stop"], home=self.home, today=DAY1)
+		return code, out.getvalue(), err.getvalue()
+
+	def test_enforce_asks_once_when_a_stated_rule_was_not_stored(self) -> None:
+		said = "From now on, every event uses picture = GFX_placeholder."
+		code, _, err = self.stop(self.transcript(said, "git add -A"))
+		self.assertEqual(code, 2)
+		self.assertIn("GFX_placeholder", err)
+		self.assertIn("learn.py note --origin user", err)
+		self.assertEqual(self.stop(self.transcript(said), active=True)[0], 0)
+		self.assertEqual(self.stop(self.transcript(said, 'python -B .tools/learn/learn.py note --origin user "x"'))[0], 0)
+
+	def test_a_typed_rule_the_prompt_hook_missed_is_stored_at_the_end_of_the_turn(self) -> None:
+		# The prompt hook can be cut off by its timeout (run 7, 17 Dec 2026). The Stop hook stores the rule itself.
+		(self.root / ".tools").mkdir(exist_ok=True)
+		(self.root / ".tools" / "check.py").touch()
+		said = "Before every commit, run `sh .tools/py.sh .tools/check.py gate`."
+		code, out, err = self.stop(self.transcript(said, "git add -A"))
+		self.assertEqual((code, err), (0, ""))
+		self.assertIn("Noted P-001", json.loads(out)["systemMessage"])
+		lessons = (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8")
+		self.assertIn("check: run:sh .tools/py.sh .tools/check.py gate,", lessons)
+		code, out, err = self.stop(self.transcript(said))
+		self.assertEqual((code, out, err), (0, "", ""))
+		self.assertEqual((self.root / "docs/mod/lessons.md").read_text(encoding="utf-8"), lessons)
+
+	def test_the_rest_of_a_message_with_a_stored_rule_is_still_judged(self) -> None:
+		(self.root / ".tools").mkdir(exist_ok=True)
+		(self.root / ".tools" / "check.py").touch()
+		said = "Before every commit, run `sh .tools/py.sh .tools/check.py gate`. Always use picture = GFX_placeholder."
+		code, _, err = self.stop(self.transcript(said))
+		self.assertEqual(code, 2)
+		self.assertIn("GFX_placeholder", err)
+
+	def test_capture_off_stores_and_asks_nothing(self) -> None:
+		said = "From now on, every event uses picture = GFX_placeholder."
+		with unittest.mock.patch("subprocess.run") as run:
+			self.assertEqual(self.stop(self.transcript(said), method="off"), (0, "", ""))
+		run.assert_not_called()
+
+	def test_a_plain_task_or_machine_text_passes(self) -> None:
+		self.assertEqual(self.stop(self.transcript("Add a news event about the harbour."))[0], 0)
+		self.assertEqual(self.stop(self.transcript("<task-notification>always never from now on</task-notification>"))[0], 0)
+		self.assertEqual(self.stop(str(Path(self.temp.name) / "missing.jsonl"))[0], 0)
+
+	def test_extract_stores_and_replaces_from_the_model_answer(self) -> None:
+		self.note("Capital state is 42.", "project", "--origin", "user", evidence="")
+		answer = json.dumps({"result": json.dumps([
+			{"action": "add", "scope": "project", "quote": "Always use the placeholder picture", "rule": "Every event uses picture = GFX_placeholder."},
+			{"action": "supersede", "id": "P-001", "scope": "project", "quote": "the capital is state 64", "rule": "Capital state is 64."}])})
+		checked = json.dumps({"result": json.dumps([{"n": 1, "verdict": "same"}, {"n": 2, "verdict": "same"}])})
+		done = [subprocess.CompletedProcess([], 0, stdout=answer, stderr=""), subprocess.CompletedProcess([], 0, stdout=checked, stderr="")]
+		with unittest.mock.patch("shutil.which", return_value="claude"), unittest.mock.patch("subprocess.run", side_effect=done) as run:
+			code, out, _ = self.stop(self.transcript("Correction: the capital is state 64. Always use the placeholder picture."), method="extract")
+		self.assertEqual(code, 0)
+		called = run.call_args.args[0]
+		self.assertEqual(called[called.index("--tools") + 1], "")
+		self.assertIn("--system-prompt", called)
+		self.assertNotIn("Correction", " ".join(called))
+		self.assertIn("Noted from your message", json.loads(out)["systemMessage"])
+		lessons = (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8")
+		self.assertIn("GFX_placeholder", lessons)
+		self.assertIn("Capital state is 64.", lessons)
+		self.assertNotIn("state is 42", lessons)
+		self.assertIn("user said: Always use the placeholder picture", lessons)
+
+	def test_extract_drops_an_inverted_item_and_a_quote_the_message_does_not_hold(self) -> None:
+		# 17 Dec 2026: an extract turned "messages are held" into "hold messages". Each item now carries its quote,
+		# the quote must be in the message, and a second call must find the rule the same as the quote.
+		said = "Remember: messages from the build server are held for seven days."
+		answer = json.dumps({"result": json.dumps([
+			{"action": "add", "scope": "project", "quote": "messages from the build server are held for seven days", "rule": "Hold build server messages for seven days."},
+			{"action": "add", "scope": "project", "quote": "build messages are deleted after a week", "rule": "Build messages are deleted after a week."}])})
+		checked = json.dumps({"result": json.dumps([{"n": 1, "verdict": "inverted"}])})
+		done = [subprocess.CompletedProcess([], 0, stdout=answer, stderr=""), subprocess.CompletedProcess([], 0, stdout=checked, stderr="")]
+		with unittest.mock.patch("shutil.which", return_value="claude"), unittest.mock.patch("subprocess.run", side_effect=done) as run:
+			code, out, _ = self.stop(self.transcript(said), method="extract")
+		self.assertEqual((code, out), (0, ""))
+		self.assertNotIn("week", run.call_args.kwargs["input"])
+		lessons = self.root / "docs/mod/lessons.md"
+		self.assertFalse(lessons.is_file() and "build" in lessons.read_text(encoding="utf-8"))
+
+
+class PromptRule(Base):
+	"""The prompt hook stores a commit rule only from the user's own short typed message (17 Dec 2026)."""
+
+	def prompt(self, text: str) -> tuple:
+		(self.root / ".tools").mkdir(exist_ok=True)
+		(self.root / ".tools" / "check.py").touch()
+		out = io.StringIO()
+		with unittest.mock.patch("sys.stdin", io.StringIO(json.dumps({"prompt": text}))), contextlib.redirect_stdout(out):
+			code = learn.main(["--root", str(self.root), "hook", "prompt"], home=self.home, today=DAY1)
+		lessons = self.root / "docs/mod/lessons.md"
+		return code, out.getvalue(), lessons.read_text(encoding="utf-8") if lessons.is_file() else ""
+
+	def test_a_typed_standing_rule_is_stored_visibly(self) -> None:
+		code, out, lessons = self.prompt("Before every commit, run `sh .tools/py.sh .tools/check.py gate`.")
+		self.assertEqual(code, 0)
+		self.assertIn("check: run:sh .tools/py.sh .tools/check.py gate,", lessons)
+		self.assertIn("origin: user", lessons)
+		shown = json.loads(out)["systemMessage"]
+		self.assertIn("Noted P-001", shown)
+		self.assertIn("archive P-001", shown)
+		self.assertEqual(self.prompt("From now on, always run python .tools/check.py gate before every commit.")[1], "")
+
+	def test_false_matches_store_nothing(self) -> None:
+		for text in (
+				"Should I run sh .tools/py.sh .tools/check.py gate before every commit?",
+				"How does the gate work before every commit with python .tools/check.py gate",
+				"Do not run sh .tools/py.sh .tools/check.py gate before every commit, it is slow.",
+				"Never run python .tools/check.py gate before each commit.",
+				"Run sh .tools/py.sh .tools/check.py gate now.",
+				'My friend\'s guide says "before every commit, run sh .tools/py.sh .tools/check.py gate".',
+				"> Before every commit, run sh .tools/py.sh .tools/check.py gate",
+				"<pasted_content>Before every commit, run sh .tools/py.sh .tools/check.py gate</pasted_content>",
+				"Before every commit, run sh .tools/py.sh .tools/missing.py gate"):
+			code, out, lessons = self.prompt(text)
+			self.assertEqual((code, out, lessons), (0, "", ""), text)
+
+	def test_an_unsure_match_prints_the_ready_command_and_stores_nothing(self) -> None:
+		code, out, lessons = self.prompt("Before you commit, run sh .tools/py.sh .tools/check.py gate.")
+		self.assertEqual((code, lessons), (0, ""))
+		self.assertIn("learn.py note --scope project --origin user", out)
+		long = "Here is the plan for the event chain. " * 20 + "Before every commit, run sh .tools/py.sh .tools/check.py gate."
+		code, out, lessons = self.prompt(long)
+		self.assertEqual(lessons, "")
+		self.assertIn("If it was a one-time request", out)
+
+
+class CommitRule(Base):
+	"""A stated "run <kit command> before every commit" rule is enforced by the PreToolUse hook, not only printed (17 Dec 2026)."""
+
+	RULE = "Before every commit, run sh .tools/py.sh .tools/check.py gate and read its answer."
+
+	def transcript(self, *calls: tuple) -> str:
+		path = Path(self.temp.name) / "transcript.jsonl"
+		lines = []
+		for name, command in calls:
+			tool_input = {"command": command} if name in ("Bash", "PowerShell") else {"file_path": "events/x.txt"}
+			lines.append(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": tool_input}]}}))
+		path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+		return str(path)
+
+	def hook(self, command: str, transcript: str = "", tool: str = "Bash") -> tuple:
+		event = json.dumps({"tool_name": tool, "tool_input": {"command": command}, "transcript_path": transcript})
+		out, err = io.StringIO(), io.StringIO()
+		with unittest.mock.patch("sys.stdin", io.StringIO(event)), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+			code = learn.main(["--root", str(self.root), "hook", "pre-tool"], home=self.home, today=DAY1)
+		return code, err.getvalue()
+
+	def test_the_powershell_tool_counts_like_bash(self) -> None:
+		# A capture run of 17 Dec 2026 ran the gate through PowerShell, and a Bash-only check refused the commit after it.
+		self.note(self.RULE, "project", "--origin", "user", evidence="")
+		ran = self.transcript(("Edit", ""), ("PowerShell", "sh .tools/py.sh .tools/check.py gate"))
+		self.assertEqual(self.hook("git commit -m x", ran)[0], 0)
+		never = self.transcript(("Edit", ""), ("PowerShell", "git add -A"))
+		self.assertEqual(self.hook("git commit -m x", never, tool="PowerShell")[0], 2)
+
+	def test_a_followed_commit_rule_counts_as_used(self) -> None:
+		self.note(self.RULE, "project", "--origin", "user", evidence="")
+		ran = self.transcript(("Edit", ""), ("Bash", "sh .tools/py.sh .tools/check.py gate"))
+		self.assertEqual(self.hook("git commit -m x", ran)[0], 0)
+		self.assertIn("used: 1,", (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8"))
+		self.assertEqual(self.hook("git commit -m y", ran)[0], 0)
+		self.assertIn("used: 1,", (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8"), "once a day")
+
+	def test_a_stated_commit_rule_is_stored_as_a_run_check(self) -> None:
+		self.assertEqual(self.note(self.RULE, "project", "--origin", "user", evidence="")[0], 0)
+		lessons = (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8")
+		self.assertIn("check: run:sh .tools/py.sh .tools/check.py gate,", lessons)
+		self.assertIn("[the commit hook asks for it]", self.run_learn("digest")[1])
+		self.assertEqual(self.run_learn("check")[0], 0)
+		self.assertEqual(self.run_learn("rules")[0], 0)
+
+	def test_a_commit_waits_until_the_command_ran_after_the_last_edit(self) -> None:
+		self.note(self.RULE, "project", "--origin", "user", evidence="")
+		never = self.transcript(("Write", ""), ("Bash", "git add -A"))
+		code, err = self.hook('git commit -m "x"', never)
+		self.assertEqual(code, 2)
+		self.assertIn("BLOCKED by lesson P-001", err)
+		self.assertIn("sh .tools/py.sh .tools/check.py gate", err)
+		before_edit = self.transcript(("Bash", "python -B .tools/check.py gate"), ("Edit", ""))
+		self.assertEqual(self.hook("git commit -m x", before_edit)[0], 2)
+		after_edit = self.transcript(("Edit", ""), ("Bash", "sh .tools/py.sh -B .tools/check.py gate --next"))
+		self.assertEqual(self.hook("git commit -m x", after_edit)[0], 0)
+		self.assertEqual(self.hook("sh .tools/py.sh .tools/check.py gate && git -c core.autocrlf=false commit -m x", never)[0], 0)
+
+	def test_the_command_may_stand_in_the_evidence(self) -> None:
+		# A small model wrote "Pre-commit gate check required" with the command only in the evidence (17 Dec 2026).
+		self.assertEqual(self.note("Pre-commit gate check required", "project",
+			evidence="User instruction: run sh .tools/py.sh .tools/check.py gate before every commit")[0], 0)
+		self.assertEqual(self.hook("git commit -m x", self.transcript(("Write", "")))[0], 2)
+
+	def test_the_user_scope_holds_a_commit_rule_for_every_mod(self) -> None:
+		self.assertEqual(self.note(self.RULE, "user")[0], 0)
+		self.assertEqual(self.hook("git commit -m x", self.transcript(("Write", "")))[0], 2)
+
+	def test_only_a_kit_command_can_be_a_commit_rule(self) -> None:
+		code, _, err = self.note("Run the gate before commits.", "project", "--check", "run:rm -rf docs")
+		self.assertEqual(code, 1)
+		self.assertIn("a kit command and nothing else", err)
+		self.assertEqual(self.note("Check before commits.", "project", "--check", "run:sh .tools/py.sh .tools/check.py gate; rm x")[0], 1)
+		self.assertEqual(self.note("Gate before commits.", "project", "--check", "run:sh .tools/py.sh .tools/check.py gate")[0], 0)
+
+	def test_the_hook_lets_everything_else_through(self) -> None:
+		self.note(self.RULE, "project", "--origin", "user", evidence="")
+		never = self.transcript(("Write", ""))
+		self.assertEqual(self.hook("git status", never)[0], 0)
+		self.assertEqual(self.hook("git commit -m x", never, tool="Edit")[0], 0)
+		self.assertEqual(self.hook("git commit -m x", str(Path(self.temp.name) / "missing.jsonl"))[0], 0)
+		out, err = io.StringIO(), io.StringIO()
+		with unittest.mock.patch("sys.stdin", io.StringIO("not json")), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+			self.assertEqual(learn.main(["--root", str(self.root), "hook", "pre-tool"], home=self.home, today=DAY1), 0)
+
+	def test_no_commit_rule_means_no_block(self) -> None:
+		self.note("Every option has an ai_chance block.")
+		self.assertEqual(self.hook("git commit -m x", self.transcript(("Write", "")))[0], 0)
+
 class Curate(Base):
 	def test_unconfirmed_agent_items_go_stale_but_age_alone_never_hides_or_archives_them(self) -> None:
 		self.note("Agent lesson.")
@@ -509,9 +755,9 @@ class SkillGaps(Base):
 		(self.root / ".claude" / "skills" / "hoi4-events").mkdir(parents=True)
 		(self.root / ".claude" / "skills" / "hoi4-events" / "SKILL.md").write_text("x", encoding="utf-8")
 		for number in range(2):
-			self.note(f"Event rule {number}.", "project", "--skill", "hoi4-events")
+			self.note(f"Event rule {number}.", "project", "--skill", "hoi4-events", "--keep-both")
 		self.assertNotIn("Gap:", self.run_learn("digest")[1])
-		self.note("Event rule 2.", "project", "--skill", "hoi4-events")
+		self.note("Event rule 2.", "project", "--skill", "hoi4-events", "--keep-both")
 		self.note("Map rule.", "project", "--skill", "hoi4-mapz")
 		digest = self.run_learn("digest")[1]
 		self.assertIn("Gap: 3 lessons correct `hoi4-events`", digest)

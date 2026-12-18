@@ -61,6 +61,16 @@
         ]
       },
       {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/hook.sh\" pre-tool \"${CLAUDE_PROJECT_DIR}\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit|mcp__.*__hoi4_.*_(write|rewrite)",
         "hooks": [
           {
@@ -106,6 +116,11 @@
             "type": "command",
             "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" gate --hook prompt",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/hook.sh\" prompt \"${CLAUDE_PROJECT_DIR}\"",
+            "timeout": 30
           }
         ]
       }
@@ -113,6 +128,11 @@
     "Stop": [
       {
         "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/hook.sh\" stop \"${CLAUDE_PROJECT_DIR}\"",
+            "timeout": 120
+          },
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" gate --hook stop",
