@@ -100,6 +100,13 @@ def leg_seam_pairs(mesh: Path) -> List[List[str]]:
     return [pair.split("-", 1) for pair in report.pairs]
 
 
+def longest_vanilla_loop() -> int:
+    """The longest open loop a vanilla figure has (UNIT-HOLE's limit): the `holes` repair caps every loop longer than it."""
+
+    calibration = json.loads((PIPELINE_ROOT / "config" / "deformation_calibration.json").read_text(encoding="utf-8"))
+    return int(calibration["groups"]["organic"]["largest_open_loop"]["value"])
+
+
 def repair(folder: Path, out: Path, repairs: List[str], stem: Optional[str], max_hole_edges: int, unit_type: Optional[dict],
            locked_bones: Sequence[str] = (), model_kind: Optional[str] = None) -> dict:
     meshes = sorted(folder.glob("*.mesh"))
@@ -121,6 +128,7 @@ def repair(folder: Path, out: Path, repairs: List[str], stem: Optional[str], max
             "repairs": mesh_repairs,
             "hops": pdx_deform.BRIDGE_HOPS,
             "max_hole_edges": max_hole_edges,
+            "cap_over_edges": longest_vanilla_loop(),
             "seam_rings": SEAM_RINGS,
             "seam_passes": SEAM_PASSES,
             "leg_seam_pairs": leg_seam_pairs(mesh),
