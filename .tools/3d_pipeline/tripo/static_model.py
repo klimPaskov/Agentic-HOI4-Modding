@@ -382,6 +382,10 @@ def registration(name: str, kind: str, contract: dict, roles: list, nodes: list,
     pdxmesh = sk.pdxmesh_text(name, f"{folder}/{name}/{name}.mesh", animations, settings, pdxmesh_scale if abs(pdxmesh_scale - 1.0) > 1e-9 else None)
     animation_blocks = "\n\n".join(sk.animation_text(animation, f"{name}_{role}.anim") for role, animation in animations.items())
     entity_block = sk.entity_text(reference, name, f"{name}_mesh", nodes, roles, entity.get("entity_scale", entity["scale"]), contract.get("role_aliases"))
+    if entity.get("particles"):
+        # the reference entity's particles are set to the ones most vanilla entities of the kind fire (GER's light tank fires
+        # the infantry rifle flash; six of vanilla's eight light tanks fire the light-tank barrel flash and smoke)
+        entity_block, _changes = sk.conform_particles(entity_block, entity["particles"]["states"])
     if "death" in roles:
         # vanilla's light tank has no death state, so without one the model's death clip never plays (and wire_unit refuses the
         # effects' death sound)

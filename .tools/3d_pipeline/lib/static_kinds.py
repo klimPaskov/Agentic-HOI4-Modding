@@ -2008,6 +2008,99 @@ _NODE = re.compile(r'node\s*=\s*"?([A-Za-z0-9_]+)"?')
 _ANIMATION = re.compile(r'animation\s*=\s*"?([A-Za-z0-9_]+)"?')
 
 
+_PARTICLE = re.compile(r'(?<![A-Za-z0-9_])particle\s*=\s*"?([A-Za-z0-9_]+)"?')  # not keep_particle
+_STATE = re.compile(r'state\s*=\s*\{\s*name\s*=\s*"?([A-Za-z0-9_]+)"?')
+
+
+def state_particles(entity: str) -> Dict[str, List[str]]:
+    """The particles each state of an entity fires, in event order, by state name (a state's events sit on the lines of
+    its block, as vanilla writes them)."""
+
+    out: Dict[str, List[str]] = {}
+    state, depth = None, 0
+    for line in entity.splitlines():
+        opened = _STATE.search(line)
+        if opened and state is None:
+            state, depth = opened.group(1), 0
+            out.setdefault(state, [])
+        if state is not None:
+            out[state] += [m.group(1) for m in _PARTICLE.finditer(line)]
+            depth += line.count("{") - line.count("}")
+            if depth <= 0:
+                state = None
+    return out
+
+
+def kin_entities(names: Sequence[str], reference: str) -> List[str]:
+    """Vanilla's entities of the reference's kind: the reference and every entity named like it under another country
+    tag (`GER_light_armor_entity` -> `USA_light_armor_entity`, `destroyer_entity` -> `ENG_destroyer_entity`)."""
+
+    suffix = re.sub(r"^[A-Za-z]{2,4}_(?=.+_entity$)", "", reference) if re.match(r"^[A-Z]{2,4}_", reference) else reference
+    pattern = re.compile(r"^(?:[A-Za-z]{2,}_)?" + re.escape(suffix) + "$")
+    return sorted(n for n in names if pattern.match(n))
+
+
+def majority_particles(texts: Sequence[str]) -> Dict[str, List[str]]:
+    """For each state, the set of particles most of these entities fire in it (sorted), over the entities that have the
+    state; a state fired with no particle by most of them maps to []."""
+
+    from collections import Counter
+
+    seen: Dict[str, Counter] = {}
+    for text in texts:
+        for state, particles in state_particles(text).items():
+            seen.setdefault(state, Counter())[tuple(sorted(set(particles)))] += 1
+    return {state: list(counts.most_common(1)[0][0]) for state, counts in sorted(seen.items())}
+
+
+def foreign_particles(entity: str, majority: Dict[str, List[str]], own_prefix: str = "") -> List[Tuple[str, str]]:
+    """(state, particle) for each vanilla particle a state fires that vanilla's entities of the kind do not fire there
+    (`majority`). A particle the mod registers itself (named with `own_prefix`) is the unit's own effect, not judged."""
+
+    out = []
+    for state, particles in state_particles(entity).items():
+        if state not in majority:
+            continue
+        for particle in particles:
+            if own_prefix and particle.startswith(own_prefix):
+                continue
+            if particle not in majority[state]:
+                out.append((state, particle))
+    return out
+
+
+def conform_particles(entity: str, majority: Dict[str, List[str]]) -> Tuple[str, List[str]]:
+    """The entity with each state's vanilla particles set to the ones vanilla's entities of the kind fire there: an event
+    line firing a foreign particle becomes one line per particle the state lacks, at the same node and with the same
+    keep_particle (the line's sound stays on the first). Returns the text and what changed."""
+
+    fired_by = state_particles(entity)
+    out, changes, added = [], [], {}
+    state, depth = None, 0
+    for line in entity.splitlines():
+        opened = _STATE.search(line)
+        if opened and state is None:
+            state, depth = opened.group(1), 0
+        fired = _PARTICLE.search(line) if state is not None else None
+        if fired and state in majority and fired.group(1) not in majority[state]:
+            # the particles the state lacks are added once, on its first foreign line
+            done = added.setdefault(state, set())
+            missing = [p for p in majority[state] if p not in fired_by.get(state, []) and p not in done]
+            for k, particle in enumerate(missing):
+                text = line.replace(fired.group(0), f'particle = "{particle}"', 1)
+                out.append(re.sub(r"\s*sound\s*=\s*\{[^{}]*\}", "", text) if k else text)
+                done.add(particle)
+                changes.append(f"{state}: + {particle}")
+            changes.append(f"{state}: - {fired.group(1)}")
+        else:
+            out.append(line)
+        if state is not None:
+            depth += line.count("{") - line.count("}")
+            if depth <= 0:
+                state = None
+    return "\n".join(out), changes
+
+
 def entity_text(reference_text: str, name: str, pdxmesh: str, nodes: Sequence[str], animations: Sequence[str], scale: Optional[float],
                 aliases: Optional[Dict[str, str]] = None) -> str:
     """Vanilla's entity for the kind, renamed onto the model: its states and events stay; an event at a node the
