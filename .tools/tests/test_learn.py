@@ -437,6 +437,12 @@ class StopCapture(Base):
 		self.assertEqual(code, 2)
 		self.assertIn("GFX_placeholder", err)
 
+	def test_capture_off_stores_and_asks_nothing(self) -> None:
+		said = "From now on, every event uses picture = GFX_placeholder."
+		with unittest.mock.patch("subprocess.run") as run:
+			self.assertEqual(self.stop(self.transcript(said), method="off"), (0, "", ""))
+		run.assert_not_called()
+
 	def test_a_plain_task_or_machine_text_passes(self) -> None:
 		self.assertEqual(self.stop(self.transcript("Add a news event about the harbour."))[0], 0)
 		self.assertEqual(self.stop(self.transcript("<task-notification>always never from now on</task-notification>"))[0], 0)
@@ -451,7 +457,10 @@ class StopCapture(Base):
 		with unittest.mock.patch("shutil.which", return_value="claude"), unittest.mock.patch("subprocess.run", return_value=done) as run:
 			code, out, _ = self.stop(self.transcript("Correction: the capital is state 64. Always use the placeholder picture."), method="extract")
 		self.assertEqual(code, 0)
-		self.assertIn("--disallowedTools", run.call_args.args[0])
+		called = run.call_args.args[0]
+		self.assertEqual(called[called.index("--tools") + 1], "")
+		self.assertIn("--system-prompt", called)
+		self.assertNotIn("Correction", " ".join(called))
 		self.assertIn("Noted from your message", json.loads(out)["systemMessage"])
 		lessons = (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8")
 		self.assertIn("GFX_placeholder", lessons)

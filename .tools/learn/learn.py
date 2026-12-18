@@ -1495,12 +1495,18 @@ Keep only what should still hold in a later session: a standing rule ("before ev
 a preference about how work is done, or a correction of a fact about this mod ("the capital is state 64"). Use scope user only
 for a personal preference the author means for every mod. When the message corrects an item listed below, use supersede with
 its id. A one-time task, a question or a request for this turn only gives nothing. If nothing is worth keeping, return [].
-Items already stored:
+The user turn lists the items already stored, then the message between <<< and >>>."""
+EXTRACT_INPUT = """Items already stored:
 {items}
 The message:
 <<<
 {message}
 >>>"""
+# A lean call (18 Dec 2026): its own system prompt, no tools, no MCP servers, no skills, no saved session. On one message
+# with Haiku it read 661 input tokens and cost $0.0031, where the client's full prompt read about 25,000 and cost $0.022,
+# with the same answer. It runs on the user's own sign-in, a subscription included.
+EXTRACT_FLAGS = ("-p", "--model", "haiku", "--max-turns", "1", "--output-format", "json", "--tools", "", "--strict-mcp-config",
+	"--disable-slash-commands", "--no-session-persistence")
 
 
 def stop_extract(ctx: Context, message: str) -> int:
@@ -1509,11 +1515,10 @@ def stop_extract(ctx: Context, message: str) -> int:
 		return 0
 	listed = [item for scope in ("project", "user") for item in open_doc(stores(ctx)[scope]).items() if item.status in VISIBLE]
 	items = "\n".join(f"{item.id}: {item.text}" for item in listed[-EXTRACT_ITEMS:]) or "(none)"
-	prompt = EXTRACT_PROMPT.replace("{items}", items).replace("{message}", message[:4000])
+	prompt = EXTRACT_INPUT.replace("{items}", items).replace("{message}", message[:4000])
 	env = dict(os.environ, HOI4_LEARN_EXTRACTING="1")
 	with tempfile.TemporaryDirectory() as scratch:
-		done = subprocess.run([claude, "-p", "--model", "haiku", "--max-turns", "1", "--output-format", "json",
-			"--disallowedTools", "Bash,Edit,Write,Read,Glob,Grep,WebFetch,WebSearch,NotebookEdit,Task"], input=prompt, cwd=scratch,
+		done = subprocess.run([claude, *EXTRACT_FLAGS, "--system-prompt", EXTRACT_PROMPT], input=prompt, cwd=scratch,
 			env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=EXTRACT_TIMEOUT)
 	answer = str(json.loads(done.stdout).get("result") or "")
 	start, end = answer.find("["), answer.rfind("]")
@@ -1552,7 +1557,7 @@ def command_stop_hook(ctx: Context, event_text: str) -> int:
 	"""Stop: capture what the user's own last message asked to keep, by the method HOI4_LEARN_CAPTURE names. Fails open."""
 	try:
 		event = json.loads(event_text or "{}")
-		if os.environ.get("HOI4_LEARN_EXTRACTING"):
+		if os.environ.get("HOI4_LEARN_EXTRACTING") or os.environ.get("HOI4_LEARN_CAPTURE") == "off":
 			return 0
 		message, calls = last_user_turn(str(event.get("transcript_path") or ""))
 		outcome, sentence, line = store_typed_rule(ctx, message) if message else ("", "", "")

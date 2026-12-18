@@ -34,6 +34,18 @@ python -B .tools/learn/learn.py digest
 
 The full command list is in the [tools README](../.tools/README.md#learning-store).
 
+## How it catches what you say
+
+In Claude Code, hooks do it, so the agent does not have to remember:
+
+- A standing rule to run a kit check before every commit is saved the moment you type it. If that step is cut off, the end of the turn saves it instead.
+- At the end of a turn, a message that states something to keep (words such as "always", "never", "from now on", "correction") is handled by the method in the `HOI4_LEARN_CAPTURE` environment variable. A message without such words is left alone and costs nothing.
+  - `enforce` (the default): the agent is asked once to save it, or to say in one line why there is nothing to save.
+  - `extract`: one small extra model call reads the message and saves the rules itself. It uses your own Claude sign-in, a subscription included, runs Haiku with no tools, and sends only your last message and the list of rules already saved. One call read about 660 input tokens and cost about $0.003 (measured on 18 December 2026).
+  - `off`: nothing is saved at the end of a turn, and no call is made.
+
+Other clients (Codex, Cursor, Gemini, OpenCode and the rest) run no hooks. There the agent saves a rule because its instruction file tells it to. To be sure, say "remember" with the rule, and check the result with `learn.py list`.
+
 ## Questions
 
 A question about learning, or a rule that does not behave as you expect? Ask on the [project Discord server](https://discord.gg/rAXesGcT2t).
