@@ -85,7 +85,7 @@ UNCUT_VEHICLE_NOTES = [
     "The turret does not turn and the gun does not recoil on their own, by design. In idle the tank stands turned 45 degrees from its heading, as every vanilla tank idle does, and stays still.",
     "In the move the whole tank rocks nose up and down on its suspension by a few degrees, as vanilla tank moves do (GER light tank up to 3.6 degrees).",
     "In the attack the whole tank pitches back with the shot, as vanilla's tank attack moves its hull. The shot itself shows in the game as the muzzle flash and smoke.",
-    "In the death clip the tank tilts and stops with the turret still on the hull. A turret that stays on is the intended look of a one-piece tank: do not fail it for that.",
+    "In the death clip the tank tilts and stops with the turret still on the hull, as vanilla's death tilts the hull. In the game the death also fires the game's vehicle explosion, a fire that stays on the wreck and a big blast sound, which these sheets do not draw. The bar for the death is: with that explosion and fire, does it read as destroyed at game size. A turret that stays on is the intended look of a one-piece tank: do not fail it for that.",
 ]
 
 

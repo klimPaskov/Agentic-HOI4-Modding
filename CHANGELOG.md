@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 3D units, tanks: a one-piece tank's death fires the game's vehicle explosion, a fire on the wreck and a big blast sound, so it reads as destroyed at game size. Vanilla's death tilt alone read as the idle, and agents turned `turret_cut` on to get a death that showed.
 - 3D units, planes: a plane with no propeller at its nose (twin-engined, a glazed nose) gets review notes for what it is: one rigid body, wing propellers still. The notes described only a single-engine fighter with a spinning propeller.
 - 3D units, tanks: the review sheets of a one-piece tank (the default) carry notes for a one-piece tank: the turret stays on in the death and the gun does not recoil on its own. They carried the cut tank's notes, and fresh reviews failed the default tank for a turret that did not fly off.
 - 3D units, towed guns and motorised units: `--use-for` copies the game's frame entity when the sub-unit's entity is one (`artillery_entity` attaches the gun and the crew), and points only the gun or vehicle attachment at the new model, so the crew stays. Before, the alias was the bare gun and the country's artillery lost its crew.

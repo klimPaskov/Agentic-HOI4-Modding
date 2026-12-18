@@ -359,7 +359,13 @@ def tread_textures(report: dict, contract: dict, name: str, files: Path, work: P
     return written
 
 
-def registration(name: str, kind: str, contract: dict, roles: list, nodes: list, game: Path, tracks: bool = False) -> Dict[str, str]:
+# The death of a one-piece tank (turret_cut off): the game's vehicle explosion, then a fire that stays on the wreck.
+ONE_PIECE_DEATH_EFFECTS = [{"role": "death", "particle": "vehicle_explode_effect", "time": 0},
+                           {"role": "death", "particle": "building_fire_particle", "time": 0.3}]
+ONE_PIECE_DEATH_SOUND = {"role": "death", "soundeffect": "explosion_big", "frame": 0}
+
+
+def registration(name: str, kind: str, contract: dict, roles: list, nodes: list, game: Path, tracks: bool = False, one_piece: bool = False) -> Dict[str, str]:
     """The model's three registration files, mod-relative path to text, laid out as vanilla's and the unit route's are: the
     `pdxmesh` inside `objectTypes` in a `.gfx`, the animations in an `.asset` in the model folder with file names relative to
     that folder, and the entity alone in an `.asset` in `gfx/entities`. HOI4 1.19.4 refused the earlier single
@@ -394,6 +400,11 @@ def registration(name: str, kind: str, contract: dict, roles: list, nodes: list,
         from lib import unit_wiring
 
         entity_block = unit_wiring.apply_effect_events(entity_block, [], add_states=["death"])
+        if one_piece:
+            # A one-piece tank plays vanilla's death clip, whose 4-degree hull tilt fresh reviews read as the idle (2026-12-18), and
+            # vanilla's tank death fires no effect. The game's own vehicle explosion, a lasting fire and a big blast make it read as
+            # destroyed at game size. Both particles are ones vanilla's entities fire (landmarks.asset, units_buildings).
+            entity_block = unit_wiring.apply_effect_events(entity_block, ONE_PIECE_DEATH_EFFECTS, sounds=[ONE_PIECE_DEATH_SOUND])
     from lib import unit_sounds
 
     added = unit_sounds.static_kind_sounds(kind, entity_block)
@@ -616,7 +627,7 @@ def build(job: dict, args, glb: Path, contract: dict, running_gear: int, front, 
         print(f"STATIC-TURRET-FIXED (warning): {name}: {report['parts']['turret_fixed']}")
     report["tread"] = tread_textures(report, contract, name, files, out / "textures")
     checks = check_args(kind, job, running_gear)
-    write_registration(out, files, registration(name, kind, contract, list(motion), nodes, game, bool(report.get("tracks"))), name, kind, checks)
+    write_registration(out, files, registration(name, kind, contract, list(motion), nodes, game, bool(report.get("tracks")), one_piece=kind == "vehicle" and not turret_cut), name, kind, checks)
     (out / "blender_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8", newline="\n")
     import check_unit_files
 
