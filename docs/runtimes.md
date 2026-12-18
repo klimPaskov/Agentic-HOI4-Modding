@@ -153,7 +153,7 @@ Do not copy one runtime's approval, sandbox, absolute-path, environment, or tool
 | OpenCode | `opencode.json` | `{"mcp": {"<name>": {"type": "local", "command": ["..."], "enabled": true}}}`. OpenCode reads MCP servers only from `opencode.json(c)`. |
 | GitHub Copilot (VS Code) | `.vscode/mcp.json` | `{"servers": {"<name>": {"type": "stdio", "command": "...", "args": []}}}`. The Copilot CLI reads `.mcp.json` instead. |
 | Gemini CLI | `.gemini/settings.json` | `{"mcpServers": {"<name>": {"command": "...", "args": []}}}`. Project servers start only in a trusted folder. |
-| Antigravity | `.agents/mcp_config.json` | `{"mcpServers": {"<name>": {"command": "...", "args": []}}}`. |
+| Antigravity | `.agents/plugins/hoi4-mod-setup/mcp_config.json` | `{"mcpServers": {"<name>": {"command": "...", "args": []}}}` (paired with `plugin.json` in the same folder; no `cwd` field). |
 | Grok Build | `.grok/config.toml` | `[mcp_servers.<name>]` with `command` and `args`; the project file holds only `mcp_servers`, `plugins`, and `permission`. |
 | Kilo Code | `.kilo/kilo.json` | `{"mcp": {"<name>": {"type": "local", "command": ["..."], "enabled": true}}}`. |
 | Kiro | `.kiro/settings/mcp.json` | `{"mcpServers": {"<name>": {"command": "...", "args": []}}}`. |

@@ -35,7 +35,7 @@ The source archive's raw MCP examples use `hoi4-agent-tools.cmd`. The app adapts
 | OpenCode | `opencode.json` | `mcp.hoi4_agent_tools` has `type: "local"`, `command: ["/usr/bin/node", "<absolute entry>"]` and `enabled: true`. |
 | GitHub Copilot (VS Code) | `.vscode/mcp.json` | `servers.hoi4_agent_tools` has `type: "stdio"`, `command: "/usr/bin/node"` and `args: ["<absolute entry>"]`. |
 | Gemini CLI | `.gemini/settings.json` | `mcpServers.hoi4_agent_tools` has `command: "/usr/bin/node"` and `args: ["<absolute entry>"]`. |
-| Antigravity | `.agents/mcp_config.json` | `mcpServers.hoi4_agent_tools` has `command: "/usr/bin/node"` and `args: ["<absolute entry>"]`. |
+| Antigravity | `.agents/plugins/hoi4-mod-setup/mcp_config.json` | `mcpServers.hoi4_agent_tools` has `command: "/usr/bin/node"` and `args: ["<absolute entry>"]`. |
 | Grok Build | `.grok/config.toml` | `[mcp_servers.hoi4_agent_tools]` has `command = "/usr/bin/node"` and `args = ["<absolute entry>"]`. |
 | Kilo Code | `.kilo/kilo.json` | `mcp.hoi4_agent_tools` has `type: "local"`, `command: ["/usr/bin/node", "<absolute entry>"]` and `enabled: true`. |
 | Kiro | `.kiro/settings/mcp.json` | `mcpServers.hoi4_agent_tools` has `command: "/usr/bin/node"` and `args: ["<absolute entry>"]`. |
