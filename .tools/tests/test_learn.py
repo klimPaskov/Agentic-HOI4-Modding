@@ -415,6 +415,28 @@ class StopCapture(Base):
 		self.assertEqual(self.stop(self.transcript(said), active=True)[0], 0)
 		self.assertEqual(self.stop(self.transcript(said, 'python -B .tools/learn/learn.py note --origin user "x"'))[0], 0)
 
+	def test_a_typed_rule_the_prompt_hook_missed_is_stored_at_the_end_of_the_turn(self) -> None:
+		# The prompt hook can be cut off by its timeout (run 7, 17 Dec 2026). The Stop hook stores the rule itself.
+		(self.root / ".tools").mkdir(exist_ok=True)
+		(self.root / ".tools" / "check.py").touch()
+		said = "Before every commit, run `sh .tools/py.sh .tools/check.py gate`."
+		code, out, err = self.stop(self.transcript(said, "git add -A"))
+		self.assertEqual((code, err), (0, ""))
+		self.assertIn("Noted P-001", json.loads(out)["systemMessage"])
+		lessons = (self.root / "docs/mod/lessons.md").read_text(encoding="utf-8")
+		self.assertIn("check: run:sh .tools/py.sh .tools/check.py gate,", lessons)
+		code, out, err = self.stop(self.transcript(said))
+		self.assertEqual((code, out, err), (0, "", ""))
+		self.assertEqual((self.root / "docs/mod/lessons.md").read_text(encoding="utf-8"), lessons)
+
+	def test_the_rest_of_a_message_with_a_stored_rule_is_still_judged(self) -> None:
+		(self.root / ".tools").mkdir(exist_ok=True)
+		(self.root / ".tools" / "check.py").touch()
+		said = "Before every commit, run `sh .tools/py.sh .tools/check.py gate`. Always use picture = GFX_placeholder."
+		code, _, err = self.stop(self.transcript(said))
+		self.assertEqual(code, 2)
+		self.assertIn("GFX_placeholder", err)
+
 	def test_a_plain_task_or_machine_text_passes(self) -> None:
 		self.assertEqual(self.stop(self.transcript("Add a news event about the harbour."))[0], 0)
 		self.assertEqual(self.stop(self.transcript("<task-notification>always never from now on</task-notification>"))[0], 0)

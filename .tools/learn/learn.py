@@ -1375,42 +1375,57 @@ def prompt_rule(ctx: Context, text: str) -> Tuple[str, str]:
 	return "", ""
 
 
+def store_typed_rule(ctx: Context, text: str) -> Tuple[str, str, str]:
+	"""Store a commit rule the user typed. Returns (outcome, sentence, line): outcome "stored" with the line to show,
+	"exists" when it is already stored, "ask" with the line asking the agent, "refused" with the reason, or "" for no rule.
+	Both the prompt hook and the Stop hook call it, so a prompt hook cut off by its timeout never loses the rule."""
+	verdict, sentence = prompt_rule(ctx, text)
+	if not verdict:
+		return "", "", ""
+	check = run_rule_from_text(sentence)
+	target = run_target(check)
+	store = stores(ctx)["project"]
+	doc = open_doc(store)
+	existing = doc.items()
+	if any(item.status in VISIBLE and run_target(item.check) == target for item in existing if is_run_rule(item.check)):
+		return "exists", sentence, ""
+	rule = " ".join(sentence.split())[:MAX_RULE]
+	ready = f"python -B .tools/learn/learn.py note --scope project --origin user \"{rule}\""
+	if verdict == "ask":
+		return "ask", sentence, (f"learn: if the user meant a standing rule to run `sh .tools/py.sh {target}` before every commit, "
+			f"store it with `{ready}` and tell them in one line. If it was a one-time request, store nothing.")
+	note = NewNote("project", "preference", "user", "", "", check, "", "", rule)
+	try:
+		item = build_item(ctx, note, store, existing)
+		refuse_over_cap(store, existing, len(format_item(item)))
+	except Refused as error:
+		return "refused", sentence, f"learn: the user may have stated a commit rule, but it was not stored ({error})."
+	item.id = next_id(ctx, store)
+	doc.append(item)
+	doc.save()
+	return "stored", sentence, (f"Noted {item.id}: run `sh .tools/py.sh {target}` before every commit in this mod. "
+		f"Undo: python -B .tools/learn/learn.py archive {item.id}")
+
+
 def command_prompt_hook(ctx: Context, event_text: str) -> int:
 	"""UserPromptSubmit: store a commit rule the user just typed, visibly; print the ready command when unsure. Fails open."""
 	try:
 		event = json.loads(event_text or "{}")
-		verdict, sentence = prompt_rule(ctx, str(event.get("prompt") or ""))
-		if not verdict:
-			return 0
-		check = run_rule_from_text(sentence)
-		target = run_target(check)
-		store = stores(ctx)["project"]
-		doc = open_doc(store)
-		existing = doc.items()
-		if any(item.status in VISIBLE and run_target(item.check) == target for item in existing if is_run_rule(item.check)):
-			return 0
-		rule = " ".join(sentence.split())[:MAX_RULE]
-		ready = f"python -B .tools/learn/learn.py note --scope project --origin user \"{rule}\""
-		if verdict == "ask":
-			print(f"learn: if the user meant a standing rule to run `sh .tools/py.sh {target}` before every commit, store it "
-				f"with `{ready}` and tell them in one line. If it was a one-time request, store nothing.")
-			return 0
-		note = NewNote("project", "preference", "user", "", "", check, "", "", rule)
-		item = build_item(ctx, note, store, existing)
-		refuse_over_cap(store, existing, len(format_item(item)))
-		item.id = next_id(ctx, store)
-		doc.append(item)
-		doc.save()
-	except Refused as error:
-		print(f"learn: the user may have stated a commit rule, but it was not stored ({error}).")
-		return 0
+		outcome, _, line = store_typed_rule(ctx, str(event.get("prompt") or ""))
 	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
 		return 0
-	line = (f"Noted {item.id}: run `sh .tools/py.sh {target}` before every commit in this mod. "
-		f"Undo: python -B .tools/learn/learn.py archive {item.id}")
-	print(json.dumps({"systemMessage": line, "hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
-		"additionalContext": f"learn: {line} (stored from the user's message, in {store.path.name})."}}))
+	if outcome in ("ask", "refused"):
+		print(line)
+	elif outcome == "stored":
+		print(json.dumps({"systemMessage": line, "hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+			"additionalContext": f"learn: {line} (stored from the user's message)."}}))
 	return 0
+
+
+def without_sentence(message: str, sentence: str) -> str:
+	"""The message without the sentence a typed rule came from, so the Stop hook judges only the rest."""
+	parts = re.split(r"(?<=[.!?])\s+|\n+", message)
+	return " ".join(part for part in parts if part.replace("`", " ").strip() != sentence)
 
 
 # Capture at the end of a turn (17 Dec 2026). In four multi-session runs a small model stored the user's stated rule in
@@ -1540,6 +1555,11 @@ def command_stop_hook(ctx: Context, event_text: str) -> int:
 		if os.environ.get("HOI4_LEARN_EXTRACTING"):
 			return 0
 		message, calls = last_user_turn(str(event.get("transcript_path") or ""))
+		outcome, sentence, line = store_typed_rule(ctx, message) if message else ("", "", "")
+		if outcome == "stored":
+			print(json.dumps({"systemMessage": line}))
+		if outcome in ("stored", "exists"):
+			message = without_sentence(message, sentence)
 		if not message or not STATED.search(message):
 			return 0
 		if os.environ.get("HOI4_LEARN_CAPTURE", "enforce") == "extract":
