@@ -358,10 +358,13 @@ def orient_caps(bm, caps):
                 break
     while frontier:
         face = frontier.pop()
-        for edge in face.edges:
-            if len(edge.link_faces) != 2:
+        for edge in list(face.edges):
+            # Copy the faces first: a flip reverses the corners this walk would follow, and on a dense
+            # cap fan the walk never ended (an hour in Blender on a 20,596-triangle figure, 2026-12-18).
+            linked = list(edge.link_faces)
+            if len(linked) != 2:
                 continue
-            for other in edge.link_faces:
+            for other in linked:
                 if other in caps and other not in oriented:
                     if runs_forward(other, edge) == runs_forward(face, edge):
                         other.normal_flip()
