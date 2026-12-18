@@ -5,6 +5,8 @@
     {"state": "idle", "clip": "idle_rifle", "in_place": "mean", "checks": ["FOOT-SLIDE", "HAND-HOLD"]},
     {"state": "move", "clip": "moving_rifle", "in_place": "mean", "checks": ["FOOT-SLIDE", "HAND-HOLD"]},
     {"state": "attack", "clip": "attack_stand_rifle", "in_place": "mean", "checks": ["FOOT-SLIDE", "HAND-HOLD"]},
+    {"state": "defend", "clip": "guard_rifle", "in_place": "mean", "checks": ["FOOT-SLIDE", "HAND-HOLD"]},
+    {"state": "retreat", "clip": "retreat_rifle", "in_place": "mean", "checks": ["FOOT-SLIDE", "HAND-HOLD"]},
     {"state": "death", "clip": "death_rifle", "in_place": "start", "checks": ["HAND-HOLD"]}
   ]
 }
