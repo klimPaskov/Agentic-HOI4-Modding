@@ -1,6 +1,6 @@
 ---
 name: hoi4-investigate
-description: Use before fixing any HOI4 mod bug, regression or crash, and to check a "done" report, with a static root-cause protocol from source, vanilla and documentation.
+description: Use when something in a HOI4 mod is broken (bug, regression, crash, error) or a "done" report needs checking, not for adding or changing content, with a static root-cause protocol.
 ---
 
 # HOI4 Investigate
