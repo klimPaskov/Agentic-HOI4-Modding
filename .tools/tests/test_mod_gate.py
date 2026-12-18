@@ -653,6 +653,45 @@ class OutdatedTools(unittest.TestCase):
 		self.assertIn(mod_gate.AGENT_TOOLS_FIX, line)
 		self.assertIn("never ask again", line)
 
+	def test_session_line_names_another_projects_files_above_the_mod(self):
+		self.installed("4.22.3")
+		mod = self.root / "outer" / "mod"
+		(mod / ".tools/mcp").mkdir(parents=True)
+		(mod / ".tools/mcp/bootstrap_hoi4_agent_tools.py").write_text('PACKAGE_VERSION = "4.22.3"\n', encoding="utf-8")
+		(mod / ".mcp.json").write_text((self.root / ".mcp.json").read_text(encoding="utf-8"), encoding="utf-8")
+		(self.root / "outer" / "CLAUDE.md").write_text("other rules\n", encoding="utf-8")
+		with self.all_modules:
+			line = mod_gate.session_line(mod)
+		self.assertIn(str(self.root / "outer" / "CLAUDE.md"), line)
+		self.assertNotIn("Outdated tools", line)
+
+	def test_no_fstring_needs_python_3_12(self):
+		"""The kit supports Python 3.9. An f-string whose expression reuses the f-string's own quote parses only on 3.12
+		and newer, so on 3.9 to 3.11 the whole module fails to load (seen 18 Dec 2026 in this module)."""
+		import ast
+		kit = Path(mod_gate.__file__).resolve().parents[2]
+		found = []
+		for path in [*kit.glob(".tools/**/*.py"), *kit.glob(".claude/**/*.py"), *kit.glob("scripts/*.py")]:
+			if ".venv" in path.parts or "node_modules" in path.parts:
+				continue
+			source = path.read_text(encoding="utf-8", errors="replace")
+			try:
+				tree = ast.parse(source)
+			except SyntaxError:
+				continue
+			for node in ast.walk(tree):
+				if not isinstance(node, ast.JoinedStr):
+					continue
+				text = ast.get_source_segment(source, node) or ""
+				body = text.lstrip("rRbBfFuU")
+				quote = body[:3] if body[:3] in ('"""', "'''") else body[:1]
+				for value in node.values:
+					if isinstance(value, ast.FormattedValue):
+						inner = ast.get_source_segment(source, value.value) or ""
+						if quote and quote in inner:
+							found.append(f"{path.relative_to(kit).as_posix()}:{node.lineno}")
+		self.assertEqual(found, [], "f-strings that reuse their own quote need Python 3.12")
+
 	def test_session_line_is_silent_when_everything_matches(self):
 		self.installed("4.22.3")
 		with self.all_modules:

@@ -205,7 +205,8 @@ def _map_findings(mesh: pdx_deform.SkinnedMesh, anims: Dict[str, pdx_deform.Anim
             numbers.setdefault(clip, {}).setdefault("map_read", {})[other] = reading
             limit = map_read.loaded_limit(limit, loaded, move=role == "move")
             if reading < limit:
-                out.append(_finding("TRIPO-MAP-READ", clip, f"from the map camera the {role} changes {reading:.0%} of the {other}'s silhouette (at least {limit:.1%}, {what}{", vanilla's large units for a unit under a tall load" if loaded else ""}): it reads as the {other} at map size", share=reading, against=other))
+                load_note = ", vanilla's large units for a unit under a tall load" if loaded else ""
+                out.append(_finding("TRIPO-MAP-READ", clip, f"from the map camera the {role} changes {reading:.0%} of the {other}'s silhouette (at least {limit:.1%}, {what}{load_note}): it reads as the {other} at map size", share=reading, against=other))
     return out
 
 

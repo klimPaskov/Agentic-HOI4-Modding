@@ -1225,6 +1225,20 @@ def agent_tools_version_item(repo_root: Path, start_server: bool = True) -> Any:
 	return Item("HOI4 Agent Tools version", True, False, f"{found} ({version or 'version unknown'})", "")
 
 
+PIP_REQUIREMENTS = "python -m pip install -r .tools/requirements.txt"
+PARENT_FILES = ("CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".mcp.json")
+
+
+def parent_instruction_files(repo_root: Path) -> List[str]:
+	"""Instruction and MCP files in any folder above the mod. Coding clients such as Claude Code load the CLAUDE.md
+	files and merge the .mcp.json of parent folders, so a mod inside another project gets that project's rules and
+	servers mixed into its sessions (seen 18 Dec 2026: a test mod inside a tool's checkout read the tool's rules)."""
+	found: List[str] = []
+	for folder in repo_root.resolve().parents:
+		found.extend(str(folder / name) for name in PARENT_FILES if (folder / name).is_file())
+	return found
+
+
 def session_line(repo_root: Path) -> Optional[str]:
 	"""One line for the session-start hook when the tools are outdated, else None. Offline and without a delay: it
 	reads the installed package and the Python modules, and starts nothing."""
@@ -1239,11 +1253,15 @@ def session_line(repo_root: Path) -> Optional[str]:
 				f"then put its folder first on PATH and start a new session)")
 	missing = [package for module, package, _ in doctor_modules() if importlib.util.find_spec(module) is None]
 	if missing:
-		notes.append(f"the Python the hooks start ({sys.executable}) lacks {', '.join(missing)} (fix: `{"python -m pip install -r .tools/requirements.txt"}` "
+		notes.append(f"the Python the hooks start ({sys.executable}) lacks {', '.join(missing)} (fix: `{PIP_REQUIREMENTS}` "
 			"with that Python, or `python -B .tools/check.py setup`)")
+	parents = parent_instruction_files(repo_root)
+	mixed = ("Files of another project apply to this session: " + ", ".join(parents) + ". Their rules and servers are "
+		"not this mod's. Tell the user once, follow this mod's CLAUDE.md where they differ, and suggest moving the mod "
+		"to a folder of its own.") if parents else ""
 	if not notes:
-		return None
-	return ("Outdated tools: " + "; ".join(notes) + ". Tell the user once, name the version and the fix, and work on "
+		return mixed or None
+	return (mixed + " " if mixed else "") + ("Outdated tools: " + "; ".join(notes) + ". Tell the user once, name the version and the fix, and work on "
 		"with what runs: never fake what a missing tool would do and never ask again.")
 
 
