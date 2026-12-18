@@ -12,7 +12,7 @@ Use `hoi4_improvement_loop_planner` for feature improvement loop planning, detai
 
 Use `hoi4_asset_source_researcher` for non-portrait real or archival image sourcing, historical flags, historical symbols, user-provided source photos, source-image processing, and report, news, or custom feature images that must depict real historical material.
 
-Use `hoi4_portrait_creator` for every character portrait. It researches and archives grounded sources, creates crops and placeholders, validates styled finals from the selected Cloud, Local, or RunPod route, invokes the image generator for fictional or impossible subjects, processes PNG/DDS outputs, installs portrait-specific wiring, and writes manifests and handoffs.
+Use `hoi4_portrait_creator` for every character portrait. It researches and archives grounded sources, creates crops and placeholders, validates styled finals from the selected local ComfyUI or RunPod route, invokes the image generator for fictional or impossible subjects, processes PNG/DDS outputs, installs portrait-specific wiring, and writes manifests and handoffs.
 
 Use `hoi4_generated_feature_art` for generated non-icon art, including fictional or alternate-history report images, news images, large presentation images, custom feature images, fictional flags, faction emblems, UI panels, dossier art, progression-state base art, and animated non-icon presentation pieces. Do not route final character portraits through this worker.
 

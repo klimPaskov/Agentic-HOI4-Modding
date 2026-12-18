@@ -1,6 +1,6 @@
 ---
 name: hoi4-portrait-production
-description: Use for HOI4 character portraits, from real-source research and placeholders to Cloud, Local or RunPod styled replacements, fictional portraits, DDS processing, wiring and handoffs.
+description: Use for HOI4 character portraits, from real-source research and placeholders to local ComfyUI or RunPod styled replacements, fictional portraits, DDS processing, wiring and handoffs.
 ---
 
 # HOI4 portrait production
@@ -9,7 +9,7 @@ description: Use for HOI4 character portraits, from real-source research and pla
 
 1. Inspect matching installed-vanilla portrait references and lock the role, dimensions, basename, and consumers.
 2. Classify the subject. Real or grounded subjects require attributed Internet source research; fictional or impossible subjects use the image generator.
-3. For a grounded portrait, find and verify the source, record provenance and rights status, archive it under `docs/assets/portraits/<feature_slug>/`, create the explicit crop, and install an explicitly pending source placeholder at the stable final runtime path. Read `.codex/portrait_pipeline.toml` and the selected Cloud, Local, or RunPod provider skill; the user runs that styled-replacement workflow and supplies the final output.
+3. For a grounded portrait, find and verify the source, record provenance and rights status, archive it under `docs/assets/portraits/<feature_slug>/`, create the explicit crop, and install an explicitly pending source placeholder at the stable final runtime path. Read `.codex/portrait_pipeline.toml` and the selected Local or RunPod provider skill; the user runs that styled-replacement workflow and supplies the final output.
 4. For a fictional or impossible portrait, invoke the image generator, review the full-resolution result against the brief and vanilla references, and retain prompt/source evidence.
 5. Process the approved portrait, create required PNG/DDS variants, preserve stable identifiers, update portrait-specific `.gfx` and existing character portrait references, and write the manifest and handoff.
 

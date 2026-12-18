@@ -12933,53 +12933,6 @@
       ]
     },
     {
-      "id": "runtime.codex.portrait_cloud_skill",
-      "display_name": "Shared .agents/skills copy of the Comfy Cloud portrait route",
-      "description": "Install the Codex copy only when the matching optional workflow is selected.",
-      "category": "environment",
-      "coding_environment": "codex",
-      "optional": true,
-      "platforms": [
-        "all"
-      ],
-      "source": {
-        "kind": "file",
-        "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md"
-      },
-      "destination": {
-        "path": ".agents/skills/hoi4-comfyui-cloud/SKILL.md",
-        "ownership": "managed",
-        "outside_project": false
-      },
-      "dependencies": [
-        "runtime.codex.skills",
-        "workflow.portraits.cloud"
-      ],
-      "conflicts": [
-        "existing codex copy of the comfy cloud portrait route"
-      ],
-      "conflict_policy": "replace_if_unmodified",
-      "validation": [],
-      "update": {
-        "strategy": "replace_if_unmodified",
-        "remove_obsolete": true,
-        "preserve_local_additions": true
-      },
-      "expected_files": [
-        {
-          "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md",
-          "sha256": "2313ec38796f8f44af28325aa8584753559ac7e9e66a31a6579f7961a5e61163",
-          "size": 877
-        }
-      ],
-      "shared_coding_environments": [
-        "gemini_cli",
-        "antigravity",
-        "kilo_code",
-        "devin_desktop"
-      ]
-    },
-    {
       "id": "runtime.codex.portrait_local_skill",
       "display_name": "Shared .agents/skills copy of the local ComfyUI portrait route",
       "description": "Install the Codex copy only when the matching optional workflow is selected.",
@@ -14889,7 +14842,7 @@
         "portrait manifests and handoffs"
       ],
       "notes": [
-        "The generic package supports selectable Cloud, Local, and RunPod routes for grounded styled results.",
+        "The generic package supports selectable local ComfyUI and RunPod routes for grounded styled results.",
         "The portrait worker owns all character portrait production; general asset workers exclude portraits.",
         "Provider credentials remain outside the project and installation lock."
       ],
@@ -14904,7 +14857,7 @@
     {
       "id": "workflow.portraits.router",
       "display_name": "ComfyUI portrait-provider router",
-      "description": "Install the explicit Cloud, Local, or user-run RunPod provider-selection contract for grounded portrait replacements.",
+      "description": "Install the explicit local ComfyUI or user-run RunPod provider-selection contract for grounded portrait replacements.",
       "category": "workflow",
       "optional": true,
       "platforms": [
@@ -14944,54 +14897,6 @@
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
           "sha256": "0a014b359db39c125238383ce552e943db0ca1524f3005f92baef19b9f2df3d7",
           "size": 1542
-        }
-      ]
-    },
-    {
-      "id": "workflow.portraits.cloud",
-      "display_name": "Comfy Cloud portrait production",
-      "description": "Install only the Comfy Cloud MCP portrait route selected for this project.",
-      "category": "workflow",
-      "optional": true,
-      "platforms": [
-        "all"
-      ],
-      "source": {
-        "kind": "file",
-        "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md"
-      },
-      "destination": {
-        "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md",
-        "ownership": "managed",
-        "outside_project": false
-      },
-      "dependencies": [
-        "workflow.portraits.core",
-        "workflow.portraits.router",
-        "workflow.portraits.subagent",
-        "workflow.portraits.config"
-      ],
-      "conflicts": [
-        "another portrait provider skill"
-      ],
-      "conflict_policy": "replace_if_unmodified",
-      "validation": [],
-      "update": {
-        "strategy": "replace_if_unmodified",
-        "remove_obsolete": true,
-        "preserve_local_additions": true
-      },
-      "capabilities": [
-        "selected provider route"
-      ],
-      "notes": [
-        "Only this provider skill is installed when this component is selected."
-      ],
-      "expected_files": [
-        {
-          "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md",
-          "sha256": "2313ec38796f8f44af28325aa8584753559ac7e9e66a31a6579f7961a5e61163",
-          "size": 877
         }
       ]
     },
@@ -15169,7 +15074,6 @@
       },
       "capabilities": [
         "provider persistence",
-        "Cloud MCP route",
         "upstream revision evidence"
       ],
       "expected_files": [
@@ -26367,47 +26271,6 @@
       ]
     },
     {
-      "id": "runtime.grok.portrait_cloud_skill",
-      "display_name": "Grok Build copy of the Comfy Cloud portrait route",
-      "description": "Install the Codex copy only when the matching optional workflow is selected.",
-      "category": "environment",
-      "coding_environment": "grok_build",
-      "optional": true,
-      "platforms": [
-        "all"
-      ],
-      "source": {
-        "kind": "file",
-        "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md"
-      },
-      "destination": {
-        "path": ".grok/skills/hoi4-comfyui-cloud/SKILL.md",
-        "ownership": "managed",
-        "outside_project": false
-      },
-      "dependencies": [
-        "runtime.grok.skills",
-        "workflow.portraits.cloud"
-      ],
-      "conflicts": [
-        "existing Grok Build copy of the comfy cloud portrait route"
-      ],
-      "conflict_policy": "replace_if_unmodified",
-      "validation": [],
-      "update": {
-        "strategy": "replace_if_unmodified",
-        "remove_obsolete": true,
-        "preserve_local_additions": true
-      },
-      "expected_files": [
-        {
-          "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md",
-          "sha256": "2313ec38796f8f44af28325aa8584753559ac7e9e66a31a6579f7961a5e61163",
-          "size": 877
-        }
-      ]
-    },
-    {
       "id": "runtime.grok.portrait_local_skill",
       "display_name": "Grok Build copy of the local ComfyUI portrait route",
       "description": "Install the Codex copy only when the matching optional workflow is selected.",
@@ -31935,47 +31798,6 @@
       ]
     },
     {
-      "id": "runtime.kiro.portrait_cloud_skill",
-      "display_name": "Kiro copy of the Comfy Cloud portrait route",
-      "description": "Install the Codex copy only when the matching optional workflow is selected.",
-      "category": "environment",
-      "coding_environment": "kiro",
-      "optional": true,
-      "platforms": [
-        "all"
-      ],
-      "source": {
-        "kind": "file",
-        "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md"
-      },
-      "destination": {
-        "path": ".kiro/skills/hoi4-comfyui-cloud/SKILL.md",
-        "ownership": "managed",
-        "outside_project": false
-      },
-      "dependencies": [
-        "runtime.kiro.skills",
-        "workflow.portraits.cloud"
-      ],
-      "conflicts": [
-        "existing Kiro copy of the comfy cloud portrait route"
-      ],
-      "conflict_policy": "replace_if_unmodified",
-      "validation": [],
-      "update": {
-        "strategy": "replace_if_unmodified",
-        "remove_obsolete": true,
-        "preserve_local_additions": true
-      },
-      "expected_files": [
-        {
-          "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md",
-          "sha256": "2313ec38796f8f44af28325aa8584753559ac7e9e66a31a6579f7961a5e61163",
-          "size": 877
-        }
-      ]
-    },
-    {
       "id": "runtime.kiro.portrait_local_skill",
       "display_name": "Kiro copy of the local ComfyUI portrait route",
       "description": "Install the Codex copy only when the matching optional workflow is selected.",
@@ -37499,47 +37321,6 @@
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
           "sha256": "0a014b359db39c125238383ce552e943db0ca1524f3005f92baef19b9f2df3d7",
           "size": 1542
-        }
-      ]
-    },
-    {
-      "id": "runtime.qwen.portrait_cloud_skill",
-      "display_name": "Qwen Code copy of the Comfy Cloud portrait route",
-      "description": "Install the Codex copy only when the matching optional workflow is selected.",
-      "category": "environment",
-      "coding_environment": "qwen_code",
-      "optional": true,
-      "platforms": [
-        "all"
-      ],
-      "source": {
-        "kind": "file",
-        "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md"
-      },
-      "destination": {
-        "path": ".qwen/skills/hoi4-comfyui-cloud/SKILL.md",
-        "ownership": "managed",
-        "outside_project": false
-      },
-      "dependencies": [
-        "runtime.qwen.skills",
-        "workflow.portraits.cloud"
-      ],
-      "conflicts": [
-        "existing Qwen Code copy of the comfy cloud portrait route"
-      ],
-      "conflict_policy": "replace_if_unmodified",
-      "validation": [],
-      "update": {
-        "strategy": "replace_if_unmodified",
-        "remove_obsolete": true,
-        "preserve_local_additions": true
-      },
-      "expected_files": [
-        {
-          "path": ".claude/skills/hoi4-comfyui-cloud/SKILL.md",
-          "sha256": "2313ec38796f8f44af28325aa8584753559ac7e9e66a31a6579f7961a5e61163",
-          "size": 877
         }
       ]
     },
