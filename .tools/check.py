@@ -13,6 +13,7 @@
 	python -B .tools/check.py gate                       # may a whole-mod build stop? (docs/mod/ledger.json; see audits/mod_gate.py)
 	python -B .tools/check.py model-ceiling              # no agent pins a model above sonnet and the ceiling hooks are registered
 	python -B .tools/check.py map-guard                  # a map write passes the baseline of a full map inspect (audits/map_guard.py)
+	python -B .tools/check.py tool-writes --record <path>... --tool <name>   # record a write-tool write by hand (clients without hooks)
 	python -B .tools/check.py checkpoint-guard           # no write while a checkpoint reply is unrecorded (audits/checkpoint_guard.py)
 
 `quick` runs only the checks whose inputs the changed paths can affect and reports only
@@ -47,6 +48,9 @@ Checks (rule ids and levels are defined by each tool; see `.tools/lib/report.py`
                    picture places, negative sizes read as the parent's size (hoi4-scripted-gui)
 - previews         `preview/preview.py`                    a window file that is not committed has a render that passed
                    its quality review after the change (the Claude Code Stop hook also covers this session's commits)
+- tool-writes      `audits/tool_writes.py`                 a new or changed events, ideas, characters, decisions, technologies, focus,
+                   localisation or country-history file was written by an Agent Tools write tool (recorded by the
+                   PostToolUse hook in `.hoi4-agent/tool-writes.jsonl`) or is listed with a reason in `docs/mod/hand-edits.md`
 - gfx              `gfx/gfx.py audit`                      frame strips, flag ladder, achievement size, runtime binaries,
                    profiled icon families and report-image provenance
 - shelf            `audits/audit_shelf.py`                 vanilla reference shelf, its catalog and documents, and the 40
@@ -218,6 +222,16 @@ def run_previews(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[st
 	return [Finding("previews", "PREVIEW-WINDOW-UNREVIEWED", "error", path, 0, message) for path, message in found], None
 
 
+def run_tool_writes(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[str]]:
+	"""A mod file of a covered type needs an Agent Tools write tool or a `docs/mod/hand-edits.md` line (`audits/tool_writes.py`)."""
+	from audits import tool_writes
+	rows, note = tool_writes.check_findings(REPO_ROOT, paths)
+	findings = [Finding("tool-writes", rule, level, path, 0, message) for rule, level, path, message in rows]
+	if note:
+		findings.append(Finding("tool-writes", "WRITE-BYPASS-SKIPPED", "review", ".mcp.json", 0, f"not checked: {note}"))
+	return findings, None
+
+
 def generator_prefixes() -> Tuple[str, ...]:
 	"""Path prefixes of every generator input and output, so `quick` knows when to run the generators check."""
 	try:
@@ -352,6 +366,8 @@ CHECKS = (
 	Check("gui-rules", ("interface/",), True,
 		run_report_tool("gui-rules", "audits/audit_gui_rules.py")),
 	Check("previews", ("interface/",), True, run_previews),
+	Check("tool-writes", ("common/", "events/", "history/", "localisation/", "docs/mod/hand-edits.md", ".hoi4-agent/"), True,
+		run_tool_writes),
 	Check("gfx", ("gfx/", "interface/", "sound/", "music/"), True,
 		run_report_tool("gfx", "gfx/gfx.py", ("audit",))),
 	Check("shelf", (".claude/skills/hoi4-feature-assets/assets/", ".tools/gfx/", ".tools/audits/audit_shelf.py"), True,
@@ -467,7 +483,7 @@ def print_report(checks: Sequence[Check], outcomes: Sequence[Tuple[List[Finding]
 # skip the virtual-environment relaunch: the completion gate, the planning round and autonomy level, the model ceiling,
 # and the map write guard (a map write hands back the baseline of a full map inspect).
 HOOK_MODES = {"gate": "mod_gate", "plan": "mod_plan", "model-ceiling": "model_ceiling", "map-guard": "map_guard",
-	"game-load": "game_load", "checkpoint-guard": "checkpoint_guard"}
+	"game-load": "game_load", "checkpoint-guard": "checkpoint_guard", "tool-writes": "tool_writes"}
 
 
 def main() -> int:
@@ -480,7 +496,7 @@ def main() -> int:
 	if relaunched is not None:
 		return relaunched
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard"))
+	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard", "tool-writes"))
 	parser.add_argument("--paths", nargs="+", metavar="PATH", help="quick: check these paths instead of the git changes")
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")

@@ -19,6 +19,8 @@ Use this skill together with:
 
 This file is a router: it keeps the rules every focus-tree task needs and points to the references that hold the rest of the standard. References are as binding as this file, and no rule was dropped.
 
+Write first with `hoi4.focus_rewrite`, the default for every new or changed file under `common/national_focus/`: it validates the file as it writes. A hand edit (a script or shell heredoc included) goes in `docs/mod/hand-edits.md` as `- <path>: <reason>`, and `python -B .tools/check.py quick` reports a file that is neither tool-written nor listed (`WRITE-BYPASS`).
+
 How to work:
 
 1. Before touching any focus file, apply "1. Required checks" and "2. Prerequisite semantics" below. Never rely on memory for prerequisite, layout, AI or search-filter behaviour.
