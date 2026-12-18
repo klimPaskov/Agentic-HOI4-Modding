@@ -745,6 +745,17 @@ class Facts(Base):
 		code, _, err = self.run_learn("note", "--scope", "project", "--kind", "fact", "Ports need a coastal province")
 		self.assertIn("Ports need a coastal province [unverified]", err)
 
+	def test_a_users_fact_is_superseded_without_a_tag(self) -> None:
+		self.assertEqual(self.run_learn("note", "--scope", "project", "--kind", "fact", "--origin", "user", "The capital is state 42")[0], 0)
+		code, _, err = self.run_learn("note", "--scope", "project", "--kind", "fact", "--origin", "user", "The capital is state 64")
+		self.assertEqual(code, 1)
+		self.assertIn("supersede P-001", err)
+		code, out, err = self.run_learn("supersede", "P-001", "The capital is state 64")
+		self.assertEqual(code, 0, err)
+		digest = self.run_learn("digest")[1]
+		self.assertIn("state 64", digest)
+		self.assertNotIn("state 42", digest)
+
 	def test_an_unverified_fact_never_becomes_a_kit_candidate_or_a_preference(self) -> None:
 		code, _, err = self.fact("Event pictures must be 210 by 176 pixels [unverified].", "kit")
 		self.assertEqual(code, 1)
