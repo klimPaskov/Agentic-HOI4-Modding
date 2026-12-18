@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "31ed428400a85ca7d2d9a447352472038f75d506",
+  "generated_for_revision": "434c286e260422381f93694bc3396d801dad159a",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -14943,8 +14943,8 @@
       "expected_files": [
         {
           "path": ".tools/setup/removed/hoi4-comfyui-cloud-SKILL.md",
-          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-          "size": 0
+          "sha256": "8afbeaccd4d83eb548d51ce88faad4ce09adcad8c7b8a1b703294fc53766eba8",
+          "size": 406
         }
       ]
     },
