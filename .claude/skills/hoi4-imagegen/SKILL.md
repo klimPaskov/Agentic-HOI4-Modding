@@ -68,7 +68,7 @@ After `hoi4.image_batch` makes a batch, run `python -B .tools/preview/imagegen_p
 * Focus icons have a paired `_shine` sprite in vanilla. The handoff includes one, marked "pattern observed, game behaviour untested". Do not claim it is required.
 * No text in art. Generated text is always wrong.
 * In-game appearance is user-operated evidence this tool cannot give. Say "installed", not "verified in game".
-* Check an asset in game only as the recorded in-game testing answer allows (`hoi4-live-playtest`); otherwise list exactly what the user should look at in game.
+* Check an asset in game only as the recorded in-game testing answer allows (`hoi4-live-playtest`); otherwise list only what an agent cannot see (behaviour over time, sound, performance).
 
 ## Examples
 `examples/` (in the hoi4-imagegen repository) has five focus icons with shine sprites from one style, a national spirit set, a report and a news picture, a three-size flag, and a refinement edit.

@@ -35,6 +35,8 @@ Costly to miss (full text in the references): a branch is real only with several
 
 Each `hoi4.focus_render` picture that the user should see goes through `.tools/preview/preview.py` (add, check against the plan, show) so it carries its kind label and lands in the project gallery: `hoi4-project-rules/references/previews.md`.
 
+Before you show it: render what you changed with `hoi4.focus_render`, look at it beside the base game or the reference, fix what is plainly wrong, then show it. Ask the user only for taste and decisions, never to find faults you can see. When you ask the user to choose a design, render two to four labelled options first (`hoi4.focus_render` or a prototype page) and show them side by side with your recommendation: a design question in words alone is a fault.
+
 ## Reference map
 
 - [Branch structure and depth](references/branch-structure.md): Read before planning a tree's branch set, judging whether a branch is real, or adding side branches, spurs and terminal focuses. Covers: Focus tree design purpose; Route plausibility and ideology restraint; Major country tree requirements; Branch interaction and payoff; Real branch depth standard.
