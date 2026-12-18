@@ -83,6 +83,16 @@
     ],
     "PostToolUse": [
       {
+        "matcher": "mcp__.*__hoi4_.*_(write|rewrite)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" tool-writes --hook post-tool",
+            "timeout": 30
+          }
+        ]
+      },
+      {
         "matcher": "Edit|Write|MultiEdit",
         "hooks": [
           {

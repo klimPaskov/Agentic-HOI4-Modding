@@ -12,6 +12,8 @@ Pick the mechanism with the decision procedure below, then open only the referen
 
 `GAME` means the installed Hearts of Iron IV folder named in `CLAUDE.md`. `WIKI` means the offline snapshot in `hoi4_wiki/` at the mod root. Installed documentation is more authoritative than the wiki. Use the hoi4 MCP reference routes (`hoi4_reference_context` with surface `idea`, `hoi4_reference_search`, `hoi4_reference_read`, `hoi4_source_lookup`) to cite exact line spans, and read the local file directly if a route fails twice.
 
+Write first with `hoi4.idea_write`, the default for every new or changed file under `common/ideas/`: it validates the file as it writes. A hand edit (a script or shell heredoc included) goes in `docs/mod/hand-edits.md` as `- <path>: <reason>`, and `python -B .tools/check.py quick` reports a file that is neither tool-written nor listed (`WRITE-BYPASS`).
+
 Rules that always apply (full text in the references named):
 
 - An idea `modifier = { }` block takes static numbers only. Variable-driven values, and any modifier on a state, unit leader or special project, need a dynamic modifier ([dynamic modifiers](references/dynamic-modifiers.md)).

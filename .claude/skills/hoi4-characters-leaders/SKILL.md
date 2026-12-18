@@ -15,6 +15,8 @@ Exact signatures and scope notes of the character effects and triggers are in `r
 
 Read the mental model and decision table below, then open only the reference for the phase of work. This file also keeps the repository conventions, the silent-failure list and the validation checklist, which apply to every task.
 
+Write first with `hoi4.character_write`, the default for every new or changed file under `common/characters/`: it validates the file as it writes. A hand edit (a script or shell heredoc included) goes in `docs/mod/hand-edits.md` as `- <path>: <reason>`, and `python -B .tools/check.py quick` reports a file that is neither tool-written nor listed (`WRITE-BYPASS`).
+
 Rules that always apply (full text in the references named):
 
 - A character does nothing until a country recruits it: `recruit_character` in country history, before `set_politics`, and never as the last line of the file ([lifecycle](references/runtime-lifecycle-and-scopes.md)).

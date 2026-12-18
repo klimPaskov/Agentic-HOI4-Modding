@@ -13,6 +13,8 @@ For large or reworked decision systems, spawn `hoi4_decision_mission_auditor` af
 
 Read the required reading and the core design rule below, then open the reference for the phase you are in. Every reference holds complete rules moved verbatim out of this file, and each rule there is as binding as a rule here.
 
+Write first with `hoi4.decision_write`, the default for every new or changed file under `common/decisions/` (categories included): it validates the file as it writes. A hand edit (a script or shell heredoc included) goes in `docs/mod/hand-edits.md` as `- <path>: <reason>`, and `python -B .tools/check.py quick` reports a file that is neither tool-written nor listed (`WRITE-BYPASS`).
+
 Workflow:
 
 1. Design: read the core rule and the types below, then [values-costs-and-rewards.md](references/values-costs-and-rewards.md) and, for missions, [mission-design.md](references/mission-design.md).

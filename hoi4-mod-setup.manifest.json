@@ -284,6 +284,11 @@
           "size": 18670
         },
         {
+          "path": ".tools/audits/tool_writes.py",
+          "sha256": "81df6bd650a27be82a0f1b07d7951e64b0f430cb3390d4b8c7858f0502eed75d",
+          "size": 12033
+        },
+        {
           "path": ".tools/audits/validate_scripts_mcp.py",
           "sha256": "497e1db808e7cd20fbb6703649e3d2aa3834d72f93db87d23395f7c57f1a8309",
           "size": 6055
@@ -792,6 +797,11 @@
           "path": ".tools/tests/test_task_budget.py",
           "sha256": "34f9e0094afddca9d3c67c67d2a68476b8df6a56d2b7340bd912579f47f1c7ec",
           "size": 3206
+        },
+        {
+          "path": ".tools/tests/test_tool_writes.py",
+          "sha256": "5e19b25040bef75bc84b9d502e03aee7ac5c6b10ee537d9df20e842c33aa66ba",
+          "size": 7787
         },
         {
           "path": ".tools/tests/test_validate_scripts_mcp.py",
