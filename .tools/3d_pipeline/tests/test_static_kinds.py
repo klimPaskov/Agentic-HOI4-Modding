@@ -110,6 +110,22 @@ entity = {
         self.assertIn("scale = 0.6", text)
 
 
+class JobGlbTests(unittest.TestCase):
+    def test_a_fetched_model_builds_under_the_name_the_fetch_saves(self):
+        sys.path.insert(0, str(PIPELINE / "tripo"))
+        import static_model
+
+        with tempfile.TemporaryDirectory() as folder:
+            job_path = Path(folder) / "tank.json"
+            fetched = Path(folder) / "tank__model.glb"
+            fetched.write_bytes(b"glb")
+            self.assertEqual(static_model.job_glb(job_path, {"name": "tank"}), fetched.resolve())
+            plain = Path(folder) / "tank.glb"
+            plain.write_bytes(b"glb")
+            self.assertEqual(static_model.job_glb(job_path, {"name": "tank"}), plain.resolve())
+            self.assertEqual(static_model.job_glb(job_path, {"name": "tank", "glb": "x.glb"}), (Path(folder) / "x.glb").resolve())
+
+
 class GeometryTests(unittest.TestCase):
     RULE = {"area_threshold": 0.45, "search_from": 0.47, "cell_share": 0.02, "min_height_share": 0.13}
     BARREL = {"width_threshold": 0.28, "min_length_share": 0.25}
@@ -769,21 +785,6 @@ class SurfaceCleanupTests(unittest.TestCase):
 
 
 class GroundingTests(unittest.TestCase):
-    def test_running_gear_keeps_its_turn_and_loses_heave_and_pitch(self):
-        gear = box([-1.0, -2.0, 0.0], [1.0, 2.0, 0.5], 500)
-        turn = sk.quaternion_matrix(sk.axis_quaternion([0, 0, 1], 30.0))
-        pitch = sk.quaternion_matrix(sk.axis_quaternion([1, 0, 0], 4.0))
-        world = np.eye(4)
-        world[:3, :3] = turn @ pitch
-        world[:3, 3] = [0.3, 0.2, 0.15]  # a heave and a horizontal move
-        moved = gear @ world[:3, :3].T + world[:3, 3]
-        correction = sk.grounding(world, moved, 0.0)
-        fixed = moved @ correction[:3, :3].T + correction[:3, 3]
-        self.assertAlmostEqual(float(fixed[:, 2].min()), 0.0, places=9)  # on the ground
-        self.assertAlmostEqual(float(np.ptp(fixed[:, 2])), 0.5, places=6)  # level: its height is its rest height
-        self.assertTrue(np.allclose((correction @ world)[:3, :3], turn, atol=1e-9))  # only the turn about z is left
-        self.assertTrue(np.allclose(fixed[:, :2].mean(axis=0), moved[:, :2].mean(axis=0), atol=1e-9))  # in place
-
     def test_track_ground_finding(self):
         self.assertEqual(sk.track_ground_findings([0.0, 0.01, 0.0], 0.0, 1.0, 0.0314, "x_move.anim"), [])
         finding = sk.track_ground_findings([0.0, 0.0323, 0.0], 0.0, 1.0, 0.0314, "x_move.anim")
@@ -791,15 +792,14 @@ class GroundingTests(unittest.TestCase):
         self.assertIn("frame 1", finding[0][2])
 
     @unittest.skipUnless((GAME / "gfx/models/units/tanks").is_dir(), "the game is not installed here")
-    def test_vanillas_whole_tank_bounce_would_fail_the_track_ground_check(self):
-        """Vanilla's light tank move bounces the tracks with the hull through tank_base: the route takes it out."""
+    def test_vanillas_whole_tank_bounce_passes_the_track_ground_check(self):
+        """Vanilla's light tank move bounces the tracks with the hull through tank_base: the route plays that bounce, so
+        the check's limit is vanilla's own travel and vanilla passes it."""
 
         tanks = GAME / "gfx/models/units/tanks"
         findings = sk.kind_findings(tanks / "GER_tank_light.mesh", sk.kind_contract("vehicle"),
                                     [tanks / "GER_tank_light_moving.anim", tanks / "GER_tank_light_idle.anim"])
-        ground = [message for rule, _severity, message in findings if rule == "STATIC-TRACK-GROUND"]
-        self.assertEqual(len(ground), 1)
-        self.assertIn("moving", ground[0])
+        self.assertEqual([message for rule, _severity, message in findings if rule == "STATIC-TRACK-GROUND"], [])
 
 
 class SpanBoundTests(unittest.TestCase):

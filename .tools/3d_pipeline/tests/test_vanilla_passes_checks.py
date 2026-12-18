@@ -25,9 +25,6 @@ TANKS = GAME / "gfx" / "models" / "units" / "tanks"
 
 # Rules vanilla's own tank fails on purpose, each with the reason the kit holds a model to more than vanilla.
 STRICTER_THAN_VANILLA = {
-    "STATIC-TRACK-GROUND": "vanilla's move bounces the whole tank, tracks included, 4 to 6 % of its height into the ground; "
-                           "reviewers saw that bounce as a hop on a made tank, so the route keeps the running gear on the ground "
-                           "and only the hull bobs on its suspension",
     "STATIC-SHADING": "vanilla's hand-made normals lean at hard corners; on a generated mesh the same lean smeared plain faces "
                       "with streaks in review, so the route holds generated meshes to 1 %",
     "STATIC-RIGID": "vanilla's light tank shares 13 vertices between bones; a generated mesh has no hand-placed seams, and a "
@@ -41,7 +38,7 @@ STRICTER_THAN_VANILLA = {
     "UNIT-ROLE-MISSING": "vanilla's light tank has no death clip of its own (its entity borrows another tank's)",
 }
 # The motion rules that must pass on vanilla's own clips, whatever else fails.
-MUST_PASS = ("UNIT-ANIM-SAME", "UNIT-ANIM-STATIC", "STATIC-WHEEL-GROUND", "STATIC-RECOIL", "STATIC-WHEELS")
+MUST_PASS = ("UNIT-ANIM-SAME", "STATIC-TRACK-GROUND", "UNIT-ANIM-STATIC", "STATIC-WHEEL-GROUND", "STATIC-RECOIL", "STATIC-WHEELS")
 
 
 def check_vanilla(tank: str, death_from: str | None = None) -> list:

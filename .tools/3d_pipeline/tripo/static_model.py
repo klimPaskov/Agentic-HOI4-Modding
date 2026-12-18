@@ -4,7 +4,7 @@
     py -3.13 -B .tools/3d_pipeline/tripo/static_model.py <inbox>/<name>.json --out <job folder> --plan
 
 The job file names the model and its `model_kind` (building, landmark, ship, vehicle, plane, artillery); the GLB is
-`<name>.glb` next to it (or the job's `glb`). An optional `front` (`-y`, `+y`, `-x`, `+x`) overrides which way
+`<name>.glb` next to it (or the job's `glb`, or `<name>__model.glb`, where `tripo/mcp_fetch.py` saves a textured model). An optional `front` (`-y`, `+y`, `-x`, `+x`) overrides which way
 the model is found to face. A GLB made in parts (Tripo's Generate in Parts: one mesh node a part) is reduced part by
 part (`lib/static_parts.py`): each part gets a share of the triangle budget by its need and keeps its shape (the
 silhouette agreement `part_shape_iou`, default 0.97, as the unit route's `part_shape_iou`) and its closure; `"parts":
@@ -533,6 +533,18 @@ def silent_states(kind: str, entity: str) -> int:
     return len(found)
 
 
+def job_glb(job_path: Path, job: dict) -> Path:
+    """The GLB a job builds: its `glb`, else `<name>.glb` beside the job file, else `<name>__model.glb`, the name
+    `tripo/mcp_fetch.py` saves a textured model under, so a fetched model builds with no file renamed by hand."""
+
+    name = job["name"]
+    glb = (job_path.parent / job.get("glb", f"{name}.glb")).resolve()
+    fetched = job_path.parent / f"{name}__model.glb"
+    if "glb" not in job and not glb.is_file() and fetched.is_file():
+        return fetched.resolve()
+    return glb
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("job", type=Path, help="the inbox's <name>.json (name, model_kind, optional glb and front)")
@@ -546,7 +558,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     job = json.loads(args.job.read_text(encoding="utf-8"))
     name, kind = job["name"], job["model_kind"]
-    glb = (args.job.parent / job.get("glb", f"{name}.glb")).resolve()
+    glb = job_glb(args.job, job)
     contract, running_gear = job_contract(job)
     front = args.front or job.get("front")
     out = args.out.resolve()

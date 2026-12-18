@@ -559,19 +559,19 @@
      "texture_anim_speed": 0.5
     },
     "move_ground": {
-     "max_share": 0.0314,
+     "max_share": 0.0768,
      "per_model": {
-      "gfx/models/units/tanks/ENG_tank_light.mesh": 0.0136,
-      "gfx/models/units/tanks/FRA_tank_light.mesh": 0.0303,
-      "gfx/models/units/tanks/generic_tank_light.mesh": 0.0193,
-      "gfx/models/units/tanks/GER_tank_light.mesh": 0.0171,
-      "gfx/models/units/tanks/ITA_tank_light.mesh": 0.0279,
-      "gfx/models/units/tanks/JAP_tank_light.mesh": 0.0241,
-      "gfx/models/units/tanks/SOV_tank_light.mesh": 0.0271,
-      "gfx/models/units/tanks/USA_tank_light.mesh": 0.0314,
-      "gfx/models/units/tanks/FIN_light_armor.mesh": 0.0261
+      "gfx/models/units/tanks/ENG_tank_light.mesh": 0.0409,
+      "gfx/models/units/tanks/FRA_tank_light.mesh": 0.06,
+      "gfx/models/units/tanks/generic_tank_light.mesh": 0.05,
+      "gfx/models/units/tanks/GER_tank_light.mesh": 0.0587,
+      "gfx/models/units/tanks/ITA_tank_light.mesh": 0.0552,
+      "gfx/models/units/tanks/JAP_tank_light.mesh": 0.0452,
+      "gfx/models/units/tanks/SOV_tank_light.mesh": 0.0512,
+      "gfx/models/units/tanks/USA_tank_light.mesh": 0.0553,
+      "gfx/models/units/tanks/FIN_light_armor.mesh": 0.0768
      },
-     "source": "the hull's bob on its suspension in vanilla light tank moves (chassie against tank_base), the largest, as a share of the height"
+     "source": "the most the running gear's lowest point (tracks and wheels) leaves or sinks into the ground in vanilla light tanks' idle, moving and attack clips, as a share of the height; vanilla's move bounces the whole tank through tank_base"
     }
    }
   },

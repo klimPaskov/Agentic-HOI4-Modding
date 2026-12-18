@@ -250,6 +250,7 @@
         {
           "tool": "tripo_texture_model",
           "arguments": {
+            "image_key": "<object_key of the picture upload>",
             "source_model_id": "<model_id of the variant that passed the geometry trial>",
             "@settings": "texture"
           },
