@@ -201,6 +201,8 @@ class Plan(unittest.TestCase):
         self.assertEqual(plan["total"], 50)
         job = tripo_presets.get("tank")["job"]
         self.assertEqual(job["texture_size"], 1024)
+        # one rigid body by default: a cut leaves flat caps that reviewers read as discs in the death
+        self.assertNotIn("turret_cut", job)
         # the job's raise keeps the model at the preset's polycount: the kind's 3,948 plus the raise
         self.assertGreaterEqual(3948 + job["running_gear_triangles"], polycount - 500)
 

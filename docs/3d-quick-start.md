@@ -25,7 +25,7 @@ Say "make a 3D unit from this picture" and give your agent the picture and a few
 | A four-legged body with wings | `winged_quadruped` | 30 |
 | A four-legged mount with a rider | `mount_with_rider` | 80 to 100 for both |
 | A four-legged body without wings or a rider | `quadruped` | 30 |
-| A tank or armoured car | `tank` | 50 to 100 |
+| A tank or armoured car | `tank` | 65 to 130 |
 | A towed gun, plane, ship, building or landmark | `artillery`, `plane`, `ship`, `building`, `landmark` | 20 to 120 |
 
 Each preset holds every Tripo setting, the clips to try, the checks and a credit cap, so you never set a value by hand. Every unit type of your mod gets its own animations: a free clip another unit of the mod already uses is out, and the card plans the unit's own made clip for that state (20 credits each). That is the top of each range. Your agent tells you the cap and asks you to approve it once. Some types are not proven yet: the agent says so before you spend. The one list of what is proven is the table at the top of [3D units](3d-units.md).

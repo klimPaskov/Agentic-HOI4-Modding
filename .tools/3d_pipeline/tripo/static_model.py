@@ -18,9 +18,9 @@ from vanilla files by `calibrate_static_kinds.py`:
 - the rigid parts and their bones (a tank's hull, turret and barrel, a plane's body and propeller, a ship's hull on
   `ship`, a towed gun's carriage, barrel and wheels), the `Collision` box and the locators of vanilla's entity;
 - the role clips: vanilla's own clip of the kind (read from the installed game) retargeted onto the model's pivots,
-  plus a plane's propeller spin and a towed gun's recoil along its own bore. A tank's turret is cut free for the death
-  (job `turret_cut`: auto by default, true or false) and the tank is built again as one rigid body when the cut fails
-  its part checks. A job may set `texture_size` (the tank preset sets 1024).
+  plus a plane's propeller spin and a towed gun's recoil along its own bore. A tank is one rigid body on the hull bone
+  unless its job sets `"turret_cut": true`, which cuts the turret and barrel free so the death throws the turret. A job
+  may set `texture_size` (the tank preset sets 1024).
 
 It writes a small mod tree under `<out>/mod`: `gfx/models/<folder>/<name>/` (the `.mesh`, the `.anim` per role, the
 three DXT5 textures) and `gfx/entities/<name>.asset` (the `pdxmesh`, the `animation` blocks and the entity, made from
@@ -566,7 +566,6 @@ def main(argv=None) -> int:
                         help="check an untextured GLB (a Smart Mesh trial) with flat grey maps before paying for its texture; the result is never shipped")
     args = parser.parse_args(argv)
     job = json.loads(args.job.read_text(encoding="utf-8"))
-    name, kind = job["name"], job["model_kind"]
     glb = job_glb(args.job, job)
     contract, running_gear = job_contract(job)
     front = args.front or job.get("front")
@@ -577,34 +576,8 @@ def main(argv=None) -> int:
         print(json.dumps({**sk.plan(points, triangles, contract, front), "parts": parts_plan(glb, contract, job)}, indent=1, default=float))
         return 0
     game = args.game or game_dir()
-    wanted = cut_choice(job, kind)
-    code, report = build(job, args, glb, contract, running_gear, front, out, game, wanted == "auto" or bool(wanted))
-    if wanted == "auto" and code != 0 and part_failures(out / "verdict_check.json"):
-        print(f"STATIC-CUT-FALLBACK (warning): {name}: the turret cut failed its part checks "
-              f"({', '.join(part_failures(out / 'verdict_check.json'))}), so the tank is built as one rigid body: its death keeps only the hull's tilt")
-        code, report = build(job, args, glb, contract, running_gear, front, out, game, False)
+    code, _ = build(job, args, glb, contract, running_gear, front, out, game, bool(job.get("turret_cut", False)))
     return code
-
-
-PART_RULES = ("STATIC-PART-CLIP", "STATIC-PART-GAP", "STATIC-PARTS", "STATIC-RIGID", "STATIC-RECOIL", "STATIC-COLLISION")
-
-
-def cut_choice(job: dict, kind: str):
-    """The job's `turret_cut`: true, false, or "auto" (the default for a vehicle): cut the turret and barrel free so the death throws
-    the turret as vanilla's does, and fall back to one rigid body when the cut fails its part checks."""
-
-    value = job.get("turret_cut", "auto" if kind == "vehicle" else False)
-    return value if value == "auto" else bool(value)
-
-
-def part_failures(verdict: Path) -> List[str]:
-    """The part rules a build's check failed on, from its verdict file."""
-
-    try:
-        findings = json.loads(verdict.read_text(encoding="utf-8")).get("findings") or []
-    except (OSError, ValueError):
-        return []
-    return sorted({item.get("rule", "") for item in findings if item.get("rule", "") in PART_RULES})
 
 
 def build(job: dict, args, glb: Path, contract: dict, running_gear: int, front, out: Path, game: Path, turret_cut: bool) -> tuple:
