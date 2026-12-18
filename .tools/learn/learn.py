@@ -1612,6 +1612,34 @@ def stop_extract(ctx: Context, message: str) -> int:
 	return 0
 
 
+WRITE_TOOLS = re.compile(r"^(?:Edit|Write|MultiEdit|mcp__.*__hoi4_\w*_(?:write|rewrite))$")
+USED_CALL = re.compile(r"learn(?:/|\\)learn\.py\b[^\n]*?\bused\b")
+
+
+def stop_use(ctx: Context, session: str, calls: List[Tuple[str, str]], active: bool) -> int:
+	"""Once per session, after a turn that changed files: ask which stored lesson shaped the change, so `used` counts real
+	use. Session 2 of a test run (18 Dec 2026) followed two lessons and left every count at 0."""
+	if active or not session or not any(WRITE_TOOLS.match(name) for name, _ in calls):
+		return 0
+	if any(USED_CALL.search(text) for name, text in calls if name in SHELL_TOOLS):
+		return 0
+	items = [item for item in open_doc(stores(ctx)["project"]).items() if item.status == "active"]
+	if not items:
+		return 0
+	state = read_state(ctx)
+	raw = state.get("use_asked")
+	asked = [str(entry) for entry in raw] if isinstance(raw, list) else []
+	if session in asked:
+		return 0
+	state["use_asked"] = (asked + [session])[-50:]
+	write_state(ctx, state)
+	shown = "\n".join(f"- [{item.id}] {item.text}" for item in items[:8])
+	print("learn: this mod's stored lessons were in this session's start:\n" + shown + "\nFor each one that shaped what you "
+		"changed this turn, run `python -B .tools/learn/learn.py used <id>`, and `used <id> --contradicted` for one that proved "
+		"wrong. If none applied, end the turn.", file=sys.stderr)
+	return 2
+
+
 def command_stop_hook(ctx: Context, event_text: str) -> int:
 	"""Stop: capture what the user's own last message asked to keep, by the method HOI4_LEARN_CAPTURE names. Fails open."""
 	try:
@@ -1624,11 +1652,13 @@ def command_stop_hook(ctx: Context, event_text: str) -> int:
 			print(json.dumps({"systemMessage": line}))
 		if outcome in ("stored", "exists"):
 			message = without_sentence(message, sentence)
-		if not message or not STATED.search(message):
-			return 0
-		if os.environ.get("HOI4_LEARN_CAPTURE", "enforce") == "extract":
-			return stop_extract(ctx, message)
-		return stop_enforce(message, calls, bool(event.get("stop_hook_active")))
+		if message and STATED.search(message):
+			if os.environ.get("HOI4_LEARN_CAPTURE", "enforce") == "extract":
+				return stop_extract(ctx, message)
+			code = stop_enforce(message, calls, bool(event.get("stop_hook_active")))
+			if code:
+				return code
+		return stop_use(ctx, str(event.get("session_id") or ""), calls, bool(event.get("stop_hook_active")))
 	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
 		return 0
 

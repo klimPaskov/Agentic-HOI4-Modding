@@ -437,6 +437,31 @@ class StopCapture(Base):
 		self.assertEqual(code, 2)
 		self.assertIn("GFX_placeholder", err)
 
+	def test_a_turn_that_changed_files_is_asked_once_which_lesson_it_used(self) -> None:
+		self.note("Scripted effects take no arguments, so set temporary variables first.")
+		path = Path(self.temp.name) / "use.jsonl"
+		def write(*calls: tuple) -> str:
+			lines = [json.dumps({"type": "user", "message": {"role": "user", "content": "Add one short event chain."}})]
+			for name, command in calls:
+				lines.append(json.dumps({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": name, "input": {"command": command}}]}}))
+			path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+			return str(path)
+		def stop(transcript: str, session: str = "s1", active: bool = False) -> tuple:
+			out, err = io.StringIO(), io.StringIO()
+			event = json.dumps({"transcript_path": transcript, "stop_hook_active": active, "session_id": session})
+			with unittest.mock.patch("sys.stdin", io.StringIO(event)), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+				code = learn.main(["--root", str(self.root), "hook", "stop"], home=self.home, today=DAY1)
+			return code, err.getvalue()
+		self.assertEqual(stop(write(("Bash", "git status")))[0], 0, "no file changed, nothing asked")
+		code, err = stop(write(("Edit", ""), ("Bash", "git add -A")))
+		self.assertEqual(code, 2)
+		self.assertIn("[P-001] Scripted effects", err)
+		self.assertIn("learn.py used <id>", err)
+		self.assertEqual(stop(write(("Edit", "")))[0], 0, "once per session")
+		self.assertEqual(stop(write(("Edit", "")), session="s2", active=True)[0], 0, "never in a loop")
+		self.assertEqual(stop(write(("Edit", ""), ("Bash", "python -B .tools/learn/learn.py used P-001")), session="s3")[0], 0)
+		self.assertEqual(stop(write(("mcp__hoi4_agent_tools__hoi4_event_write", "")), session="s4")[0], 2)
+
 	def test_capture_off_stores_and_asks_nothing(self) -> None:
 		said = "From now on, every event uses picture = GFX_placeholder."
 		with unittest.mock.patch("subprocess.run") as run:
