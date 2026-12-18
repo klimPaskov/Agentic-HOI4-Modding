@@ -1,6 +1,6 @@
 # Learning
 
-The agent remembers what you teach it, so you correct it once. Each correction becomes a short rule in a small plain file that every later session reads at its start. Nothing runs in the background and nothing leaves your computer.
+The agent remembers what you teach it, so you correct it once. Each correction becomes a short rule in a small plain file that every later session reads at its start. Nothing runs in the background. Nothing leaves your computer, except one small model call when you choose the `extract` method below.
 
 ## What it remembers
 
