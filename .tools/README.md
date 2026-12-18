@@ -156,7 +156,7 @@ python -B .tools/sync/generators.py
 python -B .tools/sync/generators.py --check
 ```
 
-`py.sh` starts the first working Python 3.9 or newer for the hooks. Generated instructions and agents are tracked so a checkout works immediately. The skill copies are built at install, because the source package tracks only `.claude/skills/`. Never hand-edit generated files or copy project-specific MCP paths between runtimes. `sync/README.md` documents each tool and its configuration file, and `docs/runtimes.md` documents what every runtime reads, including DeepSeek Harness, which has no agent registry.
+`py.sh` starts the first Python 3.9 or newer that has the kit's packages for the hooks (the mod's `.tools/.venv` first, the bare `py -3` last), and names what is missing when none has them. Generated instructions and agents are tracked so a checkout works immediately. The skill copies are built at install, because the source package tracks only `.claude/skills/`. Never hand-edit generated files or copy project-specific MCP paths between runtimes. `sync/README.md` documents each tool and its configuration file, and `docs/runtimes.md` documents what every runtime reads, including DeepSeek Harness, which has no agent registry.
 
 ### HOI4 Live Tools
 
