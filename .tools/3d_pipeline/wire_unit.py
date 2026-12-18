@@ -351,7 +351,7 @@ def plan_effects(job: Path, registration: wiring.Registration, entity_block: str
         errors.append(f"effects: {error}")
     found = unit_effects.findings(folder, stem, plan, game=game_dir())
     errors += [f"effects {f['rule']}: {f['message']}" for f in found]
-    warnings.append("effects: only the game draws the real particles; ask for the in-game checks of docs/3d-effects.md")
+    warnings.append("effects: only the game draws the real particles; give the user the in-game checks of docs/3d-effects.md for their next game, never start the game for them")
     return entity_block, report
 
 

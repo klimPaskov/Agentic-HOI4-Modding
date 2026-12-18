@@ -413,23 +413,13 @@ Treat the selected source exports, staged runtime copies, and active consumer fi
 
 ## Registration audit and in-game check
 
-Both belong to the parent. The worker never launches HOI4.
+Both belong to the parent. No agent starts HOI4 only to check or capture a model: the offline checks below and the review renders decide whether it works.
 
 **Static registration audit.** After the parent wires the mesh, animations, entity, unit sprite and `meshsettings`, run `py -3 -B .tools/audits/audit_asset_wiring_static.py --paths gfx interface common/units`. It reports `GFX-3D-*` errors for the mesh, animation, entity, unit sprite `<sprite>_entity`, `meshsettings` against the exported mesh, and textures. The handoff needs a run with no `GFX-3D-*` error.
 
 **Entity names the audit does not check.** [vanilla-confirmed 1.19.4.1] An entity's `propagate_state` keys are `attach` names, not mesh `node` names. An entity `event` `particle` takes the `pdxparticle` name defined in a `.gfx` file, not a particle name from an `.asset` file.
 
-**In-game check.** Unconfirmed: whether the console `moveunit` takes the `create_unit` script `id`, and the exact `hoi4_orders` arguments. The recipe has not been run; adjust those two commands when they differ and record what was used. Models load only at game launch.
-
-1. Run the static registration audit above.
-2. `hoi4_status`, `hoi4_launch restart=true` with the test mod in the playset, `hoi4_lock action=acquire purpose=unit-model`, `hoi4_load` a test-mode save, `hoi4_logs set_mark=model`.
-3. Place the unit: `hoi4_eval_effect scope=<TAG> effect='create_unit = { division = "name = \"Model test\" division_template = \"<template using the new sub-unit>\"" owner = <TAG> prioritize_location = <province id> id = 9001 }'`.
-4. Frame it: `goto_province <id>`, `nomapicons`, `nopausetext`, and zoom until the 3D model draws.
-5. Idle: `hoi4_screenshot`, and `dbg_ue` to note the resolved entity.
-6. Move: order the unit to a neighbouring province, step one day with popups stopped, and screenshot while it walks.
-7. Attack: create an enemy division next to it, declare war, step one day, and screenshot.
-8. Errors: `hoi4_logs log=error since=model`. A line naming the mod's mesh, anim, pdxmesh, entity or texture is a defect.
-9. Release the lock, leave the game paused, and report the screenshots, entity name and log delta as agent-observed evidence.
+**In the game.** The agent never starts the game for a model. What the offline checks cannot show (the real particles, the sound's timing, the look in the game's own light) goes to the user as a short list of what to watch the next time they play: the unit idle, moving and fighting, and `error.log` holding no line that names the mod's mesh, animation, entity or texture. A run made for another purpose that loads the unit (a mod's test run) may be read for the same list.
 
 ## Bounded subagent route
 

@@ -146,7 +146,7 @@ Run it after the unit's files pass their checks and before the review sheets. No
 
 4. Wire the unit (`wire_unit.py`, step 12 of the route). It writes the plan's events into the entity's states, the copied particle files to `gfx/particles/<stem>_<particle>.asset` and their registration to `gfx/entities/<stem>_effects_particles.gfx`. The plan's sounds join the job's `sound_plan` at the same frames. A frame the job's own `sound_plan` already gives the role keeps the job's sound.
 
-5. Ask for the in-game checks below.
+5. Give the user the in-game checks below for their next game.
 
 Run the step again whenever the unit's clips change. EFFECT-FRAME fails a plan whose frames no longer match the clips.
 
@@ -181,7 +181,7 @@ Sounds stay with the `sound_plan`. A profile's slot may name a vanilla soundeffe
 
 ## In-game checks
 
-Only the game draws the real particles. These are checked later by the night runner or on the WSL game copy, never by starting the game during the work. For each unit, place it on the map at the usual zoom and watch each state.
+Only the game draws the real particles. No agent starts the game for them: the agent gives this list to the user for the next time they play, or reads it from a run made for another purpose. For each unit, place it on the map at the usual zoom and watch each state.
 
 | Effect | Check in the game |
 | --- | --- |

@@ -35,7 +35,7 @@ Tripo is the default generator since November 2026 and the route this guide desc
    - **By hand.** The agent gives you one short card per model. You click through Tripo and save the export into the inbox folder. About ten minutes a model.
    - **By agent.** The agent drives Tripo in your Chrome through Claude in Chrome, while you stay signed in.
 5. The agent picks the export up, picks the clips by measurement, runs the Blender stage and the checks, and shows you renders. Every step prints a one-line verdict: `pass` names the next command, `fail` names the free fix, `escalate` means no script can fix it.
-6. A reviewer that did not make the unit looks at the renders. The unit is finished when it passes. Then look at it in game. If a step fails, see [When something fails](#when-something-fails).
+6. A reviewer that did not make the unit looks at the renders. The unit is finished when it passes. The agent never starts the game to check or capture it: the checks and the renders decide. You see it in the game the next time you play. If a step fails, see [When something fails](#when-something-fails).
 
 ## Presets
 
@@ -524,7 +524,7 @@ A welded non-manifold edge (an edge shared by more than two faces) stops `run_pi
 
 ### 11. Hand-over and in game
 
-The export lands in the job's `runtime/files` folder under its final names, next to `runtime/registration.md`, which holds the `.gfx`, `.asset` and entity text. The newest copy that passed its check is the one you review. Put it into the mod only after a fresh reviewer passes it, with step 12. Then you, or your live-testing setup, place the unit in game and look at it idle, moving and fighting.
+The export lands in the job's `runtime/files` folder under its final names, next to `runtime/registration.md`, which holds the `.gfx`, `.asset` and entity text. The newest copy that passed its check is the one you review. Put it into the mod only after a fresh reviewer passes it, with step 12. The agent does not start the game for it. The user looks at it idle, moving and fighting the next time they play.
 
 **Approval step (the default).** Showing the unit to the user is a step of every 3D route, in this order:
 
@@ -747,7 +747,7 @@ To give any unit a burn death, follow these steps:
 4. Run `tripo/tripo_checks.py` with the job. The BURN rules below replace the lying-body rules for that death. Every BURN finding must be 0. When a rule can only pass by cutting something from the unit (a wing, a part, detail), stop and report what would be lost.
 5. Render the review sheets (`review_unit.py`, `tripo/weapon_sheets.py --sheet game`, `tripo/clip_sheet.py --roles death`). The death's tiles show the fire and the smoke as a stand-in, stamped "particles: stand-in". Judge the game_size sheets and the hoi4 tiles: the body must shrink where it stands under the fire and leave the heap, never vanish at once or lie down.
 6. Run `wire_unit.py` on the mod. It writes the two particle events into the entity's death state and the files `gfx/particles/<stem>_fire.asset`, `gfx/particles/<stem>_smoke.asset` and `gfx/entities/<stem>_burn_particles.gfx`. The game must be installed, since the particles are copied from its `gfx/particles/environment/building_fire.asset` and `city_smoke.asset`.
-7. Ask for the in-game checks listed at the end of this section.
+7. Give the user the in-game checks listed at the end of this section for their next game.
 
 **A part that outlasts the burn.** Set `"burn_keep": ["Head"]` in the job's `tripo` block to keep a bone's skin when the rest burns away. The ZIN devil leaves his skull on the ground, because his revival needs it (ZIN card 46). A named bone is kept with the bones below it. A limb or wing below it still burns unless it is named too. The kept part ends at the full size it had before the burn and comes down until its lowest point rests on the ground, inside the ash heap (`lib/tripo_burn.keep_parts`). The step stops with a message when the value is not a list of bone names of the mesh, when it names the hips or the heap, or when no vertex mainly follows the kept part. BURN-KEPT fails a kept part that ends at another size, off the ground or outside the heap. The shrink and wing rules leave it out, and the standing rule judges the torso by the bone below it.
 
