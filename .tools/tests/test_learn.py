@@ -732,6 +732,19 @@ class Facts(Base):
 		self.assertEqual(self.fact("Ideas without a picture show the generic icon [unverified].")[0], 0)
 		self.assertIn("[unverified]", self.run_learn("digest")[1])
 
+	def test_a_user_correction_stored_as_a_fact_works_the_first_time_or_by_the_printed_command(self) -> None:
+		# The three tries a small model made on a fresh install (18 Dec 2026): each was refused for one missing part.
+		code, _, err = self.run_learn("note", "--scope", "project", "--kind", "fact", "--evidence", "[unverified]", "Capital is state 64")
+		self.assertEqual(code, 1)
+		for part in ("evidence tag", "--evidence", "--origin user"):
+			self.assertIn(part, err)
+		printed = re.search(r'--origin user "([^"]+)"', err)
+		self.assertIsNotNone(printed)
+		self.assertEqual(self.run_learn("note", "--scope", "project", "--kind", "fact", "--origin", "user", printed.group(1))[0], 0)
+		self.assertIn("Capital is state 64", self.run_learn("digest")[1])
+		code, _, err = self.run_learn("note", "--scope", "project", "--kind", "fact", "Ports need a coastal province")
+		self.assertIn("Ports need a coastal province [unverified]", err)
+
 	def test_an_unverified_fact_never_becomes_a_kit_candidate_or_a_preference(self) -> None:
 		code, _, err = self.fact("Event pictures must be 210 by 176 pixels [unverified].", "kit")
 		self.assertEqual(code, 1)
