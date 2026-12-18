@@ -146,6 +146,54 @@ def alias_entity(entity_block: str, use_for: str, sprite: str) -> Tuple[str, str
     return renamed, name
 
 
+ATTACH_LINE = re.compile(r'(?m)^(\s*attach\s*=\s*\{\s*name\s*=\s*"?([A-Za-z0-9_]+)"?\s+[A-Za-z0-9_]+\s*=\s*)"([^"]+)"')
+
+
+def game_entity(game_dir: Optional[Path], name: str) -> Optional[str]:
+    """The game's `entity = { name = "<name>" ... }` block from `gfx/entities`, or None."""
+
+    folder = game_dir / "gfx" / "entities" if game_dir else None
+    if folder is None or not folder.is_dir():
+        return None
+    named = re.compile(rf'(?m)^\s*name\s*=\s*"{re.escape(name)}"')
+    for path in sorted(folder.glob("*.asset")):
+        text = read_lenient(path)
+        hit = named.search(text)
+        if not hit:
+            continue
+        start = text.rfind("entity", 0, hit.start())
+        while start >= 0 and not re.match(r"entity\s*=\s*\{", text[start:]):
+            start = text.rfind("entity", 0, start)
+        if start >= 0:
+            return text[start : _block_end(text, start)]
+    return None
+
+
+def alias_frame(frame_block: str, use_for: str, sprite: str, model_entity: str) -> Tuple[str, str]:
+    """(the game's frame entity renamed `<use_for>_<sprite>_entity`, that name), its gun or vehicle attachment pointed at `model_entity`.
+
+    The game's towed guns and motorised units are frames: `artillery_entity` attaches the gun (`artillery_gun_entity`) and the crew,
+    `motorized_entity` the truck and the infantry. A model of the gun or the truck replaces that attachment, and the crew stays."""
+
+    check_token(use_for, "use_for (a country tag or graphical culture)")
+    name = f"{use_for}_{sprite}_entity"
+    renamed, count = ENTITY_NAME.subn(lambda m: f'{m.group(1)}"{name}"', frame_block, count=1)
+    if not count:
+        raise CompleteError("the game's frame entity has no name line")
+    replaced = [0]
+
+    def point(match: "re.Match[str]") -> str:
+        if match.group(2) == "infantry":
+            return match.group(0)
+        replaced[0] += 1
+        return f'{match.group(1)}"{model_entity}"'
+
+    renamed = ATTACH_LINE.sub(point, renamed)
+    if replaced[0] != 1:
+        raise CompleteError(f"the game's {sprite}_entity attaches {replaced[0]} parts besides its crew; expected one gun or vehicle")
+    return renamed, name
+
+
 def new_subunit(template_block: str, template_id: str, new_id: str, stem: str) -> str:
     """The template's block with the new id and `sprite = <stem>`, indented one tab inside `sub_units`."""
 

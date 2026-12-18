@@ -69,8 +69,25 @@ GAME_PLANES = """equipments = {
 """
 
 
+# Shaped like the game's units_artillery.asset: the sub-unit's entity is a frame that attaches the gun and the crew.
+GAME_ARTILLERY_ENTITIES = """entity = {
+	name = "artillery_gun_entity"
+	pdxmesh = "unit_artillery_mesh"
+}
+
+entity = {
+	name = "artillery_entity"
+	pdxmesh = "frame_artillery_mesh"
+	scale = 1
+	attach = { name = artillery			artillery = "artillery_gun_entity" }
+	attach = { name = infantry			infantry = "infantry_entity" }
+}
+"""
+
+
 def make_game(root: Path) -> Path:
     game = root / "game"
+    write(game / "gfx" / "entities" / "units_artillery.asset", GAME_ARTILLERY_ENTITIES)
     write(game / "common" / "units" / "light_armor.txt", GAME_UNITS)
     write(game / "common" / "units" / "artillery.txt", GAME_ARTILLERY)
     write(game / "common" / "units" / "equipment" / "plane_airframes.txt", GAME_PLANES)
@@ -120,10 +137,17 @@ class UseFor(Fixture):
             code = wire_unit.main([str(self.job), "--mod-root", str(self.mod), "--use-for", "SEA", "--vanilla-sub-unit", "heavy_armor"])
         self.assertEqual(code, 2)
 
-    def test_a_quoted_game_sprite_is_read(self) -> None:
+    def test_a_gun_replaces_the_gun_in_a_copy_of_the_games_frame_and_the_crew_stays(self) -> None:
+        # the sprite is quoted in the game's file (sprite = "artillery"), and artillery_entity is a frame with a crew
         code, result = run(self.job, self.mod, self.game, "--use-for", "SEA", "--vanilla-sub-unit", "artillery_brigade")
         self.assertEqual((code, result["verdict"]), (0, "PASS"), result["errors"])
         self.assertEqual(result["subunit"]["entity"], "SEA_artillery_entity")
+        entities = (self.mod / "gfx/entities/ab_units.asset").read_text(encoding="utf-8")
+        frame = entities[entities.index('name = "SEA_artillery_entity"') :]
+        self.assertIn('pdxmesh = "frame_artillery_mesh"', frame)
+        self.assertIn(f'artillery = "{STEM}_entity"', frame)
+        self.assertIn('infantry = "infantry_entity"', frame)
+        self.assertNotIn("artillery_gun_entity", entities)
 
 
 class UseForEquipment(Fixture):

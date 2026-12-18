@@ -408,9 +408,17 @@ def plan_completion(args: argparse.Namespace, entity_block: str, sprite: str) ->
                 block, source = complete.game_subunit(game, args.vanilla_sub_unit)
                 game_sprite = complete.subunit_sprite(block)
                 target, of, folder = args.vanilla_sub_unit, "sub-unit", "common/units"
-            alias, name = complete.alias_entity(entity_block, args.use_for, game_sprite)
+            frame = complete.game_entity(game, f"{game_sprite}_entity")
+            if frame and "attach" in frame:
+                # a towed gun or a motorised unit: the game's frame attaches the gun or truck and the crew, so copy the frame
+                own = complete.ENTITY_NAME.search(entity_block)
+                if not own:
+                    raise complete.CompleteError("the entity block has no name line")
+                alias, name = complete.alias_frame(frame, args.use_for, game_sprite, own.group(2))
+            else:
+                alias, name = complete.alias_entity(entity_block, args.use_for, game_sprite)
             return {"mode": "use_for", "alias_block": alias, "entity": name, "subunit": target, "of": of, "sprite": game_sprite,
-                    "file": f"{folder}/{source}"}
+                    "file": f"{folder}/{source}", "frame": bool(frame and "attach" in frame)}
         if not args.template:
             raise complete.CompleteError("--new-sub-unit needs --template, the game's sub-unit to copy (light_armor for a light tank)")
         block, source = complete.game_subunit(game, args.template)
