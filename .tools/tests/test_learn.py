@@ -451,10 +451,11 @@ class StopCapture(Base):
 	def test_extract_stores_and_replaces_from_the_model_answer(self) -> None:
 		self.note("Capital state is 42.", "project", "--origin", "user", evidence="")
 		answer = json.dumps({"result": json.dumps([
-			{"action": "add", "scope": "project", "rule": "Every event uses picture = GFX_placeholder."},
-			{"action": "supersede", "id": "P-001", "scope": "project", "rule": "Capital state is 64."}])})
-		done = subprocess.CompletedProcess([], 0, stdout=answer, stderr="")
-		with unittest.mock.patch("shutil.which", return_value="claude"), unittest.mock.patch("subprocess.run", return_value=done) as run:
+			{"action": "add", "scope": "project", "quote": "Always use the placeholder picture", "rule": "Every event uses picture = GFX_placeholder."},
+			{"action": "supersede", "id": "P-001", "scope": "project", "quote": "the capital is state 64", "rule": "Capital state is 64."}])})
+		checked = json.dumps({"result": json.dumps([{"n": 1, "verdict": "same"}, {"n": 2, "verdict": "same"}])})
+		done = [subprocess.CompletedProcess([], 0, stdout=answer, stderr=""), subprocess.CompletedProcess([], 0, stdout=checked, stderr="")]
+		with unittest.mock.patch("shutil.which", return_value="claude"), unittest.mock.patch("subprocess.run", side_effect=done) as run:
 			code, out, _ = self.stop(self.transcript("Correction: the capital is state 64. Always use the placeholder picture."), method="extract")
 		self.assertEqual(code, 0)
 		called = run.call_args.args[0]
@@ -466,6 +467,23 @@ class StopCapture(Base):
 		self.assertIn("GFX_placeholder", lessons)
 		self.assertIn("Capital state is 64.", lessons)
 		self.assertNotIn("state is 42", lessons)
+		self.assertIn("user said: Always use the placeholder picture", lessons)
+
+	def test_extract_drops_an_inverted_item_and_a_quote_the_message_does_not_hold(self) -> None:
+		# 17 Dec 2026: an extract turned "messages are held" into "hold messages". Each item now carries its quote,
+		# the quote must be in the message, and a second call must find the rule the same as the quote.
+		said = "Remember: messages from the build server are held for seven days."
+		answer = json.dumps({"result": json.dumps([
+			{"action": "add", "scope": "project", "quote": "messages from the build server are held for seven days", "rule": "Hold build server messages for seven days."},
+			{"action": "add", "scope": "project", "quote": "build messages are deleted after a week", "rule": "Build messages are deleted after a week."}])})
+		checked = json.dumps({"result": json.dumps([{"n": 1, "verdict": "inverted"}])})
+		done = [subprocess.CompletedProcess([], 0, stdout=answer, stderr=""), subprocess.CompletedProcess([], 0, stdout=checked, stderr="")]
+		with unittest.mock.patch("shutil.which", return_value="claude"), unittest.mock.patch("subprocess.run", side_effect=done) as run:
+			code, out, _ = self.stop(self.transcript(said), method="extract")
+		self.assertEqual((code, out), (0, ""))
+		self.assertNotIn("week", run.call_args.kwargs["input"])
+		lessons = self.root / "docs/mod/lessons.md"
+		self.assertFalse(lessons.is_file() and "build" in lessons.read_text(encoding="utf-8"))
 
 
 class PromptRule(Base):

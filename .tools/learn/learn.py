@@ -1490,7 +1490,10 @@ def stop_enforce(message: str, calls: List[Tuple[str, str]], active: bool) -> in
 
 EXTRACT_PROMPT = """You extract durable memory from one message a mod author typed to a coding agent.
 Return only a JSON array, no prose. Each element: {"action": "add" or "supersede", "id": "<id of the item it replaces, for supersede>",
-"scope": "project" or "user", "rule": "<one imperative line under 200 characters, in the author's sense>"}.
+"scope": "project" or "user", "quote": "<the exact words of the message it comes from, copied>",
+"rule": "<one line under 200 characters that says what the quote says, in the author's sense>"}.
+Keep the quote's meaning: a description of what happens stays a description, never an order, and every not, never, unless
+and number stays as written.
 Keep only what should still hold in a later session: a standing rule ("before every commit, run ..."; keep the exact command),
 a preference about how work is done, or a correction of a fact about this mod ("the capital is state 64"). Use scope user only
 for a personal preference the author means for every mod. When the message corrects an item listed below, use supersede with
@@ -1509,6 +1512,48 @@ EXTRACT_FLAGS = ("-p", "--model", "haiku", "--max-turns", "1", "--output-format"
 	"--disable-slash-commands", "--no-session-persistence")
 
 
+VERIFY_PROMPT = """You check memory items a model extracted from a message. For each numbered pair, compare the rule with
+its quote and answer one verdict: "same" when the rule says what the quote says in its sense, "inverted" when it says
+the opposite, turns a description of what happens into an order, drops a not, never or unless, or changes a number,
+id or who acts, "unsupported" when the quote does not say it, "not durable" for a one-time task or a question.
+Return only a JSON array of {"n": <number>, "verdict": "<verdict>"}."""
+
+
+def plain_words(text: str) -> str:
+	return " ".join(re.sub(r"[`\"'\u201c\u201d\u2018\u2019]", " ", text).lower().split())
+
+
+def lean_call(claude: str, system: str, text: str) -> str:
+	"""One lean model call (EXTRACT_FLAGS) with its own system prompt. Returns the model's answer text."""
+	env = dict(os.environ, HOI4_LEARN_EXTRACTING="1")
+	with tempfile.TemporaryDirectory() as scratch:
+		done = subprocess.run([claude, *EXTRACT_FLAGS, "--system-prompt", system], input=text, cwd=scratch,
+			env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=EXTRACT_TIMEOUT)
+	return str(json.loads(done.stdout).get("result") or "")
+
+
+def json_list(answer: str) -> list:
+	start, end = answer.find("["), answer.rfind("]")
+	found = json.loads(answer[start:end + 1]) if start >= 0 and end > start else []
+	return found if isinstance(found, list) else []
+
+
+def supported(claude: str, message: str, found: list) -> list:
+	"""Keep only items whose quote is in the message and whose rule a second call finds the same as its quote
+	(18 Dec 2026: one item in ten turned "messages are held" into "hold messages")."""
+	words = plain_words(message)
+	kept = [entry for entry in found if isinstance(entry, dict) and str(entry.get("rule") or "").strip()
+		and len(plain_words(str(entry.get("quote") or ""))) >= 3 and plain_words(str(entry.get("quote"))) in words]
+	if not kept:
+		return []
+	pairs = "\n".join(f'{n}. quote: "{entry["quote"]}" rule: "{entry["rule"]}"' for n, entry in enumerate(kept, 1))
+	verdicts = {}
+	for verdict in json_list(lean_call(claude, VERIFY_PROMPT, pairs)):
+		if isinstance(verdict, dict):
+			verdicts[str(verdict.get("n"))] = str(verdict.get("verdict") or "")
+	return [entry for n, entry in enumerate(kept, 1) if verdicts.get(str(n)) == "same"]
+
+
 def stop_extract(ctx: Context, message: str) -> int:
 	claude = shutil.which("claude")
 	if not claude:
@@ -1516,26 +1561,19 @@ def stop_extract(ctx: Context, message: str) -> int:
 	listed = [item for scope in ("project", "user") for item in open_doc(stores(ctx)[scope]).items() if item.status in VISIBLE]
 	items = "\n".join(f"{item.id}: {item.text}" for item in listed[-EXTRACT_ITEMS:]) or "(none)"
 	prompt = EXTRACT_INPUT.replace("{items}", items).replace("{message}", message[:4000])
-	env = dict(os.environ, HOI4_LEARN_EXTRACTING="1")
-	with tempfile.TemporaryDirectory() as scratch:
-		done = subprocess.run([claude, *EXTRACT_FLAGS, "--system-prompt", EXTRACT_PROMPT], input=prompt, cwd=scratch,
-			env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=EXTRACT_TIMEOUT)
-	answer = str(json.loads(done.stdout).get("result") or "")
-	start, end = answer.find("["), answer.rfind("]")
-	found = json.loads(answer[start:end + 1]) if start >= 0 and end > start else []
+	found = supported(claude, message, json_list(lean_call(claude, EXTRACT_PROMPT, prompt)))
 	shown = []
-	for entry in found if isinstance(found, list) else []:
-		if not isinstance(entry, dict) or not str(entry.get("rule") or "").strip():
-			continue
+	for entry in found:
+		evidence = "user said: " + " ".join(str(entry["quote"]).split())[:300]
 		scope = "user" if entry.get("scope") == "user" else "project"
 		rule = " ".join(str(entry["rule"]).split())[:MAX_RULE]
 		try:
 			if entry.get("action") == "supersede" and str(entry.get("id") or "") in {item.id for item in listed}:
 				with contextlib.redirect_stdout(io.StringIO()):
-					command_supersede(ctx, str(entry["id"]), NewNote("project", "lesson", "user", "", "", "", "", "", rule))
+					command_supersede(ctx, str(entry["id"]), NewNote("project", "lesson", "user", "", evidence, "", "", "", rule))
 				shown.append(f"{entry['id']} replaced: {rule}")
 				continue
-			note = NewNote(scope, "preference" if scope == "user" else "lesson", "user", "", "", "", "", "", rule, keep_both=False)
+			note = NewNote(scope, "preference" if scope == "user" else "lesson", "user", "", evidence, "", "", "", rule, keep_both=False)
 			store = stores(ctx)[scope]
 			doc = open_doc(store)
 			existing = doc.items()
