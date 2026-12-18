@@ -106,8 +106,9 @@ def learning_task(mod: Path, env: dict[str, str]) -> None:
     run(["sh", ".tools/learn/hook.sh", "prompt", str(mod)], mod, hook_env, stdin=json.dumps(event))
     learn = [sys.executable, "-B", ".tools/learn/learn.py"]
     run(learn + ["note", "--scope", "user", "Keep event titles to five words or fewer."], mod, env)
-    run(learn + ["note", "--scope", "project", "--origin", "user", "The capital of the E2E country is state 42."], mod, env)
-    refused = run(learn + ["note", "--scope", "project", "--origin", "user", "The capital of the E2E country is state 64."], mod, env, accept=(1,))
+    fact = ["note", "--scope", "project", "--kind", "fact", "--origin", "user"]
+    run(learn + fact + ["The capital of the E2E country is state 42."], mod, env)
+    refused = run(learn + fact + ["The capital of the E2E country is state 64."], mod, env, accept=(1,))
     old = next((word for word in refused.stderr.split() if word.startswith("P-")), "").strip(".,`")
     if not old:
         raise Failed(f"a corrected fact was not matched to the old one:\n{refused.stderr[-1500:]}")

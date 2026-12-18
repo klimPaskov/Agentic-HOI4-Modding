@@ -918,6 +918,10 @@ def command_supersede(ctx: Context, item_id: str, note: NewNote) -> int:
 	note.scope = store.scope
 	note.kind = note.kind or old.kind
 	note.skill = note.skill or old.skill
+	if old.origin == "user" and note.origin == "agent":
+		# A change of the user's own item is their correction. As an agent note a user's fact needed a tag it never had, and
+		# a small model was refused both ways (supersede, then a new note) on a fresh install (18 Dec 2026).
+		note.origin = "user"
 	if store.scope == "findings":
 		note.source = note.source or old.source
 		note.stage = note.stage or old.stage
