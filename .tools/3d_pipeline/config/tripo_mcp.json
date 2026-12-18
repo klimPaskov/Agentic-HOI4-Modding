@@ -97,6 +97,16 @@
       "face_limit": 20000,
       "generate_parts": false
     },
+    "hd_static": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "standard",
+      "texture": true,
+      "pbr": true,
+      "texture_quality": "standard",
+      "texture_mode": "traditional",
+      "delight": true
+    },
     "smart_mesh": {
       "family": "smart_mesh",
       "model_version": "Nexus-v2.0-20260801",
@@ -127,6 +137,10 @@
     "smart_mesh": {
       "credits": 100,
       "source": "Smart Mesh P2 base 100, paid plans only (Tripo skill, credit rules). The live schema has no variant count: one call gives one model, where the website gives four variants for one press"
+    },
+    "hd_static": {
+      "credits": 30,
+      "source": "HD model with a 2K texture and PBR, priced as HD v3.1 (base 15, texture 10, PBR 5). HD v3.5's own charge was not read: the MCP has no balance tool. One call replaces Smart Mesh (100), its texture (10) and PBR (5)"
     },
     "smart_mesh_texture": {
       "credits": 10,
@@ -242,6 +256,20 @@
           "price": "smart_mesh",
           "fetch": "variants",
           "note": "Untextured, for the free geometry trial on your PC. One call gives one model (the live schema has no variant count), so run the plan with --attempt 2 for another variant only when the first fails its trial. Keep quad false: a quad Smart Mesh model's model_url is an FBX, not a GLB (live test, December 2026)."
+        }
+      ]
+    },
+    "hd_static": {
+      "calls": [
+        {
+          "tool": "tripo_image_to_model",
+          "arguments": {
+            "image_key": "<object_key of the picture upload>",
+            "@settings": "hd_static",
+            "face_limit": "@polycount"
+          },
+          "price": "hd_static",
+          "note": "HD v3.5 makes the game-budget mesh itself (face_limit from 500) with its texture and PBR in one call. In a blind side-by-side trial on a tank (December 2026) it beat Smart Mesh P2 with its own texture: no loose shard, a closed rear and underside, closer to the picture."
         }
       ]
     },

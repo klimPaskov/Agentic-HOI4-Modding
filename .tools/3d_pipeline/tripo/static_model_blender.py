@@ -61,6 +61,9 @@ HULL_LEVEL = "hull_level"  # a face attribute marking the faces of hull roof the
 RING_CAP = "ring_cap"  # a face attribute marking the caps on a tank's turret cut until they are shaded
 contract = request["contract"]
 kind = contract["kind"]
+# A tank is one rigid body on the hull bone unless the job asks for the turret cut (`turret_cut`): vanilla's own tanks
+# never turn a turret that clips, and a cut that misses a domed turret leaves flat caps and a sliced model.
+turret_cut = kind != "vehicle" or bool(request.get("turret_cut", False))
 name = request["name"]
 out = Path(request["out"])
 report: dict = {"kind": kind, "name": name}
@@ -588,7 +591,7 @@ if kind == "vehicle":
     collar = [f for f in bm.faces if in_band(centre(f), 0.85, 1.15) and abs(f.normal.z) < math.cos(math.radians(30))
               and max(v.co.z for v in f.verts) - min(v.co.z for v in f.verts) <= 0.04 * turret_height]
     snapped = 0
-    if roof_levels and collar:
+    if turret_cut and roof_levels and collar:
         roof_z = min(float(np.median(roof_levels)), turret["cut_z"] - 1e-3 * turret_height)
         moved = {v for f in collar for v in f.verts if v.co.z > roof_z}
         for v in moved:
@@ -597,14 +600,16 @@ if kind == "vehicle":
     collar_report = {"faces": len(collar), "vertices_snapped": snapped}
     # A source part (a model in parts) lying wholly over or under a cut goes whole to that side and is not sliced: a
     # turret part sunk a little into the hull stays one closed turret.
-    over_turret = whole_sides(bm.faces[:], lambda f: centre(f).z > turret["cut_z"])
-    bisect(uncut(bm.faces[:], over_turret), (0, 0, turret["cut_z"]), (0, 0, 1))
-    is_upper = lambda f: over_turret[f[part_layer]] if part_layer is not None and f[part_layer] in over_turret else centre(f).z > turret["cut_z"]
+    over_turret = whole_sides(bm.faces[:], lambda f: centre(f).z > turret["cut_z"]) if turret_cut else {}
+    if turret_cut:
+        bisect(uncut(bm.faces[:], over_turret), (0, 0, turret["cut_z"]), (0, 0, 1))
+    is_upper = (lambda f: over_turret[f[part_layer]] if part_layer is not None and f[part_layer] in over_turret else centre(f).z > turret["cut_z"]) if turret_cut else (lambda f: False)
     upper = [f for f in bm.faces if is_upper(f)]
     # (only a part wholly over the turret cut may also go whole past the barrel cut: a part the turret cut slices is
     # sliced by the barrel cut too, so no face of it crosses a plane without a cut there)
     before_barrel = whole_sides([f for f in upper if part_layer is not None and over_turret.get(f[part_layer])], lambda f: centre(f).y < barrel["cut_y"])
-    bisect(uncut(upper, before_barrel), (0, barrel["cut_y"], 0), (0, 1, 0))
+    if turret_cut:
+        bisect(uncut(upper, before_barrel), (0, barrel["cut_y"], 0), (0, 1, 0))
     for part, over in over_turret.items():
         # (a part wholly over the turret cut but cut by the barrel's goes by the barrel cut alone: "upper")
         whole_region[part] = "body" if not over else ("barrel" if before_barrel.get(part) else "turret" if part in before_barrel else "upper")
@@ -644,7 +649,7 @@ if kind == "vehicle":
     pivots["turret"] = [float((above[:, 0].min() + above[:, 0].max()) / 2), float((above[:, 1].min() + above[:, 1].max()) / 2), turret["cut_z"]]
     pivots["barrel_base"] = barrel["pivot"]
     pivots["barrel_tip"] = barrel["pivot"]
-    parts_report = {"turret_cut": turret, "barrel_cut": barrel, "hull_level_roof": parts_report_hull, "collar": collar_report}
+    parts_report = {"turret_cut": turret, "barrel_cut": barrel, "hull_level_roof": parts_report_hull, "collar": collar_report, "turret_cut_applied": turret_cut}
 elif kind == "artillery":
     # A towed gun's barrel leaves the carriage where it meets the cradle (sk.gun_barrel, found on the full model): the cut is
     # square to the bore, which may be elevated, and slices only the faces round the bore, so a wheel or a trail beside the
@@ -766,6 +771,8 @@ bm.from_mesh(model.data)
 
 
 def region(c, upper=False):
+    if kind == "vehicle" and not turret_cut:
+        return "body"
     if kind == "vehicle":
         if c.z <= parts_report["turret_cut"]["cut_z"] and not upper:
             return "body"
@@ -1103,7 +1110,7 @@ if rig is not None and request.get("motion"):
     # shape and timing, scaled toward rest on the side that went past the clear angle (sk.scaled_turns).
     turret_bone = (contract.get("parts") or {}).get("turret")
     clear_yaw = None
-    if kind == "vehicle" and turret_bone in parents and "turret" in pivots:
+    if kind == "vehicle" and turret_cut and turret_bone in parents and "turret" in pivots:
         mounted = sk._mounted_on("turret", contract.get("mounts", {}))
         part_of_face = np.array(face_part)
         turning = triangles[np.isin(part_of_face, sorted(mounted))]
@@ -1222,7 +1229,8 @@ if rig is not None and request.get("motion"):
             for bone in contract.get("mounts", {}):
                 channel = clip["bones"].get(bone)
                 if channel and float(np.linalg.norm(np.array(channel["d"]), axis=1).max()) > gap:
-                    if not any(bone in subtree(other) for other in free):
+                    # (a part with no vertices, such as an uncut tank's turret, has nothing to land)
+                    if not any(bone in subtree(other) for other in free) and any(b in rest_points for b in subtree(bone)):
                         free |= subtree(bone)
         body = [b for b in order if b not in free]
         if free:

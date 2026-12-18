@@ -187,7 +187,7 @@ def hole_texel(glb: Path, colour: Path) -> Optional[dict]:
 GEOMETRY_ONLY_GREY = (178, 178, 178)
 
 
-def pack_textures(glb: Path, contract: dict, name: str, files: Path, work: Path, delight: Optional[dict] = None, front: Optional[str] = None, game: Optional[Path] = None, geometry_only: bool = False) -> Dict[str, dict]:
+def pack_textures(glb: Path, contract: dict, name: str, files: Path, work: Path, delight: Optional[dict] = None, front: Optional[str] = None, game: Optional[Path] = None, geometry_only: bool = False, turret_cut: bool = True) -> Dict[str, dict]:
     """The GLB's base colour, normal and metallic-roughness maps as the kind's PDX diffuse, normal and specular DDS. The
     colour map is delighted first; `delight` (when given) receives what was lifted. With `geometry_only` an untextured
     GLB gets flat placeholder maps instead, so its geometry can be checked before a texture is paid for."""
@@ -202,7 +202,7 @@ def pack_textures(glb: Path, contract: dict, name: str, files: Path, work: Path,
     found = delight if delight is not None else {}
     if images["diffuse"]:
         lifted = delighted(Image.open(io.BytesIO(images["diffuse"][0])).convert("RGB"), glb, found)
-        lifted = ring_seamed(lifted, glb, contract, front, found)
+        lifted = ring_seamed(lifted, glb, contract, front, found) if turret_cut else lifted
         colour = _resize(contrasted(lifted, glb, contract, front, game, found).convert("RGBA"), size)
     else:
         found["geometry_only"] = True
@@ -458,6 +458,9 @@ def job_contract(job: dict) -> tuple:
 
     running_gear = int(job.get("running_gear_triangles") or 0)
     contract = sk.with_size_reference(sk.kind_contract(job["model_kind"]), job.get("size_reference"))
+    if job.get("texture_size"):
+        # a job may ask for larger maps than the kind's vanilla models (a close-up unit); the game takes any power of two
+        contract = dict(contract, texture_size=int(job["texture_size"]))
     return sk.with_running_gear(contract, running_gear), running_gear
 
 
@@ -578,7 +581,8 @@ def main(argv=None) -> int:
     files.mkdir(parents=True)
     delight: dict = {}
     glb, atlas = atlas_source(glb, out)
-    textures = pack_textures(glb, contract, name, files, out / "textures", delight, front, game, geometry_only=args.geometry_only)
+    textures = pack_textures(glb, contract, name, files, out / "textures", delight, front, game, geometry_only=args.geometry_only,
+                             turret_cut=bool(job.get("turret_cut", False)))
     motion, barrel_length = clip_motion(game, contract) if contract.get("clips") else ({}, None)
     hole = hole_texel(glb, out / "textures" / f"{name}_diffuse.png") if kind == "vehicle" else None
     request = {
@@ -589,6 +593,7 @@ def main(argv=None) -> int:
         "hole_uv": [hole["uv"][0], 1.0 - hole["uv"][1]] if hole else None,
         "report": str(out / "blender_report.json"), "blend": str(out / f"{name}.blend") if args.keep_blend else None,
         "parts": job.get("parts", "auto"), "part_shape_iou": job.get("part_shape_iou"),
+        "turret_cut": bool(job.get("turret_cut", False)),
         "geometry_only": bool(delight.get("geometry_only")),
         "open_rim_limit": open_rim_limit(kind),
     }
