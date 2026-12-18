@@ -20,12 +20,12 @@ Treat writing quality as an implementation requirement. Do not limit the audit t
 Read and apply:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
 - AGENTS.md.
-- .claude/skills/hoi4-events/SKILL.md when text belongs to an event.
-- .claude/skills/hoi4-decisions-missions/SKILL.md when text belongs to decisions, missions, scripted GUI buttons, costs, or tooltips.
-- .claude/skills/hoi4-focus-trees/SKILL.md when text belongs to focuses.
-- .claude/skills/hoi4-super-events/SKILL.md when text belongs to super-events.
-- .claude/skills/hoi4-improvement-loop/SKILL.md when text reveals a design depth gap.
-- .claude/skills/hoi4-subagents/SKILL.md.
+- .agents/skills/hoi4-events/SKILL.md when text belongs to an event.
+- .agents/skills/hoi4-decisions-missions/SKILL.md when text belongs to decisions, missions, scripted GUI buttons, costs, or tooltips.
+- .agents/skills/hoi4-focus-trees/SKILL.md when text belongs to focuses.
+- .agents/skills/hoi4-super-events/SKILL.md when text belongs to super-events.
+- .agents/skills/hoi4-improvement-loop/SKILL.md when text reveals a design depth gap.
+- .agents/skills/hoi4-subagents/SKILL.md.
 - Relevant HOI4 wiki localisation pages.
 
 Audit for:

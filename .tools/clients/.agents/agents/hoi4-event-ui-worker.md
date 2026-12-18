@@ -21,11 +21,11 @@ Hard scope gate:
 
 Required reading:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
-- `.claude/skills/hoi4-scripted-gui/SKILL.md` and `references/visual-review.md` for references before implementation, native-element mapping, layout and content budgets, active MCP previews, and visual acceptance.
-- `.claude/skills/hoi4-decisions-missions/SKILL.md` for gameplay action integrity, costs, requirements, AI equivalents, cleanup, and balance.
-- `.claude/skills/hoi4-events/SKILL.md` for event ownership and integration.
-- `.claude/skills/hoi4-feature-assets/SKILL.md` when the window uses custom backgrounds, frames, icons, buttons, or DDS files.
-- `.claude/skills/hoi4-frame-animation/SKILL.md` when the accepted UI includes animated frame-sheet assets.
+- `.agents/skills/hoi4-scripted-gui/SKILL.md` and `references/visual-review.md` for references before implementation, native-element mapping, layout and content budgets, active MCP previews, and visual acceptance.
+- `.agents/skills/hoi4-decisions-missions/SKILL.md` for gameplay action integrity, costs, requirements, AI equivalents, cleanup, and balance.
+- `.agents/skills/hoi4-events/SKILL.md` for event ownership and integration.
+- `.agents/skills/hoi4-feature-assets/SKILL.md` when the window uses custom backgrounds, frames, icons, buttons, or DDS files.
+- `.agents/skills/hoi4-frame-animation/SKILL.md` when the accepted UI includes animated frame-sheet assets.
 - The relevant offline `Interface Modding` and `Scripted GUI Modding` wiki snapshot pages.
 - Relevant installed vanilla documentation and at least one exact vanilla GUI precedent for the same window or control family.
 

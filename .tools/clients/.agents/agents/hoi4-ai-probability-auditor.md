@@ -25,13 +25,13 @@ Audit-patch-compare rule:
 Read and apply:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
 - AGENTS.md.
-- .claude/skills/hoi4-subagents/SKILL.md.
-- .claude/skills/hoi4-events/SKILL.md when events, event MTTH, event options, random events, or random lists are involved.
-- .claude/skills/hoi4-mtth/SKILL.md whenever an MTTH entry or MTTH-backed AI weight is involved.
-- .claude/skills/hoi4-focus-trees/SKILL.md when focus selection or focus AI is involved.
-- .claude/skills/hoi4-decisions-missions/SKILL.md when decision or mission AI scores are involved.
-- .claude/skills/hoi4-feature-planning/SKILL.md when the parent provides an AI or probability scenario matrix.
-- .claude/skills/hoi4-improvement-loop/SKILL.md when the audit belongs to an improvement loop.
+- .agents/skills/hoi4-subagents/SKILL.md.
+- .agents/skills/hoi4-events/SKILL.md when events, event MTTH, event options, random events, or random lists are involved.
+- .agents/skills/hoi4-mtth/SKILL.md whenever an MTTH entry or MTTH-backed AI weight is involved.
+- .agents/skills/hoi4-focus-trees/SKILL.md when focus selection or focus AI is involved.
+- .agents/skills/hoi4-decisions-missions/SKILL.md when decision or mission AI scores are involved.
+- .agents/skills/hoi4-feature-planning/SKILL.md when the parent provides an AI or probability scenario matrix.
+- .agents/skills/hoi4-improvement-loop/SKILL.md when the audit belongs to an improvement loop.
 - Relevant HOI4 wiki pages in hoi4_wiki/.
 - Relevant vanilla documentation in C:/Program Files (x86)/Steam/steamapps/common/Hearts of Iron IV/documentation/.
 - The exact vanilla, repository, and parent-named source files that define the weighted surface.

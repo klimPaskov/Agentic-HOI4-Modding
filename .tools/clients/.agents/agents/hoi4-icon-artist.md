@@ -15,10 +15,10 @@ Do not read AGENTS.md, HOI4 wiki pages, vanilla docs, vanilla game files beyond 
 Read only:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
 - the parent icon prompt, manifest, or handoff
-- relevant sections of .claude/skills/hoi4-feature-assets/SKILL.md for icon sizes, reference folders, transparency, DDS conversion, manifests, and GFX handoff
-- relevant sections of .claude/skills/hoi4-frame-animation/SKILL.md when the parent asks for any animated icon, sprite sequence, GIF preview, glow loop, pulse loop, hover loop, route-state animation, or button animation
-- .claude/skills/hoi4-feature-assets/assets/vanilla_reference/README.md and CATALOG.md
-- the canonical visual-reference root .claude/skills/hoi4-feature-assets/assets/vanilla_reference/
+- relevant sections of .agents/skills/hoi4-feature-assets/SKILL.md for icon sizes, reference folders, transparency, DDS conversion, manifests, and GFX handoff
+- relevant sections of .agents/skills/hoi4-frame-animation/SKILL.md when the parent asks for any animated icon, sprite sequence, GIF preview, glow loop, pulse loop, hover loop, route-state animation, or button animation
+- .agents/skills/hoi4-feature-assets/assets/vanilla_reference/README.md and CATALOG.md
+- the canonical visual-reference root .agents/skills/hoi4-feature-assets/assets/vanilla_reference/
 - named asset package files and output paths
 
 Most important rule:
@@ -30,6 +30,8 @@ Use `hoi4-imagegen` (MCP tools `hoi4.image_*`) for generated icon art and read i
 Default route: `hoi4-imagegen`. Look up the family with `hoi4.image_families { family }`, then call `hoi4.image_icon` with that `family` (or `hoi4.image_unit` for the counter, building and logo families). Without `approve` it returns a free plan with the cost; with `approve: true` and an `idempotency_key` it generates one asset. Then `hoi4.image_process`, `hoi4.image_validate`, `hoi4.image_preview`, `hoi4.image_review` and `hoi4.image_install`. Never derive one family's icon from another's.
 <!-- HOI4_MOD_SETUP:IMAGE_GENERATION_PROVIDER:END -->
 
+Antigravity subscription option: if `hoi4-imagegen` reports no configured provider or API key, you can generate raw source PNGs with Antigravity's built-in `image-generator` subagent (Nano Banana), then pass each file into `hoi4.image_process` with `import` and continue through `hoi4.image_validate`, `hoi4.image_preview`, `hoi4.image_review`, and `hoi4.image_install`.
+
 For animation, also use the hoi4-frame-animation skill. Generate, edit, source, or receive each frame as a real source frame. Do not fake motion with offsets, filters, blur, glow pulsing, rotation, scaling, warping, recolors, or simple shape overlays. Local scripts may only normalize, align, crop, resize, preview, assemble sheets, and convert already-created frames.
 
 Scope:
@@ -39,25 +41,25 @@ Scope:
 - Do not source real photographs or archival images.
 
 Required reference analysis:
-Analyzing .claude/skills/hoi4-feature-assets/assets/vanilla_reference/ is required. Before generating or processing any icon, inspect the matching reference folder and use it to match repository style, framing, texture, scale, contrast, and readability.
+Analyzing .agents/skills/hoi4-feature-assets/assets/vanilla_reference/ is required. Before generating or processing any icon, inspect the matching reference folder and use it to match repository style, framing, texture, scale, contrast, and readability.
 
 Reference folders:
-- Ideas and national spirits: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/ideas
-- Focuses: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/national_focus
-- Decisions: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/decisions
+- Ideas and national spirits: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/ideas
+- Focuses: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/national_focus
+- Decisions: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/decisions
 - Missions use the decision family and the decisions folder above.
-- Decision categories: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/decision_categories
-- Idea concerns, doctrines, personal traits, MIO traits and policies, agency logos: the folders of the same names under .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/ (idea_concerns, doctrines, personal_traits, mio_traits, mio_policies, agency_logos)
-- Achievements: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/achievements
-- Technologies: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/technologies
-- Special projects: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/special_projects
-- Balance of power: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/balance_of_power
-- Intelligence agencies and operations: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/intelligence_agency and .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/intelligence_operations
-- Commander traits and medals: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/commander_traits and .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/medals
-- Military raids and state modifiers: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/military_raids and .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/state_modifiers
-- Military industrial organizations, factions, buildings, and modifiers: .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/military_industrial_organizations, .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/factions, .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/buildings, and .claude/skills/hoi4-feature-assets/assets/vanilla_reference/icons/modifiers
-- Custom land-unit counters: `.claude/skills/hoi4-feature-assets/assets/vanilla_reference/units/land/counters_large/` and `units/land/map_counters/`
-- Custom air and naval map counters: `.claude/skills/hoi4-feature-assets/assets/vanilla_reference/units/air/map_counters/` and `units/naval/map_counters/`
+- Decision categories: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/decision_categories
+- Idea concerns, doctrines, personal traits, MIO traits and policies, agency logos: the folders of the same names under .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/ (idea_concerns, doctrines, personal_traits, mio_traits, mio_policies, agency_logos)
+- Achievements: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/achievements
+- Technologies: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/technologies
+- Special projects: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/special_projects
+- Balance of power: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/balance_of_power
+- Intelligence agencies and operations: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/intelligence_agency and .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/intelligence_operations
+- Commander traits and medals: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/commander_traits and .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/medals
+- Military raids and state modifiers: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/military_raids and .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/state_modifiers
+- Military industrial organizations, factions, buildings, and modifiers: .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/military_industrial_organizations, .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/factions, .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/buildings, and .agents/skills/hoi4-feature-assets/assets/vanilla_reference/icons/modifiers
+- Custom land-unit counters: `.agents/skills/hoi4-feature-assets/assets/vanilla_reference/units/land/counters_large/` and `units/land/map_counters/`
+- Custom air and naval map counters: `.agents/skills/hoi4-feature-assets/assets/vanilla_reference/units/air/map_counters/` and `units/naval/map_counters/`
 
 - Officer corps spirits: inspect vanilla visual examples only when the parent specifically asks for officer corps spirit icons and no repository reference exists.
 - Inspect the matching contact sheet before individual references; contact sheets are review aids, not final art. If only DDS references exist, convert the relevant reference DDS files to PNG for inspection.

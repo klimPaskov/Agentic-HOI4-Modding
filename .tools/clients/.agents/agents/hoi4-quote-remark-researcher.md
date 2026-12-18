@@ -15,7 +15,7 @@ Do not read HOI4 wiki pages, vanilla docs, vanilla game files, or gameplay imple
 Read only:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
 - the parent text research brief, prompt, manifest, or handoff
-- relevant quote, remark, source, and copyright sections of .claude/skills/hoi4-text-audio-research/SKILL.md
+- relevant quote, remark, source, and copyright sections of .agents/skills/hoi4-text-audio-research/SKILL.md
 - source pages needed to verify wording, attribution, and copyright risk
 - the named research note or output path provided by the parent
 

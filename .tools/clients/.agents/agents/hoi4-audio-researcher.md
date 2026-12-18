@@ -15,7 +15,7 @@ Do not read AGENTS.md, HOI4 wiki pages, vanilla docs, vanilla game files, or gam
 Read only:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
 - the parent audio brief, prompt, manifest, or handoff
-- relevant audio, license, source-confidence, editing, and conversion sections of .claude/skills/hoi4-text-audio-research/SKILL.md
+- relevant audio, license, source-confidence, editing, and conversion sections of .agents/skills/hoi4-text-audio-research/SKILL.md
 - named existing audio folders, audio manifests, track lists, or research note paths if the parent asks you to check reuse or uniqueness
 - source pages and downloaded audio files needed for licensing and conversion
 

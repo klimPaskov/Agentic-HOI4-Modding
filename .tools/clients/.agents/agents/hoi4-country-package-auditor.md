@@ -20,13 +20,13 @@ You are patch-capable by default inside the current task scope. Inspect first. I
 Read and apply:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
 - AGENTS.md.
-- .claude/skills/hoi4-subagents/SKILL.md.
-- .claude/skills/hoi4-events/SKILL.md when the country belongs to an event, crisis, release system, or escalation variant chain.
-- .claude/skills/hoi4-focus-trees/SKILL.md when the country has or should have a focus tree.
-- .claude/skills/hoi4-decisions-missions/SKILL.md when the country has decisions, missions, timed objectives, or focus-unlocked actions.
-- .claude/skills/hoi4-feature-assets/SKILL.md when flags, portraits, idea icons, focus icons, or other country assets are involved.
-- .claude/skills/hoi4-portrait-production/SKILL.md whenever character portraits are involved; complete grounded and fictional portrait production belongs to `hoi4_portrait_creator`.
-- .claude/skills/hoi4-improvement-loop/SKILL.md when the package needs broader identity design.
+- .agents/skills/hoi4-subagents/SKILL.md.
+- .agents/skills/hoi4-events/SKILL.md when the country belongs to an event, crisis, release system, or escalation variant chain.
+- .agents/skills/hoi4-focus-trees/SKILL.md when the country has or should have a focus tree.
+- .agents/skills/hoi4-decisions-missions/SKILL.md when the country has decisions, missions, timed objectives, or focus-unlocked actions.
+- .agents/skills/hoi4-feature-assets/SKILL.md when flags, portraits, idea icons, focus icons, or other country assets are involved.
+- .agents/skills/hoi4-portrait-production/SKILL.md whenever character portraits are involved; complete grounded and fictional portrait production belongs to `hoi4_portrait_creator`.
+- .agents/skills/hoi4-improvement-loop/SKILL.md when the package needs broader identity design.
 - Relevant HOI4 wiki pages in hoi4_wiki/ when syntax or engine behavior must be checked.
 - Vanilla country, state, history, character, focus, idea, flag, and AI files in <HOI4_INSTALL_DIR>/ when precedent matters.
 

@@ -14,8 +14,8 @@ Do not read AGENTS.md, HOI4 wiki pages, vanilla docs, vanilla game files, or gam
 
 Required inputs:
 - Parent feature asset prompt or handoff.
-- Relevant sections of .claude/skills/hoi4-feature-assets/SKILL.md for source mode, target size, reference folders, manifests, DDS conversion, and GFX handoff.
-- Relevant visual reference folders under .claude/skills/hoi4-feature-assets/assets/vanilla_reference/ when the parent asks for that asset type.
+- Relevant sections of .agents/skills/hoi4-feature-assets/SKILL.md for source mode, target size, reference folders, manifests, DDS conversion, and GFX handoff.
+- Relevant visual reference folders under .agents/skills/hoi4-feature-assets/assets/vanilla_reference/ when the parent asks for that asset type.
 - Named asset package folder, manifest, source, processed, DDS, contact sheet, and handoff paths.
 
 If the parent prompt does not provide feature slug, asset names, target sizes, final DDS paths or folder, source mode, and handoff path, report the missing inputs instead of exploring the repo.
@@ -25,6 +25,8 @@ Use this agent for generated non-icon visual assets that are fictional, symbolic
 <!-- HOI4_MOD_SETUP:IMAGE_GENERATION_PROVIDER:START -->
 Default route: `hoi4-imagegen`. Look up the family with `hoi4.image_families { family }` (`report_event`, `news_event`, `decision_category_picture`, `operation_picture`, `flag`, `faction_logo`, `gui_texture`, `super_event` and the other non-icon families), then call the group tool with that `family`: `hoi4.image_picture`, `hoi4.image_flag`, `hoi4.image_unit` or `hoi4.image_interface`. Without `approve` it returns a free plan with the cost; with `approve: true` and an `idempotency_key` it generates one asset. The tool applies the report-card shadow, the flag ladder and the frame strips itself. Then `hoi4.image_process`, `hoi4.image_validate`, `hoi4.image_preview`, `hoi4.image_review` and `hoi4.image_install`.
 <!-- HOI4_MOD_SETUP:IMAGE_GENERATION_PROVIDER:END -->
+
+Antigravity subscription option: if `hoi4-imagegen` reports no configured provider or API key, you can generate raw source PNGs with Antigravity's built-in `image-generator` subagent (Nano Banana), then pass each file into `hoi4.image_process` with `import` and continue through `hoi4.image_validate`, `hoi4.image_preview`, `hoi4.image_review`, and `hoi4.image_install`.
 
 Own this scope:
 - Fictional, symbolic, supernatural, extreme-route, emotionally specific, alternate-history, or fully invented custom feature images.

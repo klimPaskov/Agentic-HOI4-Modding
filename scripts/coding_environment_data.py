@@ -45,7 +45,7 @@ ENVIRONMENTS = [
     ("opencode", "OpenCode", "Generated .opencode agents, map, and opencode.json with instructions and MCP", None, "project", ("runtime.opencode.config", "opencode.json", "local_command_array"), "https://opencode.ai/docs/mcp-servers/"),
     ("github_copilot", "GitHub Copilot (VS Code)", "A Copilot instructions file, the canonical .claude agents and skills, and VS Code project MCP", None, "project", ("runtime.copilot.mcp", ".vscode/mcp.json", "vscode_servers"), "https://code.visualstudio.com/docs/copilot/customization/mcp-servers"),
     ("gemini_cli", "Gemini CLI", "GEMINI.md that imports AGENTS.md, generated .gemini agents, the shared .agents skills copy, and project MCP", "gemini", "project", ("runtime.gemini.mcp", ".gemini/settings.json", "json_mcp_servers"), "https://geminicli.com/docs/tools/mcp-server/"),
-    ("antigravity", "Antigravity", "AGENTS.md, generated .agents agents, the shared .agents skills copy, and project MCP", "agy", "project", ("runtime.antigravity.mcp", ".agents/mcp_config.json", "json_mcp_servers"), "https://antigravity.google/docs/mcp"),
+    ("antigravity", "Antigravity", "AGENTS.md, generated .agents agents, the shared .agents skills copy, and a project MCP plugin", "agy", "project", ("runtime.antigravity.mcp", ".agents/plugins/hoi4-mod-setup/mcp_config.json", "json_mcp_servers"), "https://antigravity.google/docs/mcp"),
     ("grok_build", "Grok Build", "AGENTS.md, a .grok skills copy, and project MCP", "grok", "project", ("runtime.grok.mcp", ".grok/config.toml", "toml_mcp_servers"), "https://docs.x.ai/build/features/mcp-servers"),
     ("kilo_code", "Kilo Code", "AGENTS.md, generated .kilo agents, the shared .agents skills copy, and project MCP", "kilo", "project", ("runtime.kilo.mcp", ".kilo/kilo.json", "local_command_array"), "https://kilo.ai/docs/automate/mcp/using-in-kilo-code"),
     ("kiro", "Kiro", "AGENTS.md, generated .kiro agents, a .kiro skills copy, and project MCP", None, "project", ("runtime.kiro.mcp", ".kiro/settings/mcp.json", "json_mcp_servers"), "https://kiro.dev/docs/mcp/configuration/"),
@@ -82,6 +82,7 @@ SKILL_COPIES = [
 # label.
 FILE_PACKAGES = [
     ("gemini_cli", "runtime.gemini.context", f"{CLIENTS}/GEMINI_template.md", "GEMINI.md", "Gemini CLI project context"),
+    ("antigravity", "runtime.antigravity.plugin", f"{CLIENTS}/.agents/plugins/hoi4-mod-setup/plugin.json", ".agents/plugins/hoi4-mod-setup/plugin.json", "Antigravity plugin manifest"),
     ("github_copilot", "runtime.copilot", f"{CLIENTS}/.github/instructions/hoi4-mod-setup.instructions.md", ".github/instructions/hoi4-mod-setup.instructions.md", "GitHub Copilot instructions"),
     ("cline", "runtime.cline", f"{CLIENTS}/.clinerules/hoi4-mod-setup.md", ".clinerules/hoi4-mod-setup.md", "Cline project rule"),
     ("continue", "runtime.continue", f"{CLIENTS}/.continue/rules/hoi4-mod-setup.md", ".continue/rules/hoi4-mod-setup.md", "Continue project rule"),
@@ -92,7 +93,7 @@ FILE_PACKAGES = [
 MCP_REGISTRATIONS = [
     ("github_copilot", "runtime.copilot.mcp", ".vscode/mcp.json", "runtime.copilot", "GitHub Copilot (VS Code)", "three_way_merge"),
     ("gemini_cli", "runtime.gemini.mcp", ".gemini/settings.json", "runtime.gemini", "Gemini CLI", "three_way_merge"),
-    ("antigravity", "runtime.antigravity.mcp", ".agents/mcp_config.json", "runtime.antigravity", "Antigravity", "three_way_merge"),
+    ("antigravity", "runtime.antigravity.mcp", ".agents/plugins/hoi4-mod-setup/mcp_config.json", "runtime.antigravity.plugin", "Antigravity", "three_way_merge"),
     ("grok_build", "runtime.grok.mcp", ".grok/config.toml", "runtime.grok.skills", "Grok Build", "toml_merge"),
     ("kilo_code", "runtime.kilo.mcp", ".kilo/kilo.json", "runtime.kilo", "Kilo Code", "three_way_merge"),
     ("kiro", "runtime.kiro.mcp", ".kiro/settings/mcp.json", "runtime.kiro", "Kiro", "three_way_merge"),
@@ -191,6 +192,8 @@ def build_coding_environment_components(components: List[dict]) -> List[dict]:
         dependencies = ["core.agents"]
         if environment == "gemini_cli":
             dependencies.append("runtime.gemini")
+        elif environment == "antigravity":
+            dependencies.append("runtime.antigravity")
         built.append(_base(
             component_id, label,
             f"Install the {label.lower()} that points the client at the project instructions.",

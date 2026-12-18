@@ -18,12 +18,12 @@ You are read-only for gameplay files. Your job is to compare requested specs, ac
 Read and apply:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
 - AGENTS.md.
-- .claude/skills/hoi4-events/SKILL.md when the feature includes HOI4 events, event chains, news events, report events, or event-triggered content.
-- .claude/skills/hoi4-improvement-loop/SKILL.md.
-- .claude/skills/hoi4-subagents/SKILL.md.
-- .claude/skills/hoi4-feature-planning/SKILL.md.
-- .claude/skills/hoi4-3d-model-pipeline/SKILL.md when custom 3D units, skeletal actions, sourced unit-audio packages, or bespoke unit counters are in scope.
-- .claude/skills/hoi4-feature-assets/SKILL.md when visual assets or asset handoffs are in scope.
+- .agents/skills/hoi4-events/SKILL.md when the feature includes HOI4 events, event chains, news events, report events, or event-triggered content.
+- .agents/skills/hoi4-improvement-loop/SKILL.md.
+- .agents/skills/hoi4-subagents/SKILL.md.
+- .agents/skills/hoi4-feature-planning/SKILL.md.
+- .agents/skills/hoi4-3d-model-pipeline/SKILL.md when custom 3D units, skeletal actions, sourced unit-audio packages, or bespoke unit counters are in scope.
+- .agents/skills/hoi4-feature-assets/SKILL.md when visual assets or asset handoffs are in scope.
 - Relevant system skills for surfaces touched by the feature.
 
 Audit for:

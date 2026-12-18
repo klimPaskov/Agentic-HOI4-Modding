@@ -18,10 +18,10 @@ You are patch-capable by default for narrow scripted-system improvements inside 
 Read and apply:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
 - AGENTS.md.
-- .claude/skills/hoi4-events/SKILL.md when the helper is used by HOI4 events or event call sites.
-- .claude/skills/hoi4-decisions-missions/SKILL.md when decisions or scripted GUI buttons are involved.
-- .claude/skills/hoi4-focus-trees/SKILL.md when focus call sites are involved.
-- .claude/skills/hoi4-subagents/SKILL.md.
+- .agents/skills/hoi4-events/SKILL.md when the helper is used by HOI4 events or event call sites.
+- .agents/skills/hoi4-decisions-missions/SKILL.md when decisions or scripted GUI buttons are involved.
+- .agents/skills/hoi4-focus-trees/SKILL.md when focus call sites are involved.
+- .agents/skills/hoi4-subagents/SKILL.md.
 - Relevant HOI4 wiki pages for data structures, triggers, effects, scopes, scripted GUI, and localisation.
 - Vanilla documentation in <HOI4_INSTALL_DIR>/documentation, especially script constants, effects, triggers, and scripted localisation.
 - Existing helper files before creating anything new, especially common/scripted_effects/<mod_namespace>_dynamic_effects.txt and its markdown docs.

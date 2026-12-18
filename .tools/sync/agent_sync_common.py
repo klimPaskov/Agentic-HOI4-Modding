@@ -68,10 +68,22 @@ RUNTIME_PHRASES = {
         ("spawn this agent without inherited conversation context", 'spawn this agent with fork_turns="none" (fork_context=false, no inherited conversation context)'),
         ("CLAUDE.md", "AGENTS.md"),
     ),
+    "antigravity": (
+        ("CLAUDE.md", "AGENTS.md"),
+        (".claude/skills/", ".agents/skills/"),
+    ),
     "other": (
         ("CLAUDE.md", "AGENTS.md"),
     ),
 }
+
+IMAGE_ROUTE_END_MARKER = "<!-- HOI4_MOD_SETUP:IMAGE_GENERATION_PROVIDER:END -->"
+ANTIGRAVITY_IMAGE_NOTE = (
+    "\nAntigravity subscription option: if `hoi4-imagegen` reports no configured provider or API key, "
+    "you can generate raw source PNGs with Antigravity's built-in `image-generator` subagent (Nano Banana), "
+    "then pass each file into `hoi4.image_process` with `import` and continue through "
+    "`hoi4.image_validate`, `hoi4.image_preview`, `hoi4.image_review`, and `hoi4.image_install`."
+)
 
 
 @dataclass(frozen=True)
@@ -233,9 +245,11 @@ def load_agents() -> List[Agent]:
 
 
 def runtime_body(runtime_key: str, body: str) -> str:
-    phrases = RUNTIME_PHRASES["codex" if runtime_key == "codex" else "other"]
-    for canonical, replacement in phrases:
+    key = runtime_key if runtime_key in RUNTIME_PHRASES else "other"
+    for canonical, replacement in RUNTIME_PHRASES[key]:
         body = body.replace(canonical, replacement)
+    if runtime_key == "antigravity" and IMAGE_ROUTE_END_MARKER in body:
+        body = body.replace(IMAGE_ROUTE_END_MARKER, IMAGE_ROUTE_END_MARKER + "\n" + ANTIGRAVITY_IMAGE_NOTE, 1)
     return body.rstrip() + "\n"
 
 

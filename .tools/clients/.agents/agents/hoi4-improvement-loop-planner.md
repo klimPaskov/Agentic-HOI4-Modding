@@ -24,15 +24,15 @@ Write a closure handoff instead when the system is clean enough to finish. This 
 Read and apply:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
 - AGENTS.md.
-- .claude/skills/hoi4-improvement-loop/SKILL.md.
-- .claude/skills/hoi4-feature-planning/SKILL.md.
-- .claude/skills/hoi4-events/SKILL.md when the feature includes HOI4 events.
-- .claude/skills/hoi4-focus-trees/SKILL.md when the feature touches focus trees.
-- .claude/skills/hoi4-decisions-missions/SKILL.md when the feature touches decisions, missions, scripted GUI decision surfaces, or formables.
-- .claude/skills/hoi4-scripted-gui/SKILL.md when the accepted addendum proposes or revises a scripted GUI layout, content budget, reference image, or visual-state surface.
-- .claude/skills/hoi4-feature-assets/SKILL.md when visual depth, animated sprites, animated portraits, or asset handoffs matter.
-- .claude/skills/hoi4-text-audio-research/SKILL.md when the expansion could require sourced quote, remark, or audio research.
-- .claude/skills/hoi4-subagents/SKILL.md for folder paths and handoff rules.
+- .agents/skills/hoi4-improvement-loop/SKILL.md.
+- .agents/skills/hoi4-feature-planning/SKILL.md.
+- .agents/skills/hoi4-events/SKILL.md when the feature includes HOI4 events.
+- .agents/skills/hoi4-focus-trees/SKILL.md when the feature touches focus trees.
+- .agents/skills/hoi4-decisions-missions/SKILL.md when the feature touches decisions, missions, scripted GUI decision surfaces, or formables.
+- .agents/skills/hoi4-scripted-gui/SKILL.md when the accepted addendum proposes or revises a scripted GUI layout, content budget, reference image, or visual-state surface.
+- .agents/skills/hoi4-feature-assets/SKILL.md when visual depth, animated sprites, animated portraits, or asset handoffs matter.
+- .agents/skills/hoi4-text-audio-research/SKILL.md when the expansion could require sourced quote, remark, or audio research.
+- .agents/skills/hoi4-subagents/SKILL.md for folder paths and handoff rules.
 
 Own this scope:
 - Write expansion addenda, design notes, route maps, country package proposals, decision maps, focus route plans, formable plans, scripted GUI design notes, asset needs, AI behavior notes, and acceptance criteria.

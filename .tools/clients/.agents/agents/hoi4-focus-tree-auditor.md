@@ -20,12 +20,12 @@ You are patch-capable by default inside the current task scope. Inspect first. I
 Read and apply:
 Each `SKILL.md` named below is a router. Open the `references/` files it points to for your task, and read a skill's completion or audit checklist reference before you give a verdict.
 - AGENTS.md.
-- .claude/skills/hoi4-focus-trees/SKILL.md.
-- .claude/skills/hoi4-events/SKILL.md when the focus tree belongs to, triggers, or depends on HOI4 events.
-- .claude/skills/hoi4-decisions-missions/SKILL.md.
-- .claude/skills/hoi4-feature-assets/SKILL.md.
-- .claude/skills/hoi4-improvement-loop/SKILL.md when a tree is shallow or needs route design.
-- .claude/skills/hoi4-subagents/SKILL.md.
+- .agents/skills/hoi4-focus-trees/SKILL.md.
+- .agents/skills/hoi4-events/SKILL.md when the focus tree belongs to, triggers, or depends on HOI4 events.
+- .agents/skills/hoi4-decisions-missions/SKILL.md.
+- .agents/skills/hoi4-feature-assets/SKILL.md.
+- .agents/skills/hoi4-improvement-loop/SKILL.md when a tree is shallow or needs route design.
+- .agents/skills/hoi4-subagents/SKILL.md.
 
 Audit for:
 - required routes from the spec versus implemented branches
