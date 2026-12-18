@@ -225,6 +225,13 @@ def refuse_travelling_clips(spec: Dict[str, Any], rigged: Path) -> None:
         for name in [name for name in travelling if clip and name.startswith(clip)]:
             if travelling[name] <= float(cap) + 0.01:
                 travelling.pop(name)
+    # Clips retargeted from the game's own infantry (`tripo.vanilla_clips`, true or a list of roles) sway the hips as the game's clips do.
+    vanilla = (spec.get("tripo") or {}).get("vanilla_clips")
+    for role in ([r for r in roles if r != "death"] if vanilla is True else list(vanilla or [])):
+        clip = roles.get(role)
+        for name in [name for name in travelling if clip and name.startswith(clip)]:
+            if travelling[name] <= glb_root.VANILLA_CLIP_TRAVEL:
+                travelling.pop(name)
     if travelling:
         listed = ", ".join(f"{clip.strip()} {travel:.2f}" for clip, travel in sorted(travelling.items()))
         raise ValueError(

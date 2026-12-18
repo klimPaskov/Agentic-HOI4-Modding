@@ -90,6 +90,23 @@ class Step(unittest.TestCase):
         self.assertLess((max(lunges) - min(lunges)) / 0.5, POLEARM_LUNGE)
 
 
+class VanillaClips(unittest.TestCase):
+    def test_vanilla_clips_may_sway_to_the_game_worst_but_a_walk_off_is_refused(self) -> None:
+        sway = 0.12  # between the loop limit 0.1 and the vanilla allowance
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "u.glb"
+            write_glb(path, {"guard": stepping(sway), "walk": stepping(0.6)})
+            spec = {"tripo": {"roles": {"defend": "guard"}}}
+            with self.assertRaises(ValueError):
+                tripo_intake.refuse_travelling_clips(spec, path)  # without the flag the limit is 0.1
+            spec["tripo"]["vanilla_clips"] = True
+            tripo_intake.refuse_travelling_clips(spec, path)
+            spec["tripo"]["roles"]["move"] = "walk"
+            with self.assertRaises(ValueError) as caught:
+                tripo_intake.refuse_travelling_clips(spec, path)  # a real walk-off still fails
+            self.assertIn("walk", str(caught.exception))
+
+
 class RestoreStep(unittest.TestCase):
     def test_the_provider_step_is_read_forward_and_eased_back_before_the_loop(self) -> None:
         from lib import tripo_lunge

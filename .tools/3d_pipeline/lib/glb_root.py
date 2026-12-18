@@ -28,6 +28,10 @@ MAX_ROOT_TRAVEL_SHARE = 0.1
 # demon's in-place deaths (defeat_03 0.129, two text-to-motion falls 0.13 and 0.132) were refused as exported without the switch.
 VANILLA_DEATH_TRAVEL = 1.31
 DEATH_TRAVEL_LIMIT = round(1.25 * VANILLA_DEATH_TRAVEL, 2)
+# A clip retargeted from the game's own infantry (tripo/retarget_vanilla.py) is already in place: the hips' level drift is taken away, and
+# what is left is the clip's own posture and sway. The game's guard and retreat clips sway the hips 0.116 and 0.117 hip heights on a Tripo
+# rig, so a job that carries `tripo.vanilla_clips` judges its role clips against that worst with a quarter added.
+VANILLA_CLIP_TRAVEL = round(1.25 * 0.117, 2)
 _COMPONENTS = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}
 
 
