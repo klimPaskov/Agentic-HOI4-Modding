@@ -133,6 +133,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -795,7 +796,8 @@ def check_registration(folder: Path, mod_root: Path, unit_type: Optional[dict]) 
                     sprite = audit._scalar_node(block, "sprite") if isinstance(block, list) else None
                     if sprite:
                         sprites.add(f"{sprite[0]}_entity")
-    if not sprites & (showing | holders):
+    sprites |= {f"{sprite}_entity" for sprite in _game_sprites(audit)}
+    if not sprite_shows(showing | holders, sprites):
         findings.append(Finding("UNIT-REG-SPRITE", "warning", folder_rel, "no sub-unit sprite resolves to an entity that shows this unit (it is not wired yet)"))
     return findings
 
@@ -893,6 +895,35 @@ def _write_verdict(args, folder: Path, findings: List[Finding], errors: List[Fin
         ),
         args.verdict,
     )
+
+
+def sprite_shows(named: set, sprite_entities: set) -> bool:
+    """True when a sub-unit's `<sprite>_entity` is one of `named`, or `<TAG or graphical culture>_<sprite>_entity`, the name vanilla
+    looks up for a country's model (`FIN_light_armor_entity`, `commonwealth_gfx_light_armor_entity` in gfx/entities/units_tanks.asset)."""
+
+    if sprite_entities & named:
+        return True
+    return any(name.endswith("_" + entity) and re.fullmatch(r"[A-Za-z0-9_]+", name[: -len(entity) - 1]) for name in named for entity in sprite_entities)
+
+
+def _game_sprites(audit: object) -> set:
+    """The sprites of the game's own sub-units (`common/units`), so a model named for one of them counts as used. Empty without a game folder."""
+
+    try:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("kit_game_locator_cuf", Path(__file__).resolve().parents[1] / "lib" / "game.py")
+        module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+        spec.loader.exec_module(module)  # type: ignore[union-attr]
+        found = module.game_dir()
+    except Exception:  # noqa: BLE001 - no game folder means only the mod's sprites count
+        return set()
+    if not found or not (Path(found) / "common" / "units").is_dir():
+        return set()
+    sprites = set()
+    for path in sorted((Path(found) / "common" / "units").glob("*.txt")):
+        sprites.update(re.findall(r"(?m)^\s*sprite\s*=\s*([A-Za-z0-9_]+)", path.read_text(encoding="utf-8", errors="replace")))
+    return sprites
 
 
 def registration_findings(folder: Path, mod_root: Path, unit_type: Optional[dict], model_kind: Optional[str]) -> List[Finding]:

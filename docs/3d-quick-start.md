@@ -58,6 +58,6 @@ The agent runs the rest on your PC, for free:
 2. Blender turns the model into HOI4's `.mesh`, `.anim` and texture files at vanilla's size.
 3. The checks run. A failed check names its free fix.
 4. A reviewer that did not make the unit looks at renders at map size and close up.
-5. The agent writes the entity and the unit's graphics into your mod.
+5. The agent writes the entity and the unit's graphics into your mod, and makes the unit usable from the game's own definitions. It asks you one question for this at the start: should the model replace the game's model of a unit for one country (or graphical culture), or be a new unit of its own? For a country, the game's unit keeps its stats, name, counters and sounds and only that country shows your model. For a new unit, the agent copies the game's matching unit (a light tank copies `light_armor`) with your model, a name you choose and the game's counter art. Either way, the route ends at a unit your mod can use.
 
 Then start the game and look at your unit on the map. If something looks wrong, tell the agent what you see. [When something fails](3d-units.md#when-something-fails) lists the usual fixes.
