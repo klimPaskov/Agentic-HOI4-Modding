@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "832c21c143f89958c7e255bdbb464221c5a0d8f5",
+  "generated_for_revision": "9165b53aeba2457a329bb88bcc91e8e466090317",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -444,8 +444,8 @@
         },
         {
           "path": ".tools/sync/agent_sync_common.py",
-          "sha256": "f12fe95ff399623cab4569701115afff2f602892b08c25318948c2ec0ce26f0a",
-          "size": 23483
+          "sha256": "d573897e155a166dd46a551f77ed341d94d910b204f603fe29a6f91f4e70742a",
+          "size": 24293
         },
         {
           "path": ".tools/sync/check_guidance_size.py",
@@ -19259,77 +19259,77 @@
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-3d-model-pipeline.md",
-          "sha256": "171782f5d66d40d215cac34b7cf41753e6ca6e26078ee93932370b930799f45a",
-          "size": 14224
+          "sha256": "c600885a724fcdcda02383b15ae40f1b8755a0a65b669f49081ce3c7a60e6c9a",
+          "size": 14596
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-ai-probability-auditor.md",
-          "sha256": "c812117fa72841e917ac37649dac3f656d3d7883eba782937290ea2ca896b302",
+          "sha256": "1ad579c5ca0cf1de7d4146162c119de0021206eda4e5d85e55cb06d7a2d7d4a0",
           "size": 9576
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-asset-source-researcher.md",
-          "sha256": "1db2db77acc51591b2dac587d4c836b0c069977988584607726cea9d16d4036a",
+          "sha256": "254d9d15b1251faac4e11a4b6e8a1f00ad6b62a1e19c3bc6551446d2ccfad3b5",
           "size": 4770
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-audio-researcher.md",
-          "sha256": "32f8a5840967153ed90a169037720cf3e4a37754545a2336a1fbdd9d9c8cf563",
+          "sha256": "9352096ed207474697e07a4f821eef8e4c241abc7425b9dfa72a7cbedd7ffa5c",
           "size": 4854
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-country-package-auditor.md",
-          "sha256": "7a6442088bc638b713d1c407f95474edf62b0d5239214acd77a2b29caae97b1b",
+          "sha256": "2c848433aae9ff1933f06264262485d6041b03648367e8640e8175591fdc2a23",
           "size": 8735
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-decision-mission-auditor.md",
-          "sha256": "553b679963c706589eae43a44509930a936544827d3867280f41efcedfd5e467",
+          "sha256": "4ba460b271c9366a17215920797f576e5470040308bb4bbda4d51cbbae438daf",
           "size": 7129
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-documentation-curator.md",
-          "sha256": "fadd77cd2589458827cdce029026fa176bccce35f3de96e40bdb2a7337b15e2e",
+          "sha256": "ad996d943ddc8da84a32a5bf67d1c369e8c5fc277bd4e79d1b7b160c2ffac15b",
           "size": 10217
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-event-ui-worker.md",
-          "sha256": "c7588af70f5803efa5677244620beaa412bc85c2f5c6c7db0952a038ba219dfa",
+          "sha256": "f0b20411698cb6386a542d09ec18122485080d82f7b74a6188e9c6d63e574c6b",
           "size": 11487
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "49681820618ac12e4eeb8595576578c8c2f15cbfed7f2dcd5dd5693bf431f639",
+          "sha256": "8bc90183aa2b3ea0730ca08fe917357757fe6fc856c4e502ad2656d4b968d33a",
           "size": 6738
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-focus-tree-auditor.md",
-          "sha256": "6143e654ea78f89afbbec4be0bd6f4a17b3cb84c138d0eed6816f979cefb32f7",
+          "sha256": "68235dbf168c2e52c9f2404d6b7d81a44867abce9ada7456f913ce0afdca07fa",
           "size": 5294
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-generated-feature-art.md",
-          "sha256": "d01fb8186223d71b809036e72d637fd51db4d2df9966d37e21e96b8d21869b97",
-          "size": 7050
+          "sha256": "a6869ca35345d598b9baef51958a004a2a4eabc3073d2a0b4044103bad5ddcc1",
+          "size": 7422
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-icon-artist.md",
-          "sha256": "3ad54018c04b7448d7979ac9612f9253efb2ad1a406f660704bd1e26d342adc4",
-          "size": 12985
+          "sha256": "b0ed4235e89a9411378be69b231f9fd02e69a83fd467b18982906aa7b7acde3e",
+          "size": 13357
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "39001f309f5f28f8368136eac94e689fecf39ccea8df8eebc398ff096bb65d61",
+          "sha256": "f9ef42acf7564f070cbdc627d4412cfa2e0f617357b274c14aef070954d3e655",
           "size": 7690
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-localisation-auditor.md",
-          "sha256": "c4a4669a1e0477b50f48abe5c4cf5701fdd5cacecc6ae1aa3ac2a77934c0fae9",
+          "sha256": "e15ffd4a483547f44cf4bfbc2267fdddfe34487f598d82593d78f907efe6b3f3",
           "size": 9760
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-quote-remark-researcher.md",
-          "sha256": "bd81babfab3a3812e800689f08a2b2e89e0691f0339b14474f341d26ec88e2da",
+          "sha256": "cca05ac4cc4b6b47bd16b3aeda0393f724c8f28e075842c9c33c56ef9e03f8e5",
           "size": 4509
         },
         {
@@ -19339,12 +19339,12 @@
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-scripted-system-architect.md",
-          "sha256": "96152b5bd0cab5920f94462667cd3aaef43bb67a4b4b4a9ffef39456ea923198",
+          "sha256": "851ee26b74fdee3594eea5addc86fd4d75ecf517f406fa75508788c775609aa7",
           "size": 5897
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-skill-maintainer.md",
-          "sha256": "5ecb6eb08b6f1d874225bb3dcfbb1899980d40c822aae213b59b36b3d6f5be57",
+          "sha256": "e6650b2e71f0ee7717e0d27425a80ef3b62eb14c05075bffb6cb6ccdfd5092f3",
           "size": 5117
         },
         {
@@ -19400,8 +19400,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.agents/agents/hoi4-portrait-creator.md",
-          "sha256": "7bfe9e7ae10d7b35a6a576ae35b93e945d52332214ca27bbf9887e9eaec76b36",
-          "size": 3723
+          "sha256": "b1613d29de4e49437061ce442d9925fcdab4743c37c27b42d83d6955c439a218",
+          "size": 4095
         }
       ]
     },
@@ -19454,17 +19454,17 @@
       "expected_files": [
         {
           "path": ".tools/clients/.agents/agents/hoi4-super-event-art-researcher.md",
-          "sha256": "3b14ba42b67b52a3f68f23e367e2ae4817922c3bf8fa07ffd96a97b714ef9411",
+          "sha256": "55a22a1f98d0a336ccb62e7dd699a1001e46bc69082006007e4adcef8a97469a",
           "size": 2915
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-super-event-audio-researcher.md",
-          "sha256": "b87bf012b668e0e0f2b0bc4d34c764cd994a14ddbb777de61547ff788f8ebe07",
+          "sha256": "798f7767e4d2c79d84bfd67de75e077cef7ea975cf54cd5c5c3458bc8c8ab2f3",
           "size": 2683
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-super-event-quote-researcher.md",
-          "sha256": "02a7acdbd10113abe56a49dc80bff9693c6afc60b83b5632b5ae7804879f7af8",
+          "sha256": "17de162d27f635c21efb30928ee8246ff976d95e4ab03e3cfd21bfe6809637af",
           "size": 2217
         }
       ]
@@ -20867,6 +20867,57 @@
           "path": ".tools/clients/GEMINI_template.md",
           "sha256": "45fd4de2375bcfcc497f8cf71e560ffde0a79b2651f81187dc552beae6a94c70",
           "size": 119
+        }
+      ]
+    },
+    {
+      "id": "runtime.antigravity.plugin",
+      "display_name": "Antigravity plugin manifest",
+      "description": "Install the antigravity plugin manifest that points the client at the project instructions.",
+      "category": "environment",
+      "coding_environment": "antigravity",
+      "optional": false,
+      "platforms": [
+        "all"
+      ],
+      "source": {
+        "kind": "file",
+        "path": ".tools/clients/.agents/plugins/hoi4-mod-setup/plugin.json"
+      },
+      "destination": {
+        "path": ".agents/plugins/hoi4-mod-setup/plugin.json",
+        "ownership": "managed",
+        "outside_project": false
+      },
+      "dependencies": [
+        "core.agents",
+        "runtime.antigravity"
+      ],
+      "conflicts": [
+        "existing .agents/plugins/hoi4-mod-setup/plugin.json"
+      ],
+      "conflict_policy": "replace_if_unmodified",
+      "validation": [
+        {
+          "id": "antigravity.plugin.exists",
+          "severity": "block",
+          "kind": "exists",
+          "target": ".agents/plugins/hoi4-mod-setup/plugin.json"
+        }
+      ],
+      "update": {
+        "strategy": "replace_if_unmodified",
+        "remove_obsolete": true,
+        "preserve_local_additions": true
+      },
+      "capabilities": [
+        "Antigravity plugin manifest"
+      ],
+      "expected_files": [
+        {
+          "path": ".tools/clients/.agents/plugins/hoi4-mod-setup/plugin.json",
+          "sha256": "f69da0b08df4ed62b66b6ecfed1fc91964e985247686239faf5ac4598b04c458",
+          "size": 101
         }
       ]
     },
@@ -37896,15 +37947,15 @@
       ],
       "source": {
         "kind": "file",
-        "path": ".tools/clients/.agents/mcp_config.json"
+        "path": ".tools/clients/.agents/plugins/hoi4-mod-setup/mcp_config.json"
       },
       "destination": {
-        "path": ".agents/mcp_config.json",
+        "path": ".agents/plugins/hoi4-mod-setup/mcp_config.json",
         "ownership": "merged",
         "outside_project": false
       },
       "dependencies": [
-        "runtime.antigravity",
+        "runtime.antigravity.plugin",
         "mcp.hoi4_agent_tools"
       ],
       "conflicts": [
@@ -37916,7 +37967,7 @@
           "id": "antigravity.mcp.exists",
           "severity": "block",
           "kind": "exists",
-          "target": ".agents/mcp_config.json"
+          "target": ".agents/plugins/hoi4-mod-setup/mcp_config.json"
         }
       ],
       "update": {
@@ -37930,7 +37981,7 @@
       ],
       "expected_files": [
         {
-          "path": ".tools/clients/.agents/mcp_config.json",
+          "path": ".tools/clients/.agents/plugins/hoi4-mod-setup/mcp_config.json",
           "sha256": "c63f43dd2f1703f506f36758acd6d123175f9f8cfeaeb46f33ce1df3adce9899",
           "size": 183
         }
@@ -38324,12 +38375,12 @@
     {
       "id": "antigravity",
       "display_name": "Antigravity",
-      "description": "AGENTS.md, generated .agents agents, the shared .agents skills copy, and project MCP",
+      "description": "AGENTS.md, generated .agents agents, the shared .agents skills copy, and a project MCP plugin",
       "open_command": "agy",
       "mcp_support": "project",
       "mcp_registration": {
         "component_id": "runtime.antigravity.mcp",
-        "path": ".agents/mcp_config.json",
+        "path": ".agents/plugins/hoi4-mod-setup/mcp_config.json",
         "format": "json_mcp_servers"
       },
       "documentation_url": "https://antigravity.google/docs/mcp"
