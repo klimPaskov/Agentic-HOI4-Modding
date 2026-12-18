@@ -1,6 +1,6 @@
 # Learning
 
-The agent remembers what you teach it, so you correct it once. Each correction becomes a short rule in a small plain file that every later session reads at its start. Nothing runs in the background. Nothing leaves your computer, except one small model call when you choose the `extract` method below.
+The agent remembers what you teach it, so you correct it once. Each correction becomes a short rule in a small plain file that every later session reads at its start. Nothing runs in the background. Nothing leaves your computer, except two small model calls when you choose the `extract` method below.
 
 ## What it remembers
 
@@ -41,7 +41,7 @@ In Claude Code, hooks do it, so the agent does not have to remember:
 - A standing rule to run a kit check before every commit is saved the moment you type it. If that step is cut off, the end of the turn saves it instead.
 - At the end of a turn, a message that states something to keep (words such as "always", "never", "from now on", "correction") is handled by the method in the `HOI4_LEARN_CAPTURE` environment variable. A message without such words is left alone and costs nothing.
   - `enforce` (the default): the agent is asked once to save it, or to say in one line why there is nothing to save.
-  - `extract`: one small extra model call reads the message and saves the rules itself. It uses your own Claude sign-in, a subscription included, runs Haiku with no tools, and sends only your last message and the list of rules already saved. One call read about 660 input tokens and cost about $0.003 (measured on 18 December 2026).
+  - `extract`: two small extra model calls save the rules themselves. The first reads the message and returns each rule with the exact words it came from. The second checks each rule against those words, and only a rule that says the same is saved, with the words as its evidence. Both use your own Claude sign-in, a subscription included, run Haiku with no tools, and send only your last message and the list of rules already saved. Together they cost about $0.006 per message (measured on 18 December 2026). On ten test messages this saved 27 of 30 expected rules with none inverted.
   - `off`: nothing is saved at the end of a turn, and no call is made.
 
 Other clients (Codex, Cursor, Gemini, OpenCode and the rest) run no hooks. There the agent saves a rule because its instruction file tells it to. To be sure, say "remember" with the rule, and check the result with `learn.py list`.
