@@ -89,11 +89,20 @@ UNCUT_VEHICLE_NOTES = [
 ]
 
 
-def vehicle_is_cut(folder: Path) -> bool:
-    """Whether the tank's mesh weights any vertex to the turret or the barrel bone (made with `turret_cut`)."""
+# A plane with no blade disc at its nose (twin-engined, a glazed nose) is one rigid body with no propeller part, so its notes
+# must not promise a spinning propeller (the plane notes described only a single-engine fighter, 2026-12-18).
+NO_PROPELLER_PLANE_NOTES = [
+    "This is a WW2 plane with no propeller at its nose (twin-engined, or a glazed nose). In game it flies. It is rendered just above the green disc. It has no feet, so item 5 does not apply.",
+    "It is one rigid body by design, as vanilla's planes are: its wing propellers do not spin, and every clip holds the plane still. Do not fail it for still propellers.",
+]
+
+
+def weighted_bones(folder: Path) -> set:
+    """The bones any vertex of the unit's meshes is weighted to."""
 
     from lib import pdx_binary
 
+    found = set()
     for mesh_path in sorted(folder.glob("*.mesh")):
         for shape in pdx_binary.read(mesh_path).child("object").children:
             skeleton = shape.child("skeleton")
@@ -103,14 +112,16 @@ def vehicle_is_cut(folder: Path) -> bool:
                 if skin is None:
                     continue
                 for index, weight in zip(skin.properties.get("ix", []), skin.properties.get("w", [])):
-                    if float(weight) > 0 and 0 <= int(index) < len(names) and names[int(index)] in ("turret", "barrel_base"):
-                        return True
-    return False
+                    if float(weight) > 0 and 0 <= int(index) < len(names):
+                        found.add(names[int(index)])
+    return found
 
 
 def kind_notes(folder: Path, kind: str) -> List[str]:
-    if kind == "vehicle" and not vehicle_is_cut(folder):
+    if kind == "vehicle" and not weighted_bones(folder) & {"turret", "barrel_base"}:
         return list(UNCUT_VEHICLE_NOTES)
+    if kind == "plane" and "propeller" not in weighted_bones(folder):
+        return list(NO_PROPELLER_PLANE_NOTES)
     return list(KIND_NOTES[kind])
 
 

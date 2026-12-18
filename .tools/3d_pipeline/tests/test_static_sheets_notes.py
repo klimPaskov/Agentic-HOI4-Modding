@@ -22,7 +22,7 @@ from lib.pdx_binary import PdxNode
 def tank(weighted: dict) -> PdxNode:
     """A parsed tank mesh whose vertices are weighted to the named bones."""
 
-    bones = ["root", "chassie", "turret", "barrel_base"]
+    bones = ["root", "chassie", "turret", "barrel_base", "propeller"]
     ix, w = [], []
     for bone, count in weighted.items():
         ix += [bones.index(bone)] * count
@@ -50,6 +50,14 @@ class TankNotes(unittest.TestCase):
     def test_a_cut_tank_keeps_the_cut_notes(self) -> None:
         notes = " ".join(self.notes(tank({"chassie": 30, "turret": 5, "barrel_base": 2})))
         self.assertIn("blown off the hull", notes)
+
+    def test_a_plane_without_a_nose_propeller_is_not_promised_a_spinning_one(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "plane.mesh").write_bytes(b"")
+            with mock.patch("lib.pdx_binary.read", return_value=tank({"root": 30})):
+                notes = " ".join(static_sheets.kind_notes(Path(folder), "plane"))
+        self.assertIn("do not spin", notes)
+        self.assertNotIn("single-engine", notes)
 
     def test_other_kinds_are_unchanged(self) -> None:
         self.assertEqual(static_sheets.kind_notes(Path("."), "ship"), static_sheets.KIND_NOTES["ship"])
