@@ -1,6 +1,6 @@
 ---
 name: hoi4-3d-model-pipeline
-description: Create, rig, animate, convert, export, or repair custom Hearts of Iron IV 3D models and prepare their sourced sound and bespoke counter handoffs.
+description: Create, rig, animate, convert, export, or repair custom Hearts of Iron IV 3D models and wire them with the game's own counters and sounds, with bespoke counter art as an optional upgrade.
 ---
 
 # HOI4 3D Model Pipeline
@@ -102,8 +102,7 @@ Each gate is defined once in the guide:
   intended look such as a torn hem), the item-by-item checklist, and the same views.
   After fixes, review only the changed clips (`--clips`), then a full round with a new
   reviewer before acceptance (decision 3D-7).
-- **Custom units**: defensibly sourced audio (including selection) and bespoke
-  vanilla-green counters, or the package stays blocked ([counters](references/production-guide.md#custom-unit-counter-companion), [sound](references/production-guide.md#custom-unit-sound-design-companion)).
+- **Custom units**: complete on the game's own counters and sounds, and their animations call sounds ([counters](references/production-guide.md#custom-unit-counter-companion), [sound](references/production-guide.md#custom-unit-sound-design-companion)). Bespoke counter art is an optional upgrade the user can take or leave.
 - A creature that breathes or casts fire: its fire attack is approved from an in-game capture (`docs/3d-effects.md`). The review stand-in only shows where and when it fires.
 
 ## Handoff

@@ -26,7 +26,7 @@ Do not claim completion when:
 - AI behavior is missing
 - assets are missing, unwired, or undocumented
 - a named event-owned scripted GUI is missing its `hoi4_event_ui_worker` handoff, intermediate MCP preview and correction evidence, or matched final layout comparison
-- a custom unit model is missing its rights-checked sourced sound package, source evidence, animation synchronization map, bespoke vanilla-green counter package, mandatory installed-vanilla counter inspection, or runtime handoff
+- a custom unit model is missing animation sounds (the entity's timed sound events), the game's own counters, or runtime handoff (a sourced sound package and bespoke counters are optional and never required)
 - maintained event logs, documentation, tables, or manifests that describe the changed system are stale
 - any requested route, country, decision, mission, achievement, event chain, focus path, custom progression milestone, researched text or audio package, or asset is missing
 - a fallback or simplification was used without explicit approval
