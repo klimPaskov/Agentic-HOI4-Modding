@@ -751,12 +751,22 @@ def build_item(ctx: Context, note: NewNote, store: Store, existing: Sequence[Ite
 	if not evidence and note.origin == "user":
 		# The user's own words are the evidence. A small model that was refused here gave up and lost the correction (17 Dec 2026).
 		evidence = f"the user said so on {ctx.today}"
+	if note.kind == "fact" and note.origin != "user" and (not evidence or not FACT_TAG.search(rule)):
+		# One refusal that names everything missing and a command that works as printed. Two refusals that each named one
+		# part made a small model give up on a user's correction three times in a row (18 Dec 2026).
+		tagged = rule if FACT_TAG.search(rule) else f"{rule.rstrip('.')} [unverified]"
+		raise Refused("a fact needs its evidence tag at the end of the text ([game-tested <version>], [vanilla-confirmed <version>], "
+			"[docs] or [unverified]) and `--evidence` saying what you checked. Run: `python -B .tools/learn/learn.py note --scope "
+			f"{note.scope} --kind fact --evidence \"<what you checked>\" \"{tagged}\"`. If the user told you this fact, run "
+			f"`python -B .tools/learn/learn.py note --scope project --kind fact --origin user \"{rule}\"` instead")
 	if not evidence:
 		raise Refused("evidence is required: say what failed and what fixed it. Run the same note again with it, for example "
 			f"`python -B .tools/learn/learn.py note --scope {note.scope} --kind {note.kind or 'lesson'} --evidence \"<what failed, what "
 			f"fixed it>\" \"{rule}\"`. If the user stated this rule, add `--origin user` instead")
-	if note.kind == "fact":
+	if note.kind == "fact" and note.origin != "user":
 		refuse_unproven_fact(note.scope, rule)
+	elif note.kind == "fact" and note.scope == "user":
+		raise Refused("a fact about the mod or the game is not a personal preference; note it in the project scope")
 	check = bad = good = ""
 	if note.check and is_run_rule(note.check):
 		check = validate_run(note.check)
