@@ -560,9 +560,14 @@ def main() -> int:
 			"not_run": not_run,
 			"findings": to_json(sorted(all_findings, key=lambda f: (f.check, f.path, f.line, f.rule, f.message))),
 		}, indent=2, sort_keys=True), encoding="utf-8")
-	errors = sum(1 for finding in all_findings if finding.level == "error")
+	return finish(arguments.mode, failures, all_findings, not_run)
+
+
+def finish(mode: str, failures: List[str], findings: List[Finding], not_run: Dict[str, str]) -> int:
+	"""Print the result line and return the exit code: 2 when a required check could not run, 1 on an error, else 0."""
+	errors = sum(1 for finding in findings if finding.level == "error")
 	code = 2 if failures else 1 if errors else 0
-	print(result_line(arguments.mode, code, errors, len(not_run)))
+	print(result_line(mode, code, errors, len(not_run)))
 	return code
 
 
