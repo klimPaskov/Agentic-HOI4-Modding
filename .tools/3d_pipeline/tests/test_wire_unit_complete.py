@@ -40,9 +40,40 @@ GAME_ICONS = """spriteTypes = {
 """
 
 
+GAME_ARTILLERY = """sub_units = {
+	artillery_brigade = {
+		sprite = "artillery"
+		group = support
+	}
+}
+"""
+# Shaped like the game's plane_airframes.txt: the sprite sits on the archetype, a model inherits it through parent.
+GAME_PLANES = """equipments = {
+	medium_plane_airframe = {
+		year = 1933
+		is_archetype = yes
+		sprite = medium_plane
+		type = { medium_plane }
+	}
+	medium_plane_airframe_0 = {
+		archetype = medium_plane_airframe
+	}
+	medium_plane_airframe_1 = {
+		parent = medium_plane_airframe_0
+		archetype = medium_plane_airframe
+	}
+	looped_airframe = {
+		parent = looped_airframe
+	}
+}
+"""
+
+
 def make_game(root: Path) -> Path:
     game = root / "game"
     write(game / "common" / "units" / "light_armor.txt", GAME_UNITS)
+    write(game / "common" / "units" / "artillery.txt", GAME_ARTILLERY)
+    write(game / "common" / "units" / "equipment" / "plane_airframes.txt", GAME_PLANES)
     write(game / "interface" / "subuniticons.gfx", GAME_ICONS)
     return game
 
@@ -88,6 +119,33 @@ class UseFor(Fixture):
         with mock.patch.object(wire_unit, "game_dir", return_value=self.game), redirect_stdout(out), mock.patch("sys.stderr", new=io.StringIO()):
             code = wire_unit.main([str(self.job), "--mod-root", str(self.mod), "--use-for", "SEA", "--vanilla-sub-unit", "heavy_armor"])
         self.assertEqual(code, 2)
+
+    def test_a_quoted_game_sprite_is_read(self) -> None:
+        code, result = run(self.job, self.mod, self.game, "--use-for", "SEA", "--vanilla-sub-unit", "artillery_brigade")
+        self.assertEqual((code, result["verdict"]), (0, "PASS"), result["errors"])
+        self.assertEqual(result["subunit"]["entity"], "SEA_artillery_entity")
+
+
+class UseForEquipment(Fixture):
+    """Planes: the game picks the model by the equipment's sprite, which a model inherits from its archetype."""
+
+    def test_a_plane_goes_on_the_games_equipment_by_its_inherited_sprite(self) -> None:
+        code, result = run(self.job, self.mod, self.game, "--use-for", "SEA", "--vanilla-equipment", "medium_plane_airframe_1")
+        self.assertEqual((code, result["verdict"]), (0, "PASS"), result["errors"])
+        self.assertEqual(result["subunit"]["entity"], "SEA_medium_plane_entity")
+        self.assertEqual(result["subunit"]["of"], "equipment")
+        self.assertIn('name = "SEA_medium_plane_entity"', (self.mod / "gfx/entities/ab_units.asset").read_text(encoding="utf-8"))
+
+    def test_sub_unit_and_equipment_at_once_are_refused(self) -> None:
+        with mock.patch.object(wire_unit, "game_dir", return_value=self.game), redirect_stdout(io.StringIO()), mock.patch("sys.stderr", new=io.StringIO()):
+            code = wire_unit.main([str(self.job), "--mod-root", str(self.mod), "--use-for", "SEA", "--vanilla-sub-unit", "light_armor",
+                                   "--vanilla-equipment", "medium_plane_airframe"])
+        self.assertEqual(code, 2)
+
+    def test_unknown_and_looping_equipment_are_refused(self) -> None:
+        for equipment in ("jet_airframe", "looped_airframe"):
+            with self.assertRaises(complete.CompleteError):
+                complete.game_equipment_sprite(self.game, equipment)
 
 
 class NewSubUnit(Fixture):

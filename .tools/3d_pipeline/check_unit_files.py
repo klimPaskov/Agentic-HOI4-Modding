@@ -907,7 +907,7 @@ def sprite_shows(named: set, sprite_entities: set) -> bool:
 
 
 def _game_sprites(audit: object) -> set:
-    """The sprites of the game's own sub-units (`common/units`), so a model named for one of them counts as used. Empty without a game folder."""
+    """The sprites of the game's own sub-units and equipment (`common/units`), so a model named for one of them counts as used. Empty without a game folder."""
 
     try:
         import importlib.util
@@ -921,8 +921,9 @@ def _game_sprites(audit: object) -> set:
     if not found or not (Path(found) / "common" / "units").is_dir():
         return set()
     sprites = set()
-    for path in sorted((Path(found) / "common" / "units").glob("*.txt")):
-        sprites.update(re.findall(r"(?m)^\s*sprite\s*=\s*([A-Za-z0-9_]+)", path.read_text(encoding="utf-8", errors="replace")))
+    # Sub-units and equipment (planes are picked by their equipment's sprite); the game quotes some (`sprite = "artillery"`).
+    for path in sorted((Path(found) / "common" / "units").rglob("*.txt")):
+        sprites.update(re.findall(r'(?m)^\s*sprite\s*=\s*"?([A-Za-z0-9_]+)', path.read_text(encoding="utf-8", errors="replace")))
     return sprites
 
 

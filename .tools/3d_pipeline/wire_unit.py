@@ -398,12 +398,19 @@ def plan_completion(args: argparse.Namespace, entity_block: str, sprite: str) ->
     game = game_dir()
     try:
         if args.use_for:
-            if not args.vanilla_sub_unit:
-                raise complete.CompleteError("--use-for needs --vanilla-sub-unit, the game's sub-unit the model goes on (light_armor for a light tank)")
-            block, source = complete.game_subunit(game, args.vanilla_sub_unit)
-            game_sprite = complete.subunit_sprite(block)
+            if bool(args.vanilla_sub_unit) == bool(args.vanilla_equipment):
+                raise complete.CompleteError("--use-for needs one of --vanilla-sub-unit (the game's sub-unit the model goes on: light_armor for a light "
+                                             "tank, artillery_brigade, destroyer) or --vanilla-equipment (a plane: medium_plane_airframe)")
+            if args.vanilla_equipment:
+                game_sprite, source = complete.game_equipment_sprite(game, args.vanilla_equipment)
+                target, of, folder = args.vanilla_equipment, "equipment", "common/units/equipment"
+            else:
+                block, source = complete.game_subunit(game, args.vanilla_sub_unit)
+                game_sprite = complete.subunit_sprite(block)
+                target, of, folder = args.vanilla_sub_unit, "sub-unit", "common/units"
             alias, name = complete.alias_entity(entity_block, args.use_for, game_sprite)
-            return {"mode": "use_for", "alias_block": alias, "entity": name, "subunit": args.vanilla_sub_unit, "sprite": game_sprite, "file": source}
+            return {"mode": "use_for", "alias_block": alias, "entity": name, "subunit": target, "of": of, "sprite": game_sprite,
+                    "file": f"{folder}/{source}"}
         if not args.template:
             raise complete.CompleteError("--new-sub-unit needs --template, the game's sub-unit to copy (light_armor for a light tank)")
         block, source = complete.game_subunit(game, args.template)
@@ -437,8 +444,8 @@ def subunit_report(mod_root: Path, registration: wiring.Registration, prefix: st
     """The sub-unit section of the result: the game's sub-unit (--use-for), the new one (--new-sub-unit, added to the plan) or the mod's."""
 
     if completion.get("mode") == "use_for":
-        return {"sprite": completion["sprite"], "subunits": [{"id": completion["subunit"], "file": f"game: common/units/{completion['file']}"}],
-                "missing_localisation": [], "mode": "use_for", "entity": completion["entity"], "groups": {}}
+        return {"sprite": completion["sprite"], "subunits": [{"id": completion["subunit"], "file": f"game: {completion['file']}"}],
+                "missing_localisation": [], "mode": "use_for", "entity": completion["entity"], "of": completion["of"], "groups": {}}
     if completion.get("mode") == "new_sub_unit":
         files = add_new_subunit(mod_root, registration.stem, prefix, completion, plan)
         return {"sprite": wiring.sprite_token(registration), "subunits": [{"id": completion["subunit"], "file": files[0]}], "missing_localisation": [],
@@ -451,7 +458,7 @@ def report_completion(mod_root: Path, completion: Dict[str, Any], sound: Dict[st
 
     if completion.get("mode") == "use_for":
         result["counters"] = []
-        warnings.append(f"the model goes on the game's sub-unit {completion['subunit']} as {completion['entity']}: its definition, localisation and counters "
+        warnings.append(f"the model goes on the game's {completion['of']} {completion['subunit']} as {completion['entity']}: its definition, localisation and counters "
                         "are the game's, and only that country or graphical culture shows the model")
         check_soundeffects(mod_root, sound, warnings)
     elif completion.get("mode") == "new_sub_unit":
@@ -588,9 +595,9 @@ def print_text(result: Dict[str, Any]) -> None:
         print(f"  {item['status']:9} {item['kind']:5} {item['path']}  ({item['detail']})")
     sub = result["subunit"]
     ids = ", ".join(f"{u['id']} ({u['file']})" for u in sub["subunits"]) or "none"
-    print(f"sub-unit with sprite = {sub['sprite']}: {ids}")
+    print(f"{sub.get('of', 'sub-unit')} with sprite = {sub['sprite']}: {ids}")
     if sub.get("entity"):
-        print(f"  the model is {sub['entity']}, on the game's sub-unit")
+        print(f"  the model is {sub['entity']}, on the game's {sub.get('of', 'sub-unit')}")
     for key in sub["missing_localisation"]:
         print(f"  missing localisation: {key}")
     for row in result.get("texticons", []):
@@ -618,6 +625,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--prefix", help="the <prefix> of the default target names")
     parser.add_argument("--use-for", help="a country tag or graphical culture: the model replaces the game's model of --vanilla-sub-unit for it")
     parser.add_argument("--vanilla-sub-unit", help="the game's sub-unit the model goes on with --use-for (light_armor for a light tank)")
+    parser.add_argument("--vanilla-equipment", help="with --use-for, for a plane: the game's equipment whose model it replaces (medium_plane_airframe); "
+                        "the game picks plane models by the equipment's sprite")
     parser.add_argument("--new-sub-unit", help="id of a new sub-unit copied from --template, with sprite = this unit")
     parser.add_argument("--template", help="the game's sub-unit a new sub-unit copies (light_armor for a light tank)")
     parser.add_argument("--unit-name", help="the new sub-unit's name in the game")

@@ -21,7 +21,7 @@ from typing import Dict, Optional, Tuple
 
 TOKEN = re.compile(r"^[A-Za-z0-9_]+$")
 ENTITY_NAME = re.compile(r'(?m)^(\s*name\s*=\s*)"([^"]+)"')
-SPRITE_LINE = re.compile(r"(?m)^(\s*sprite\s*=\s*)([A-Za-z0-9_]+)")
+SPRITE_LINE = re.compile(r'(?m)^(\s*sprite\s*=\s*"?)([A-Za-z0-9_]+)')
 COUNTER_SUFFIXES = (("_medium", "large counter"), ("_medium_white", "map counter"))
 
 
@@ -88,6 +88,43 @@ def game_subunit(game_dir: Optional[Path], unit_id: str) -> Tuple[str, str]:
             start = match.start() + len(match.group(0)) - len(match.group(0).lstrip())
             return text[start : _block_end(text, start)], path.name
     raise CompleteError(f"the game defines no sub-unit {unit_id} in common/units")
+
+
+PARENT_LINE = re.compile(r"(?m)^[ \t]*(archetype|parent)\s*=\s*\"?([A-Za-z0-9_]+)\"?")
+
+
+def game_equipment_sprite(game_dir: Optional[Path], equipment_id: str) -> Tuple[str, str]:
+    """(sprite, file name) of the game's equipment `equipment_id` in `common/units/equipment`, followed through its `parent`
+    and `archetype` until one sets a sprite. Planes are picked this way: `medium_plane_airframe` sets `sprite = medium_plane`,
+    and the game looks up `<TAG>_medium_plane_entity`."""
+
+    check_token(equipment_id, "the equipment id")
+    folder = game_dir / "common" / "units" / "equipment" if game_dir else None
+    if folder is None or not folder.is_dir():
+        raise CompleteError("the game folder was not found, so the game's equipment cannot be read (set HOI4_GAME_DIR)")
+    texts = [(path.name, read_lenient(path)) for path in sorted(folder.glob("*.txt"))]
+    seen = []
+    current = equipment_id
+    while current not in seen:
+        seen.append(current)
+        opener = re.compile(rf"(?m)^[ \t]*{re.escape(current)}\s*=\s*\{{")
+        for name, text in texts:
+            match = opener.search(text)
+            if match:
+                start = match.start() + len(match.group(0)) - len(match.group(0).lstrip())
+                block = text[start : _block_end(text, start)]
+                inner = block[block.index("{") + 1 :]
+                sprite = SPRITE_LINE.search(inner)
+                if sprite:
+                    return sprite.group(2), name
+                up = PARENT_LINE.search(inner)
+                if not up:
+                    raise CompleteError(f"the game's equipment {current} sets no sprite, parent or archetype")
+                current = up.group(2)
+                break
+        else:
+            raise CompleteError(f"the game defines no equipment {current} in common/units/equipment")
+    raise CompleteError(f"the game's equipment {equipment_id} loops through {seen}")
 
 
 def subunit_sprite(block: str) -> str:
