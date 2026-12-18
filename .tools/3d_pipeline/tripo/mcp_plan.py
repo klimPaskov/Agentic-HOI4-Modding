@@ -56,7 +56,7 @@ def record(slug: str, step: str, tool: str, task_id: str, model_id: Optional[str
     from lib.paths import append_jsonl, utc_now
 
     job = root or job_folder(slug)
-    estimate = tripo_mcp.reference_credits("retarget" if tool == "tripo_retarget_model" else step)
+    estimate = tripo_mcp.reference_credits(step, tool=tool)
     row = credits.append_entry(
         job,
         stage=f"tripo_mcp_{step}",

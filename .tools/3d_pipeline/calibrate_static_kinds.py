@@ -448,23 +448,6 @@ def labelled_samples(mesh, count: int = 60000):  # the count the Blender stage s
     return samples, labels
 
 
-def attack_turn(game: Path, clip: dict) -> dict:
-    """The turret's turn before the shot, measured on vanilla's idle: its widest traverse and its fastest rate."""
-
-    mesh = pdx_deform.load_mesh(game / clip["mesh"])
-    anim = pdx_deform.load_anim(game / clip["anim"])
-    motion, frames = sk.resample(sk.local_motion(mesh, anim), anim.fps)
-    q = motion["turret"]["q"]
-    angles = np.array([sk.rotation_angle(v) for v in q])
-    rates = np.array([sk.rotation_angle(sk._quaternion_from_matrix(sk.quaternion_matrix(q[k]).T @ sk.quaternion_matrix(q[k + 1]))) for k in range(len(q) - 1)])
-    degrees = float(angles.max())
-    return {
-        "degrees": round(degrees, 2),
-        "ease_frames": int(math.ceil(1.5 * degrees / max(float(rates.max()), 1e-6))),
-        "source": f"{clip['anim']}: the turret's widest turn from rest, and the frames its fastest rate needs for it (eased, so 1.5 times)",
-    }
-
-
 def ship_rules(game: Path, measured: List[dict]) -> dict:
     """The waterline: vanilla hulls end at z = 0; the beam there against the widest beam, and how far the keel goes below."""
 
@@ -638,28 +621,34 @@ def span_bound_entry(kind: str, measured: List[dict], nearest_rel: str) -> Optio
             "about": "a vehicle whose height or footprint (square root of length x width) is over the reference's share of the main measure, plus the margin, is sized on that span instead; kit rule margin: under a pixel at game size"}
 
 
+GEAR_BONE = "wheel_suspention"  # vanilla's bone for a tank's tracks; its wheels hang directly under it
+GEAR_CLIPS = ("idle", "moving", "attack")  # every clip but the death keeps the tank on the ground
+
+
 def move_ground_entry(game: Path, measured: List[dict]) -> dict:
-    """How far vanilla's light tanks bob their hull on its suspension in their move: the largest travel of the hull's
-    lowest point (`chassie`, in its parent `tank_base`'s frame) over the clip, as a share of the visible height. Vanilla
-    also bounces the whole tank (tracks with it) through `tank_base`, which the route takes out (the tracks stay on the
-    ground), so this is the most any part of the running gear may leave the ground."""
+    """How far vanilla's light tanks' running gear (tracks and wheels, `sk.gear_points`) leaves or sinks into the ground
+    in their idle, move and attack: the largest offset of its lowest point from where it rests, as a share of the visible
+    height. Vanilla's move bounces the whole tank, tracks with it, through `tank_base`, and the route plays that bounce
+    as vanilla's, so a made tank's tracks may travel as far as vanilla's do."""
 
     rows = {}
     for entry in measured:
-        anim_path = game / entry["rel"].replace(".mesh", "_moving.anim")
         mesh = entry["mesh"]
-        if not anim_path.is_file() or "chassie" not in mesh.bones:
+        visible = ~mesh.collision if len(mesh.collision) else np.ones(len(mesh.positions), dtype=bool)
+        chosen = sk.gear_points(mesh, visible, GEAR_BONE)
+        if chosen is None:
             continue
-        motion = sk.local_motion(mesh, pdx_deform.load_anim(anim_path))
-        if "chassie" not in motion:
-            continue
-        dominant = mesh.joints[np.arange(len(mesh.joints)), np.argmax(mesh.weights, axis=1)]
-        hull = np.array([sk.to_blender(p) for p in mesh.positions[(dominant == mesh.bones.index("chassie")) & ~mesh.collision]])
-        head = sk.to_blender(sk.bone_rest_heads(mesh)["chassie"])
-        lowest = [float(((hull - head) @ sk.quaternion_matrix(q).T + head + d)[:, 2].min()) for q, d in zip(motion["chassie"]["q"], motion["chassie"]["d"])]
-        rows[entry["rel"]] = round(float(np.ptp(lowest)) / float(np.ptp(entry["points"][:, 2])), 4)
+        rest = float(mesh.positions[chosen][:, 1].min())
+        worst = 0.0
+        for clip in GEAR_CLIPS:
+            anim_path = game / entry["rel"].replace(".mesh", f"_{clip}.anim")
+            if anim_path.is_file():
+                lowest = np.array(sk.gear_lowest_per_frame(mesh, chosen, pdx_deform.load_anim(anim_path)))
+                worst = max(worst, float(np.abs(lowest - rest).max()))
+        if worst > 0:
+            rows[entry["rel"]] = round(worst / float(np.ptp(entry["points"][:, 2])), 4)
     return {"max_share": max(rows.values()), "per_model": rows,
-            "source": "the hull's bob on its suspension in vanilla light tank moves (chassie against tank_base), the largest, as a share of the height"}
+            "source": "the most the running gear's lowest point (tracks and wheels) leaves or sinks into the ground in vanilla light tanks' idle, moving and attack clips, as a share of the height; vanilla's move bounces the whole tank through tank_base"}
 
 
 GUN_WHEEL = "wheel_base"  # vanilla's towed guns carry both road wheels on this bone
@@ -860,7 +849,6 @@ def add_kind_rules(contract: dict, game: Path, measured: list, definitions: dict
         contract["rules"]["tracks"] = track_rules(game, ENTITY_REFERENCE["vehicle"], [e["rel"] for e in measured])
         speed = re.search(r"texture_anim_speed\s*=\s*([0-9.]+)", definitions["entity"][entity_name]["text"])
         contract["rules"]["tracks"]["texture_anim_speed"] = float(speed.group(1)) if speed else None
-        contract["attack_turn"] = attack_turn(game, contract["clips"]["idle"])
         contract["rules"]["move_ground"] = move_ground_entry(game, measured)
     if kind == "plane":
         contract["rules"] = {"propeller": PROPELLER_RULE}

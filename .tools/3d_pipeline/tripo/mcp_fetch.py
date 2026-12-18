@@ -34,7 +34,8 @@ from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
 COMPRESSION = ("EXT_meshopt_compression", "KHR_meshopt_compression", "KHR_draco_mesh_compression", "KHR_mesh_quantization")
-GLTF_TRANSFORM_INSTALL = "npm install --global @gltf-transform/cli@4.5.1"
+GLTF_TRANSFORM_VERSION = "4.5.1"
+GLTF_TRANSFORM_INSTALL = f"npm install --global @gltf-transform/cli@{GLTF_TRANSFORM_VERSION}"
 MAX_BYTES = 512 * 1024 * 1024
 
 # A downloader takes (url, target) and returns an error text, or None when the file was written.
@@ -112,11 +113,14 @@ def decode(path: Path, runner: Runner) -> Optional[str]:
     """Decode a compressed GLB in place with glTF Transform. The original stays as `<name>.compressed`. Returns an error or None."""
 
     tool = shutil.which("gltf-transform")
-    if not tool:
+    npx = None if tool else shutil.which("npx")
+    if not tool and not npx:
         return f"the GLB uses compressed or quantized geometry and glTF Transform is not installed. Install it with: {GLTF_TRANSFORM_INSTALL}"
+    # with Node but no global install, npx runs the pinned version (it downloads it once into its own cache)
+    command = [tool] if tool else [npx, "-y", f"@gltf-transform/cli@{GLTF_TRANSFORM_VERSION}"]
     original = path.with_name(path.name + ".compressed")
     path.replace(original)
-    code, output = runner([tool, "dequantize", str(original), str(path)])
+    code, output = runner(command + ["dequantize", str(original), str(path)])
     if code != 0 or not path.exists():
         original.replace(path)
         return f"gltf-transform dequantize failed (exit {code}): {output.strip()[-300:]}"

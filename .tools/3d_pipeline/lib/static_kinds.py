@@ -649,7 +649,10 @@ def barrel_cut(points: np.ndarray, cut_z: float, rule: dict) -> dict:
     muzzle_height = float(np.median(heights[filled[:3]]))
     # A barrel is thin against the turret (vanilla's barrels are `rule.width_share` of its width) and keeps about its
     # muzzle's size back to the mantlet (kit rule: within twice it, for a taper or a muzzle brake).
-    thin = (widths > 0) & (widths < min(rule["width_threshold"] * body, 2 * muzzle_width)) & (heights < min(rule["width_threshold"] * body_height, 2 * muzzle_height))
+    # The height is held to the same share of the turret's larger size: the share is measured on widths, and a low turret
+    # (a dome a quarter as tall as it is wide) made a round barrel as tall as it is wide read as not thin.
+    tall = rule["width_threshold"] * max(body_height, body)
+    thin = (widths > 0) & (widths < min(rule["width_threshold"] * body, 2 * muzzle_width)) & (heights < min(tall, 2 * muzzle_height))
     if not thin[filled[0]]:
         raise ValueError("no barrel found: the turret's front is not thin")
     cut = next((k for k in range(filled[0], len(thin)) if not thin[k] and widths[k] > 0), None)
@@ -1094,32 +1097,6 @@ def smoothstep(t: float) -> float:
     return t * t * (3 - 2 * t)
 
 
-def turn_before_shot(frames: int, recoil: np.ndarray, degrees: float, ease_frames: int) -> np.ndarray:
-    """The turret's extra turn (degrees about z) per frame for an attack: eased in to `degrees` over `ease_frames`, held
-    while the gun recoils, eased back after the last recoil frame. `recoil` is the barrel's displacement per frame."""
-
-    peak = float(np.max(recoil)) if len(recoil) else 0.0
-    moving = np.nonzero(recoil > 0.05 * peak)[0] if peak > 0 else np.array([], dtype=int)
-    first, last = (int(moving[0]), int(moving[-1])) if len(moving) else (frames // 3, frames // 3)
-    # The turn always takes `ease_frames` (never a snap): it ends at the first recoil frame when the clip leaves room
-    # before it, else it starts at frame 0 and the gun fires while the turret is still coming round. Vanilla's light tank
-    # fires on its second frame, and a turn squeezed into those frames snapped the turret 21.7 degrees in two.
-    ease_frames = max(1, ease_frames)
-    start = max(0, first - ease_frames)
-    end = start + ease_frames
-    hold_until = max(last, end)
-    ease_out = max(1, min(ease_frames, frames - 1 - hold_until))
-    out = np.zeros(frames)
-    for f in range(frames):
-        if f <= end:
-            out[f] = degrees * smoothstep((f - start) / ease_frames)
-        elif f <= hold_until:
-            out[f] = degrees
-        else:
-            out[f] = degrees * (1 - smoothstep((f - hold_until) / ease_out))
-    return out
-
-
 def spin_frames(seconds: float, degrees_per_frame: float, fps: int = HOI4_FPS) -> int:
     """A looping spin's frame count: about `seconds` long and a whole number of turns, so the loop does not jump."""
 
@@ -1265,40 +1242,6 @@ def flight_clearance(free_frames: Sequence[np.ndarray], body_frames: Sequence[np
                 if 0 <= g < len(lifts):
                     lifts[g] = max(lifts[g], need[f] * share)
     return np.where(np.asarray(flying, dtype=bool), lifts, 0.0)
-
-
-def yaw_part(rotation: np.ndarray) -> np.ndarray:
-    """The turn about z (world up) in a rotation (3x3): its twist about z, with the pitch and roll left out."""
-
-    q = _quaternion_from_matrix(np.asarray(rotation, dtype=float))
-    twist = np.array([q[0], 0.0, 0.0, q[3]])
-    if np.linalg.norm(twist) < 1e-9:
-        return np.eye(3)
-    return quaternion_matrix(twist)
-
-
-def grounding(gear_world: np.ndarray, gear_points: np.ndarray, ground: float) -> np.ndarray:
-    """The correction (4x4, applied on the left of every bone's world matrix) that keeps a tank's running gear on the
-    ground in a frame: the tracks and wheels keep their turn about z and their horizontal place, and lose any heave,
-    pitch and roll (about their own middle), and their lowest point goes to `ground`.
-
-    `gear_world` is the running gear's bone (vanilla's `wheel_suspention`) in that frame and `gear_points` the running
-    gear's points in that frame. Vanilla's light tank moves bounce the whole tank through `tank_base`, the tracks with
-    the hull, by 7 to 10 % of its height round the ground. Held to the ground the dips were lifted and the rises kept,
-    and reviewers saw the tank hop. Applied to every bone, the correction leaves the hull's own bob on its suspension
-    (`chassie` against `tank_base`) as vanilla's.
-    """
-
-    gear_world = np.asarray(gear_world, dtype=float)
-    points = np.asarray(gear_points, dtype=float)
-    turn = yaw_part(gear_world[:3, :3]) @ gear_world[:3, :3].T
-    pivot = points.mean(axis=0)
-    correction = np.eye(4)
-    correction[:3, :3] = turn
-    correction[:3, 3] = pivot - turn @ pivot
-    after = points @ correction[:3, :3].T + correction[:3, 3]
-    correction[2, 3] += ground - float(after[:, 2].min())
-    return correction
 
 
 # --------------------------------------------------------------------------------------------------
@@ -2218,9 +2161,34 @@ def kind_findings(mesh_path: Path, contract: dict, anims: Sequence[Path] = ()) -
     return findings
 
 
+def gear_points(mesh, visible: np.ndarray, gear_bone: str) -> Optional[np.ndarray]:
+    """The visible vertices a tank's running gear carries: those whose strongest bone is `gear_bone` (vanilla's
+    `wheel_suspention`) or a bone directly under it (the wheels). None when the mesh has fewer than three."""
+
+    if gear_bone not in mesh.bones:
+        return None
+    root = mesh.bones.index(gear_bone)
+    gear = {root} | {i for i, parent in enumerate(mesh.parents) if parent == root}
+    dominant = mesh.joints[np.arange(len(mesh.joints)), np.argmax(mesh.weights, axis=1)]
+    chosen = visible & np.isin(dominant, sorted(gear))
+    return chosen if chosen.sum() >= 3 else None
+
+
+def gear_lowest_per_frame(mesh, chosen: np.ndarray, anim) -> List[float]:
+    """The lowest point (game y, up) of the chosen vertices in every frame of a loaded clip."""
+
+    from lib import pdx_deform
+
+    inverse = np.array([ib if abs(np.linalg.det(ib)) > 1e-9 else np.eye(4) for ib in mesh.inverse_bind])
+    skinnable = type(mesh)(**{**mesh.__dict__, "inverse_bind": inverse})
+    matrices = pdx_deform.skinning_matrices(skinnable, anim)
+    return [float(pdx_deform.skin(skinnable, matrices[f])[chosen][:, 1].min()) for f in range(matrices.shape[0])]
+
+
 def _track_ground(mesh, visible, anims, contract) -> List[Tuple[str, str, str]]:
     """STATIC-TRACK-GROUND: in every clip but a death, a tank's running gear (the tracks' bone and the wheel bones under
-    it) keeps its lowest point on the ground within vanilla's hull bob (`rules.move_ground.max_share` of the height)."""
+    it) keeps its lowest point within vanilla's own travel round the ground (`rules.move_ground.max_share` of the
+    height): vanilla's light tanks bounce whole, tracks included, while they drive."""
 
     from lib import pdx_deform
 
@@ -2230,22 +2198,16 @@ def _track_ground(mesh, visible, anims, contract) -> List[Tuple[str, str, str]]:
     gear_bone = parts.get("tracks") or parts.get("wheels")
     if not rule or gear_bone not in mesh.bones:
         return []
-    root = mesh.bones.index(gear_bone)
-    gear = {root} | {i for i, parent in enumerate(mesh.parents) if parent == root}
-    dominant = mesh.joints[np.arange(len(mesh.joints)), np.argmax(mesh.weights, axis=1)]
-    chosen = visible & np.isin(dominant, sorted(gear))
-    if chosen.sum() < 3:
+    chosen = gear_points(mesh, visible, gear_bone)
+    if chosen is None:
         return []
     rest = np.array([to_blender(p) for p in mesh.positions[chosen]])
     height = float(np.ptp(np.array([to_blender(p) for p in mesh.positions[visible]])[:, 2]))
-    inverse = np.array([ib if abs(np.linalg.det(ib)) > 1e-9 else np.eye(4) for ib in mesh.inverse_bind])
-    skinnable = type(mesh)(**{**mesh.__dict__, "inverse_bind": inverse})
     findings = []
     for anim_path in anims:
         if anim_path.stem.endswith("_death"):
             continue
-        matrices = pdx_deform.skinning_matrices(skinnable, pdx_deform.load_anim(anim_path))
-        lowest = [float(pdx_deform.skin(skinnable, matrices[f])[chosen][:, 1].min()) for f in range(matrices.shape[0])]
+        lowest = gear_lowest_per_frame(mesh, chosen, pdx_deform.load_anim(anim_path))
         findings += track_ground_findings(lowest, float(rest[:, 2].min()), height, float(rule["max_share"]), anim_path.name, wheels)
     if wheels:
         # at rest a towed gun stands on its wheels (and its trail): wheels in the air or sunk show at once

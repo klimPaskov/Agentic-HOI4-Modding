@@ -1212,29 +1212,9 @@ if rig is not None and request.get("motion"):
                 world[bone] = (world[parents[bone]] if parents.get(bone) else np.eye(4)) @ local
             worlds.append(world)
         rules = {}
-        # A tank's tracks and wheels stay on the ground in every clip but its death: vanilla's move bounces the whole tank
-        # through tank_base, and the ground rule below lifted its dips and kept its rises, so the tank hopped. Each frame
-        # the running gear keeps only its turn about z (sk.grounding), and the hull keeps its own bob on its suspension.
-        gear_root = part_bone.get("tracks") if kind == "vehicle" else None
-        if kind == "vehicle" and role != "death" and gear_root in parents:
-            gear = [b for b in order if b == gear_root or parents.get(b) == gear_root]
-            gear = gear if any(b in rest_points for b in gear) else [b for b in order if b in rest_points]
-            rest_world = {b: np.eye(4) for b in order}
-            ground = float(moved(rest_world, gear)[:, 2].min())
-            # the correction goes on the bone under root that carries the running gear (vanilla's tank_base) and all
-            # below it: root keeps its own motion (the idle's turn), and with it the Collision box, which follows root
-            carrier = gear_root
-            while parents.get(carrier) and parents.get(parents[carrier]):
-                carrier = parents[carrier]
-            corrected = subtree(carrier)
-            heave = []
-            for w in worlds:
-                correction = sk.grounding(w[gear_root], moved(w, gear), ground)
-                heave.append(abs(float(correction[2, 3])))
-                for b in corrected:
-                    w[b] = correction @ w[b]
-            rules["gear_grounded_bones"] = carrier
-            rules["gear_grounded_max_heave"] = round(max(heave), 4)
+        # A tank plays vanilla's own ground contact. Vanilla's move bounces the whole tank, tracks with it, through
+        # tank_base, 4 to 8 % of its height round the ground (STATIC-TRACK-GROUND's limit is that travel). Holding the
+        # tracks to the ground took most of the move's motion away, and the move then read as the attack (UNIT-ANIM-SAME).
         # In a death, a mounted part that flies off (a tank's turret) is free: it lands clear of the hull and on the ground.
         free = set()
         if role == "death":
@@ -1278,10 +1258,10 @@ if rig is not None and request.get("motion"):
             for w, lift in zip(worlds, over):
                 translate(w, free, (0.0, 0.0, float(lift)))
             rules["flight_lift_max"], rules["flight_lift_end"] = round(float(over.max()), 4), round(float(over[-1]), 4)
-        # A land model never sinks below the ground. In a death the wreck keeps vanilla's settling, but its free parts
-        # do not go into the ground.
+        # A towed gun never sinks below the ground. A tank keeps vanilla's bounce (above), and lifting its dips while keeping
+        # its rises made it hop. In a death the wreck keeps vanilla's settling, but its free parts do not go into the ground.
         if kind in ("vehicle", "artillery"):
-            lifts = np.zeros(frames) if role == "death" else sk.ground_lift([moved(w, body)[:, 2].min() for w in worlds])
+            lifts = np.zeros(frames) if role == "death" or kind == "vehicle" else sk.ground_lift([moved(w, body)[:, 2].min() for w in worlds])
             for w, lift in zip(worlds, lifts):
                 translate(w, order, (0.0, 0.0, lift))
             rules["body_lift_max"] = round(float(lifts.max()), 4)
