@@ -1326,11 +1326,9 @@ def command_hook(ctx: Context, event_text: str) -> int:
 			if not ran(target, command[:found.start()]) and not any(ran(target, text) for name, text in after if name in SHELL_TOOLS)]
 	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
 		return 0
-	try:
-		if not missing:
+	if not missing:
+		with contextlib.suppress(Exception):  # counting is best effort
 			record_use(ctx, [item_id for item_id, _ in rules])
-	except Exception:  # noqa: BLE001 - counting is best effort
-		pass
 	for item_id, target in missing:
 		print(f"BLOCKED by lesson {item_id}: run `sh .tools/py.sh {target}` and read its answer before you commit (it must run "
 			"after your last file edit). Then commit again.", file=sys.stderr)
@@ -1450,7 +1448,8 @@ def last_user_turn(path: str) -> Tuple[str, List[Tuple[str, str]]]:
 		handle.seek(0, 2)
 		handle.seek(max(0, handle.tell() - TRANSCRIPT_TAIL))
 		lines = handle.read().decode("utf-8", "replace").splitlines()
-	message, calls = "", []
+	message = ""
+	calls: List[Tuple[str, str]] = []
 	for line in lines:
 		try:
 			event = json.loads(line)
@@ -1532,13 +1531,13 @@ def lean_call(claude: str, system: str, text: str) -> str:
 	return str(json.loads(done.stdout).get("result") or "")
 
 
-def json_list(answer: str) -> list:
+def json_list(answer: str) -> List[object]:
 	start, end = answer.find("["), answer.rfind("]")
 	found = json.loads(answer[start:end + 1]) if start >= 0 and end > start else []
 	return found if isinstance(found, list) else []
 
 
-def supported(claude: str, message: str, found: list) -> list:
+def supported(claude: str, message: str, found: List[object]) -> List[Dict[str, object]]:
 	"""Keep only items whose quote is in the message and whose rule a second call finds the same as its quote
 	(18 Dec 2026: one item in ten turned "messages are held" into "hold messages")."""
 	words = plain_words(message)
@@ -1547,7 +1546,7 @@ def supported(claude: str, message: str, found: list) -> list:
 	if not kept:
 		return []
 	pairs = "\n".join(f'{n}. quote: "{entry["quote"]}" rule: "{entry["rule"]}"' for n, entry in enumerate(kept, 1))
-	verdicts = {}
+	verdicts: Dict[str, str] = {}
 	for verdict in json_list(lean_call(claude, VERIFY_PROMPT, pairs)):
 		if isinstance(verdict, dict):
 			verdicts[str(verdict.get("n"))] = str(verdict.get("verdict") or "")
