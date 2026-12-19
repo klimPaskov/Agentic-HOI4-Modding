@@ -10,6 +10,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -806,6 +807,38 @@ class OutdatedTools(unittest.TestCase):
 		self.assertFalse(item.ok)
 		self.assertIn("answers 4.21.0", item.detail)
 		self.assertIn("first on PATH", item.fix)
+
+	def register_with_args(self, script):
+		(self.root / ".mcp.json").write_text(json.dumps({"mcpServers": {"hoi4_agent_tools": {
+			"command": sys.executable, "args": [str(script)]}}}), encoding="utf-8")
+
+	def test_the_doctor_starts_the_server_with_its_args(self):
+		# HOI4 Agentic Setup registers `node <entry script>`. Started without its args, a bare `node` never answers,
+		# and every Setup install waited the whole timeout (19 Dec 2026).
+		script = self.root / "server.js"
+		script.write_text("", encoding="utf-8")
+		self.register_with_args(script)
+		started = []
+
+		def fake_popen(argv, **_kwargs):
+			started.append(list(argv))
+			raise OSError("not started in this test")
+
+		with unittest.mock.patch.object(mod_gate.subprocess, "Popen", side_effect=fake_popen):
+			mod_gate.agent_tools_version_item(self.root)
+		self.assertEqual(started, [[sys.executable, str(script)]])
+
+	def test_a_server_registered_with_args_answers_its_version_quickly(self):
+		script = self.root / "fake_server.py"
+		script.write_text(
+			"import json, sys\n"
+			"sys.stdin.readline()\n"
+			"print(json.dumps({'jsonrpc': '2.0', 'id': 1, 'result': {'serverInfo': {'version': '9.9.9'}}}), flush=True)\n"
+			"sys.stdin.read()\n", encoding="utf-8")
+		self.register_with_args(script)
+		started = time.monotonic()
+		self.assertEqual(mod_gate.served_version(sys.executable, self.root, args=[str(script)]), "9.9.9")
+		self.assertLess(time.monotonic() - started, 10)
 
 	def test_doctor_passes_on_the_pinned_version(self):
 		with unittest.mock.patch.object(mod_gate, "served_version", return_value="4.22.3"):
