@@ -226,8 +226,8 @@ class Driver:
 
 
 SHIELD_FACE = {"idle": 20.0, "move": 25.0, "attack": 15.0, "defend": 10.0, "retreat": 50.0, "death": 30.0}
-SHIELD_DROP_FRAMES = 8
-SHIELD_LIE_SHARE = 0.18
+SHIELD_DROP_FRAMES = 16
+SHIELD_LIE_SHARE = 0.04
 # How far the shield arm's upper arm swings forward about the shoulder per role, so the shield is carried in front of the body
 # instead of trailing beside it (a fresh review of the levy: "faces the flank and trails behind").
 SHIELD_ARM_FORWARD = {"idle": 35.0, "move": 35.0, "attack": 40.0, "defend": 45.0, "retreat": 20.0, "death": 20.0}
