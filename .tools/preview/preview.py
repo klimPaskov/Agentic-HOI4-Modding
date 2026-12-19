@@ -61,6 +61,10 @@ SURFACES = ("gui", "focus", "event", "map", "tech", "icon", "portrait", "3d", "m
 # Surfaces whose look is judged as a whole: a concept comes before the first build (previews.md, "When").
 CONCEPT_FIRST = ("gui", "mechanic", "art", "3d")
 IN_GAME_TOOLS = ("hoi4_screenshot", "hoi4_screen", "user")
+# A generated concept is a style preview: it shows a look, never the built screen (scripted GUI skill, ui-preview-flow.md).
+STYLE_PREVIEW = ("STYLE PREVIEW, NOT THE IMPLEMENTATION",
+	"approximate: a generated picture can invent details, drop buttons or misplace elements. The render of the real files decides")
+WIREFRAME = ("LAYOUT WIREFRAME", "the layout only, not the final look")
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 MAX_SELF_ROUNDS = 3
 # Built results judged for quality beside a reference before the user sees them (previews.md, "Quality review").
@@ -246,7 +250,14 @@ def source_label(value: str, source: Path, mod_root: Path) -> str:
 
 # --- labelled copy ----------------------------------------------------------------------------------
 
-def labelled_copy(source: Path, target: Path, kind: str, title: str) -> bool:
+def kind_label(kind: str, tool: Optional[str]) -> Tuple[str, str]:
+	"""The band text and meaning for a preview: a concept is a style preview, or a wireframe when drawn from boxes."""
+	if kind == "concept":
+		return WIREFRAME if tool == "wireframe" else STYLE_PREVIEW
+	return KINDS[kind]
+
+
+def labelled_copy(source: Path, target: Path, kind: str, title: str, tool: Optional[str] = None) -> bool:
 	"""Write the picture with a band that names its kind. Returns False when Pillow is missing."""
 	try:
 		from PIL import Image, ImageDraw, ImageFont
@@ -255,7 +266,7 @@ def labelled_copy(source: Path, target: Path, kind: str, title: str) -> bool:
 		return False
 	with Image.open(source) as opened:
 		image = opened.convert("RGBA")
-	label, meaning = KINDS[kind]
+	label, meaning = kind_label(kind, tool)
 	size = max(14, min(26, image.width // 40))
 	try:
 		font: Any = ImageFont.load_default(size=size)
@@ -371,7 +382,7 @@ def command_add(args: argparse.Namespace, root: Path) -> int:
 	shown.mkdir(parents=True, exist_ok=True)
 	original = files / f"{preview_id}{source.suffix.lower()}"
 	shutil.copyfile(source, original)
-	labelled = labelled_copy(source, shown / preview_id, args.kind, args.title)
+	labelled = labelled_copy(source, shown / preview_id, args.kind, args.title, args.tool)
 	shown_name = next(path.name for path in shown.glob(f"{preview_id}.*"))
 	subjects = data["subjects"]
 	subject = subjects.setdefault(args.subject, {"surface": args.surface, "title": args.subject, "inGame": None})
@@ -395,7 +406,7 @@ def command_add(args: argparse.Namespace, root: Path) -> int:
 		subject["inGame"] = {"state": "captured", "preview": preview_id, "at": now()}
 	data["previews"].append(record)
 	save(root, data)
-	print(f"{preview_id} {KINDS[args.kind][0]} {args.subject}: {store_root(root) / record['shown']}")
+	print(f"{preview_id} {kind_label(args.kind, args.tool)[0]} {args.subject}: {store_root(root) / record['shown']}")
 	if not labelled:
 		print("Pillow is missing, so the picture carries no kind band: name the kind in the caption when you show it.")
 	if record["status"] == "unchecked":
@@ -552,7 +563,7 @@ def command_show(args: argparse.Namespace, root: Path) -> int:
 	record["shownAt"] = now()
 	replace(data, record)
 	save(root, data)
-	label, meaning = KINDS[record["kind"]]
+	label, meaning = kind_label(record["kind"], record.get("tool"))
 	print(f"Show this file in chat: {store_root(root) / record['shown']}")
 	print(f"Caption: {label} ({meaning}). {record['title']}. {verdict_line(record, quality)}")
 	if record["notes"]:
@@ -618,7 +629,24 @@ def subject_findings(slug: str, subject: Dict[str, Any], records: List[Dict[str,
 		findings.append(f"{slug}: no rendered or in-game preview of the built result")
 	if final and not subject.get("inGame"):
 		findings.append(f"{slug}: no in-game screenshot and no `not-in-game` reason")
+	if final and subject.get("surface") in ("gui", "mechanic"):
+		findings.extend(style_preview_findings(slug, records))
 	return findings
+
+
+def style_preview_findings(slug: str, records: List[Dict[str, Any]]) -> List[str]:
+	"""After the user saw a style preview, the render of the real files is what they confirm before the screen is ready."""
+	concepts = [record["shownAt"] for record in records if record["kind"] == "concept" and record.get("shownAt")]
+	if not concepts:
+		return []
+	built = [record for record in records if record["kind"] in QUALITY_KINDS and (record.get("shownAt") or "") >= max(concepts)]
+	if not built:
+		return [f"{slug}: the user last saw a style preview, not the implementation. Show the render of the real files "
+			"(`hoi4.gui_render`) and let the user confirm it before you call the screen ready"]
+	if not any(record["status"] == "accepted" for record in built):
+		return [f"{slug}: the user has not confirmed the render of the real files. Ask them, and record the answer with "
+			f"`preview.py feedback {built[-1]['id']} --verdict accepted` (or rejected, then fix it)"]
+	return []
 
 
 def all_findings(data: Dict[str, Any], final: bool) -> List[str]:
@@ -917,7 +945,7 @@ def card(record: Dict[str, Any], earlier: Optional[Dict[str, Any]] = None, later
 	if later:
 		compare += f"<div class='fixed'>Replaced by <a href='#{escape(later)}'>{escape(later)}</a>.</div>"
 	notes = "".join(f"<div class='meta'>{escape(note)}</div>" for note in record["notes"])
-	label = KINDS[record["kind"]][0]
+	label = kind_label(record["kind"], record.get("tool"))[0]
 	classes = "card superseded" if later else "card"
 	status = STATUS_TEXT.get(record["status"], record["status"])
 	return (

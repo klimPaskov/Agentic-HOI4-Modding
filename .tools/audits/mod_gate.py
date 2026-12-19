@@ -1087,6 +1087,8 @@ VISUAL_KINDS = (
 	("gfx/", "a picture, icon, flag or model", ("hoi4_asset_inspect", "hoi4_gui_render", "hoi4_tech_render"), "hoi4_asset_inspect"),
 )
 RENDER_COMMAND = re.compile(r"preview[/\\]preview\.py|\bgfx[/\\ ]\S*render|render\S*\.py|\bcheck\.py\s+\S*\s*gfx\b", re.I)
+# A style preview (a generated concept) or a wireframe shows an intended look, never the built screen, so it proves nothing finished.
+STYLE_PREVIEW_COMMAND = re.compile(r"--kind[= ]+concept\b|\bpreview\.py\s+wireframe\b", re.I)
 KNOWN_FAULTS = re.compile(r"known (issues?|faults?|defects?|problems?|bugs?)|still (broken|missing|wrong|misaligned|dead)|"
 	r"not yet (fixed|working|done|implemented)|\bTODO\b|open (faults?|defects?)|unresolved (faults?|issues?)", re.I)
 KNOWN_FAULTS_NEGATED = re.compile(r"\b(no|none|zero|without)\s+(known|open|unresolved)\b|\bno\s+(known\s+)?(issues?|faults?|todo)", re.I)
@@ -1123,7 +1125,8 @@ def rendered_tools(rows: Sequence[Dict[str, Any]]) -> Tuple[Set[str], bool]:
 			if name.endswith("hoi4_map_inspect") and not any(arguments.get(key) for key in ("layer", "area", "tile")):
 				continue
 			names.add(name.rsplit("__", 1)[-1])
-			if RENDER_COMMAND.search(str(arguments.get("command") or "")):
+			command = str(arguments.get("command") or "")
+			if RENDER_COMMAND.search(command) and not STYLE_PREVIEW_COMMAND.search(command):
 				command_ran = True
 	return names, command_ran
 
