@@ -105,6 +105,21 @@ class ReportFaultTest(unittest.TestCase):
 		self.assertTrue(searches and '"FOCUS_GAMEPLAY_REFERENCE_MISSING"' in searches[0])
 		self.assertFalse([call for call in gh.calls if call[1:3] in (["issue", "create"], ["issue", "comment"])])
 
+	def test_the_body_has_expected_and_a_fixed_value_environment(self):
+		(self.root / ".hoi4-mod-setup").mkdir()
+		(self.root / ".hoi4-mod-setup" / "state.json").write_text(json.dumps({"source": {
+			"repository": "klimPaskov/Agentic-HOI4-Modding", "resolved_revision": "0123456789abcdef0123456789abcdef01234567"}}), encoding="utf-8")
+		with patch.dict(report_fault.os.environ, {"CLAUDECODE": "1"}):
+			status, out, _ = self.report("--expected", "The focus is written with its reward.")
+		self.assertEqual(status, 0)
+		self.assertIn("## Expected\n\nThe focus is written with its reward.", out)
+		self.assertRegex(out, r"## Environment\n\nOS (windows|macos|linux|other), agent client claude_code, kit 0123456789ab\n")
+		if report_fault.platform.node():
+			self.assertNotIn(report_fault.platform.node(), out.split("## Environment")[1].split("##")[0])
+		status, out, _ = self.report("--agent-client", "codex")
+		self.assertIn("The tool does what was asked", out)
+		self.assertIn("agent client codex", out)
+
 	def test_a_duplicate_is_named_and_gets_the_comment(self):
 		issue = {"number": 7, "title": "focus_rewrite refuses a reward idea", "url": "https://github.com/klimPaskov/hoi4-agent-tools/issues/7"}
 		gh = FakeGh(issues=[issue])

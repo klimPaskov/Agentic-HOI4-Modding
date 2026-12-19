@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Report a tool fault upstream: find the tool's repository and an open duplicate, then file the report or show the draft.
 
-	python -B .tools/report_fault.py --tool <name> --version <v> --asked "<what was asked>" --happened "<what happened>" --repro <file>
+	python -B .tools/report_fault.py --tool <name> --version <v> --asked "<what was asked>" --happened "<what happened>" \
+		--expected "<what a working tool would have done>" --repro <file>
 	python -B .tools/report_fault.py ... --file                          # file it (the default setting allows this)
 	python -B .tools/report_fault.py ... --file --user-said "<their yes>"   # file it when the setting is off and the user agreed
 
@@ -195,14 +196,64 @@ def find_duplicate(repo: str, tool: str, terms: Sequence[str], run: Runner) -> O
 	return None
 
 
-def draft(tool: str, version: str, asked: str, happened: str, repro: str) -> Tuple[str, str]:
+def os_name() -> str:
+	return {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}.get(platform.system(), "other")
+
+
+def agent_client(given: str) -> str:
+	"""A fixed value: the client's own environment variable, else what the caller passed, else `other`."""
+	if given != "auto":
+		return given
+	if os.environ.get("CLAUDECODE"):
+		return "claude_code"
+	if any(name.startswith("CODEX_") for name in os.environ):
+		return "codex"
+	return "other"
+
+
+KIT_REPOSITORY = KIT.split("/")[1].lower()
+
+
+def kit_version(root: Path) -> str:
+	"""The kit release or revision Setup installed (from `.hoi4-mod-setup/`), `source checkout` in the kit's own
+	repository, else `unknown`. Only a release name or a short revision ever goes out."""
+	found: List[str] = []
+
+	def walk(item: object) -> None:
+		if isinstance(item, dict):
+			if KIT_REPOSITORY in str(item.get("repository", "")).lower():
+				release = item.get("release")
+				revision = item.get("resolved_revision") or item.get("revision")
+				if isinstance(release, str) and re.fullmatch(r"v?\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z.]+)?", release):
+					found.append(release)
+				elif isinstance(revision, str) and re.fullmatch(r"[0-9a-f]{40}", revision):
+					found.append(revision[:12])
+			for value in item.values():
+				walk(value)
+		elif isinstance(item, list):
+			for value in item:
+				walk(value)
+
+	folder = root / ".hoi4-mod-setup"
+	if folder.is_dir():
+		for path in sorted(folder.glob("*.json")):
+			with contextlib.suppress(OSError, ValueError):
+				walk(json.loads(path.read_text(encoding="utf-8")))
+	if found:
+		return found[0]
+	return "source checkout" if (root / "hoi4-mod-setup.manifest.json").is_file() else "unknown"
+
+
+def draft(tool: str, version: str, asked: str, happened: str, repro: str, expected: str = "", environment: str = "") -> Tuple[str, str]:
 	short = re.sub(r"\s+", " ", happened).strip()
 	short = short if len(short) <= 70 else short[:67].rstrip() + "..."
 	title = f"{tool.split('__')[-1]} {version}: {short}"
 	body = "\n".join([
-		"## Tool and version", "", f"`{tool.split('__')[-1]}` {version}, on {platform.system()}.", "",
+		"## Tool and version", "", f"`{tool.split('__')[-1]}` {version}", "",
+		"## Environment", "", environment or f"OS {os_name()}", "",
 		"## What was asked", "", asked.strip(), "",
 		"## What happened", "", happened.strip(), "",
+		"## Expected", "", expected.strip() or "The tool does what was asked, as its documentation describes.", "",
 		"## Minimal reproduction", "", "```", repro.strip(), "```", "",
 		"The reproduction uses invented names. Reported through the kit's `.tools/report_fault.py`.",
 	])
@@ -307,6 +358,9 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, run: Opti
 	parser.add_argument("--version", required=True, help="the tool's version as the tool itself reports it")
 	parser.add_argument("--asked", required=True, help="what was asked of the tool, with invented names")
 	parser.add_argument("--happened", required=True, help="what the tool did, with its status and error code")
+	parser.add_argument("--expected", default="", help="one sentence: what a working tool would have done")
+	parser.add_argument("--agent-client", default="auto", choices=("auto", "claude_code", "codex", "other"),
+		help="the agent client, when its environment does not say it")
 	parser.add_argument("--repro", required=True, help="a file with the minimal reproduction (the call and the smallest input)")
 	parser.add_argument("--repo", choices=REPOSITORIES, help="the repository, when the tool's name does not say it")
 	parser.add_argument("--file", action="store_true", help="file it: allowed by the project setting, or with --user-said when the setting is off")
@@ -322,7 +376,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, run: Opti
 	if repo is None:
 		print(f"report-fault: `{arguments.tool}` names no known tool; pass --repo, one of: {', '.join(REPOSITORIES)}")
 		return 2
-	text = "\n".join([arguments.tool, arguments.version, arguments.asked, arguments.happened, repro])
+	text = "\n".join([arguments.tool, arguments.version, arguments.asked, arguments.happened, arguments.expected, repro])
 	problems = privacy_problems(text, root)
 	if problems:
 		print("report-fault: REFUSED, the report holds private text. Fix it and run again:")
@@ -330,7 +384,8 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, run: Opti
 			print(f"  - {problem}")
 		return 1
 
-	title, body = draft(arguments.tool, arguments.version, arguments.asked, arguments.happened, repro)
+	environment = f"OS {os_name()}, agent client {agent_client(arguments.agent_client)}, kit {kit_version(root)}"
+	title, body = draft(arguments.tool, arguments.version, arguments.asked, arguments.happened, repro, arguments.expected, environment)
 	comment = comment_body(arguments.version, arguments.happened, repro)
 	duplicate = find_duplicate(repo, arguments.tool, search_terms(arguments.happened, arguments.asked), run) if gh_available() else None
 	print(f"report-fault: repository {repo}")
