@@ -65,6 +65,7 @@ A profile is one effect of a unit, in `.tools/3d_pipeline/config/effects.json`. 
 | `feather_shed` | none | `feather_wing_l`, `feather_wing_r` | attack, death | strike, start | loose feathers falling from the wing tips, on vanilla's leaflet fall with a new feather sprite (a feathered wing) |
 | `strike_dust` | none | `dust_hand_l`, `dust_hand_r` | attack | strike | vanilla's dust and debris of a damaged building (a stone or earth creature's blow) |
 | `eye_glow` | magic | `glow_eye_l`, `glow_eye_r` | every state but death | start, looping | a faint glow, purple by default, copied from vanilla's map lamp |
+| `blade_glow` | magic | `glow_blade` | every state but death | start, looping | a faint light at the centre of the cut-out weapon (the `Weapon` bone of the split route), blue by default, the job sets the colour, copied from vanilla's map lamp |
 | `spell_cast` | magic | `cast_hand_r` | attack, support_attack | peak | a swirl with dark wisps, purple by default |
 | `smoke_death` | magic | `smoke_body` | death | start | coloured smoke for the whole death, with the swirl, purple by default |
 | `fire_breath` | fire_creature | `fire_mouth` | attack | strike | copies of vanilla's flamethrower flame and smoke, emitting for the breath alone |
