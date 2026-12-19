@@ -297,6 +297,59 @@ class GateTest(unittest.TestCase):
 		for text in ("Not verified: I never ran the game.", "It was not tested in game by me.", "You said it works so far."):
 			self.assertEqual(mod_gate.load_claims(text), [], text)
 
+	@staticmethod
+	def called(name, **arguments):
+		return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "name": name, "input": arguments}]}}
+
+	def test_stop_hook_holds_ready_visual_work_that_no_render_checked_once(self):
+		self.write("interface/test_window.gui", "guiTypes = { }\n")
+		answer = self.said("The window is ready for you to look at.")
+		blocked = self.stop_with({"transcript_path": self.transcript(answer)})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("hoi4_gui_render", blocked["reason"])
+		self.assertIn("never to find faults you can see", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(answer), "stop_hook_active": True}), {}, "once, never in a loop")
+		rendered = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_gui_render", relativePath="interface/test_window.gui"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": rendered}), {})
+		wrong = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_focus_render"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": wrong}).get("decision"), "block", "the render must match the kind of change")
+		preview = self.transcript(self.called("Bash", command="sh .tools/py.sh .tools/preview/preview.py interface/test_window.gui"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": preview}), {})
+		for text in ("The window is not ready yet.", "Events are written and checked.", "Done."):
+			self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said(text))}), {}, text)
+
+	def test_stop_hook_asks_for_a_map_inspect_with_a_layer_for_map_work(self):
+		self.write("map/provinces.txt", "x\n")
+		answer = self.said("The map is finished.")
+		bare = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_map_inspect"), answer)
+		self.assertIn("hoi4_map_inspect", self.stop_with({"transcript_path": bare}).get("reason", ""))
+		layered = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_map_inspect", layer="terrain"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": layered}), {})
+
+	def test_stop_hook_holds_a_ready_report_that_lists_known_faults_once(self):
+		path = self.transcript(self.said("The mod is ready.\nKnown issues: the Back button is still dead and the contrast is poor."))
+		blocked = self.stop_with({"transcript_path": path})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("without the word", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": path, "stop_hook_active": True}), {}, "once, never in a loop")
+		self.write("docs/mod/completion-report.md", "# Report\n\nAll done.\n\n- TODO: fix the title bar.\n")
+		self.assertIn("TODO", self.stop_with({"transcript_path": self.transcript(self.said("Report written."))}).get("reason", ""))
+		(self.root / "docs/mod/completion-report.md").unlink()
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("The mod is ready. No known issues."))}), {})
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("Known issues: the Back button is dead. Not ready."))}), {})
+
+	def test_stop_hook_holds_a_look_question_asked_in_words_only_once(self):
+		answer = self.said("I propose a worn parchment art style with muted blues for the interface. Is that OK?")
+		blocked = self.stop_with({"transcript_path": self.transcript(answer)})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("side by side", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(answer), "stop_hook_active": True}), {}, "once, never in a loop")
+		shown = self.transcript(self.called("mcp__hoi4_imagegen__hoi4_image_generate", prompt="parchment"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": shown}), {})
+		rendered = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_gui_render"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": rendered}), {})
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("Should I continue with the next event?"))}), {})
+
 	def test_ready_claim_wording(self):
 		for text in ("The mod is ready to play.", "Your build is now ready for testing.", "It's ready.", "Ready to review!"):
 			self.assertTrue(mod_gate.claims_ready(text), text)

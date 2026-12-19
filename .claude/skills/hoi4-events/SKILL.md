@@ -50,6 +50,8 @@ Existing references, still current:
 
 After writing or changing an event the player sees, render its window (the event-window recipe in `hoi4-project-rules/references/previews.md`), check it against the intent with `.tools/preview/preview.py` and show it labelled as an offline render.
 
+Before you show it: render what you changed with `hoi4.event_render`, look at it beside the base game or the reference, fix what is plainly wrong, then show it. Ask the user only for taste and decisions, never to find faults you can see.
+
 ## Reference map
 
 - [Event anatomy and classification](references/event-anatomy-and-classification.md): Read before editing an event chain, to classify each event block and keep ids, event types and stages consistent. Covers: Working model; Event anatomy; Event implementation workflow.

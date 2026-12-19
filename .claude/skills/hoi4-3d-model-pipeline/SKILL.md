@@ -122,3 +122,5 @@ and the review renders at game size beside a base-game unit (scale and facing).
 The unit is seen in the game only when the user plays, or a run made for
 another purpose loads it. Where an offline check cannot answer a question, the
 fix is a better check, not a launch.
+
+Before you show it: render what you changed with the review renders at game size, look at it beside the base game or the reference, fix what is plainly wrong, then show it. Ask the user only for taste and decisions, never to find faults you can see.
