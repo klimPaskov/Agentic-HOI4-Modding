@@ -318,6 +318,21 @@ class GateTest(unittest.TestCase):
 		for text in ("The window is not ready yet.", "Events are written and checked.", "Done."):
 			self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said(text))}), {}, text)
 
+	def test_a_style_preview_alone_is_no_proof_of_a_finished_window(self):
+		self.write("interface/test_window.gui", "guiTypes = { }\n")
+		answer = self.said("The window is ready for you to look at.")
+		for command in ("sh .tools/py.sh .tools/preview/preview.py add --subject ring --kind concept --file style.png --tool hoi4-imagegen",
+				"sh .tools/py.sh .tools/preview/preview.py wireframe --spec ring.json --out ring.png"):
+			styled = self.transcript(self.called("mcp__hoi4_imagegen__hoi4_image_generate", prompt="ring window"),
+				self.called("Bash", command=command), answer)
+			self.assertEqual(self.stop_with({"transcript_path": styled}).get("decision"), "block", command)
+		rendered = self.transcript(self.called("Bash", command="sh .tools/py.sh .tools/preview/preview.py add --subject ring --kind rendered "
+			"--file ring-cropped.png --tool hoi4_gui_render"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": rendered}), {})
+		question = self.said("Here are the three layouts. Which one do you prefer for the ring window?")
+		page = self.transcript(self.called("Bash", command="sh .tools/py.sh .tools/preview/prototype.py build docs/prototypes/ring.json"), question)
+		self.assertEqual(self.stop_with({"transcript_path": page}), {}, "a prototype page counts as a picture of the options")
+
 	def test_stop_hook_asks_for_a_map_inspect_with_a_layer_for_map_work(self):
 		self.write("map/provinces.txt", "x\n")
 		answer = self.said("The map is finished.")
