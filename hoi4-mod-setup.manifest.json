@@ -16310,547 +16310,547 @@
           "size": 1892
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/001_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/001_meshy_check_balance.json",
           "sha256": "21449eaa6bf5d2669b5d5a75686c3bc01bfc806e6abcdbaebfe13c9cc9f1bf70",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/002_meshy_image_to_3d.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/002_meshy_image_to_3d.json",
           "sha256": "a075d9da56ce385bb3007bedc79e6e46a72f3612e042a5c807ea88be24742bcb",
           "size": 143
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/003_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/003_meshy_get_task_status.json",
           "sha256": "c2d5ef3423725035864c8bb8a91bd0bfba2d88106166cab5f45e820825c96938",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/004_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/004_meshy_check_balance.json",
           "sha256": "cb9fc38e709586eeb4b3c63ef7456226920cb545e65a1b7d549524074f4ac718",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/005_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/005_meshy_download_model.json",
           "sha256": "df96f4d5d8a24a4d2dbc16c250c722f3cc6abaa4713ea8bcb2f624eecc51e3fd",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/006_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/006_meshy_download_model.json",
           "sha256": "c023ef3d97f548aaf463bc99d713bff993f3295e5b4af057befb9dcdc115ce93",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/007_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/007_meshy_check_balance.json",
           "sha256": "9f725ec5486d4f059dd2da8f01351b679ad7d6414a7a930efed67c109222658c",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/008_meshy_remesh.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/008_meshy_remesh.json",
           "sha256": "9c9a083d45e8e2e940869e695310dd629a2e10ea93c505f3f2c3a2251ce6f655",
           "size": 137
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/009_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/009_meshy_get_task_status.json",
           "sha256": "acb42a7a0eaddd8cdc38e6b0af402571f7bbd6855c5ebb52ba6a4e32fa9012de",
           "size": 147
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/010_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/010_meshy_check_balance.json",
           "sha256": "d4ca78fa69adb57c129e2023b72ac93901207d669a63c014e2c20e3f785bf971",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/011_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/011_meshy_download_model.json",
           "sha256": "7953e60ddfa44bbc799b1e28ff201462447c247185360f13a6f8b46008702522",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/012_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/012_meshy_download_model.json",
           "sha256": "9c4a2d6fc6b68f52c1855e9c2ce3ae6000cacaba0f03d2349db9f6211d31ee2a",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/013_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/013_meshy_check_balance.json",
           "sha256": "7a9102f40f518fe29a17b7b5054e9b4047163f6809f246ca342b5c5ef66b4c57",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/014_meshy_rig.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/014_meshy_rig.json",
           "sha256": "9ca72fac6bb29572e6220588cd72b43a3c66af17d9f27b943dec7f5515d74985",
           "size": 134
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/015_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/015_meshy_get_task_status.json",
           "sha256": "7069f69428511f0544d95c24c2ac409e830da5b533fe8d649ac0b5a58eb0c1c0",
           "size": 147
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/016_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/016_meshy_check_balance.json",
           "sha256": "a4ab8ae13c2edb3bd0cebccbc21c0e8541134e881df9d028477223c5f7ee7e28",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/017_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/017_meshy_download_model.json",
           "sha256": "57e7364e8617dc3de5248019bc81f4fe940f48e605ea6f27cfa659ac12cdfb04",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/018_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/018_meshy_download_model.json",
           "sha256": "646e077beacfb68f8437747f256dd9db2be76b7ab5cf9f23246c6f824400f8a9",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/019_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/019_meshy_check_balance.json",
           "sha256": "a37b6cd9fd26adac87aed9b59714beaf068c0bf8f81ff47d2d3e1d334518faf1",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/020_meshy_animate.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/020_meshy_animate.json",
           "sha256": "abe5c140dfd08462eed061bba890c685f10f7f39b97036c3443a5cb35ab5bf9e",
           "size": 138
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/021_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/021_meshy_get_task_status.json",
           "sha256": "b429dab0ef7637f3b503989723c1da9ba262d10b3e769a367115d37fedd40606",
           "size": 147
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/022_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/022_meshy_check_balance.json",
           "sha256": "d8297c8e338cb1816bb24ff57d68f3d880fe3dde9e449dc19a11258090161b4b",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/023_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/023_meshy_download_model.json",
           "sha256": "5f405ba42a14145190d1f962646625dd30cccd24411d2ee6d8a5b8a5ea034335",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/024_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/024_meshy_download_model.json",
           "sha256": "13435944493bf3c7689c15f2f5834f4f5806b82b4d00617167b4d92910be50a9",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/025_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/025_meshy_check_balance.json",
           "sha256": "6b906d6c5bef8b3fb260bdc80bcb5453b5af49104bc19d0c7a3ec08a3f2c406f",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/026_meshy_animate.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/026_meshy_animate.json",
           "sha256": "170cf3e621a848fa03b34a30cd87bc1939053532f83e04af0bf549f7904555b7",
           "size": 138
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/027_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/027_meshy_get_task_status.json",
           "sha256": "47b2afed9b2064fe627b1c99d45e565f12d71ede6c72c8f546e77a17665d28ee",
           "size": 147
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/028_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/028_meshy_check_balance.json",
           "sha256": "4869bb3289490c7cf217d4fa495d1098af6d97e6795d2f412bbe1de613170f7b",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/029_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/029_meshy_download_model.json",
           "sha256": "75069f9dc379342a65a06f804c27911f94cd94b00e29cc30c8247d6d246d4ba8",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/030_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/030_meshy_download_model.json",
           "sha256": "e4ed6f08266526405bd5eac9959ce1c56e23025fbd774fac4fd665a7417cc51a",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/031_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/031_meshy_check_balance.json",
           "sha256": "761aa8c5521359bb2b54e25d10ab3d5189ed801a2afa8ad3ccce813a2931cf0f",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/032_meshy_animate.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/032_meshy_animate.json",
           "sha256": "797bff5a34004228c9ebc059d1c2fc0009736ce9e395b14e0f3eaf1c76a6e5bc",
           "size": 138
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/033_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/033_meshy_get_task_status.json",
           "sha256": "e5b509186948ea580fdd84fd46abb85132b87c19cdef2483215666eef138574d",
           "size": 147
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/034_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/034_meshy_check_balance.json",
           "sha256": "9946b70d50a8d842e47cf76f7f661bd37da7e70d28efc9cb4b203de3304be8b9",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/035_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/035_meshy_download_model.json",
           "sha256": "6f4fed85b8bfe69500971367f623ffac67ea8746450a8b58002e8d3d7adfb903",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/036_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/036_meshy_download_model.json",
           "sha256": "e20020058ff6976d226f860026b60d83d0218ecf123e769a236e9898812160ff",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/animation_attack_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/animation_attack_preflight.json",
           "sha256": "41b682c212999d61361aca1b127a77e62227d8c73dfbb3427d7f1de2152dd2d2",
           "size": 195
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/animation_attack_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/animation_attack_reconciliation.json",
           "sha256": "41934a9033ed57e4eba192a46ed316e982ccf2261ec7c88c029e054bcc4ccd76",
           "size": 253
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/animation_death_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/animation_death_preflight.json",
           "sha256": "45dcb5d0f458aab87871159630237b9276eb88789bef971fa911201c4aa308a1",
           "size": 194
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/animation_death_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/animation_death_reconciliation.json",
           "sha256": "860d8a07331696c3c369c85699bd1ddf6b259cf8a365968665ae1cab2171e3dc",
           "size": 252
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/animation_idle_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/animation_idle_preflight.json",
           "sha256": "37471198d6af3be305f95baf7e522705873d007fccb8977d8a60fc72ded1af95",
           "size": 193
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/animation_idle_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/animation_idle_reconciliation.json",
           "sha256": "257e03d79227e14b8ec1200562238a71f132b38ddc80aa1bdb22156fba1946db",
           "size": 251
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/generation_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/generation_preflight.json",
           "sha256": "98a3cbb63cf6adcab1c7f600cfad92cb81b0dc7ce40b850bd33013be3a8f15b7",
           "size": 191
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/generation_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/generation_reconciliation.json",
           "sha256": "d9240286bbd8eb22309526a5c3b121a5dcafdb942d818539c3f50f024f0e0b1b",
           "size": 250
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/rig_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/rig_preflight.json",
           "sha256": "299e95c7e936cf2119a89b111da7c87acef31bdd77368abf0b6e1286f45edf24",
           "size": 182
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/rig_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/rig_reconciliation.json",
           "sha256": "9eb68498b9560cd8550021cb3f92b8b108fc9be3d80a7fc26ce8aefa60e14050",
           "size": 240
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/rig_remesh_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/rig_remesh_preflight.json",
           "sha256": "b2744e889d414311e5fde4a1b832e8fdd24622e36073d370ce280666b9058ae3",
           "size": 189
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/credits/rig_remesh_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/credits/rig_remesh_reconciliation.json",
           "sha256": "747190e8dcd1337f09fc6afac0bcb9981d189f714b7d4d79100b59453e9eea04",
           "size": 247
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/tasks/animation_attack.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/tasks/animation_attack.json",
           "sha256": "1c9b5bfde5c1b3b81fcf0d11500784ba70ba518a0cc1e37df47c88a1f4fd2126",
           "size": 867
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/tasks/animation_death.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/tasks/animation_death.json",
           "sha256": "9c3becf881492807f13377493f81ff7b1a5319161320ec802e7b1412070c5ac0",
           "size": 866
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/tasks/animation_idle.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/tasks/animation_idle.json",
           "sha256": "a93bbd73f59ed22e0454c564339cd765577ad72a14207d39d1ac17b0b84a76b3",
           "size": 865
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/tasks/generation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/tasks/generation.json",
           "sha256": "b63132a6f9640a4bd5e23db4fa866e838717d2696e8f6f3407863fe838d7fc04",
           "size": 904
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/tasks/rig.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/tasks/rig.json",
           "sha256": "511c597919e5a4623137e5db8109f9f918c69cec5fb3949dfb2ed87ad485335a",
           "size": 857
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_men_infantry/provider/tasks/rig_remesh.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_infantry/provider/tasks/rig_remesh.json",
           "sha256": "2f7ae09541ef984998064419cb09d714351b1c5edc817185c6811ede334cdd15",
           "size": 895
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/001_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/001_meshy_check_balance.json",
           "sha256": "1a2b62ffad0da862064023c26c4eceb33687d9634e0dfc4dd2e1127a4599d363",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/002_meshy_image_to_3d.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/002_meshy_image_to_3d.json",
           "sha256": "44af369a7455a4616d82abc22165e9b8fa804b18b39de53cd2f4d238ecb5e4b4",
           "size": 143
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/003_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/003_meshy_get_task_status.json",
           "sha256": "14eaaa0e91090837fdd4f4076e43f37438bd92fca7958f5eff01a116d28ead97",
           "size": 150
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/004_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/004_meshy_get_task_status.json",
           "sha256": "36ac831430a11ebd42a7dbe72fa98cc2d5dd83452f7e35bc944bf9509ab2eca9",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/005_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/005_meshy_check_balance.json",
           "sha256": "4e78b6bdc4f1840ae5cdaac82b09931869f2ad8638546a972b57973c1e69574f",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/006_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/006_meshy_download_model.json",
           "sha256": "eaa08665450ef121d60929483b622adb372a7c121a316e747663ae9a3b8c6b23",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/007_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/007_meshy_download_model.json",
           "sha256": "2232e15a888e30e662452a224b36e1705eca0361b509bc0bbbd90a8ef9b71c20",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/008_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/008_meshy_check_balance.json",
           "sha256": "a605efeaf008f2325652bc7ef92b34d527ff3eaa1513ba2befdab19ece1ac17c",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/009_meshy_remesh.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/009_meshy_remesh.json",
           "sha256": "408e339965c3fa3138a440ee0d4b50d3c71297e4cbd2072e6e5fe87848762a09",
           "size": 137
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/010_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/010_meshy_get_task_status.json",
           "sha256": "edec99c247cc9d49948a46db586454f639184c41944a2ce5af26ffb9d7dab4f3",
           "size": 147
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/011_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/011_meshy_check_balance.json",
           "sha256": "fbe9185eac04d158f9962e0351a48cd404afcecaaa7a96be52bb763d02bd8a70",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/012_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/012_meshy_download_model.json",
           "sha256": "e9223b5af9f46d26d46c68549f89eef79b530b665fea814e7c410efd25f7484f",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/013_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/013_meshy_download_model.json",
           "sha256": "c44f1938c6406b4e6508440a0253993b6201bdf18af481da795e11b0f1ca4b2d",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/014_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/014_meshy_check_balance.json",
           "sha256": "3f3785842fe9d6f8720ddb279dce618e51fcab058abddb59c1d1e16d64667d5c",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/015_meshy_rig.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/015_meshy_rig.json",
           "sha256": "4804fecfd4e084e5e1dd9c26793c7d5970d426012f031e91a8f9ecf253682934",
           "size": 134
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/016_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/016_meshy_get_task_status.json",
           "sha256": "87f15ad6bf4d8bf8f19e42ba1492c20bf56df850ed3304338c883fd1400047c6",
           "size": 147
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/017_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/017_meshy_check_balance.json",
           "sha256": "63407100dceaac9142230009b14f3438cc061b8ddc5a8cf6f7127b4fffd8b105",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/018_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/018_meshy_download_model.json",
           "sha256": "2635d17b3e1cf3706a4626308bd7f8e963ca5e8df40d20f5b7ff7eefd565945c",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/019_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/019_meshy_download_model.json",
           "sha256": "1c5539681af4da64846d4f621bbfc191839f1df1ba9a543b61c02eedc051dbd7",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/020_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/020_meshy_check_balance.json",
           "sha256": "638875258f9d1c7219a578c54a7ced6af9f23eae2c4b270a83d167789aeeb241",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/021_meshy_animate.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/021_meshy_animate.json",
           "sha256": "3d4acfa91a5bca7f0ac40b69a7752f92b608d87fb3db3a8d8306218feed1a9d1",
           "size": 138
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/022_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/022_meshy_get_task_status.json",
           "sha256": "5e0bff7751b1d972b0c1eb288a8d7ce61343499f0a90f8cf0285d57a8a5f769d",
           "size": 147
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/023_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/023_meshy_check_balance.json",
           "sha256": "12d6fd1df143b07e4be5f3a9fcdedeeb5b87190429f012c2d5f40a2a29f781f2",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/024_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/024_meshy_download_model.json",
           "sha256": "9eba22dddc859e393cf13ca7b22aa11ad9180906170ba958762e60c817023135",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/025_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/025_meshy_download_model.json",
           "sha256": "fceb871514a8827bf770754ca1a41766130adce5b65c81192e6c6309375c89c2",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/026_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/026_meshy_check_balance.json",
           "sha256": "e0e4268c34fe4e231324b4ba8800642e9ad9b3baa84493b42d1b182b36f8f457",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/027_meshy_animate.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/027_meshy_animate.json",
           "sha256": "e30a6b983a0519dc6b6ff5b7dd0c0e52d56564e56e2572090b2c4ccbd423ab61",
           "size": 138
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/028_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/028_meshy_get_task_status.json",
           "sha256": "2794d80b5264d57b4404397a9ab60fda789f32e90b67c98593f0f9f94c664b0e",
           "size": 147
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/029_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/029_meshy_check_balance.json",
           "sha256": "c01e76c9d313f13ec87c72e27470463298e0906df285a0ba075a10a8d1c7f483",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/030_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/030_meshy_download_model.json",
           "sha256": "6385442c5610c345a5ad0923aaeefe772dedad9945d2e217826741a960007f06",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/031_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/031_meshy_download_model.json",
           "sha256": "1797d8fbe7fa59209e7856ed6de23332719ae5d90828c0234a9054c19b2a5ed0",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/032_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/032_meshy_check_balance.json",
           "sha256": "667f92db309894bf3f8ff09943fc232fdc6f3b3048376fb81b25e2285209abd0",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/033_meshy_animate.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/033_meshy_animate.json",
           "sha256": "5358171e56d605abbcdee618e61beb52700286cd3d86791b99af5a1a6edca160",
           "size": 138
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/034_meshy_get_task_status.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/034_meshy_get_task_status.json",
           "sha256": "8ab3a6abfc7976c967e181b5fdc0beb5513e15c24177ef7d843e6bf287fa7425",
           "size": 147
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/035_meshy_check_balance.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/035_meshy_check_balance.json",
           "sha256": "61ad9706e3c8ed554b348533c27d44ef2342f598eb5d1507177807151489729a",
           "size": 148
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/036_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/036_meshy_download_model.json",
           "sha256": "34fcd372b56c5e2ad49388c2092d116dc6d47a1689b27bbe3dec79c00495fbf0",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/037_meshy_download_model.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/037_meshy_download_model.json",
           "sha256": "57d71df786fe900fab4ef7621c9f794261346be071a14aabebdcf6be1f6e5276",
           "size": 149
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/animation_attack_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/animation_attack_preflight.json",
           "sha256": "234d37a07ff6a14233e92d8d33aeac3f7a1baad0f0f1e41a6c11ddfb71eee3c6",
           "size": 194
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/animation_attack_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/animation_attack_reconciliation.json",
           "sha256": "722d546a01f29b899387a94c72998a48738bdfeda981359db5f9fd9b3d7a2e8b",
           "size": 263
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/animation_death_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/animation_death_preflight.json",
           "sha256": "d5f96c1010b6199446581045177cd57c30508e42b9c0e65fe6d9b729fc2f9dc1",
           "size": 193
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/animation_death_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/animation_death_reconciliation.json",
           "sha256": "a64e180f16b9eb2799e8a46c8b58a9e1ca508c246940b7c5863b7857c9ba3e51",
           "size": 262
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/animation_idle_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/animation_idle_preflight.json",
           "sha256": "87a274d594ad70166131b10e6db621f78590cae08f8484418e85943fe3a15b13",
           "size": 193
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/animation_idle_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/animation_idle_reconciliation.json",
           "sha256": "6b956bf048cf124ed8c472e9223918f46520758d34b478f655664d8dcf2d22ed",
           "size": 263
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/generation_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/generation_preflight.json",
           "sha256": "009371d7b0ca3494723f30a0fd5b3f4e3edca3d68091c88da7e18d0b8942efa3",
           "size": 191
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/generation_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/generation_reconciliation.json",
           "sha256": "e10dd117e9de1d73ef098f873de5314f29ffab0fa168a85a31ed2322318a0efa",
           "size": 262
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/rig_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/rig_preflight.json",
           "sha256": "5b994f27af2bd5a98c69eaeacd7dc5d05c7e11ff5c19224b6e1e5b6d4b43beb7",
           "size": 182
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/rig_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/rig_reconciliation.json",
           "sha256": "6021aad8c935e7354d38c93a3658f389b52031aeff70f519db654f83a6e0eca5",
           "size": 240
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/rig_remesh_preflight.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/rig_remesh_preflight.json",
           "sha256": "5b6606d552bffa721408cb433e12124df9da14806c9d75610fa9aeaf2bc89071",
           "size": 189
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/credits/rig_remesh_reconciliation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/credits/rig_remesh_reconciliation.json",
           "sha256": "d5b521d36b06eb0c99d57f3fe5716614cf04ab7703ba80effda127921b5764dc",
           "size": 260
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/tasks/animation_attack.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/tasks/animation_attack.json",
           "sha256": "ddea05e74c624988f37a4f6d50fa4a2ab1467007438035bf4441b8a760e00220",
           "size": 867
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/tasks/animation_death.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/tasks/animation_death.json",
           "sha256": "b01787ffdcd9eac352e393bebb049d871904dcbf56b2a45ae814b5ba37963d0b",
           "size": 866
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/tasks/animation_idle.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/tasks/animation_idle.json",
           "sha256": "ae955ce0a01c214024be44b987b8df411ea6dc81abb9da66c11584689c00ef57",
           "size": 865
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/tasks/generation.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/tasks/generation.json",
           "sha256": "5d7cc6e712bfa254c303756995cdbef710d973f0b40d3d95bd5f51e371f3e9be",
           "size": 901
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/tasks/rig.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/tasks/rig.json",
           "sha256": "a72d45d50c5bfe1e692ff7741149f5fdbe322e1e0a90ab90f497fac37e98f188",
           "size": 857
         },
         {
-          "path": ".tools/3d_pipeline/tests/fixtures/zin_credit_records/zin_orcs_warrior/provider/tasks/rig_remesh.json",
+          "path": ".tools/3d_pipeline/tests/fixtures/tcm_credit_records/tcm_warrior/provider/tasks/rig_remesh.json",
           "sha256": "fb6d40ed24bd2893dbf2c11e187b82532597d91590790ac798652d9e508bceab",
           "size": 894
         },

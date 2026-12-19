@@ -25,7 +25,7 @@ HASHES = Path(__file__).with_name("private_words.sha256")
 LOCAL = Path(__file__).with_name("private_words.local.txt")
 # A word is a run of letters with no letter or digit beside it, so base64 data and hashes do not count.
 LETTERS = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]+(?![A-Za-z0-9])")
-MAX_BYTES = 4 * 1024 * 1024
+MAX_BYTES = 64 * 1024 * 1024
 
 
 def word_hash(word: str) -> str:
