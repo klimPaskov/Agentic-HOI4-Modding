@@ -43,7 +43,8 @@ from lib import tripo_arm_seat as G
 
 UP = np.array([0.0, 1.0, 0.0])  # GLB is y-up; Tripo models face +z at rest
 FRONT = np.array([0.0, 0.0, 1.0])
-ROLE_LEAN = {"idle": 6.0, "move": 20.0, "defend": -8.0, "retreat": 35.0}
+# In the retreat the spear trails, its head back over the shoulder: tipped forward in the run it read as a charge (the levy's review, 2026-12-19).
+ROLE_LEAN = {"idle": 6.0, "move": 20.0, "defend": -8.0, "retreat": -30.0}
 # A bow is held upright in the bow hand, a little forward on the march, tipped well forward and down in defend (lowered).
 BOW_LEAN = {"idle": 0.0, "move": 8.0, "defend": 35.0, "retreat": 20.0}
 THRUST_DOWN = 8.0
@@ -121,13 +122,17 @@ def slerp(a, b, s):
 
 def add_accessor(doc, blob, values):
     values = np.asarray(values, np.float32)
+    scalar = values.ndim == 1
     while len(blob) % 4:
         blob.append(0)
     start = len(blob)
     blob.extend(values.tobytes())
     doc["bufferViews"].append({"buffer": 0, "byteOffset": start, "byteLength": values.nbytes})
-    doc["accessors"].append({"bufferView": len(doc["bufferViews"]) - 1, "componentType": 5126, "count": len(values),
-                             "type": {3: "VEC3", 4: "VEC4"}[values.shape[1]]})
+    accessor = {"bufferView": len(doc["bufferViews"]) - 1, "componentType": 5126, "count": len(values),
+                "type": "SCALAR" if scalar else {3: "VEC3", 4: "VEC4"}[values.shape[1]]}
+    if scalar:  # a time input carries its range (glTF)
+        accessor.update({"min": [float(values.min())], "max": [float(values.max())]})
+    doc["accessors"].append(accessor)
     doc["buffers"][0]["byteLength"] = len(blob)
     return len(doc["accessors"]) - 1
 
@@ -152,13 +157,29 @@ def find_clip(doc, prefix):
     return names[0]
 
 
-def copy_body_motion(doc, target, source):
-    """The `target` clip takes the `source` clip's samplers and channels under its own name."""
+def copy_body_motion(doc, target, source, blob=None):
+    """The `target` clip takes the `source` clip's samplers and channels under its own name, cut to the target's own length (with
+    `blob`): the levy's 368-frame idle made its attack a 15-second thrust."""
 
     src = next(a for a in doc["animations"] if a["name"] == source)
     dst = next(a for a in doc["animations"] if a["name"] == target)
+    end = max((float(np.max(G.get(doc, blob, s["input"]))) for s in dst["samplers"]), default=0.0) if blob is not None else None
     dst["samplers"] = [dict(s) for s in src["samplers"]]
     dst["channels"] = copy.deepcopy(src["channels"])
+    if end is None or end <= 0:
+        return
+    cut_inputs = {}
+    for sampler in dst["samplers"]:
+        times = np.asarray(G.get(doc, blob, sampler["input"]), float).ravel()
+        keep = times <= end + 1e-6
+        if keep.all():
+            continue
+        keep[: max(int(keep.sum()), 1)] = True
+        if sampler["input"] not in cut_inputs:
+            cut_inputs[sampler["input"]] = add_accessor(doc, blob, times[keep])
+        values = np.asarray(G.get(doc, blob, sampler["output"]), float)
+        sampler["output"] = add_accessor(doc, blob, values.reshape(len(times), -1)[keep])
+        sampler["input"] = cut_inputs[sampler["input"]]
 
 
 class Driver:
@@ -262,6 +283,11 @@ SHIELD_ARM_FORWARD = {"idle": 35.0, "move": 35.0, "attack": 40.0, "defend": 45.0
 # Tripo's chop is made for an empty hand and has no wind-up, so the weapon arm is posed here: raised over the shoulder with the forearm
 # folded back in the first third, cut down through the middle, held, and given back to the clip's own arm at the end.
 CUT_KEYS = ((0.0, None, None), (0.12, 130.0, 80.0), (0.3, 175.0, 120.0), (0.45, 70.0, 5.0), (0.65, 50.0, 15.0), (1.0, None, None))
+# A polearm's thrust by the same arm rule, over the idle's body: braced with the forearm level, drawn back, driven forward with the arm
+# almost straight, held, and back to the brace. The defend clip's body under a level spear (the old rule) raised the spear over the head
+# with the shaft across it and made the attack the same clip as the defend (UNIT-ANIM-SAME, the levy, 2026-12-19).
+THRUST_KEYS = ((0.0, None, None), (0.15, 30.0, 60.0), (0.35, -10.0, 85.0), (0.5, 75.0, 12.0), (0.62, 72.0, 15.0), (0.85, 30.0, 60.0),
+               (1.0, None, None))
 CUT_LEAD = 25.0
 CUT_OUT = 15.0  # the arm leans out to its own side by this much, so it clears the head on the way up
 
@@ -290,7 +316,8 @@ def rotate_about(Wt, joints, R, pivot):
 class Cut:
     """Poses the weapon arm for a one-handed cut by `CUT_KEYS`, layered on the attack clip's body."""
 
-    def __init__(self, rig, hand, side):
+    def __init__(self, rig, hand, side, keys=None):
+        self.keys = keys or CUT_KEYS
         names = {n.get("name", "").split(":")[-1]: i for i, n in enumerate(rig.nodes)}
         upper, fore = hand.replace("Hand", "Arm"), hand.replace("Hand", "ForeArm")
         self.ok = all(n in names for n in (upper, fore, hand, "Hips"))
@@ -309,7 +336,8 @@ class Cut:
     def at(self, s):
         """(weight, upper arm angle, elbow bend) at share `s` of the clip."""
 
-        for (s0, a0, b0), (s1, a1, b1) in zip(CUT_KEYS, CUT_KEYS[1:]):
+        keys = getattr(self, "keys", CUT_KEYS)
+        for (s0, a0, b0), (s1, a1, b1) in zip(keys, keys[1:]):
             if s <= s1:
                 x = smooth((s - s0) / max(s1 - s0, 1e-9))
                 if a0 is None:
@@ -811,10 +839,8 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
     doc, blob = G.read_glb(src)
     names = {role: find_clip(doc, clip) for role, clip in clips.items()}
     polearm, bow = weapon_class == "polearm", weapon_class == "bow"
-    if polearm:
-        copy_body_motion(doc, names["attack"], names[thrust_from])
-    if not polearm:  # a cut or a shot is posed by rule over the idle's body: Tripo's chop folds the whole body forward and hid the blow
-        copy_body_motion(doc, names["attack"], names["idle"])
+    # A thrust, a cut or a shot is posed by rule over the idle's body: Tripo's chop folds the whole body forward and hid the blow
+    copy_body_motion(doc, names["attack"], names["idle"], blob)
     G.write_glb(out, doc, blob)  # the rig reads the attack's new body motion
     other = "LeftHand" if "Right" in hand else "RightHand"
     bite = fill_shield_bite(doc, blob, out, other) if any(n.get("name") == "tripo_part_2" for n in doc["nodes"]) else 0
@@ -830,7 +856,7 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
     sd = ShieldDriver(cc.Rig(str(out), "tripo_part_0", "tripo_part_2"), other) if has_shield else None
     tracks_by = {n: t for n, t, e in rig.clips()}
     report = {"height": d.H, "release_frame": release_frame, "class": weapon_class, "shield_bite_vertices": bite,
-              "thrust_from": names[thrust_from] if polearm else None, "clips": {}}
+              "thrust_from": None, "clips": {}}
     role_of = {name: role for role, name in names.items()}
     for anim in doc["animations"]:
         name = anim["name"]
@@ -843,8 +869,8 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
         tracks = tracks_by[name]
         T, Q = [], []
         cut = None
-        if role == "attack" and end > 0 and weapon_class != "polearm":
-            cut = (Draw if bow else Cut)(rig, hand, d.side)
+        if role == "attack" and end > 0:
+            cut = Draw(rig, hand, d.side) if bow else Cut(rig, hand, d.side, THRUST_KEYS if polearm else None)
         elif role == "defend" and end > 0 and bow:
             cut = Draw(rig, hand, d.side, LOWER_KEYS)
         cut = cut if cut is not None and cut.ok else None
@@ -884,7 +910,9 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
             if role == "attack" and end > 0 and not bow:
                 s = float(t) / end
                 w = smooth(s / BLEND_SHARE) * (1 - smooth((s - (1 - BLEND_SHARE)) / BLEND_SHARE))
-                if cut is not None:
+                if cut is not None and polearm:
+                    w, A = cut.at(s)[0], d.level(Wt)
+                elif cut is not None:
                     w, A = cut.weapon(d, Wt, s)
                 else:
                     A = d.level(Wt) if polearm else d.swing(Wt)

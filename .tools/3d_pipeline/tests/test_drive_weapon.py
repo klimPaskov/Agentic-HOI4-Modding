@@ -142,6 +142,24 @@ class CutRuleTest(unittest.TestCase):
         self.assertLess(worst, 20.0)
 
 
+class ThrustRuleTest(unittest.TestCase):
+    def test_the_thrust_draws_back_then_drives_level(self):
+        # The polearm's attack: braced with the forearm level, drawn back with the elbow behind, driven out with the arm nearly straight.
+        cut = D.Cut.__new__(D.Cut)
+        cut.keys = D.THRUST_KEYS
+        _w, brace_upper, brace_bend = cut.at(0.15)
+        _w, back_upper, _b = cut.at(0.35)
+        w, out_upper, out_bend = cut.at(0.5)
+        self.assertEqual(w, 1.0)
+        self.assertLess(back_upper, 0.0)  # the elbow goes behind the body
+        self.assertAlmostEqual(brace_upper + brace_bend, 90.0, delta=5.0)  # forearm level
+        self.assertAlmostEqual(out_upper + out_bend, 90.0, delta=5.0)
+        self.assertLess(out_bend, 20.0)  # arm nearly straight at the blow
+
+    def test_a_retreating_spear_trails(self):
+        self.assertLess(D.ROLE_LEAN["retreat"], 0.0)
+
+
 class DrawRuleTest(unittest.TestCase):
     """The bow's shot aims the bow arm ahead and holds a full draw through the middle, and gives both arms back at the ends."""
 
