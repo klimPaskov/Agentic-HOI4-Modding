@@ -232,6 +232,8 @@ def cut_shield(c, mask, other) -> None:
 
     body = c.body
     in_shield = np.array([all(mask[i] for i in p.vertices) for p in body.data.polygons])
+    crumbs = SP.shield_crumbs(c.rest_coords, [tuple(p.vertices) for p in body.data.polygons], in_shield)  # its surface the mask missed
+    in_shield |= crumbs
     shield = body.copy()
     shield.data = body.data.copy()
     bpy.context.scene.collection.objects.link(shield)
@@ -249,7 +251,7 @@ def cut_shield(c, mask, other) -> None:
     c.rest_coords = GW.world_array(body, GW.mesh_coords(body))
     c.groups = GW.dominant_groups(body)
     c.report["other_hand_piece"] = {"hand": other, "cut_to": SHIELD_PART, "bone": SHIELD_BONE, "vertices": len(world),
-                                    "faces": int(in_shield.sum())}
+                                    "faces": int(in_shield.sum()), "crumb_faces": int(crumbs.sum())}
 
 
 def bind_shield(c) -> None:

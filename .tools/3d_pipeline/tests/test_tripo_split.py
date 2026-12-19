@@ -83,6 +83,30 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class ShieldCrumbsTest(unittest.TestCase):
+    def test_crumbs_on_the_shield_go_with_it_and_the_arm_stays(self):
+        # A shield disc of 40 faces, a 4-face crumb on its surface left out of the strap mask, and an arm tube beside the
+        # disc: the crumb goes with the shield (it drifted 4.9% of the height left on the forearm), the arm stays (it is the body).
+        angles = np.linspace(0, 2 * np.pi, 21)[:-1]
+        disc = np.array([[0.0, 0.3, 0.6]] + [[0.15 * np.cos(a), 0.3, 0.6 + 0.15 * np.sin(a)] for a in angles])
+        disc_faces = [(0, 1 + k, 1 + (k + 1) % 20) for k in range(20)] * 2
+        crumb = disc[[0, 1, 2, 3, 4]] + [0.0, 0.0005, 0.0]
+        crumb_faces = [(21, 22, 23), (21, 23, 24), (21, 24, 25), (21, 25, 22)]
+        arm, arm_tris = tube(0.0, 0.2, 0.3, 0.6, 0.04, 5, sides=8)
+        rest = np.vstack([disc, crumb, arm, [[0.0, 0.0, 0.0], [0.0, 0.0, 1.0]]])
+        faces = disc_faces + crumb_faces + [tuple(int(v) + 26 for v in f) for f in arm_tris] + [(len(rest) - 2, len(rest) - 1, 26)]
+        in_shield = np.array([True] * len(disc_faces) + [False] * (len(faces) - len(disc_faces)))
+        extra = S.shield_crumbs(rest, faces, in_shield)
+        self.assertTrue(extra[len(disc_faces):len(disc_faces) + 4].all())
+        self.assertFalse(extra[len(disc_faces) + 4:].any())
+        self.assertFalse(extra[:len(disc_faces)].any())
+
+    def test_a_small_piece_off_the_shield_stays(self):
+        rest = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.5, 0.5, 0.5], [0.6, 0.5, 0.5], [0.5, 0.6, 0.5]])
+        extra = S.shield_crumbs(rest, [(0, 1, 2), (3, 4, 5)], np.array([True, False]))
+        self.assertFalse(extra.any())
+
+
 class HaftGapTest(unittest.TestCase):
     def test_the_gap_in_the_fist_is_found(self):
         low, _ = tube(0, 0, 0.0, 0.45, 0.01, 46)

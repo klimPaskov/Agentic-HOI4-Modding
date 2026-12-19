@@ -25,7 +25,7 @@ The rule, decided on the rest pose:
 
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, List, Sequence
 
 import numpy as np
 
@@ -154,6 +154,60 @@ def find_strapped(rest: np.ndarray, family_weight: np.ndarray, segment: tuple, t
         if off[members].max() >= STRAP_REACH_SHARE * height:
             keep |= members
     return keep[weld]
+
+
+CRUMB_MAX_FACES = 64
+CRUMB_REACH_SHARE = 0.005
+
+
+def shield_crumbs(rest: np.ndarray, faces: Sequence[Sequence[int]], in_shield: np.ndarray) -> np.ndarray:
+    """The faces the shield cut must take as well: each small piece left in the body (at most `CRUMB_MAX_FACES` faces, joined over welded
+    vertices) whose every vertex lies within `CRUMB_REACH_SHARE` of the height of a shield vertex. The strap mask misses such crumbs of the
+    shield's own surface, and left in the body on the forearm they drift off the shield as it turns: on a total conversion mod's spear levy
+    (2026-12-19) two 4-face pieces and one 22-face piece, all within 0.02% of the shield, drifted 4.9% of the height in the idle (UNIT-LOOSE-PART),
+    and bound to the shield they stayed at 0.02%. The body's own pieces are never this small, and a forearm under the shield is one piece
+    with the arm."""
+
+    rest = np.asarray(rest, float)
+    in_shield = np.asarray(in_shield, bool)
+    extra = np.zeros(len(faces), bool)
+    if not in_shield.any() or in_shield.all():
+        return extra
+    height = float(np.ptp(rest[:, 2])) or 1.0
+    key = np.round(rest / (1e-5 * height)).astype(np.int64)
+    _unique, weld = np.unique(key, axis=0, return_inverse=True)
+    weld = weld.ravel()
+    shield_points = rest[sorted({v for f, inside in zip(faces, in_shield) if inside for v in f})]
+    parent = list(range(len(faces)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    owner: Dict[int, int] = {}
+    for index, face in enumerate(faces):
+        if in_shield[index]:
+            continue
+        for v in face:
+            other = owner.setdefault(int(weld[v]), index)
+            ra, rb = find(other), find(index)
+            if ra != rb:
+                parent[rb] = ra
+    pieces: Dict[int, List[int]] = {}
+    for index in range(len(faces)):
+        if not in_shield[index]:
+            pieces.setdefault(find(index), []).append(index)
+    reach = CRUMB_REACH_SHARE * height
+    for members in pieces.values():
+        if len(members) > CRUMB_MAX_FACES:
+            continue
+        vertices = sorted({v for i in members for v in faces[i]})
+        gaps = np.linalg.norm(rest[vertices][:, None] - shield_points[None], axis=2).min(axis=1)
+        if float(gaps.max()) <= reach:
+            extra[members] = True
+    return extra
 
 
 GAP_SEARCH_SHARE = 0.15
