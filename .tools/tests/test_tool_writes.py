@@ -126,7 +126,7 @@ class HookTest(unittest.TestCase):
 		with patch.object(sys, "stdin", stdin), redirect_stdout(io.StringIO()) as out:
 			status = tool_writes.main(["--hook", "post-tool"], root=self.root)
 		self.assertEqual(status, 0)
-		self.assertEqual(out.getvalue(), "")
+		self.output = out.getvalue()
 		return tool_writes.recorded(self.root)
 
 	def test_paths_come_from_the_input_and_the_response(self):
@@ -148,6 +148,21 @@ class HookTest(unittest.TestCase):
 				json.dumps({"status": "error"}), {"is_error": True, "content": []}):
 			self.assertEqual(self.hook({"tool_name": EVENT_TOOL, "tool_input": {"relativePath": "events/a.txt"},
 				"tool_response": response}), set())
+			note = json.loads(self.output)["hookSpecificOutput"]
+			self.assertEqual(note["hookEventName"], "PostToolUse")
+			self.assertIn("The file is unchanged", note["additionalContext"])
+			self.assertIn("hand-edits.md", note["additionalContext"])
+
+	def test_a_refusal_names_its_status_and_code(self):
+		self.hook({"tool_name": EVENT_TOOL, "tool_input": {"relativePath": "common/national_focus/a.txt"},
+			"tool_response": {"content": [{"type": "text", "text": json.dumps(
+				{"status": "blocked", "code": "FOCUS_GAMEPLAY_REFERENCE_MISSING"})}]}})
+		self.assertIn("status blocked, code FOCUS_GAMEPLAY_REFERENCE_MISSING", self.output)
+
+	def test_an_ok_write_says_nothing(self):
+		self.hook({"tool_name": EVENT_TOOL, "tool_input": {"relativePath": "events/a.txt"},
+			"tool_response": json.dumps({"status": "ok"})})
+		self.assertEqual(self.output, "")
 
 	def test_a_preview_records_nothing(self):
 		self.assertEqual(self.hook({"tool_name": EVENT_TOOL, "tool_input": {"relativePath": "events/a.txt", "apply": False},

@@ -132,6 +132,26 @@ def refused(response: Any) -> bool:
 	return False
 
 
+def refusal_note(tool: str, response: Any) -> str:
+	"""The line a refused write puts in front of the agent: the file did not change, fix the input, never write it by hand."""
+	status, code = "error", ""
+	for text in response_texts(response):
+		try:
+			data = json.loads(text)
+		except ValueError:
+			continue
+		if isinstance(data, dict):
+			status = str(data.get("status") or status)
+			for key in ("code", "reasonCode", "errorCode"):
+				if isinstance(data.get(key), str):
+					code = data[key]
+					break
+	name = tool.split("__")[-1]
+	return (f"{name} refused the write (status {status}" + (f", code {code}" if code else "") + "). The file is unchanged."
+		" Fix what the response names and call the tool again. Writing the same file by hand is a bypass, not a fix:"
+		" if the tool cannot express it, list the path in docs/mod/hand-edits.md with the refusal code as the reason.")
+
+
 def append_record(root: Path, tool: str, paths: Iterable[str]) -> None:
 	listed = sorted(set(paths))
 	if not listed:
@@ -144,7 +164,7 @@ def append_record(root: Path, tool: str, paths: Iterable[str]) -> None:
 
 
 def hook_post_tool(payload: Dict[str, Any], root: Path) -> None:
-	"""Record the covered paths of a write call that answered ok. Never raises."""
+	"""Record the covered paths of a write call that answered ok, or tell the agent a refused write changed nothing. Never raises."""
 	tool = str(payload.get("tool_name") or "")
 	if not re.search(r"hoi4_.*_(write|rewrite)$", tool):
 		return
@@ -153,6 +173,7 @@ def hook_post_tool(payload: Dict[str, Any], root: Path) -> None:
 		return  # a preview writes nothing
 	response = payload.get("tool_response")
 	if refused(response):
+		print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": refusal_note(tool, response)}}))
 		return
 	cwd = payload.get("cwd")
 	base = Path(cwd) if isinstance(cwd, str) and cwd else root
