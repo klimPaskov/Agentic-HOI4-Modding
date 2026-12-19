@@ -1344,6 +1344,17 @@ def agent_tools_command(repo_root: Path) -> Optional[str]:
 		return None
 
 
+def agent_tools_args(repo_root: Path) -> List[str]:
+	"""The arguments `.mcp.json` passes to the `hoi4_agent_tools` command. HOI4 Agentic Setup registers the server as
+	`node <entry script>`, so the command alone is a bare `node` that waits on its input and never answers."""
+	try:
+		servers = json.loads((repo_root / ".mcp.json").read_text(encoding="utf-8")).get("mcpServers", {})
+		args = servers["hoi4_agent_tools"].get("args") or []
+	except (OSError, ValueError, KeyError, TypeError, AttributeError):
+		return []
+	return [str(arg) for arg in args] if isinstance(args, list) else []
+
+
 def installed_package_version(found: str) -> Optional[str]:
 	"""Offline and fast: the version of the npm package a resolved command starts (the Windows shim folder's
 	node_modules, or the package that a symlinked command points into)."""
@@ -1363,13 +1374,14 @@ def installed_package_version(found: str) -> Optional[str]:
 	return None
 
 
-def served_version(found: str, repo_root: Path, timeout: float = 90) -> Optional[str]:
-	"""Start the server the way a client does, send `initialize` and return the version it answers itself."""
+def served_version(found: str, repo_root: Path, timeout: float = 15, args: Sequence[str] = ()) -> Optional[str]:
+	"""Start the server the way a client does (its command with its `.mcp.json` arguments), send `initialize` and return
+	the version it answers itself. A server that does not answer within `timeout` seconds counts as unknown."""
 	hello = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18",
 		"capabilities": {}, "clientInfo": {"name": "check-doctor", "version": "1"}}}) + "\n"
 	environment = {**os.environ, "HOI4_AGENT_TOOLS_PROFILES": "all"}
 	try:
-		process = subprocess.Popen([found], cwd=repo_root, env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+		process = subprocess.Popen([found, *args], cwd=repo_root, env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
 			stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
 	except OSError:
 		return None
@@ -1424,7 +1436,11 @@ def agent_tools_version_item(repo_root: Path, start_server: bool = True) -> Any:
 		return Item("HOI4 Agent Tools version", False, False, f"`{command}` not found (changed-file script validation)",
 			f"install it with HOI4 Agentic Setup or `{AGENT_TOOLS_FIX}`")
 	pin = agent_tools_pin(repo_root)
-	version = (served_version(found, repo_root) if start_server else None) or installed_package_version(found)
+	args = agent_tools_args(repo_root)
+	# With `node <entry script>`, the package is the one the script lies in, not one beside node.
+	script = next((arg for arg in args if Path(arg).is_file()), None)
+	version = ((served_version(found, repo_root, args=args) if start_server else None)
+		or (installed_package_version(script) if script else None) or installed_package_version(found))
 	if pin and version and version != pin:
 		return Item("HOI4 Agent Tools version", False, False, f"{found} answers {version}, this kit pins {pin}" + (
 			" (an older copy comes first on PATH, or the install is old)" if version_older(version, pin) else ""),
