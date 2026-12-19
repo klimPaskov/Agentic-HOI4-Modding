@@ -34,6 +34,10 @@ WEAPON_BONE = "Weapon"
 # `tripo.weapon.source` "fused": the weapon stays in the body mesh as Tripo modelled and rigged it, with no part, no bone and no grip
 # stage (the armed method trial of 2026-12-05: a Smart Mesh body rigged whole ranked first in a blind review, docs/3d-units.md).
 FUSED = "fused"
+# `tripo.weapon.source` "split": the weapon was generated in the hand in one Tripo model, and tripo/split_weapon.py cuts it out of the rigged
+# body onto its own `Weapon` bone and gives it the grip stage's hold, clearance and drop (the weapon-in-hand trial of 2026-12-19,
+# docs/3d-units.md). The stage's result is a separately modelled weapon to the intake: part tripo_part_1 on bone Weapon, let go in the death.
+SPLIT = "split"
 FUSED_CARD_MESSAGE = (
     "tripo.weapon.source is \"fused\": the card has no steps for it yet. Follow docs/3d-units.md, Armed units, \"The weapon kept in the "
     "body\", step by step, and run tripo/arm_unit.py at its step 6.")
@@ -111,6 +115,12 @@ def is_fused(spec: Dict[str, Any]) -> bool:
     """An armed job whose weapon stays in the body mesh (`tripo.weapon.source` "fused"): no part, no bone, no grip stage."""
 
     return is_armed(spec) and ((spec.get("tripo") or {}).get("weapon") or {}).get("source") == FUSED
+
+
+def is_split(spec: Dict[str, Any]) -> bool:
+    """An armed job whose weapon was generated in the hand and is cut out by tripo/split_weapon.py (`tripo.weapon.source` "split")."""
+
+    return is_armed(spec) and ((spec.get("tripo") or {}).get("weapon") or {}).get("source") == SPLIT
 
 
 def is_winged(spec: Dict[str, Any]) -> bool:
@@ -248,11 +258,14 @@ def _weapon_problems(weapon: Dict[str, Any]) -> List[str]:
     found: List[str] = []
     if weapon.get("hand") not in HANDS:
         found.append(HAND_MESSAGE)
-    if weapon.get("source") == FUSED:
+    if weapon.get("source") in (FUSED, SPLIT):
         stray = [key for key in ("part", "bone", "grip_options") if key in weapon]
-        if stray:
+        if stray and weapon.get("source") == FUSED:
             found.append(f"a fused weapon has no {', '.join(stray)}: it stays in the body mesh with Tripo's own weights. Remove them, or "
                          "make the weapon its own model and drop \"source\"")
+        elif stray:
+            found.append(f"a split weapon has no {', '.join(stray)}: tripo/split_weapon.py finds it in the hand and names it "
+                         f"{WEAPON_PART} on bone {WEAPON_BONE}. Remove them")
         if not str(weapon.get("name") or "").strip():
             found.append("tripo.weapon.name names the weapon as the picture shows it, for example \"great axe\"")
         return found
@@ -331,6 +344,19 @@ def grip_command(spec: Dict[str, Any], files: Dict[str, Path], clips: Dict[str, 
         "--hold-clips", ",".join(held), "--hold-fade-clips", clips[FADE_ROLE], "--release-clips", clips[DROP_ROLE],
         "--clearance-clips", ",".join(clips[role] for role in ROLES),
         *_options(weapon, WEAPON_OPTIONS),
+    ]
+
+
+def split_command(spec: Dict[str, Any], files: Dict[str, Path], clips: Dict[str, str], blender: str, stage: Path) -> List[str]:
+    """The split stage's command line (tripo/split_weapon.py): the weapon cut out of the body in the job's hand, then the grip stage's hold in
+    idle, move, defend and retreat, the hold that fades as the attack starts, the drop at the death's fall and the clearance in every role."""
+
+    out = files["gripped"] if has_shield(spec) else files["rigged"]
+    return [
+        blender, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(stage), "--",
+        str(files["body"]), "--out", str(out), "--report", str(files["grip_report"]), "--hand", weapon_hand(spec),
+        "--hold-clips", ",".join(clips[role] for role in HOLD_ROLES), "--hold-fade-clips", clips[FADE_ROLE],
+        "--release-clips", clips[DROP_ROLE], "--clearance-clips", ",".join(clips[role] for role in ROLES),
     ]
 
 

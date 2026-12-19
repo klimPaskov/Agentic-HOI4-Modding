@@ -387,7 +387,7 @@ def rigid_part_args(config: Dict[str, Any], files: Dict[str, Path]) -> List[str]
     out: List[str] = []
     weapon = config.get("weapon")
     if weapon and weapon.get("source") != "fused":  # a fused weapon stays in the body with Tripo's own weights
-        pair = f"{weapon['part']}={weapon['bone']}"
+        pair = f"{weapon.get('part', 'tripo_part_1')}={weapon.get('bone', 'Weapon')}"  # a split weapon takes the grip stage's names
         if weapon.get("source") == "twin":
             out += ["--rigid-from-twin", str(files["segmented"]), pair]
         else:

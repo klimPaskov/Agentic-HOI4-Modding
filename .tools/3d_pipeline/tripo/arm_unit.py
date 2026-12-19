@@ -59,14 +59,17 @@ def plan(spec: dict, slug: str, blender: str, job_root: Optional[Path] = None) -
     if found:
         raise ValueError("The job entry is not ready:\n- " + "\n- ".join(found))
     files = tripo_card.armed_files(job_root or resolve_job_root(slug), slug)
-    wanted = ["body"] + ([] if tripo_card.is_fused(spec) else ["weapon"]) + (["shield"] if tripo_card.has_shield(spec) else [])
+    wanted = ["body"] + ([] if tripo_card.is_fused(spec) or tripo_card.is_split(spec) else ["weapon"]) + (["shield"] if tripo_card.has_shield(spec) else [])
     missing = [str(files[key]) for key in wanted if not files[key].is_file()]
     if missing:
         raise FileNotFoundError("Save the Tripo exports first (the card's export steps): " + ", ".join(missing))
     clips = tripo_card.role_clips(spec, clip_names(files["body"]))
     if tripo_card.is_fused(spec):
         return []  # the weapon stays in the body: no stage runs, main() copies the body to the inbox
-    commands = [tripo_card.grip_command(spec, files, clips, blender, HERE / "grip_weapon.py")]
+    if tripo_card.is_split(spec):  # the weapon was generated in the hand: cut it out, then hold, clear and drop it (tripo/split_weapon.py)
+        commands = [tripo_card.split_command(spec, files, clips, blender, HERE / "split_weapon.py")]
+    else:
+        commands = [tripo_card.grip_command(spec, files, clips, blender, HERE / "grip_weapon.py")]
     if tripo_card.has_shield(spec):
         commands.append(tripo_card.shield_command(spec, files, clips, blender, HERE / "shield_stage.py"))
     return commands
