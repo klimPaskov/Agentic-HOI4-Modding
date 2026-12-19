@@ -54,6 +54,7 @@ Rules and consequences (Map modding, section Provinces):
 - Province errors you will meet: X crossing (four provinces meeting at a corner), TOO LARGE BOX (width or height over one eighth of the map, or two provinces sharing a colour), fewer than 8 pixels, "Prov N has no continent" (also caused by LF instead of CRLF endings), "has no pixels in provinces.bmp".
 - Keep the province count low; the wiki cites an integer overflow in border drawing at roughly 65,536 borders (around 21,000 provinces). Vanilla has 13,414 definitions (reported by `hoi4_map_inspect`).
 - Provincial terrain (combat and movement) comes from `definition.csv` for land and from the strategic region for sea (`naval_terrain = <terrain>`); graphical terrain in `terrain.bmp` is cosmetic. Terrain categories live in `GAME/common/terrain/00_terrain.txt` (`categories = { ... }`, with `is_water`, `naval_terrain`, `movement_cost`, `combat_width`, `buildings_max_level`) and graphical terrain in its `terrain = { ... }` block.
+- After a change that turns sea into land or adds a state, load the game and read `error.log` for that state's buildings and provinces before anything else is built on it. Give that change its own load test.
 
 ## Strategic regions and weather
 

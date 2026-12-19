@@ -13,6 +13,7 @@
 	python -B .tools/check.py gate                       # may a whole-mod build stop? (docs/mod/ledger.json; see audits/mod_gate.py)
 	python -B .tools/check.py model-ceiling              # no agent pins a model above sonnet and the ceiling hooks are registered
 	python -B .tools/check.py map-guard                  # a map write passes the baseline of a full map inspect (audits/map_guard.py)
+	python -B .tools/check.py tool-writes --record <path>... --tool <name>   # record a write-tool write by hand (clients without hooks)
 	python -B .tools/check.py checkpoint-guard           # no write while a checkpoint reply is unrecorded (audits/checkpoint_guard.py)
 
 `quick` runs only the checks whose inputs the changed paths can affect and reports only
@@ -47,6 +48,9 @@ Checks (rule ids and levels are defined by each tool; see `.tools/lib/report.py`
                    picture places, negative sizes read as the parent's size (hoi4-scripted-gui)
 - previews         `preview/preview.py`                    a window file that is not committed has a render that passed
                    its quality review after the change (the Claude Code Stop hook also covers this session's commits)
+- tool-writes      `audits/tool_writes.py`                 a new or changed events, ideas, characters, decisions, technologies, focus,
+                   localisation or country-history file was written by an Agent Tools write tool (recorded by the
+                   PostToolUse hook in `.hoi4-agent/tool-writes.jsonl`) or is listed with a reason in `docs/mod/hand-edits.md`
 - gfx              `gfx/gfx.py audit`                      frame strips, flag ladder, achievement size, runtime binaries,
                    profiled icon families and report-image provenance
 - shelf            `audits/audit_shelf.py`                 vanilla reference shelf, its catalog and documents, and the 40
@@ -177,7 +181,7 @@ def run_guidance(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[st
 	if completed.returncode not in (0, 1) or (completed.returncode == 1 and not findings):
 		tail = (completed.stderr or completed.stdout).strip().splitlines()[-3:]
 		return findings, f"check_guidance_size.py exited {completed.returncode}: {' | '.join(tail)}"
-	# Tripo and RunPod links in docs and agent texts carry the referral code (check_referral_links.py).
+	# Tripo, RunPod and Meshy links in docs and agent texts carry the referral code (check_referral_links.py).
 	referral = subprocess.run([sys.executable, "-B", str(TOOLS / "sync" / "check_referral_links.py")],
 		cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
 	for line in referral.stdout.splitlines():
@@ -216,6 +220,22 @@ def run_previews(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[st
 	except Exception as error:  # noqa: BLE001 - report any failure as a check that could not run
 		return [], f"previews: {error}"
 	return [Finding("previews", "PREVIEW-WINDOW-UNREVIEWED", "error", path, 0, message) for path, message in found], None
+
+
+def run_tool_writes(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[str]]:
+	"""A mod file of a covered type needs an Agent Tools write tool or a `docs/mod/hand-edits.md` line (`audits/tool_writes.py`)."""
+	from audits import tool_writes
+	rows, note = tool_writes.check_findings(REPO_ROOT, paths)
+	findings = [Finding("tool-writes", rule, level, path, 0, message) for rule, level, path, message in rows]
+	if note:
+		findings.append(Finding("tool-writes", "WRITE-BYPASS-SKIPPED", "review", ".mcp.json", 0, f"not checked: {note}"))
+	return findings, None
+
+
+def run_mcp_paths(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[str]]:
+	"""Each MCP server in `.mcp.json` points at files that exist (`audits/mcp_paths.py`)."""
+	from audits import mcp_paths
+	return [Finding("mcp-paths", rule, level, path, 0, message) for rule, level, path, message in mcp_paths.check_findings(REPO_ROOT, paths)], None
 
 
 def generator_prefixes() -> Tuple[str, ...]:
@@ -352,6 +372,9 @@ CHECKS = (
 	Check("gui-rules", ("interface/",), True,
 		run_report_tool("gui-rules", "audits/audit_gui_rules.py")),
 	Check("previews", ("interface/",), True, run_previews),
+	Check("mcp-paths", (".mcp.json",), True, run_mcp_paths),
+	Check("tool-writes", ("common/", "events/", "history/", "localisation/", "docs/mod/hand-edits.md", ".hoi4-agent/"), True,
+		run_tool_writes),
 	Check("gfx", ("gfx/", "interface/", "sound/", "music/"), True,
 		run_report_tool("gfx", "gfx/gfx.py", ("audit",))),
 	Check("shelf", (".claude/skills/hoi4-feature-assets/assets/", ".tools/gfx/", ".tools/audits/audit_shelf.py"), True,
@@ -467,7 +490,7 @@ def print_report(checks: Sequence[Check], outcomes: Sequence[Tuple[List[Finding]
 # skip the virtual-environment relaunch: the completion gate, the planning round and autonomy level, the model ceiling,
 # and the map write guard (a map write hands back the baseline of a full map inspect).
 HOOK_MODES = {"gate": "mod_gate", "plan": "mod_plan", "model-ceiling": "model_ceiling", "map-guard": "map_guard",
-	"game-load": "game_load", "checkpoint-guard": "checkpoint_guard"}
+	"game-load": "game_load", "checkpoint-guard": "checkpoint_guard", "tool-writes": "tool_writes"}
 
 
 def main() -> int:
@@ -480,7 +503,7 @@ def main() -> int:
 	if relaunched is not None:
 		return relaunched
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard"))
+	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard", "tool-writes"))
 	parser.add_argument("--paths", nargs="+", metavar="PATH", help="quick: check these paths instead of the git changes")
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")
@@ -492,7 +515,8 @@ def main() -> int:
 	arguments = parser.parse_args()
 
 	if arguments.mode == "doctor":
-		return doctor.run(REPO_ROOT, (), arguments.save_game_dir)
+		from audits import mod_gate  # the Agent Tools that really starts, asked for its version (kit-only, not shared)
+		return doctor.run(REPO_ROOT, (mod_gate.agent_tools_version_item(REPO_ROOT),), arguments.save_game_dir)
 	if arguments.mode == "setup":
 		status = setup.run(REPO_ROOT, arguments.save_game_dir, not arguments.no_install)
 		synced = finish_setup()
@@ -543,9 +567,26 @@ def main() -> int:
 			"not_run": not_run,
 			"findings": to_json(sorted(all_findings, key=lambda f: (f.check, f.path, f.line, f.rule, f.message))),
 		}, indent=2, sort_keys=True), encoding="utf-8")
-	if failures:
-		return 2
-	return 1 if any(finding.level == "error" for finding in all_findings) else 0
+	return finish(arguments.mode, failures, all_findings, not_run)
+
+
+def finish(mode: str, failures: List[str], findings: List[Finding], not_run: Dict[str, str]) -> int:
+	"""Print the result line and return the exit code: 2 when a required check could not run, 1 on an error, else 0."""
+	errors = sum(1 for finding in findings if finding.level == "error")
+	code = 2 if failures else 1 if errors else 0
+	print(result_line(mode, code, errors, len(not_run)))
+	return code
+
+
+def result_line(mode: str, code: int, errors: int, not_run: int) -> str:
+	"""The last line of a run: the result and the exit code, so output cut to its tail (`| tail`) still shows them,
+	because a pipe reports the exit code of its last command, not this one."""
+	# No error count when nothing was found and a check did not run: "0 errors" would read as a pass.
+	parts = [f"{errors} error{'s' if errors != 1 else ''}"] if errors or not not_run else []
+	if not_run:
+		parts.append(f"{not_run} check{'s' if not_run != 1 else ''} did not run")
+	verdict = "FAILED" if code else "INCOMPLETE (a check that did not run is not a pass)" if not_run else "PASSED"
+	return f"check.py {mode}: {verdict}, exit {code}: " + ", ".join(parts)
 
 
 if __name__ == "__main__":

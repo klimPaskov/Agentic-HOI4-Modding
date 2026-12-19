@@ -19,7 +19,7 @@ from tripo import static_model
 
 
 class StaticRegistrationTests(unittest.TestCase):
-    def files(self, kind: str = "vehicle") -> dict:
+    def files(self, kind: str = "vehicle", roles=("idle", "move"), one_piece: bool = False) -> dict:
         contract = sk.kind_contract(kind)
         reference = contract["entity"]["reference"]
         with tempfile.TemporaryDirectory() as folder:
@@ -28,7 +28,7 @@ class StaticRegistrationTests(unittest.TestCase):
             (game / "gfx" / "entities" / "vanilla.asset").write_text(
                 f'entity = {{\n\tname = "{reference}"\n\tpdxmesh = "vanilla_mesh"\n\tstate = {{ name = "idle" animation = "idle" }}\n'
                 f'\tstate = {{ name = "move" animation = "move" }}\n\tscale = 1\n}}\n', encoding="utf-8")
-            return static_model.registration("tank_t", kind, contract, ["idle", "move"], [], game)
+            return static_model.registration("tank_t", kind, contract, list(roles), [], game, one_piece=one_piece)
 
     def test_the_mesh_animations_and_entity_are_three_files(self) -> None:
         files = self.files()
@@ -56,6 +56,21 @@ class StaticRegistrationTests(unittest.TestCase):
         self.assertEqual(wiring.model_folder(registration), f"{static_model.FOLDERS['vehicle']}/tank_t")
         self.assertIn("objectTypes", "objectTypes = {\n" + registration.gfx_block + "\n}")
         self.assertNotIn("objectTypes", registration.gfx_block)
+
+    def death_state(self, one_piece: bool) -> str:
+        entity = self.files(roles=("idle", "move", "death"), one_piece=one_piece)["gfx/entities/tank_t.asset"]
+        start = entity.index('name = "death"')
+        return entity[start:entity.index("\n\t}", start) if "\n\t}" in entity[start:] else len(entity)]
+
+    def test_a_one_piece_tanks_death_explodes_and_burns(self) -> None:
+        # vanilla's 4-degree death tilt alone read as the idle to fresh reviews (2026-12-18)
+        death = self.death_state(True)
+        self.assertIn('particle = "vehicle_explode_effect"', death)
+        self.assertIn('particle = "building_fire_particle"', death)
+        self.assertIn('soundeffect = "explosion_big"', death)
+
+    def test_a_cut_tanks_death_throws_the_turret_without_the_blast(self) -> None:
+        self.assertNotIn("vehicle_explode_effect", self.death_state(False))
 
     def test_a_death_clip_gets_a_death_state(self) -> None:
         contract = sk.kind_contract("vehicle")

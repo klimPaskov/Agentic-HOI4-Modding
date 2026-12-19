@@ -61,7 +61,7 @@ Provider: HOI4 Live Tools when HOI4 Agentic Setup installed it (Windows and macO
 ### Character portraits
 
 - Use `hoi4-portrait-production` and `hoi4_portrait_creator` for every character portrait.
-- The portrait worker researches and archives grounded sources, creates and wires explicit source placeholders, and validates the user-supplied final from the configured Cloud, Local or RunPod route.
+- The portrait worker researches and archives grounded sources, creates and wires explicit source placeholders, and validates the user-supplied final from the configured local ComfyUI or RunPod route.
 - The user runs the selected grounded-subject provider workflow. Agents never operate RunPod.
 - For fictional or impossible portraits, the worker uses the selected image-generation route, processes PNG and DDS variants, installs portrait-specific wiring, and writes manifests and handoffs.
 <!-- HOI4_MOD_SETUP:COMPONENT:workflow.portraits.core:END -->
@@ -189,7 +189,7 @@ Full text: `checks-and-tools.md`.
 A goal is complete only when it is. Finish the whole implementation, update every related file, run the useful checks and report each blocker or simplification.
 
 - An unavailable check limits what was verified. It never counts as passed and does not by itself stop otherwise finished work.
-- Do not claim completion when only the visible part exists, content is generic or copied, balance, localisation, AI or assets are missing, maintained docs are stale, a fallback lacked approval or a picture was not read at full size.
+- Do not claim completion when only the visible part exists, content is generic or copied, balance, localisation, AI or assets are missing, maintained docs are stale, a fallback lacked approval, a picture was not rendered and read, or a known fault is open.
 - Do not bulk-generate trees, decisions, localisation or reports. Check every draft.
 - A whole-mod build or a big request (`hoi4-new-mod`) is complete only when `python -B .tools/check.py gate` passes.
 - List every simplification under `Simplifications, omissions, and blockers`, or say there were none and give the evidence.

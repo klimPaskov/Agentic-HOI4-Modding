@@ -69,7 +69,7 @@ class LookBack(WingedBiped):
 
     def with_high_wing(self, side: str) -> None:
         """The fixture again, with a dense patch of one wing's skin beside the face, placed so that the chest's share of a look over that
-        wing's shoulder carries it between the designer camera and the head: the turn comes after the wings are baked, and the ZIN devil's
+        wing's shoulder carries it between the designer camera and the head: the turn comes after the wings are baked, and a total conversion mod's devil's
         near wing hid his whole head that way (2026-11-28)."""
 
         positions, triangles, owner = [], [], []

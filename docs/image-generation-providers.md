@@ -214,13 +214,13 @@ Sources: [Inference Providers overview](https://huggingface.co/docs/inference-pr
 
 ### ComfyUI
 
-- **Route and sign-in:** ComfyUI runs on the user’s machine. The Comfy Organization publishes an open-source local MCP server in [Comfy-Org/comfy-mcp](https://github.com/Comfy-Org/comfy-mcp). It can connect an agent to local ComfyUI; Comfy Cloud is a separate paid remote route.
-- **Cost and models:** Local generation has no per-image service charge; the user supplies compatible hardware and model files. Model license terms vary. A Cloud route uses its own plan or credits.
+- **Route and sign-in:** ComfyUI runs on the user’s machine. The Comfy Organization publishes an open-source local MCP server in [Comfy-Org/comfy-mcp](https://github.com/Comfy-Org/comfy-mcp). It can connect an agent to local ComfyUI.
+- **Cost and models:** Local generation has no per-image service charge; the user supplies compatible hardware and model files. Model license terms vary.
 - **References, editing, and alpha:** ComfyUI workflows can use image references, inpainting, control nodes, and transparent output where the installed model and graph support them. The app should use the user’s workflow schema and check the actual image pixels.
 - **Limits:** Model, graph, custom-node, and hardware limits apply. There is no single ComfyUI resolution or reference count.
 - **HOI4 portrait workflow:** The user’s [ComfyUI HOI4 Portraits package](https://github.com/klimPaskov/comfyui-hoi4-portraits) is a specialized source and processing workflow for HOI4 portraits. Its published contract does not authorize text-to-image generation for fictional portraits; keep its portrait rules distinct from general art generation.
 
-Sources: [Comfy-Org local and Cloud MCP](https://github.com/Comfy-Org/comfy-mcp) · [HOI4 portrait workflows](https://github.com/klimPaskov/comfyui-hoi4-portraits)
+Sources: [Comfy-Org local MCP](https://github.com/Comfy-Org/comfy-mcp) · [HOI4 portrait workflows](https://github.com/klimPaskov/comfyui-hoi4-portraits)
 
 ### Automatic1111 and Forge
 

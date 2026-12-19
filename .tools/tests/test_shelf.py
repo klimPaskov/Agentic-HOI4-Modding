@@ -87,10 +87,10 @@ def assert_vanilla_or_documented_override(case, name, row, vanilla):
 
 
 class DocumentedOverrides(unittest.TestCase):
-	"""A mod's own profiles.json may override a pinned row (ZIN keeps 32x32 decisions, Chaos Redux 94x86 focuses)."""
+	"""A mod's own profiles.json may override a pinned row (a total conversion mod keeps 32x32 decisions, Chaos Redux 94x86 focuses)."""
 
 	def test_a_documented_override_that_keeps_vanilla_accepted_passes(self):
-		row = {"canvas": [32, 32], "accepted": [[32, 32], [33, 32]], "source": "Mod override: ZIN draws 32x32 decision icons."}
+		row = {"canvas": [32, 32], "accepted": [[32, 32], [33, 32]], "source": "Mod override: the mod draws 32x32 decision icons."}
 		assert_vanilla_or_documented_override(self, "decision", row, [33, 32])
 
 	def test_an_undocumented_change_or_one_that_drops_vanilla_fails(self):

@@ -9,6 +9,8 @@ This skill covers `localisation/**/*.yml`, `common/scripted_localisation/*.txt` 
 
 `GAME` is the installed game folder named in `CLAUDE.md` (build 1.19.4.2). `[vanilla-confirmed 1.19.4.2]` means counted or read in the installed game. `[docs]` means only a document says it (the game's `documentation/` or the wiki snapshot written for 1.19.4.1). `[game-tested 1.19.4.1]` is a test the wiki page records, not re-run. Installed files beat the wiki.
 
+Write first with `hoi4.localisation_write`, the default for every new or changed file under `localisation/`: it validates the file as it writes. A hand edit (a script or shell heredoc included) goes in `docs/mod/hand-edits.md` as `- <path>: <reason>`, and `python -B .tools/check.py quick` reports a file that is neither tool-written nor listed (`WRITE-BYPASS`).
+
 ## Source map
 
 | Topic | Wiki (`hoi4_wiki/`) | Installed |

@@ -10,7 +10,7 @@ Every preview has exactly one kind. The tool prints the kind on the picture and 
 
 | Kind | What it is | Made by | What it proves |
 |---|---|---|---|
-| `concept` | A picture of the intended look, made before building | `hoi4-imagegen` over a real capture or render (`hoi4-feature-assets`, generation and review) | Nothing about the game. It is a target to build toward and compare with. |
+| `concept` | A style preview: a picture of the intended look, made before building. The band reads "STYLE PREVIEW, NOT THE IMPLEMENTATION" (a wireframe reads "LAYOUT WIREFRAME") | `hoi4-imagegen` over a real capture or render (`hoi4-feature-assets`, generation and review) | Nothing about the game. It sets the look to build toward. Its layout is never built from, and for a window the render of the real files is what the user confirms (`hoi4-scripted-gui/references/ui-preview-flow.md`). |
 | `generated` | A generated or drawn asset before it is seen in place: icon, portrait, event picture, texture | `hoi4-imagegen`, the portrait route | What the asset looks like on its own |
 | `rendered` | An offline render of the mod's own files | HOI4 Agent Tools renderers, Blender stills of the 3D route | What the files draw, as far as the renderer models the engine. Read its fidelity notes. |
 | `in-game` | A screenshot of the running game | HOI4 Live Tools (`hoi4_screenshot`, `hoi4_screen`), or a screenshot the user sends | What the game showed at that moment |

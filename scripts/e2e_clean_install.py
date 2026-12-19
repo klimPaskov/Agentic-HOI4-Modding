@@ -97,6 +97,33 @@ def run_hooks(mod: Path, env: dict[str, str]) -> None:
                 print(f"   hook {event}: ok")
 
 
+def learning_task(mod: Path, env: dict[str, str]) -> None:
+    """Session one stores a typed commit rule, a preference and a corrected fact; session two starts with all three.
+    A fresh install once refused every note (4 to 17 Dec 2026), and no check ran store-then-reuse."""
+    hook_env = dict(env, CLAUDE_PROJECT_DIR=str(mod))
+    typed = "Before every commit, run `sh .tools/py.sh .tools/check.py gate`."
+    event = {"hook_event_name": "UserPromptSubmit", "prompt": typed, "cwd": str(mod)}
+    run(["sh", ".tools/learn/hook.sh", "prompt", str(mod)], mod, hook_env, stdin=json.dumps(event))
+    learn = [sys.executable, "-B", ".tools/learn/learn.py"]
+    run(learn + ["note", "--scope", "user", "Keep event titles to five words or fewer."], mod, env)
+    fact = ["note", "--scope", "project", "--kind", "fact", "--origin", "user"]
+    run(learn + fact + ["The capital of the E2E country is state 42."], mod, env)
+    refused = run(learn + fact + ["The capital of the E2E country is state 64."], mod, env, accept=(1,))
+    old = next((word for word in refused.stderr.split() if word.startswith("P-")), "").strip(".,`")
+    if not old:
+        raise Failed(f"a corrected fact was not matched to the old one:\n{refused.stderr[-1500:]}")
+    run(learn + ["supersede", old, "The capital of the E2E country is state 64."], mod, env)
+    start = {"hook_event_name": "SessionStart", "source": "startup", "cwd": str(mod)}
+    digest = run(["sh", ".tools/py.sh", "-B", ".tools/check.py", "gate", "--hook", "session-start"], mod, hook_env,
+        stdin=json.dumps(start)).stdout
+    for wanted in ("check.py gate", "five words", "state 64"):
+        if wanted not in digest:
+            raise Failed(f"the next session does not start with the stored note ({wanted}):\n{digest[-2500:]}")
+    if "state 42" in digest:
+        raise Failed("the next session still starts with the corrected fact")
+    print("   stored a typed rule, a preference and a corrected fact; the next session starts with all three")
+
+
 class Server:
     """A minimal MCP stdio client: newline-delimited JSON-RPC, one request at a time."""
 
@@ -216,6 +243,8 @@ def main() -> int:
                 raise Failed(f"generated files are out of date after the manual setup:\n{current.stdout[-2000:]}")
             step("Claude Code hooks")
             run_hooks(mod, env)
+            step("learning: store in one session, start the next with it")
+            learning_task(mod, env)
             step("a focus tree, an event and their text through the MCP server")
             server = Server(package / "dist/bin/stdio.js", mod, env)
             try:

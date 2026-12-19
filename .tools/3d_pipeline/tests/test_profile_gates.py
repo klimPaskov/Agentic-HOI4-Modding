@@ -231,7 +231,7 @@ class WeldedTopologyTests(unittest.TestCase):
         return gates.evaluate_candidate(which or self.humanoid, candidate)["failures"]
 
     def test_seams_alone_no_longer_fail(self) -> None:
-        # zin_men_infantry generation GLB: 76,298 seam boundary edges and 737 UV islands as imported,
+        # tcm_infantry generation GLB: 76,298 seam boundary edges and 737 UV islands as imported,
         # a closed single shell once welded.
         candidate = measured((76298, 0, 737), (0, 0, 1), triangles=21000)
         self.assertEqual(self.failures(candidate), [])
@@ -251,8 +251,8 @@ class WeldedTopologyTests(unittest.TestCase):
     def test_shipped_units_pass_the_humanoid_profile(self) -> None:
         shipped = {
             # name: (raw boundary, non-manifold, loose), (welded boundary, non-manifold, loose), triangles, slots
-            "zin_men_infantry": ((12794, 0, 1202), (90, 0, 1), 21000, 1),
-            "zin_elves_warden": ((17951, 0, 2050), (563, 0, 1), 20999, 1),
+            "tcm_infantry": ((12794, 0, 1202), (90, 0, 1), 21000, 1),
+            "tcm_warden": ((17951, 0, 2050), (563, 0, 1), 20999, 1),
             "chaos_parasitic_zombies": ((34518, 0, 6660), (0, 0, 7), 30330, 4),
             "chaos_demonic_zombies": ((92704, 0, 30900), (0, 0, 1), 30988, 4),
         }
@@ -261,7 +261,7 @@ class WeldedTopologyTests(unittest.TestCase):
                 self.assertEqual(self.failures(measured(raw, welded, triangles, slots)), [])
 
     def test_real_holes_still_fail(self) -> None:
-        # Measured zin_men_infantry provider remesh: 81 boundary and 56 non-manifold edges once welded.
+        # Measured tcm_infantry provider remesh: 81 boundary and 56 non-manifold edges once welded.
         remesh = measured((54388, 0, 6463), (81, 56, 1), triangles=21000)
         self.assertEqual(self.failures(remesh), ["welded non-manifold edges 56 exceed profile allowance 0"])
         # A unit's open edges are recorded, and check_holes.py judges whether they show (UNIT-HOLE-SILHOUETTE).

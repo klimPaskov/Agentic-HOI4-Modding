@@ -21,6 +21,7 @@ Always apply:
 - Animated finals come from planned source frames through `hoi4-frame-animation`, never from transforming one still.
 - Final DDS files go into the engine folders, feature-scoped except for achievements and flags, and nothing at runtime may point into `docs/assets/`.
 - Never substitute an asset that cannot be made cleanly: mark it blocked.
+- Never claim a source the user did not give (a drawing, a sheet). Check that the path exists, and research a public reference otherwise.
 
 Generated source art: read [generation-and-review.md](references/generation-and-review.md) and the `hoi4-imagegen` skill before any generation or editing.
 
@@ -29,6 +30,8 @@ Before reporting an asset package or goal complete, read `completion-checklist.m
 ## Previews
 
 Concepts, generated assets and their in-place renders are recorded with `.tools/preview/preview.py` under their own kinds (`concept`, `generated`, `rendered`), checked against the brief and shown with the kind label: `hoi4-project-rules/references/previews.md`.
+
+Before you show it: render what you changed with `hoi4.asset_inspect` or `.tools/preview/preview.py`, look at it beside the base game or the reference, fix what is plainly wrong, then show it. Ask the user only for taste and decisions, never to find faults you can see. When you ask the user to choose a design, render two to four labelled options first (`hoi4-imagegen` samples at small size) and show them side by side with your recommendation: a design question in words alone is a fault.
 
 ## Reference map
 

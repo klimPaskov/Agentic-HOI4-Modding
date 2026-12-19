@@ -7,7 +7,9 @@ line or a missing screen, none of them seen by any kit check.
 - `LOAD-DESCRIPTOR-VERSION` (error): `supported_version` in `descriptor.mod` is a bare major such as `1.*`. The game logged
   `Invalid supported_version in file: mod/<name>.mod` and treats the mod as unversioned. Write the minor too (`1.20.*`, from
   `rawVersion` in the game's `launcher-settings.json`). `*` and a full version are valid. A descriptor with no
-  `supported_version` is a warning (`LOAD-DESCRIPTOR-VERSION-MISSING`).
+  `supported_version` is a warning (`LOAD-DESCRIPTOR-VERSION-MISSING`). A valid version for another minor than the
+  installed game's, such as `1.19.*` on game 1.20.3, is a warning too (`LOAD-DESCRIPTOR-VERSION-OLD`): the launcher marks the
+  mod out of date (a mod shipped so with every other check green).
 - `LOAD-IDEA-HIDDEN-KEY` (error): an idea sets `hidden = yes`. No idea has that key (`hidden` is a key of an idea category in
   `common/idea_tags/`); the game logged `Unexpected token: hidden` and skipped the idea. Put the idea in the `hidden_ideas`
   block, or write `ledger = hidden` for the intelligence ledger only.
@@ -18,6 +20,9 @@ line or a missing screen, none of them seen by any kit check.
   bookmarks name only the countries they know, so the new tag had no entry in the country selection. A releasable, civil-war
   or formable country needs none (the base game's bookmarks list a minority of its tags). For a country picked at the start,
   add a bookmark file of the mod (`hoi4-new-mod/references/new-country-load-package.md`).
+- `LOAD-STATE-BUILDING-CAP` (error): a mod state file sets a state building above its `state_max` (`level_cap` in
+  `common/buildings/`, the mod's own file first, then the base game's), such as `infrastructure = 6` where the cap is 5.
+  The game logged `Trying to set invalid state building "infrastructure" to state #<id>` for a proof mod's capital.
 - `LOAD-COUNTRY-INDUSTRY` (error): a new country whose states at game start (`owner = TAG` in the `history` block of a mod
   `history/states/` file, outside dated blocks) hold no `industrial_complex` (civilian factories) or no `arms_factory`
   (military factories). The country cannot produce anything and its AI cannot act. Give the starting states factories in
@@ -47,9 +52,11 @@ CHECK = "load-rules"
 LEVELS = {
 	"LOAD-DESCRIPTOR-VERSION": "error",
 	"LOAD-DESCRIPTOR-VERSION-MISSING": "warning",
+	"LOAD-DESCRIPTOR-VERSION-OLD": "warning",
 	"LOAD-IDEA-HIDDEN-KEY": "error",
 	"LOAD-COUNTRY-NAMES": "error",
 	"LOAD-COUNTRY-BOOKMARK": "warning",
+	"LOAD-STATE-BUILDING-CAP": "error",
 	"LOAD-COUNTRY-INDUSTRY": "error",
 	"LOAD-COUNTRY-NO-STATES": "warning",
 	"LOAD-COUNTRY-RESOURCES": "warning",
@@ -102,6 +109,11 @@ def scan_descriptor(root: Path, game: Optional[Path], selector: PathFilter) -> L
 			f"`supported_version=\"{game_version(game) or '1.20.*'}\"`.")]
 	value = match.group(1).strip()
 	if VERSION_OK.match(value):
+		installed = game_version(game)
+		if installed and value != "*" and not value.startswith(installed[:-1]) and not installed.startswith(value.rstrip("*")):
+			return [Finding(CHECK, "LOAD-DESCRIPTOR-VERSION-OLD", "warning", "descriptor.mod", line,
+				f"`supported_version=\"{value}\"` names another version than the installed game ({installed}), so the launcher "
+				f"marks the mod out of date. Write `supported_version=\"{installed}\"` once the mod is checked on this version.")]
 		return []
 	return [Finding(CHECK, "LOAD-DESCRIPTOR-VERSION", "error", "descriptor.mod", line,
 		f"`supported_version=\"{value}\"` is rejected by the game (`Invalid supported_version in file: mod/<name>.mod`). "
@@ -242,6 +254,47 @@ def industry_findings(tag: str, where: str, states: List[dict], level: str, note
 	return findings
 
 
+def building_caps(root: Path, game: Optional[Path]) -> Dict[str, int]:
+	"""Building -> its `level_cap` `state_max`: the base game's, then the mod's own `common/buildings/` over it."""
+	caps: Dict[str, int] = {}
+	folders = ([game / "common/buildings"] if game else []) + [root / "common/buildings"]
+	for folder in folders:
+		for path in sorted(folder.glob("*.txt")) if folder.is_dir() else []:
+			for key, _op, top, _line in clausewitz.parse(read(path)):
+				if key != "buildings" or not isinstance(top, list):
+					continue
+				for building, _o, body, _l in top:
+					cap = next((v for k, _o2, v, _l2 in body if k == "level_cap" and isinstance(v, list)), None) if isinstance(body, list) else None
+					value = next((v for k, _o3, v, _l3 in cap if k == "state_max" and not isinstance(v, list)), None) if cap else None
+					if building and value is not None and str(value).isdigit():
+						caps[building] = int(str(value))
+	return caps
+
+
+def scan_state_building_caps(root: Path, game: Optional[Path], selector: PathFilter) -> List[Finding]:
+	caps = building_caps(root, game)
+	findings: List[Finding] = []
+	for path in folder_files(root, "history/states") if caps else []:
+		name = shown(root, path)
+		if not selector.matches(name):
+			continue
+		for key, _op, state, _line in clausewitz.parse(read(path)):
+			if key != "state" or not isinstance(state, list):
+				continue
+			history = next((v for k, _o, v, _l in state if k == "history" and isinstance(v, list)), [])
+			for k, _o, buildings, _l in history:
+				if k != "buildings" or not isinstance(buildings, list):
+					continue
+				for building, _o2, level, line in buildings:
+					if isinstance(level, list) or building not in caps or not str(level).isdigit() or int(str(level)) <= caps[building]:
+						continue
+					findings.append(Finding(CHECK, "LOAD-STATE-BUILDING-CAP", "error", name, line,
+						f"`{building} = {level}` is above the game's cap of {caps[building]} for a state (`level_cap` `state_max` in "
+						f"common/buildings/). The game logs `Trying to set invalid state building \"{building}\"` for this state. "
+						f"Set it to {caps[building]} or lower."))
+	return findings
+
+
 def touches_country_files(selector: PathFilter) -> bool:
 	"""A path-scoped run that holds a name list, bookmark or history file also reports the country findings."""
 	folders = ("common/names", "common/bookmarks", "history/countries", "history/states")
@@ -280,4 +333,5 @@ def scan_countries(root: Path, game: Optional[Path], selector: PathFilter) -> Li
 
 
 def scan(root: Path, game: Optional[Path], selector: PathFilter) -> List[Finding]:
-	return scan_descriptor(root, game, selector) + scan_idea_hidden(root, selector) + scan_countries(root, game, selector)
+	return (scan_descriptor(root, game, selector) + scan_idea_hidden(root, selector) + scan_countries(root, game, selector)
+		+ scan_state_building_caps(root, game, selector))

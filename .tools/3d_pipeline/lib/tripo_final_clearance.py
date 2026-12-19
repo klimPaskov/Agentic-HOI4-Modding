@@ -208,7 +208,7 @@ def _written_turns(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, wor
     count = len(turns[0])
     channels = {name: dict(channel) for name, channel in anim.channels.items()}
     fast: List[int] = []
-    # The smoothing near the fast steps comes first. A step it leaves over the limit (the ZIN goblin's attack, 2026-11-29: the hand turned 38.2
+    # The smoothing near the fast steps comes first. A step it leaves over the limit (a total conversion mod's goblin's attack, 2026-11-29: the hand turned 38.2
     # degrees in one frame at frame 46 after the near-only smoothing over 8 frames, so the pilot failed UNIT-ANIM-SPIN) is then answered by
     # smoothing the whole turn series over `WHOLE_RADII` frames, the fewest that bring every step under the limit.
     schedule = [(radius, False) for radius in SMOOTH_RADII] + [(radius, True) for radius in WHOLE_RADII]
@@ -405,7 +405,7 @@ def clear_dropped_part(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation,
 
 def lift_dropped_part(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, bone: str, others: Sequence[str], moved: Sequence[str]):
     """(the clip with the dropped part lifted, the record, the frames to write). A part the unit has let go of lies on the ground: in no frame
-    may its lowest point be under the ground (the mesh's own lowest point at rest). The ZIN goblin's axe (2026-11-29) tumbled to 11% of the height
+    may its lowest point be under the ground (the mesh's own lowest point at rest). A total conversion mod's goblin's axe (2026-11-29) tumbled to 11% of the height
     under the floor and lay 4% under it for 80 frames (TRIPO-WEAPON-BELOW-GROUND). Each frame's missing height is added to the bone's world
     height, eased over `LIFT_SMOOTH` frames each side so it never snaps, and only upward. The clip itself when the part never goes under."""
 

@@ -23,6 +23,8 @@ Inspect local images before editing. Supply references through the actual tool s
 
 When a candidate is close, correct one coherent defect on the current accepted candidate, inspect the result, and continue from the accepted output. Preserve accepted candidates and record rejected branches. A substantially wrong composition or requested alternative can justify a new generation. Restate invariants in every edit: subject, pose, proportions, palette, consumer footprint, reserved space, background/alpha, and unchanged regions. Keep functional UI controls and changing labels native.
 
+When the user asks to change one part of a visual, change only that part and keep the rest as it was.
+
 For alpha-backed families, `hoi4.image_process` accepts only real transparency proven from the pixels, and every edit and processing step must preserve it. Check zero-alpha unused corners and padding, complete subject edges, and absence of fake checkerboard, matte, halo, key colour, or unintended holes. Opaque scene art, portraits, flags, and painted panels retain their required backgrounds. If the provider returns an opaque picture, regenerate with a model that has native alpha, or use a matte workflow only when the background is one flat colour, then check the edges; otherwise report the blocker.
 
 If transparent output fails, use a focused `hoi4.image_edit` or a matte workflow, never an unconfigured service or local process. Keep the accepted subject, preserve the untouched input, record the processing route, and inspect clipped edges, colour spill, internal holes, and changed bounds before promotion.

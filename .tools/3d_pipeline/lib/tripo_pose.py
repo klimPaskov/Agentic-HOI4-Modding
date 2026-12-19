@@ -848,7 +848,7 @@ def stance_twist_tracks(shoulder_left: np.ndarray, shoulder_right: np.ndarray, r
     leans further than `STANCE_UPRIGHT` from upright gives no reading. Blender (Z up) and the exported files (Y up) call this alike.
 
     A standing foot never faces backward. With `hips` (left hip track, right hip track, their rest positions), a foot whose turn differs
-    from the hip line's by more than `FOOT_HIP_LIMIT` is read by the hip line's turn instead: Tripo's clips turned the ZIN devil's hoof bones
+    from the hip line's by more than `FOOT_HIP_LIMIT` is read by the hip line's turn instead: Tripo's clips turned a total conversion mod's devil's hoof bones
     167 to 190 degrees about the up axis in every frame, the route read the shoulders as 180 degrees off the feet, and its untwist wrung the
     spine by up to 141 degrees (run devil_c, 2026-11-22). Vanilla's and the demon's feet never differ that far, so they read as before."""
 

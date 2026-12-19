@@ -13,8 +13,9 @@ motion relative to its parent (`lib.static_kinds.local_motion`), and where to wr
 2. Welds by position and collapse-decimates to the kind's triangle budget, checking the silhouettes (`lib.tripo_shape`).
 3. Cuts the rigid parts on planes found by rule (`turret_cut`, `barrel_cut`, `propeller_cut`), splits them apart and
    closes each cut with a cap that takes its colours from the faces around it, so a turning turret shows no hole. The
-   caps on a tank's turret cut (the ring on the hull, the turret's underside) are flat and take the atlas's darkest
-   patch (`hole_uv` from static_model.py), so the ring reads as a hole when the death blows the turret off.
+   caps on a tank's turret cut (the ring on the hull, the turret's underside) are flat. The ring on the hull takes the
+   atlas's darkest patch (`hole_uv` from static_model.py), so it reads as a hole when the death blows the turret off,
+   and the turret's underside keeps its rim colour.
 4. Builds the kind's skeleton (vanilla's bone names; rest places from the parts or from vanilla's shares of the box),
    binds each part rigidly to its bone, adds the `Collision` box and the locators, and gives every rendered shape the
    kind's PDX material. The shading is smooth only across faces within `CREASE_DEGREES` of each other, and no corner
@@ -61,6 +62,9 @@ HULL_LEVEL = "hull_level"  # a face attribute marking the faces of hull roof the
 RING_CAP = "ring_cap"  # a face attribute marking the caps on a tank's turret cut until they are shaded
 contract = request["contract"]
 kind = contract["kind"]
+# A tank is one rigid body on the hull bone unless the job asks for the turret cut (`turret_cut`): vanilla's own tanks
+# never turn a turret that clips, and a cut that misses a domed turret leaves flat caps and a sliced model.
+turret_cut = kind != "vehicle" or bool(request.get("turret_cut", False))
 name = request["name"]
 out = Path(request["out"])
 report: dict = {"kind": kind, "name": name}
@@ -588,7 +592,7 @@ if kind == "vehicle":
     collar = [f for f in bm.faces if in_band(centre(f), 0.85, 1.15) and abs(f.normal.z) < math.cos(math.radians(30))
               and max(v.co.z for v in f.verts) - min(v.co.z for v in f.verts) <= 0.04 * turret_height]
     snapped = 0
-    if roof_levels and collar:
+    if turret_cut and roof_levels and collar:
         roof_z = min(float(np.median(roof_levels)), turret["cut_z"] - 1e-3 * turret_height)
         moved = {v for f in collar for v in f.verts if v.co.z > roof_z}
         for v in moved:
@@ -597,14 +601,16 @@ if kind == "vehicle":
     collar_report = {"faces": len(collar), "vertices_snapped": snapped}
     # A source part (a model in parts) lying wholly over or under a cut goes whole to that side and is not sliced: a
     # turret part sunk a little into the hull stays one closed turret.
-    over_turret = whole_sides(bm.faces[:], lambda f: centre(f).z > turret["cut_z"])
-    bisect(uncut(bm.faces[:], over_turret), (0, 0, turret["cut_z"]), (0, 0, 1))
-    is_upper = lambda f: over_turret[f[part_layer]] if part_layer is not None and f[part_layer] in over_turret else centre(f).z > turret["cut_z"]
+    over_turret = whole_sides(bm.faces[:], lambda f: centre(f).z > turret["cut_z"]) if turret_cut else {}
+    if turret_cut:
+        bisect(uncut(bm.faces[:], over_turret), (0, 0, turret["cut_z"]), (0, 0, 1))
+    is_upper = (lambda f: over_turret[f[part_layer]] if part_layer is not None and f[part_layer] in over_turret else centre(f).z > turret["cut_z"]) if turret_cut else (lambda f: False)
     upper = [f for f in bm.faces if is_upper(f)]
     # (only a part wholly over the turret cut may also go whole past the barrel cut: a part the turret cut slices is
     # sliced by the barrel cut too, so no face of it crosses a plane without a cut there)
     before_barrel = whole_sides([f for f in upper if part_layer is not None and over_turret.get(f[part_layer])], lambda f: centre(f).y < barrel["cut_y"])
-    bisect(uncut(upper, before_barrel), (0, barrel["cut_y"], 0), (0, 1, 0))
+    if turret_cut:
+        bisect(uncut(upper, before_barrel), (0, barrel["cut_y"], 0), (0, 1, 0))
     for part, over in over_turret.items():
         # (a part wholly over the turret cut but cut by the barrel's goes by the barrel cut alone: "upper")
         whole_region[part] = "body" if not over else ("barrel" if before_barrel.get(part) else "turret" if part in before_barrel else "upper")
@@ -644,7 +650,7 @@ if kind == "vehicle":
     pivots["turret"] = [float((above[:, 0].min() + above[:, 0].max()) / 2), float((above[:, 1].min() + above[:, 1].max()) / 2), turret["cut_z"]]
     pivots["barrel_base"] = barrel["pivot"]
     pivots["barrel_tip"] = barrel["pivot"]
-    parts_report = {"turret_cut": turret, "barrel_cut": barrel, "hull_level_roof": parts_report_hull, "collar": collar_report}
+    parts_report = {"turret_cut": turret, "barrel_cut": barrel, "hull_level_roof": parts_report_hull, "collar": collar_report, "turret_cut_applied": turret_cut}
 elif kind == "artillery":
     # A towed gun's barrel leaves the carriage where it meets the cradle (sk.gun_barrel, found on the full model): the cut is
     # square to the bore, which may be elevated, and slices only the faces round the bore, so a wheel or a trail beside the
@@ -766,6 +772,8 @@ bm.from_mesh(model.data)
 
 
 def region(c, upper=False):
+    if kind == "vehicle" and not turret_cut:
+        return "body"
     if kind == "vehicle":
         if c.z <= parts_report["turret_cut"]["cut_z"] and not upper:
             return "body"
@@ -938,11 +946,14 @@ report["shading"] = crease_shading(mesh, CREASE_DEGREES, flat=ring_caps)
 if ring_caps:
     hole = request.get("hole_uv")
     uv = mesh.uv_layers.active.data
+    # Only the ring on the hull reads as a hole. The thrown turret's underside keeps the one rim colour its cap took: a
+    # dark lid there faced the map camera through the whole flight and a reviewer read it as a black pan (December 2026).
+    holed = [p for p in ring_caps if face_part[p] != "turret"]
     if hole:
-        for p in ring_caps:
+        for p in holed:
             for loop_index in mesh.polygons[p].loop_indices:
                 uv[loop_index].uv = (float(hole[0]), float(hole[1]))
-    parts_report["ring_caps"] = {"faces": len(ring_caps), "hole_uv": hole}
+    parts_report["ring_caps"] = {"faces": len(ring_caps), "holed": len(holed), "hole_uv": hole}
 if slab is not None:
     report["slab"]["faces_shaded_flat"] = static_slab.shade_flat(mesh, slab)  # a corner shared with its sides must not lean
 
@@ -1103,7 +1114,7 @@ if rig is not None and request.get("motion"):
     # shape and timing, scaled toward rest on the side that went past the clear angle (sk.scaled_turns).
     turret_bone = (contract.get("parts") or {}).get("turret")
     clear_yaw = None
-    if kind == "vehicle" and turret_bone in parents and "turret" in pivots:
+    if kind == "vehicle" and turret_cut and turret_bone in parents and "turret" in pivots:
         mounted = sk._mounted_on("turret", contract.get("mounts", {}))
         part_of_face = np.array(face_part)
         turning = triangles[np.isin(part_of_face, sorted(mounted))]
@@ -1212,29 +1223,9 @@ if rig is not None and request.get("motion"):
                 world[bone] = (world[parents[bone]] if parents.get(bone) else np.eye(4)) @ local
             worlds.append(world)
         rules = {}
-        # A tank's tracks and wheels stay on the ground in every clip but its death: vanilla's move bounces the whole tank
-        # through tank_base, and the ground rule below lifted its dips and kept its rises, so the tank hopped. Each frame
-        # the running gear keeps only its turn about z (sk.grounding), and the hull keeps its own bob on its suspension.
-        gear_root = part_bone.get("tracks") if kind == "vehicle" else None
-        if kind == "vehicle" and role != "death" and gear_root in parents:
-            gear = [b for b in order if b == gear_root or parents.get(b) == gear_root]
-            gear = gear if any(b in rest_points for b in gear) else [b for b in order if b in rest_points]
-            rest_world = {b: np.eye(4) for b in order}
-            ground = float(moved(rest_world, gear)[:, 2].min())
-            # the correction goes on the bone under root that carries the running gear (vanilla's tank_base) and all
-            # below it: root keeps its own motion (the idle's turn), and with it the Collision box, which follows root
-            carrier = gear_root
-            while parents.get(carrier) and parents.get(parents[carrier]):
-                carrier = parents[carrier]
-            corrected = subtree(carrier)
-            heave = []
-            for w in worlds:
-                correction = sk.grounding(w[gear_root], moved(w, gear), ground)
-                heave.append(abs(float(correction[2, 3])))
-                for b in corrected:
-                    w[b] = correction @ w[b]
-            rules["gear_grounded_bones"] = carrier
-            rules["gear_grounded_max_heave"] = round(max(heave), 4)
+        # A tank plays vanilla's own ground contact. Vanilla's move bounces the whole tank, tracks with it, through
+        # tank_base, 4 to 8 % of its height round the ground (STATIC-TRACK-GROUND's limit is that travel). Holding the
+        # tracks to the ground took most of the move's motion away, and the move then read as the attack (UNIT-ANIM-SAME).
         # In a death, a mounted part that flies off (a tank's turret) is free: it lands clear of the hull and on the ground.
         free = set()
         if role == "death":
@@ -1242,7 +1233,8 @@ if rig is not None and request.get("motion"):
             for bone in contract.get("mounts", {}):
                 channel = clip["bones"].get(bone)
                 if channel and float(np.linalg.norm(np.array(channel["d"]), axis=1).max()) > gap:
-                    if not any(bone in subtree(other) for other in free):
+                    # (a part with no vertices, such as an uncut tank's turret, has nothing to land)
+                    if not any(bone in subtree(other) for other in free) and any(b in rest_points for b in subtree(bone)):
                         free |= subtree(bone)
         body = [b for b in order if b not in free]
         if free:
@@ -1278,10 +1270,10 @@ if rig is not None and request.get("motion"):
             for w, lift in zip(worlds, over):
                 translate(w, free, (0.0, 0.0, float(lift)))
             rules["flight_lift_max"], rules["flight_lift_end"] = round(float(over.max()), 4), round(float(over[-1]), 4)
-        # A land model never sinks below the ground. In a death the wreck keeps vanilla's settling, but its free parts
-        # do not go into the ground.
+        # A towed gun never sinks below the ground. A tank keeps vanilla's bounce (above), and lifting its dips while keeping
+        # its rises made it hop. In a death the wreck keeps vanilla's settling, but its free parts do not go into the ground.
         if kind in ("vehicle", "artillery"):
-            lifts = np.zeros(frames) if role == "death" else sk.ground_lift([moved(w, body)[:, 2].min() for w in worlds])
+            lifts = np.zeros(frames) if role == "death" or kind == "vehicle" else sk.ground_lift([moved(w, body)[:, 2].min() for w in worlds])
             for w, lift in zip(worlds, lifts):
                 translate(w, order, (0.0, 0.0, lift))
             rules["body_lift_max"] = round(float(lifts.max()), 4)

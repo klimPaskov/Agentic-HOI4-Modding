@@ -4,7 +4,7 @@
     py -3.13 -B .tools/3d_pipeline/tripo/static_model.py <inbox>/<name>.json --out <job folder> --plan
 
 The job file names the model and its `model_kind` (building, landmark, ship, vehicle, plane, artillery); the GLB is
-`<name>.glb` next to it (or the job's `glb`). An optional `front` (`-y`, `+y`, `-x`, `+x`) overrides which way
+`<name>.glb` next to it (or the job's `glb`, or `<name>__model.glb`, where `tripo/mcp_fetch.py` saves a textured model). An optional `front` (`-y`, `+y`, `-x`, `+x`) overrides which way
 the model is found to face. A GLB made in parts (Tripo's Generate in Parts: one mesh node a part) is reduced part by
 part (`lib/static_parts.py`): each part gets a share of the triangle budget by its need and keeps its shape (the
 silhouette agreement `part_shape_iou`, default 0.97, as the unit route's `part_shape_iou`) and its closure; `"parts":
@@ -18,7 +18,9 @@ from vanilla files by `calibrate_static_kinds.py`:
 - the rigid parts and their bones (a tank's hull, turret and barrel, a plane's body and propeller, a ship's hull on
   `ship`, a towed gun's carriage, barrel and wheels), the `Collision` box and the locators of vanilla's entity;
 - the role clips: vanilla's own clip of the kind (read from the installed game) retargeted onto the model's pivots,
-  plus a turret turn before a tank's shot, a plane's propeller spin and a towed gun's recoil along its own bore.
+  plus a plane's propeller spin and a towed gun's recoil along its own bore. A tank is one rigid body on the hull bone
+  unless its job sets `"turret_cut": true`, which cuts the turret and barrel free so the death throws the turret. A job
+  may set `texture_size` (the tank preset sets 1024).
 
 It writes a small mod tree under `<out>/mod`: `gfx/models/<folder>/<name>/` (the `.mesh`, the `.anim` per role, the
 three DXT5 textures) and `gfx/entities/<name>.asset` (the `pdxmesh`, the `animation` blocks and the entity, made from
@@ -187,7 +189,7 @@ def hole_texel(glb: Path, colour: Path) -> Optional[dict]:
 GEOMETRY_ONLY_GREY = (178, 178, 178)
 
 
-def pack_textures(glb: Path, contract: dict, name: str, files: Path, work: Path, delight: Optional[dict] = None, front: Optional[str] = None, game: Optional[Path] = None, geometry_only: bool = False) -> Dict[str, dict]:
+def pack_textures(glb: Path, contract: dict, name: str, files: Path, work: Path, delight: Optional[dict] = None, front: Optional[str] = None, game: Optional[Path] = None, geometry_only: bool = False, turret_cut: bool = True) -> Dict[str, dict]:
     """The GLB's base colour, normal and metallic-roughness maps as the kind's PDX diffuse, normal and specular DDS. The
     colour map is delighted first; `delight` (when given) receives what was lifted. With `geometry_only` an untextured
     GLB gets flat placeholder maps instead, so its geometry can be checked before a texture is paid for."""
@@ -202,7 +204,7 @@ def pack_textures(glb: Path, contract: dict, name: str, files: Path, work: Path,
     found = delight if delight is not None else {}
     if images["diffuse"]:
         lifted = delighted(Image.open(io.BytesIO(images["diffuse"][0])).convert("RGB"), glb, found)
-        lifted = ring_seamed(lifted, glb, contract, front, found)
+        lifted = ring_seamed(lifted, glb, contract, front, found) if turret_cut else lifted
         colour = _resize(contrasted(lifted, glb, contract, front, game, found).convert("RGBA"), size)
     else:
         found["geometry_only"] = True
@@ -267,11 +269,10 @@ def clip_motion(game: Path, contract: dict) -> tuple[dict, Optional[float]]:
         if contract["kind"] == "vehicle":
             if barrel_length is None and clip["mesh"] == contract["clips"]["attack"]["mesh"]:
                 barrel_length = vanilla_barrel_length(mesh)
-            if role == "attack" and "barrel_tip" in motion:
-                recoil = np.linalg.norm(motion["barrel_tip"]["d"], axis=1)
-                turn = contract["attack_turn"]
-                extras["turret"] = [{"type": "turn", "axis": [0.0, 0.0, 1.0],
-                                     "degrees": [round(float(v), 4) for v in sk.turn_before_shot(frames, recoil, turn["degrees"], turn["ease_frames"])]}]
+            # The attack plays vanilla's own attack: the hull pitches back and settles and the barrel recoils. Vanilla's
+            # tanks never turn the turret for the shot (it sweeps only in the idle). A turn added before the shot made a
+            # tank whose turret clears the hull only a few degrees play nearly its move clip (UNIT-ANIM-SAME), where
+            # vanilla's own move and attack lie 25 to 29 % apart.
         gear = (contract.get("parts") or {}).get("wheels") if contract["kind"] == "artillery" else None
         spin = vanilla_wheel_spin(mesh, motion, [gear] if gear else None) if contract["kind"] in ("vehicle", "artillery") else None
         motions[role] = {
@@ -358,7 +359,13 @@ def tread_textures(report: dict, contract: dict, name: str, files: Path, work: P
     return written
 
 
-def registration(name: str, kind: str, contract: dict, roles: list, nodes: list, game: Path, tracks: bool = False) -> Dict[str, str]:
+# The death of a one-piece tank (turret_cut off): the game's vehicle explosion, then a fire that stays on the wreck.
+ONE_PIECE_DEATH_EFFECTS = [{"role": "death", "particle": "vehicle_explode_effect", "time": 0},
+                           {"role": "death", "particle": "building_fire_particle", "time": 0.3}]
+ONE_PIECE_DEATH_SOUND = {"role": "death", "soundeffect": "explosion_big", "frame": 0}
+
+
+def registration(name: str, kind: str, contract: dict, roles: list, nodes: list, game: Path, tracks: bool = False, one_piece: bool = False) -> Dict[str, str]:
     """The model's three registration files, mod-relative path to text, laid out as vanilla's and the unit route's are: the
     `pdxmesh` inside `objectTypes` in a `.gfx`, the animations in an `.asset` in the model folder with file names relative to
     that folder, and the entity alone in an `.asset` in `gfx/entities`. HOI4 1.19.4 refused the earlier single
@@ -383,12 +390,21 @@ def registration(name: str, kind: str, contract: dict, roles: list, nodes: list,
     pdxmesh = sk.pdxmesh_text(name, f"{folder}/{name}/{name}.mesh", animations, settings, pdxmesh_scale if abs(pdxmesh_scale - 1.0) > 1e-9 else None)
     animation_blocks = "\n\n".join(sk.animation_text(animation, f"{name}_{role}.anim") for role, animation in animations.items())
     entity_block = sk.entity_text(reference, name, f"{name}_mesh", nodes, roles, entity.get("entity_scale", entity["scale"]), contract.get("role_aliases"))
+    if entity.get("particles"):
+        # the reference entity's particles are set to the ones most vanilla entities of the kind fire (GER's light tank fires
+        # the infantry rifle flash; six of vanilla's eight light tanks fire the light-tank barrel flash and smoke)
+        entity_block, _changes = sk.conform_particles(entity_block, entity["particles"]["states"])
     if "death" in roles:
         # vanilla's light tank has no death state, so without one the model's death clip never plays (and wire_unit refuses the
         # effects' death sound)
         from lib import unit_wiring
 
         entity_block = unit_wiring.apply_effect_events(entity_block, [], add_states=["death"])
+        if one_piece:
+            # A one-piece tank plays vanilla's death clip, whose 4-degree hull tilt fresh reviews read as the idle (2026-12-18), and
+            # vanilla's tank death fires no effect. The game's own vehicle explosion, a lasting fire and a big blast make it read as
+            # destroyed at game size. Both particles are ones vanilla's entities fire (landmarks.asset, units_buildings).
+            entity_block = unit_wiring.apply_effect_events(entity_block, ONE_PIECE_DEATH_EFFECTS, sounds=[ONE_PIECE_DEATH_SOUND])
     from lib import unit_sounds
 
     added = unit_sounds.static_kind_sounds(kind, entity_block)
@@ -455,6 +471,9 @@ def job_contract(job: dict) -> tuple:
 
     running_gear = int(job.get("running_gear_triangles") or 0)
     contract = sk.with_size_reference(sk.kind_contract(job["model_kind"]), job.get("size_reference"))
+    if job.get("texture_size"):
+        # a job may ask for larger maps than the kind's vanilla models (a close-up unit); the game takes any power of two
+        contract = dict(contract, texture_size=int(job["texture_size"]))
     return sk.with_running_gear(contract, running_gear), running_gear
 
 
@@ -534,6 +553,18 @@ def silent_states(kind: str, entity: str) -> int:
     return len(found)
 
 
+def job_glb(job_path: Path, job: dict) -> Path:
+    """The GLB a job builds: its `glb`, else `<name>.glb` beside the job file, else `<name>__model.glb`, the name
+    `tripo/mcp_fetch.py` saves a textured model under, so a fetched model builds with no file renamed by hand."""
+
+    name = job["name"]
+    glb = (job_path.parent / job.get("glb", f"{name}.glb")).resolve()
+    fetched = job_path.parent / f"{name}__model.glb"
+    if "glb" not in job and not glb.is_file() and fetched.is_file():
+        return fetched.resolve()
+    return glb
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("job", type=Path, help="the inbox's <name>.json (name, model_kind, optional glb and front)")
@@ -546,8 +577,7 @@ def main(argv=None) -> int:
                         help="check an untextured GLB (a Smart Mesh trial) with flat grey maps before paying for its texture; the result is never shipped")
     args = parser.parse_args(argv)
     job = json.loads(args.job.read_text(encoding="utf-8"))
-    name, kind = job["name"], job["model_kind"]
-    glb = (args.job.parent / job.get("glb", f"{name}.glb")).resolve()
+    glb = job_glb(args.job, job)
     contract, running_gear = job_contract(job)
     front = args.front or job.get("front")
     out = args.out.resolve()
@@ -557,13 +587,22 @@ def main(argv=None) -> int:
         print(json.dumps({**sk.plan(points, triangles, contract, front), "parts": parts_plan(glb, contract, job)}, indent=1, default=float))
         return 0
     game = args.game or game_dir()
+    code, _ = build(job, args, glb, contract, running_gear, front, out, game, bool(job.get("turret_cut", False)))
+    return code
+
+
+def build(job: dict, args, glb: Path, contract: dict, running_gear: int, front, out: Path, game: Path, turret_cut: bool) -> tuple:
+    """One build of the static model into <out>/mod, its check and its one-line verdict."""
+
+    name, kind = job["name"], job["model_kind"]
     files = out / "mod" / FOLDERS[kind] / name
     if files.exists():
         shutil.rmtree(files)
     files.mkdir(parents=True)
     delight: dict = {}
     glb, atlas = atlas_source(glb, out)
-    textures = pack_textures(glb, contract, name, files, out / "textures", delight, front, game, geometry_only=args.geometry_only)
+    textures = pack_textures(glb, contract, name, files, out / "textures", delight, front, game, geometry_only=args.geometry_only,
+                             turret_cut=turret_cut)
     motion, barrel_length = clip_motion(game, contract) if contract.get("clips") else ({}, None)
     hole = hole_texel(glb, out / "textures" / f"{name}_diffuse.png") if kind == "vehicle" else None
     request = {
@@ -574,6 +613,7 @@ def main(argv=None) -> int:
         "hole_uv": [hole["uv"][0], 1.0 - hole["uv"][1]] if hole else None,
         "report": str(out / "blender_report.json"), "blend": str(out / f"{name}.blend") if args.keep_blend else None,
         "parts": job.get("parts", "auto"), "part_shape_iou": job.get("part_shape_iou"),
+        "turret_cut": turret_cut,
         "geometry_only": bool(delight.get("geometry_only")),
         "open_rim_limit": open_rim_limit(kind),
     }
@@ -587,7 +627,7 @@ def main(argv=None) -> int:
         print(f"STATIC-TURRET-FIXED (warning): {name}: {report['parts']['turret_fixed']}")
     report["tread"] = tread_textures(report, contract, name, files, out / "textures")
     checks = check_args(kind, job, running_gear)
-    write_registration(out, files, registration(name, kind, contract, list(motion), nodes, game, bool(report.get("tracks"))), name, kind, checks)
+    write_registration(out, files, registration(name, kind, contract, list(motion), nodes, game, bool(report.get("tracks")), one_piece=kind == "vehicle" and not turret_cut), name, kind, checks)
     (out / "blender_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8", newline="\n")
     import check_unit_files
 
@@ -600,7 +640,7 @@ def main(argv=None) -> int:
         print(f"STATIC-SHAPE: reducing {name} to {report['reduction']['budget']} triangles changed its outline: " + "; ".join(problems))
         code = 1
     print(json.dumps(summary(name, kind, files, report, code, bool(delight.get("geometry_only")))))
-    return code
+    return code, report
 
 
 if __name__ == "__main__":

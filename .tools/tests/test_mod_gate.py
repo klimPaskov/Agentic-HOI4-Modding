@@ -15,6 +15,7 @@ import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "audits"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # lib, for the doctor item
 
 import mod_gate
 
@@ -268,6 +269,101 @@ class GateTest(unittest.TestCase):
 		self.assertEqual(self.stop_with({"transcript_path": claim}), {}, "a fresh stamp lets the claim through")
 		self.write("localisation/english/a_l_english.yml", 'l_english: KEY:0 "x"')
 		self.assertEqual(self.stop_with({"transcript_path": claim}).get("decision"), "block", "a file changed after the stamp")
+
+	def test_stop_hook_blocks_an_approval_request_for_names_once_even_without_a_ledger(self):
+		for text in ("Houses: named after the ten founders, which are proposals until you approve them.",
+				"Two things need your approval or input from me: the lore (house names) and the image provider."):
+			path = self.transcript(self.said(text))
+			blocked = self.stop_with({"transcript_path": path})
+			self.assertEqual(blocked.get("decision"), "block", text)
+			self.assertIn("Decided alone", blocked["reason"])
+			self.assertEqual(self.stop_with({"transcript_path": path, "stop_hook_active": True}), {}, "once, never in a loop")
+		for text in ("The house names are my picks in canon.md. Overrule any of them.",
+				"Do you agree with the plan, or do you want changes?",
+				"If you see error lines naming the mod in error.log, send them and I will fix them."):
+			self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said(text))}), {}, text)
+
+	def test_stop_hook_blocks_a_game_load_claim_without_a_record_once(self):
+		self.ledger([feature("country")])
+		path = self.transcript(self.said("Release notes written. The user looked at it in game and it works."))
+		blocked = self.stop_with({"transcript_path": path})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("Not loaded in the game by me", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": path, "stop_hook_active": True}).get("reason", ""
+			).find("Not loaded in the game"), -1, "once, never in a loop")
+		self.write("docs/mod/completion-report.md", "# Report\n\nThe mod loads cleanly in game.\n")
+		blocked = self.stop_with({"transcript_path": self.transcript(self.said("Report written."))})
+		self.assertIn("loads cleanly in game", blocked.get("reason", ""))
+		for text in ("Not verified: I never ran the game.", "It was not tested in game by me.", "You said it works so far."):
+			self.assertEqual(mod_gate.load_claims(text), [], text)
+
+	@staticmethod
+	def called(name, **arguments):
+		return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "name": name, "input": arguments}]}}
+
+	def test_stop_hook_holds_ready_visual_work_that_no_render_checked_once(self):
+		self.write("interface/test_window.gui", "guiTypes = { }\n")
+		answer = self.said("The window is ready for you to look at.")
+		blocked = self.stop_with({"transcript_path": self.transcript(answer)})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("hoi4_gui_render", blocked["reason"])
+		self.assertIn("never to find faults you can see", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(answer), "stop_hook_active": True}), {}, "once, never in a loop")
+		rendered = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_gui_render", relativePath="interface/test_window.gui"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": rendered}), {})
+		wrong = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_focus_render"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": wrong}).get("decision"), "block", "the render must match the kind of change")
+		preview = self.transcript(self.called("Bash", command="sh .tools/py.sh .tools/preview/preview.py interface/test_window.gui"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": preview}), {})
+		for text in ("The window is not ready yet.", "Events are written and checked.", "Done."):
+			self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said(text))}), {}, text)
+
+	def test_a_style_preview_alone_is_no_proof_of_a_finished_window(self):
+		self.write("interface/test_window.gui", "guiTypes = { }\n")
+		answer = self.said("The window is ready for you to look at.")
+		for command in ("sh .tools/py.sh .tools/preview/preview.py add --subject ring --kind concept --file style.png --tool hoi4-imagegen",
+				"sh .tools/py.sh .tools/preview/preview.py wireframe --spec ring.json --out ring.png"):
+			styled = self.transcript(self.called("mcp__hoi4_imagegen__hoi4_image_generate", prompt="ring window"),
+				self.called("Bash", command=command), answer)
+			self.assertEqual(self.stop_with({"transcript_path": styled}).get("decision"), "block", command)
+		rendered = self.transcript(self.called("Bash", command="sh .tools/py.sh .tools/preview/preview.py add --subject ring --kind rendered "
+			"--file ring-cropped.png --tool hoi4_gui_render"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": rendered}), {})
+		question = self.said("Here are the three layouts. Which one do you prefer for the ring window?")
+		page = self.transcript(self.called("Bash", command="sh .tools/py.sh .tools/preview/prototype.py build docs/prototypes/ring.json"), question)
+		self.assertEqual(self.stop_with({"transcript_path": page}), {}, "a prototype page counts as a picture of the options")
+
+	def test_stop_hook_asks_for_a_map_inspect_with_a_layer_for_map_work(self):
+		self.write("map/provinces.txt", "x\n")
+		answer = self.said("The map is finished.")
+		bare = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_map_inspect"), answer)
+		self.assertIn("hoi4_map_inspect", self.stop_with({"transcript_path": bare}).get("reason", ""))
+		layered = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_map_inspect", layer="terrain"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": layered}), {})
+
+	def test_stop_hook_holds_a_ready_report_that_lists_known_faults_once(self):
+		path = self.transcript(self.said("The mod is ready.\nKnown issues: the Back button is still dead and the contrast is poor."))
+		blocked = self.stop_with({"transcript_path": path})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("without the word", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": path, "stop_hook_active": True}), {}, "once, never in a loop")
+		self.write("docs/mod/completion-report.md", "# Report\n\nAll done.\n\n- TODO: fix the title bar.\n")
+		self.assertIn("TODO", self.stop_with({"transcript_path": self.transcript(self.said("Report written."))}).get("reason", ""))
+		(self.root / "docs/mod/completion-report.md").unlink()
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("The mod is ready. No known issues."))}), {})
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("Known issues: the Back button is dead. Not ready."))}), {})
+
+	def test_stop_hook_holds_a_look_question_asked_in_words_only_once(self):
+		answer = self.said("I propose a worn parchment art style with muted blues for the interface. Is that OK?")
+		blocked = self.stop_with({"transcript_path": self.transcript(answer)})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("side by side", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(answer), "stop_hook_active": True}), {}, "once, never in a loop")
+		shown = self.transcript(self.called("mcp__hoi4_imagegen__hoi4_image_generate", prompt="parchment"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": shown}), {})
+		rendered = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_gui_render"), answer)
+		self.assertEqual(self.stop_with({"transcript_path": rendered}), {})
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("Should I continue with the next event?"))}), {})
 
 	def test_ready_claim_wording(self):
 		for text in ("The mod is ready to play.", "Your build is now ready for testing.", "It's ready.", "Ready to review!"):
@@ -617,6 +713,103 @@ class GateTest(unittest.TestCase):
 		self.assertTrue((moved[0].parent / "progress.md").is_file())
 		self.assertEqual(self.run_main("--archive")[0], 2, "nothing left to archive")
 		self.assertEqual(self.run_main("--hook", "session-start")[1], "")
+
+
+class OutdatedTools(unittest.TestCase):
+	"""The doctor and the session-start line compare the Agent Tools that `.mcp.json` really starts with the kit's pin.
+	Seen on 17 Dec 2026: an old global 4.21.0 came first on PATH and a run lost the map tools without anyone noticing."""
+
+	def setUp(self):
+		self.root = Path(tempfile.mkdtemp())
+		(self.root / ".tools/mcp").mkdir(parents=True)
+		(self.root / ".tools/mcp/bootstrap_hoi4_agent_tools.py").write_text('PACKAGE_VERSION = "4.22.3"\n', encoding="utf-8")
+		self.npm = self.root / "npm"
+		(self.npm / "node_modules/hoi4-agent-tools").mkdir(parents=True)
+		self.shim = self.npm / "hoi4-agent-tools.cmd"
+		self.shim.write_text("@echo off\n", encoding="utf-8")
+		(self.root / ".mcp.json").write_text(json.dumps({"mcpServers": {"hoi4_agent_tools": {"command": str(self.shim)}}}),
+			encoding="utf-8")
+		self.installed("4.21.0")
+		self.all_modules = unittest.mock.patch("importlib.util.find_spec", return_value=object())
+
+	def tearDown(self):
+		import shutil
+		shutil.rmtree(self.root, ignore_errors=True)
+
+	def installed(self, version):
+		(self.npm / "node_modules/hoi4-agent-tools/package.json").write_text(
+			json.dumps({"name": "hoi4-agent-tools", "version": version}), encoding="utf-8")
+
+	def test_session_line_names_the_old_version_and_the_fix(self):
+		with self.all_modules:
+			line = mod_gate.session_line(self.root)
+		self.assertIn("4.21.0", line)
+		self.assertIn("4.22.3", line)
+		self.assertIn(mod_gate.AGENT_TOOLS_FIX, line)
+		self.assertIn("never ask again", line)
+
+	def test_session_line_names_another_projects_files_above_the_mod(self):
+		self.installed("4.22.3")
+		mod = self.root / "outer" / "mod"
+		(mod / ".tools/mcp").mkdir(parents=True)
+		(mod / ".tools/mcp/bootstrap_hoi4_agent_tools.py").write_text('PACKAGE_VERSION = "4.22.3"\n', encoding="utf-8")
+		(mod / ".mcp.json").write_text((self.root / ".mcp.json").read_text(encoding="utf-8"), encoding="utf-8")
+		(self.root / "outer" / "CLAUDE.md").write_text("other rules\n", encoding="utf-8")
+		with self.all_modules:
+			line = mod_gate.session_line(mod)
+		self.assertIn(str(self.root / "outer" / "CLAUDE.md"), line)
+		self.assertNotIn("Outdated tools", line)
+
+	def test_no_fstring_needs_python_3_12(self):
+		"""The kit supports Python 3.9. An f-string whose expression reuses the f-string's own quote parses only on 3.12
+		and newer, so on 3.9 to 3.11 the whole module fails to load (seen 18 Dec 2026 in this module)."""
+		import ast
+		kit = Path(mod_gate.__file__).resolve().parents[2]
+		found = []
+		for path in [*kit.glob(".tools/**/*.py"), *kit.glob(".claude/**/*.py"), *kit.glob("scripts/*.py")]:
+			if ".venv" in path.parts or "node_modules" in path.parts:
+				continue
+			source = path.read_text(encoding="utf-8", errors="replace")
+			try:
+				tree = ast.parse(source)
+			except SyntaxError:
+				continue
+			for node in ast.walk(tree):
+				if not isinstance(node, ast.JoinedStr):
+					continue
+				text = ast.get_source_segment(source, node) or ""
+				body = text.lstrip("rRbBfFuU")
+				quote = body[:3] if body[:3] in ('"""', "'''") else body[:1]
+				for value in node.values:
+					if isinstance(value, ast.FormattedValue):
+						inner = ast.get_source_segment(source, value.value) or ""
+						if quote and quote in inner:
+							found.append(f"{path.relative_to(kit).as_posix()}:{node.lineno}")
+		self.assertEqual(found, [], "f-strings that reuse their own quote need Python 3.12")
+
+	def test_session_line_is_silent_when_everything_matches(self):
+		self.installed("4.22.3")
+		with self.all_modules:
+			self.assertIsNone(mod_gate.session_line(self.root))
+
+	def test_session_line_names_missing_python_packages(self):
+		self.installed("4.22.3")
+		with unittest.mock.patch("importlib.util.find_spec", side_effect=lambda name: None if name == "PIL" else object()):
+			line = mod_gate.session_line(self.root)
+		self.assertIn("Pillow", line)
+		self.assertIn(sys.executable, line)
+
+	def test_doctor_trusts_the_server_answer_over_the_package_file(self):
+		self.installed("4.22.3")
+		with unittest.mock.patch.object(mod_gate, "served_version", return_value="4.21.0"):
+			item = mod_gate.agent_tools_version_item(self.root)
+		self.assertFalse(item.ok)
+		self.assertIn("answers 4.21.0", item.detail)
+		self.assertIn("first on PATH", item.fix)
+
+	def test_doctor_passes_on_the_pinned_version(self):
+		with unittest.mock.patch.object(mod_gate, "served_version", return_value="4.22.3"):
+			self.assertTrue(mod_gate.agent_tools_version_item(self.root).ok)
 
 
 if __name__ == "__main__":

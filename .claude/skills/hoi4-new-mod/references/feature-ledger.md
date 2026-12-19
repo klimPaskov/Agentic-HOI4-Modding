@@ -58,7 +58,7 @@ The example shows one feature of eleven surfaces. A real ledger has a feature fo
 | `features[].vision` | The ids of the pillars in `docs/mod/vision.md` this feature serves. Every feature names at least one and every pillar is served by a feature |
 | `gate` | Optional caps for the Stop hook. Leave the defaults unless the user asks |
 | `placeholders_allowed` | `{"path": ..., "reason": ...}` rows for placeholders the user approved, such as a sourced portrait waiting for its styled replacement. A folder path ends in `/` |
-| `live_testing` | The recorded in-game testing answer: `run` is `yes`, `manual` or `no`, with `how` in the user's terms and `when` one of `each_feature`, `phases` or `end`. Unless it is `no`, the gate needs `smoke` = `{"passes": true, "evidence": [...], "covers": [every passed feature id]}` once every feature has passed (with `phases`, also covering each earlier phase before a later phase's feature passes), or a `blocker` with a true reason (`hoi4-live-playtest`, Smoke test). A test handed to the user also needs `checklist`: the path of a file with at least four `- [ ] <step>` lines (the manual recipe) |
+| `live_testing` | The recorded in-game testing answer: `run` is `yes`, `manual` or `no`, with `how` in the user's terms and `when` one of `each_feature`, `phases` or `end`. Unless it is `no`, the gate needs `smoke` = `{"passes": true, "evidence": [...], "covers": [every passed feature id], "played": [a mod country tag the run started as]}` once every feature has passed (with `phases`, also covering each earlier phase before a later phase's feature passes), or a `blocker` with a true reason (`hoi4-live-playtest`, Smoke test). A test handed to the user also needs `checklist`: the path of a file with at least four `- [ ] <step>` lines (the manual recipe) |
 | `features[].id` | Lower-case letters, digits, `-` and `_`, unique |
 | `depends_on` | Ids of features that must pass first. No cycles |
 | `acceptance` | What a reviewer checks, in words: specific, countable where possible, taken from the scope contract and the owning skill's quality bar |
@@ -85,14 +85,14 @@ A blocker stops a feature only for a reason the agent cannot remove:
 
 | `needs` | Use for |
 | --- | --- |
-| `user` | A decision, approval or asset only the user can give (an approved picture round, a portrait they supply) |
+| `user` | A decision, approval or asset only the user can give (a portrait they supply) |
 | `credential` | A sign-in or key the agent must not handle |
 | `money` | Spend beyond the agreed budget |
 | `access` | A file, account or service the agent cannot reach |
 | `in_game` | An in-game check that cannot run on this machine |
-| `tool` | A capability no installed tool has (name the tool and the missing operation) |
+| `tool` | A capability no installed tool has. Name the tool, the missing operation, the version that answered (`check.py doctor` shows it) and the command that installs a version with it. Record it once and go on with every other feature, never ask the user about it again |
 
-Difficulty, length, an unfinished design, a failing check or a missing asset are not blockers: they are open work. A feature that needs a picture makes it with `hoi4-imagegen` once the style round has passed; only the style round itself waits for the user, and it waits with `check.py gate --wait`, not with a blocker. Report every blocker in the final report with what the user can do about it.
+Difficulty, length, an unfinished design, a failing check or a missing asset are not blockers: they are open work. A feature that needs a picture makes it with `hoi4-imagegen` once the style round has passed; the style round waits for the user only at the interactive level, with `check.py gate --wait`, not with a blocker. Report every blocker in the final report with what the user can do about it.
 
 ## Building the feature list
 
@@ -100,7 +100,7 @@ Cover every surface the build plan names. The core phase takes a first feature o
 
 | Order | Feature | Owning skills | Typical acceptance and checks |
 | --- | --- | --- | --- |
-| 0 | Art style round | `hoi4-imagegen` | A few pictures in the brief's style (flag, portrait, icon) approved by the user once; every feature with art depends on it |
+| 0 | Art style round | `hoi4-imagegen` | A few pictures in the brief's style (flag, portrait, icon) picked by you and recorded under `## Decided alone` (shown for a reply only at the interactive level); every feature with art depends on it |
 | 1 | Map and states | `hoi4-map-states` | New or changed states, provinces, victory points, strategic regions and supply load without errors; `exists` on each new state file |
 | 2 | Country packages | `hoi4-diplomacy-war`, `hoi4-characters-leaders`, `hoi4-units-divisions` | Tag, colours, country file, history for the start date, leader, parties, starting forces and technology, a `common/names/` list and a mod bookmark entry (`new-country-load-package.md`); `contains` on the tag file, `exists` on the history, OOB, name list and bookmark |
 | 3 | Ideologies, ideas and characters | `hoi4-ideologies`, `hoi4-ideas-modifiers`, `hoi4-characters-leaders` | National spirits with real modifiers, advisors and commanders with traits and portraits |

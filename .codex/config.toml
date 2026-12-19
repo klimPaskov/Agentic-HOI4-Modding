@@ -17,15 +17,12 @@ default_tools_approval_mode = "auto"
 # Codex keeps a server per subagent connected after the subagent finishes; an idle server exits.
 env = { HOI4_AGENT_STDIO_IDLE_EXIT_MINUTES = "30", HOI4_AGENT_TOOLS_PROFILES = "all" }
 
-[mcp_servers.comfy_cloud_portraits]
-url = "https://cloud.comfy.org/mcp"
-
 # 3D MCP routes are intentionally absent until a feature actually needs a
 # model. The 3D agent runs the repository-owned bootstrap at that point and
 # materializes concrete Meshy and Blender entries without user editing.
 
 [agents.hoi4_3d_model_pipeline]
-description = "Creates, rigs, animates, processes, exports, audits, and documents bounded HOI4 3D model packages from one approved source-informed picture per geometry task. The default route is Tripo in the user's own browser (by hand or through Claude in Chrome, no API and no key), then the Blender HOI4 adapter and io_pdx_mesh. Meshy is an optional provider kept only for jobs made before the Tripo route. For custom units, it researches legally usable Internet-sourced sound files and prepares bespoke vanilla-green counter handoffs. Does not perform final gameplay, GFX, or sound-definition wiring or claim in-game completion."
+description = "Creates, rigs, animates, processes, exports, audits, and documents bounded HOI4 3D model packages from one approved source-informed picture per geometry task. The default route is Tripo in the user's own browser (by hand or through Claude in Chrome, no API and no key), then the Blender HOI4 adapter and io_pdx_mesh. Meshy is an optional provider kept only for jobs made before the Tripo route. A custom unit is complete on the game's own counters and sounds, and bespoke counter art is an optional upgrade. Does not perform final gameplay, GFX, or sound-definition wiring or claim in-game completion."
 config_file = "agents/hoi4_3d_model_pipeline.toml"
 
 [agents.hoi4_ai_probability_auditor]

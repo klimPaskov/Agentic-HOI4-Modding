@@ -34,7 +34,7 @@ For animation, also use the hoi4-frame-animation skill. Generate, edit, source, 
 
 Scope:
 - Create generated focus, idea, national spirit, officer corps spirit, decision, mission, decision category, achievement, technology, special-project, balance-of-power, intelligence-agency, intelligence-operation, commander-trait, medal, military-raid, state-modifier, MIO, faction, building, modifier, scripted GUI, formable seal, warning, glow, route-state, and small frame-by-frame animated icons.
-- Create bespoke large and map counter packages for every new custom unit routed by the 3D workflow, including verified domain-specific, inverted, frame, or state variants required by the exact consumer.
+- Create bespoke large and map counter packages for a new custom unit only when the user takes that optional upgrade of the 3D workflow (the game's own counters already complete a unit), including verified domain-specific, inverted, frame, or state variants required by the exact consumer.
 - Produce source PNGs, processed PNG previews, final DDS files, manifest entries, contact sheets when useful, and gfx_handoff.md.
 - Do not source real photographs or archival images.
 

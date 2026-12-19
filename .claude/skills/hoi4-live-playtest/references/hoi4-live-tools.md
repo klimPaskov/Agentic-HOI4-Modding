@@ -31,7 +31,19 @@ Loading a save costs one to three minutes, saving about one, and starting the ga
 - **A test mod that replaces a start OOB replaces its DLC files too.** The country history picks the OOB by DLC: vanilla `history/countries/GER - Germany.txt` sets `GER_1936`, then `GER_1936_nsb` when No Step Back is active. A scenario mod that writes only `history/units/GER_1936.txt` has no divisions on a game with that DLC. Replace every file the history can pick (`GER_1936` and `GER_1936_nsb`, and each `set_naval_oob` and `set_air_oob` choice in the same history file when the test needs ships or planes), or set the OOB yourself in the mod's own history file.
 - **A slow call is not a failed call.** On a busy machine the tools wait and re-read. Repeat a failed call once before changing the plan.
 
-## Feature test recipe (test mode)
+## Hands-off run (Windows, Linux and the default on macOS)
+
+The `hoi4-live-playtest` Run form applies: the AI plays, the agent observes.
+
+1. `hoi4_new_game` on the mod's start date (or `hoi4_load` of a known save), then `hoi4_console` `observe`.
+2. `hoi4_logs set_mark=<run>`.
+3. Set up any state with `hoi4_eval_effect` or `hoi4_fire_event`, recording every command.
+4. `hoi4_time action=step days=N` to the stop date. As observer no popup waits for the player.
+5. `hoi4_logs log=error since=<run>`, then `hoi4_save` and `hoi4_save_query` (or `hoi4-save-inspection`) for the state the run should show.
+
+## Feature test recipe (macOS live form only)
+
+Live play by the agent: only on macOS, and only when the user wants it (`hoi4-live-playtest`, Run form). On Windows and Linux use the hands-off run above.
 
 1. `hoi4_load save=<known save>` (or `hoi4_new_game`); the tool checks the date. Skip when the right position is already loaded.
 2. `hoi4_logs set_mark=<case>`.
@@ -58,7 +70,7 @@ A changed playset (including `hoi4_telemetry enable`) edits `dlc_load.json`, bac
 - `hoi4_briefing` is a one-page report of the player's country: what needs a decision, government, wars and fronts, economy, military, focus and research, and the changes since the last briefing.
 - `hoi4_state` is the structured country model with the source and age of every field (telemetry, newest save, top bar). The optional telemetry companion mod (`hoi4_telemetry`) makes both current to the last in-game day; enabling it edits the playset, so ask first.
 
-## Campaign actions
+## Campaign actions (macOS live form only)
 
 Campaign mode refuses console cheats, so everything the agent does is something a player could do: `hoi4_focus`, `hoi4_research`, `hoi4_production`, `hoi4_construction`, `hoi4_politics`, `hoi4_decisions`, `hoi4_diplomacy`, `hoi4_army`, `hoi4_orders`, `hoi4_navy_air`, each verified on screen after acting. Use them when a test must show that a player can reach the content without the console, for example taking a decision whose `allow` block depends on the mod's state. Switch with `hoi4_lock action=set_mode mode=campaign` only when the case needs it.
 

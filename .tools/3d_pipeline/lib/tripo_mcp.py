@@ -153,7 +153,7 @@ def fetch_target(step: str, route: str, slug: str, armed: bool) -> Optional[str]
         return f"armed/{slug}_weapon__model.glb"
     if step == "smart_mesh":
         return f"provider/mcp/{slug}__variant_<n>.glb"
-    if step in ("smart_mesh_texture", "export_model"):
+    if step in ("hd_static", "smart_mesh_texture", "export_model"):
         return f"inbox/{slug}__model.glb"
     if step == "export_rigged":
         return f"armed/{slug}__body.glb" if armed else f"inbox/{slug}__rigged.glb"
@@ -286,11 +286,15 @@ def render(plan: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def reference_credits(step: str, config: Optional[Dict[str, Any]] = None) -> int:
-    """The reference price of one finished paid call of a step, for the ledger row `mcp_plan.py record` writes."""
+def reference_credits(step: str, config: Optional[Dict[str, Any]] = None, tool: Optional[str] = None) -> int:
+    """The reference price of one finished paid call of a step, for the ledger row `mcp_plan.py record` writes. A step of
+    two paid calls is priced by the call's tool: the texture step's PBR call costs the PBR price, not the texture's."""
 
     config = config or load()
-    names = {"hd_model": "hd_model", "weapon_model": "hd_model", "smart_mesh": "smart_mesh", "smart_mesh_texture": "smart_mesh_texture",
+    by_tool = {"tripo_generate_pbr": "pbr", "tripo_retarget_model": "preset_clip"}
+    if tool in by_tool:
+        return price(config, by_tool[tool])
+    names = {"hd_model": "hd_model", "weapon_model": "hd_model", "smart_mesh": "smart_mesh", "hd_static": "hd_static", "multiview_images": "multiview_images", "smart_mesh_texture": "smart_mesh_texture",
              "auto_rig": "auto_rig", "preset_clips": "preset_clip", "made_clip": "text_to_motion", "retarget": "preset_clip",
              "segment": "segment"}
     return price(config, names.get(step))

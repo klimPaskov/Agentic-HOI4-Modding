@@ -9,6 +9,17 @@ In-game testing is a normal step of the workflow, run as the user decided. The u
 
 Live-testing provider: HOI4 Live Tools when HOI4 Agentic Setup installed it (Windows and macOS), otherwise manual testing.
 
+## Run form: hands-off
+
+An agent never plays the game itself on Windows or Linux. A game run there is hands-off:
+
+1. Start the game and a new game on the mod's start date. Only the windows right behind the main menu are used for that (single player, the scenario, the country, start).
+2. Switch to observer, so the AI plays every country: the console command `observe`, or the `-hands_off` launch option where the game has it (Windows).
+3. Run to a stop date at full speed with monthly plain-text autosaves (`autosave="MONTHLY"`, `save_as_binary=no`).
+4. Read the finished run: the new `error.log` lines, the saves (`hoi4-save-inspection`), and the provider's records.
+
+Cheap console commands are allowed during the run (`observe`, firing one of the mod's events, setting a flag or variable to reach a state), and each one is recorded. Taking decisions, answering popups, picking focuses and reading the screen through clicks and hovers are live play. Live play by the agent is the macOS form only, where HOI4 Live Tools' live control is proven, and only when the user wants it. On Windows and Linux the agent never asks for it and never offers it. The manual recipe below is for the user, who may play as they like.
+
 ## Previews
 
 A screenshot taken for a visual claim is recorded as an `in-game` preview (`--tool hoi4_screenshot`), and a feature that could not be checked in the game gets `preview.py not-in-game <subject> --reason`: `hoi4-project-rules/references/previews.md`.
@@ -43,11 +54,11 @@ The smoke test is the in-game check of a whole build. With a provider that suppo
 
 1. Confirm the mod is enabled in the launcher's playset. The tools never change the playset on their own; if it is not enabled, tell the user the one step to take and record a `blocker` (`needs: user`).
 2. Launch to the main menu (or reuse the running game), and fail on a crash or a fatal dialog.
-3. Start a new game as each playable nation the brief names, on the mod's start date.
-4. Mark the logs, run 30 in-game days with popups answered, then read the new `error.log` lines. Every new error that points at the mod's files is a defect to fix.
-5. Fire each of the mod's event namespaces where the provider has a smoke tool (Live Tools `hoi4_smoke_namespace`), and sweep the visible screens for raw localisation keys (Live Tools `hoi4_sweep_loc`).
-6. Write the result to `docs/mod/evidence/smoke-<date>.md`: provider, game version, nations started, days run, new errors with their files, raw keys found, and what the provider could not check.
-7. Fix every defect, rerun only the affected step, and record the final run. In the ledger set `live_testing.smoke` to `{"passes": true, "evidence": [<the report>], "covers": [<every feature id that has passed>]}`.
+3. Mark the logs, start a new game on the mod's start date with one of the mod's own countries as the player's country (some faults crash only then), and run it hands-off (Run form above) to the stop date: 30 in-game days by default, or the date the brief names. Then read the new `error.log` lines. Every new error that points at the mod's files is a defect to fix.
+4. Fire each of the mod's event namespaces where the provider has a smoke tool (Live Tools `hoi4_smoke_namespace`, a console command). In the macOS live form only, also sweep the visible screens for raw localisation keys (Live Tools `hoi4_sweep_loc`). On Windows and Linux check localisation offline instead (`check.py`, `hoi4_localisation_inspect`).
+5. Read the last save for what the run should show (the mod's country exists, its flags and variables, focus progress by the AI): `hoi4-save-inspection`.
+6. Write the result to `docs/mod/evidence/smoke-<date>.md`: provider, game version, run form (hands-off or macOS live), stop date reached, console commands used, new errors with their files, raw keys found, and what the run could not check.
+7. Fix every defect, rerun only the affected step, and record the final run. In the ledger set `live_testing.smoke` to `{"passes": true, "evidence": [<the report>], "covers": [<every feature id that has passed>], "played": [<the tag you started as>]}`.
 
 The completion gate requires this record whenever the answer is not "no", and again after a later feature passes, because `covers` must name every passed feature. While the user runs a manual recipe, record the wait with `python -B .tools/check.py gate --wait "<what they are checking>"`.
 
@@ -57,7 +68,7 @@ The completion gate requires this record whenever the answer is not "no", and ag
 2. Inspect the selected server's status and state capabilities. Reuse the running session when possible. Confirm the mod and game version before acting.
 3. Map each required operation to an advertised tool. Report unsupported operations as a coverage limitation; never invent an equivalent.
 4. Obtain a baseline through direct state reads or supported logs. Use screenshots for visual claims only. Save or reload only for persistence claims or when required by the selected provider.
-5. Trigger the case using a supported action, record every setup shortcut, and advance bounded time if supported. Do not treat a condition bypassed during setup as proven.
+5. Trigger the case with a console command (fire the event, set the flag or variable), record every setup shortcut, and run bounded time hands-off. Do not treat a condition bypassed during setup as proven. Taking a decision or answering a popup through the interface is the macOS live form only (Run form above).
 6. Compare observed state and fresh errors against expectations. Fix confirmed source defects and rerun only the affected case. Restart only when changed content requires it and the route supports it.
 7. Release any provider lock acquired and leave the session paused when supported. Do not close the game without authorization.
 
@@ -74,7 +85,7 @@ Record their observations as the evidence file and set the ledger as in step 7 o
 
 ## Failures and reporting
 
-Use one corrected retry for a failed call, then stop that test path. Distinguish tool failures from mod defects. Report provider, game version, cases, qualified tools, state/log/screenshot evidence, source-only conclusions and unsupported checks. Agent observations do not replace the user's play session unless the user says so.
+Use one corrected retry for a failed call, then stop that test path. A completion report never says the mod was seen or loaded in the game unless this run holds the `error.log` or the provider record of that load. A user's word that it works is recorded as the user's, not as a load. Distinguish tool failures from mod defects. Report provider, game version, cases, qualified tools, state/log/screenshot evidence, source-only conclusions and unsupported checks. Agent observations do not replace the user's play session unless the user says so.
 
 ## References
 

@@ -298,7 +298,7 @@ class Burn(WingedBiped):
         return B.burn_findings(mesh, anim, plan, "unit_death", B.mesh_locators(self.mesh_path))
 
     def test_the_collapse_toward_the_feet_is_not_travel(self) -> None:
-        """Hips that stand behind the feet slide to the ground point as the body shrinks (the ZIN devil, run devil_e, 0.12 hip heights)."""
+        """Hips that stand behind the feet slide to the ground point as the body shrinks (a total conversion mod's devil, run devil_e, 0.12 hip heights)."""
 
         found, numbers = self.slid(during_burn=True)
         self.assertNotIn("BURN-IN-PLACE", [item["rule"] for item in found])

@@ -97,7 +97,7 @@ class PresetFile(unittest.TestCase):
         """D-134: the presets and Canvas workflows are general, one per unit type, never per creature. A creature's or a mod's own
         wording (its name, its canon, its prompts) belongs in that mod's job files. size_vs_horse is the kit's own size measure."""
         names = ("goblin", "orc", "ogre", "troll", "dwarf", "demon", "devil", "angel", "dragon", "griffin", "zombie", "golem", "yeti",
-                 "kror", "zin", "elephant", "camel", "wolf")
+                 "elephant", "camel", "wolf")
         for path in (P.PRESETS, P.WORKFLOWS, PIPELINE_ROOT / "tripo" / "tripo_canvas.js"):
             words = set(re.findall(r"[a-z]+", path.read_text(encoding="utf-8").lower()))
             self.assertEqual(sorted(words & set(names)), [], path.name)
@@ -189,7 +189,7 @@ class CardFromPreset(unittest.TestCase):
         budget = json.loads((PIPELINE_ROOT / "config" / "static_kinds.json").read_text(encoding="utf-8"))["kinds"]["ship"]["triangle_budget"]
         self.assertIn(f"polycount {budget['value']:,}", text)
         self.assertIn("mod/gfx/models/units/ships/t_ship", text)
-        self.assertIn("polycount 7,000", card("tank"))
+        self.assertIn("polycount 15,000", card("tank"))
 
     def test_only_a_building_or_landmark_card_asks_for_a_small_yard_and_thick_bracing(self):
         for name in P.names():
@@ -229,8 +229,8 @@ class NewJobCommand(unittest.TestCase):
                                      "--set", 'size_reference="USA_tank_light"'])
                 self.assertIn(code, (0, 3))
                 static = json.loads((root / "m2a4" / "inbox" / "m2a4.json").read_text(encoding="utf-8"))
-                self.assertEqual(static, {"name": "m2a4", "model_kind": "vehicle", "running_gear_triangles": 3600,
-                                          "part_shape_iou": 0.97, "size_reference": "USA_tank_light"})
+                self.assertEqual(static, {"name": "m2a4", "model_kind": "vehicle", "running_gear_triangles": 11500,
+                                          "part_shape_iou": 0.97, "texture_size": 1024, "size_reference": "USA_tank_light"})
 
     def test_list_prints_every_preset(self):
         with mock.patch("sys.stdout") as out:

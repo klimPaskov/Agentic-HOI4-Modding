@@ -1,6 +1,6 @@
 """Re-seat a winged humanoid's arm chain from the mesh's own arm, when Tripo's auto-rig put it elsewhere (TRIPO-RIG-ARMS).
 
-Tripo's humanoid auto-rig does not know wings. On the ZIN devil (2026-11-22) it put the shoulder, elbow and wrist joints close together
+Tripo's humanoid auto-rig does not know wings. On a total conversion mod's devil (2026-11-22) it put the shoulder, elbow and wrist joints close together
 high on the chest, and the hand joint with its fingers carried both whole wings and the real arms. A paid retry of the rig was worse. This
 module repairs such an export without Blender and without credits, by fixed rules:
 
@@ -169,7 +169,7 @@ def segment_distance(points: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.nda
 
 def body_axes(heads: Dict[str, np.ndarray]) -> Tuple[np.ndarray, np.ndarray]:
     """(across, ahead): the level left-to-right axis from the thigh joints and the level way the body faces, from the heels to the toes.
-    Tripo's own exports face +z with x across, but an upload Tripo was told to turn (its angle dialog) faces another way: the ZIN devil's
+    Tripo's own exports face +z with x across, but an upload Tripo was told to turn (its angle dialog) faces another way: a total conversion mod's devil's
     upload came back with its wings along z (2026-11-22)."""
 
     across = np.asarray(heads["RightUpLeg"], float) - np.asarray(heads["LeftUpLeg"], float)

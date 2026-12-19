@@ -1,8 +1,8 @@
 """Knees turned back toward the toes on an exported clip (`"knees_forward": [role, ...]` in a job's `tripo` block). No Blender.
 
 UNIT-ANIM-KNEE (`check_unit_files.py`, `lib/pdx_motion.knee_report`) fails a clip whose knee bends backward past `KNEE_TOLERANCE` of the
-leg's length. `tripo/clip_transfer.py` copies a donor's world turns, so on a rig whose shins are aimed differently a knee can bend back: the
-ZIN devil's `hit_to_head` death bent his left knee back 6% for three frames (runs devil_g and devil_h, 2026-11-29), and the staging stopped.
+leg's length. `tripo/clip_transfer.py` copies a donor's world turns, so on a rig whose shins are aimed differently a knee can bend back: a total conversion
+mod's devil's `hit_to_head` death bent his left knee back 6% for three frames (runs devil_g and devil_h, 2026-11-29), and the staging stopped.
 
 The repair keeps the leg's two ends and swings the knee round them:
 

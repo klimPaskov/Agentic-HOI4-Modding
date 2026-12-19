@@ -38,7 +38,7 @@ Record each candidate you show as a `generated` preview (a concept as `concept`)
 
 ## The loop (one asset at a time)
 1. `hoi4.image_status`. Check that a provider is signed in or has its key, and that the model is not retired or deprecated.
-2. `hoi4.image_families { family }`. Read the group (it names the tool), the canvas, margin, evidence, review questions, and the style sources with the reason each was chosen. The canvas is the mod's profile (`.tools/gfx/profiles.json`), vanilla by default. A canvas that differs from the vanilla default is a project choice: say so.
+2. `hoi4.image_families` without `family` lists what this version can make. A kind of picture it does not list cannot be generated here: tell the user, take the hand route of `hoi4-feature-assets`, and never generate it as a nearby family and resize it. Then `hoi4.image_families { family }`. Read the group (it names the tool), the canvas, margin, evidence, review questions, and the style sources with the reason each was chosen. The canvas is the mod's profile (`.tools/gfx/profiles.json`), vanilla by default. A canvas that differs from the vanilla default is a project choice: say so.
 3. References first. Style references come from the mod first (its copy of the asset skill's `assets/` folder and its existing assets of that family) and from the vanilla shelf second, and the tool reports which it used and why. Vanilla references may always be sent to a provider when they help, so no flag is needed. Add approved images with `hoi4.image_references` (role and rights note) and save a style with `style_save`. Roles: `style_anchor`, `subject_anchor`, `geometry_anchor`. Never invent a source: ask the user for references when style matters.
 4. The group tool with a `family`. Without `approve` it is the free plan. Read the estimate, its basis, the warnings and `approvals`, and tell the user the cost before generating. A plan with the same inputs gives the same id. The family is fixed from here on: an idea icon is never a focus or decision icon, and the tool refuses to treat it as one.
 5. Call the group tool again with `approve: true` and an `idempotency_key` (or `hoi4.image_generate { plan_id, idempotency_key }`). One asset per call. Reuse the key when retrying: it replays instead of paying again. After an error with retry class `reconcile_first`, use `hoi4.image_cancel` with `reconcile` and never retry blindly.
@@ -49,6 +49,11 @@ Record each candidate you show as a `generated` preview (a concept as `concept`)
 10. `hoi4.image_install { target, approval_id }`. The default `mode: handoff` writes the sprite into `docs/assets/<feature>/gfx_handoff.md`, and the main agent wires `.gfx`.
 11. When the feature is done, `hoi4.image_audit`, and list what it found in the handoff.
 
+Review discipline for the loop:
+* The worker that generated a picture never approves it. A fresh reviewer or the user picks.
+* Do not send an identical request again while the first is still running (generations take two to four minutes). Before a repeat, review the first result and name the candidate the repeat replaces.
+* Edit an approved picture two or three times at most. After that, generate again from the source with the lessons in the brief. Never pass a flawed earlier picture as a reference, because its flaws carry over.
+
 ## What it refuses (and why)
 * Install without a passing validation, an approving review of the exact file, and unchanged hashes (file, raw candidate, plan).
 * Overwriting any file it did not install. Pick a new asset name.
@@ -58,7 +63,7 @@ Record each candidate you show as a `generated` preview (a concept as `concept`)
 * Fake transparency: an opaque result, or a drawn grey and white checkerboard.
 
 ## Reviewing a batch
-After `hoi4.image_batch` makes a batch, run `python -B .tools/preview/imagegen_page.py --batch <name>` from the mod root and show the user `.hoi4-agent/previews/imagegen.html` (the Image batches tab of the preview gallery). The user picks or asks for a regeneration with a reason there and saves the page's picks file as `.hoi4-imagegen/batches/<name>.picks.json`. Then call `hoi4.image_batch {batch, apply_picks: true}`. Never edit the picks file by hand.
+After `hoi4.image_batch` makes a batch, run `python -B .tools/preview/imagegen_page.py --batch <name>` from the mod root. Who picks follows the user's level. When the user gave you the direction or the autonomy, pick each asset yourself with `hoi4.image_pick` (`picker: "agent"`, the reason in `note`) and list the picks at the next checkpoint or in the report. Show the user `.hoi4-agent/previews/imagegen.html` (the Image batches tab of the preview gallery) for a choice only at the interactive level or when the user asked to choose pictures. There the user picks or asks for a regeneration with a reason there and saves the page's picks file as `.hoi4-imagegen/batches/<name>.picks.json`. Then call `hoi4.image_batch {batch, apply_picks: true}`. Never edit the picks file by hand.
 
 ## Where things land
 `docs/assets/<feature>/source_png|processed_png|prompts|contact_sheets`, finals in the kit's feature-scoped folders (for example `gfx/interface/goals/<feature>/focus_<asset>.dds`), state in `.hoi4-imagegen/` (config, styles, plans, `ledger.jsonl`, records). Names are lowercase snake_case, and flags use the country tag.
@@ -68,7 +73,7 @@ After `hoi4.image_batch` makes a batch, run `python -B .tools/preview/imagegen_p
 * Focus icons have a paired `_shine` sprite in vanilla. The handoff includes one, marked "pattern observed, game behaviour untested". Do not claim it is required.
 * No text in art. Generated text is always wrong.
 * In-game appearance is user-operated evidence this tool cannot give. Say "installed", not "verified in game".
-* Check an asset in game only as the recorded in-game testing answer allows (`hoi4-live-playtest`); otherwise list exactly what the user should look at in game.
+* Check an asset in game only as the recorded in-game testing answer allows (`hoi4-live-playtest`); otherwise list only what an agent cannot see (behaviour over time, sound, performance).
 
 ## Examples
 `examples/` (in the hoi4-imagegen repository) has five focus icons with shine sprites from one style, a national spirit set, a report and a news picture, a three-size flag, and a refinement edit.

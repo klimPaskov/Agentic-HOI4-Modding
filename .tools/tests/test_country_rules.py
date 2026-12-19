@@ -73,6 +73,26 @@ class CountryRulesTest(unittest.TestCase):
 		message = rules.scan(self.root, (), self.game)[0].message
 		self.assertIn('supported_version="1.20.*"', message)
 
+	def test_a_version_for_another_minor_than_the_installed_game_is_a_warning(self):
+		(self.game / "launcher-settings.json").write_text('{"rawVersion": "1.20.3.0"}', encoding="utf-8")
+		self.write("descriptor.mod", 'name="A"\nsupported_version="1.19.*"\n')
+		self.assertEqual(self.found(), [("LOAD-DESCRIPTOR-VERSION-OLD", "descriptor.mod", 2)])
+		for good in ("1.20.*", "*", "1.20.3", "1.20.3.*"):
+			self.write("descriptor.mod", f'name="A"\nsupported_version="{good}"\n')
+			self.assertEqual(self.found(), [], good)
+
+	def test_a_state_building_above_the_games_cap_is_an_error_and_a_mod_cap_overrides_it(self):
+		(self.game / "common/buildings").mkdir(parents=True)
+		(self.game / "common/buildings/00_buildings.txt").write_text(
+			"buildings = {\n\tinfrastructure = {\n\t\tlevel_cap = {\n\t\t\tstate_max = 5\n\t\t}\n\t}\n}\n", encoding="utf-8")
+		self.write("history/states/697-Kessmark.txt", state(extra="\t\tbuildings = { infrastructure = 6 }\n"))
+		self.assertIn(("LOAD-STATE-BUILDING-CAP", "history/states/697-Kessmark.txt", 8), self.found())
+		self.write("history/states/697-Kessmark.txt", state(extra="\t\tbuildings = { infrastructure = 5 }\n"))
+		self.assertNotIn("LOAD-STATE-BUILDING-CAP", [rule for rule, _path, _line in self.found()])
+		self.write("common/buildings/KSM_buildings.txt", "buildings = {\n\tinfrastructure = {\n\t\tlevel_cap = { state_max = 8 }\n\t}\n}\n")
+		self.write("history/states/697-Kessmark.txt", state(extra="\t\tbuildings = { infrastructure = 6 }\n"))
+		self.assertNotIn("LOAD-STATE-BUILDING-CAP", [rule for rule, _path, _line in self.found()])
+
 	def test_a_missing_supported_version_is_a_warning(self):
 		self.write("descriptor.mod", 'name="A"\nversion="1.0"\n')
 		self.assertEqual(self.found(), [("LOAD-DESCRIPTOR-VERSION-MISSING", "descriptor.mod", 1)])

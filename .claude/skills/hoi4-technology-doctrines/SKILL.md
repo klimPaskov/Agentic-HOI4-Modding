@@ -13,6 +13,8 @@ Installed documentation is more authoritative than the wiki; where they disagree
 
 Read the engine contract and decision table below, then open only the reference for the phase of work. This file also keeps the repository conventions, the tools, the silent-failure list and the validation steps, which apply to every task.
 
+Write first with `hoi4.tech_write` (and `hoi4.doctrine_write` for doctrines), the default for every new or changed file under `common/technologies/`: it validates the file as it writes. A hand edit (a script or shell heredoc included) goes in `docs/mod/hand-edits.md` as `- <path>: <reason>`, and `python -B .tools/check.py quick` reports a file that is neither tool-written nor listed (`WRITE-BYPASS`).
+
 Rules that always apply (full text in the references named):
 
 - A visible technology needs a folder position, a `path` parent or its own gridbox, and the folder's interface pieces. Without them it never renders ([technology definitions](references/technology-definitions.md), [tree GUI](references/technology-tree-gui.md)).
@@ -20,7 +22,7 @@ Rules that always apply (full text in the references named):
 - `on_research_complete` does not run for techs listed in a country history file, and unresearching with `set_technology = { x = 0 }` leaves the unlocks usable.
 - `XOR` must be written on every technology of the group, and a category bonus does nothing unless the category exists in `technology_tags` and the technology lists it ([folders and effects](references/folders-effects-and-sharing.md)).
 - Use exact vanilla doctrine ids (`new_mobile_warfare`, not the documentation's `mobile_warfare`). Track `index` and `track` numbers are 0-based, and doctrine blocks use `equipment_bonus`, not the `add_equipment_bonus` effect ([doctrine rules](references/doctrine-system-rules.md)).
-- The technology tools are read-only, and the first call on a large workspace reports deferred helper projections, which is not a defect.
+- The inspect and render tools are read-only (`hoi4.tech_write` and `hoi4.doctrine_write` write), and the first call on a large workspace reports deferred helper projections, which is not a defect.
 
 Two deeper references already exist:
 
@@ -86,7 +88,7 @@ Doctrine authoring skeletons, loc keys, and GUI notes are in `references/doctrin
 
 ## Tools
 
-The `hoi4_agent_tools` technology tools are read-only.
+The `hoi4_agent_tools` technology inspect and render tools are read-only; `hoi4.tech_write` and `hoi4.doctrine_write` write.
 Verify with the connected tool list before relying on them; first call returns a resource link and a code such as `TECH_INSPECTED_PARTIAL`.
 
 - `hoi4.tech_inspect` `mode`: `scan`, `folders`, `trace` (with `direction`, `maxDepth`), `explain`, `unlocks` (with `technologyId` or a `targetId` and `targetKind`), `bonus_coverage`, `lint`, `impact` (rename or removal), `helper_expansion`.

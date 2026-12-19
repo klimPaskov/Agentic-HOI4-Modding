@@ -295,8 +295,24 @@ class GateTests(PreviewTestCase):
 		self.assertIn("p002 was checked but never shown to the user", output)
 		self.run_tool("show", "p001")
 		self.run_tool("show", "p002")
+		code, output = self.run_tool("gate", "--final")
+		self.assertEqual(code, 1)
+		self.assertIn("has not confirmed the render of the real files", output)
+		self.run_tool("feedback", "p002", "--text", "looks right", "--verdict", "accepted")
 		self.assertEqual(self.run_tool("gate", "--final")[0], 0)
 		self.assertIn("Not checked in the game: the user chose no in-game tests", (self.root / ".hoi4-agent" / "previews" / "index.html").read_text(encoding="utf-8"))
+
+	def test_a_style_preview_is_labelled_and_never_the_last_picture_of_a_window(self):
+		self.add("--expect", "x", "--tool", "hoi4-imagegen", kind="concept", surface="gui")
+		self.run_tool("check", "p001", "--pass", "1")
+		code, output = self.run_tool("show", "p001")
+		self.assertIn("STYLE PREVIEW, NOT THE IMPLEMENTATION", output)
+		self.assertIn("drop buttons", output)
+		self.run_tool("not-in-game", "council", "--reason", "no game test")
+		code, output = self.run_tool("gate", "--final")
+		self.assertEqual(code, 1)
+		self.assertIn("last saw a style preview, not the implementation", output)
+		self.assertIn("LAYOUT WIREFRAME", self.add("--expect", "x", "--tool", "wireframe", kind="concept", subject="boxes", surface="gui")[1])
 
 	def test_superseded_failures_do_not_hold_the_gate(self):
 		self.add("--expect", "x", surface="focus")

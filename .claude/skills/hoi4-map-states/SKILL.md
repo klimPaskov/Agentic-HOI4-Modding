@@ -18,13 +18,17 @@ Rules that always apply (full text in the references named):
 - New land that is not on the base map (an island, an invented country) is built from a public-domain or openly licensed map picture whose source and licence you record, and goes through `add_landmass`. See [A new island from a map picture](references/island-from-a-picture.md).
 - Building effects need the containing state in scope, and `rail_way` is built only with `build_railway`. See [Runtime state effects](references/runtime-state-effects.md).
 - `for_loop_effect` over state ids stops at 1,000 iterations, so sweep with a scope iterator. See [State triggers and iteration](references/state-triggers-and-iteration.md).
-- Source reading does not prove runtime behaviour. The user performs in-game checks; do not launch the game.
+- Source reading does not prove runtime behaviour. The user performs in-game checks of what an agent cannot see (behaviour over time, sound, performance); do not launch the game.
 
 The file-by-file formats for `map/` (provinces, `definition.csv`, strategic regions, adjacencies, supply nodes, railways, bitmaps) are in the existing [map-geometry.md](references/map-geometry.md). Read it before touching any file under `map/`.
 
 ## Previews
 
 After a map or state change, render the area with `hoi4.map_inspect` and record it as a `rendered` preview with the note that it shows map data, not the game's look: `hoi4-project-rules/references/previews.md`.
+
+Before you show it: render what you changed with `hoi4.map_inspect` (a layer, area or tile), look at it beside the base game or the reference, fix what is plainly wrong, then show it. Ask the user only for taste and decisions, never to find faults you can see. When you ask the user to choose a design, render two to four labelled options first (map renders) and show them side by side with your recommendation: a design question in words alone is a fault.
+
+Derive terrain, trees and colours from continuous fields, not from province borders. Judge a map at the strategic zoom plus at least three close-ups beside the base game. Straight rims, fan-shaped patches and flat slabs of one colour are faults.
 
 ## Reference map
 

@@ -14,7 +14,7 @@ the side the unit flees from, by rule, on the exported clip:
    (`hold_waist`), the prepare stage's untwist rule applied once more after the turn.
 
 The wings follow the chest's turn, folded along the back by the retreat's wing rule (lib/tripo_chains.WING_ROLES). The turn comes after the
-wings are baked, so a turn toward the designer camera's side swings the near wing across the head. On the ZIN devil (run devil_f,
+wings are baked, so a turn toward the designer camera's side swings the near wing across the head. On a total conversion mod's devil (run devil_f,
 2026-11-28, wings about 2.8 times his body in span) the look over the left shoulder hid all of his head and 47% of his body from the
 designer camera in the middle of the retreat, while the review views, which measure the clip before the turn, saw nothing. So for a rig
 with wing chains (`Wing` bones) the rule turns over the shoulder whose wing then hides less of the head from the designer camera
@@ -99,7 +99,7 @@ def hold_waist(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, channel
 
     The chest's share of the look-back turns the shoulders against the feet, and where both feet stand that reads as a wrung waist. The
     prepare stage untwists each clip to vanilla's worst for its role before the export (`untwist_waist` in tripo/prepare_tripo_unit.py),
-    but the look-back comes after it: on the ZIN devil (run devil_g, 2026-11-29) the look over the right shoulder took the one standing frame
+    but the look-back comes after it: on a total conversion mod's devil (run devil_g, 2026-11-29) the look over the right shoulder took the one standing frame
     of his run from 25 to 29 degrees (limit 24.5). So when a standing frame passes the limit, the bones below the turned ones (`WAIST_BONES`)
     turn back about the world's up axis by the excess over vanilla's worst retreat, the same rule and target as the prepare stage's untwist:
     frames where a foot does not stand take the excess of the standing frames around them (`tripo_pose.untwist_excess`), split evenly over

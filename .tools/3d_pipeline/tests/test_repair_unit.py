@@ -119,6 +119,31 @@ class RepairOrder(unittest.TestCase):
         self.assertEqual(repair_unit.loops_left(report, 40), [])
 
 
+class LongLoops(unittest.TestCase):
+    def test_the_holes_repair_caps_every_loop_longer_than_any_vanilla_figure_has(self) -> None:
+        # a 61-edge jacket hem failed UNIT-HOLE after the repair, which closed only loops of 16 edges (2026-12-18)
+        from unittest import mock
+
+        sent = {}
+
+        def stop(*_args, **_kwargs):
+            sent.update(json.loads((out / "repair_request.json").read_text(encoding="utf-8")))
+            raise RuntimeError("stop here")
+
+        with tempfile.TemporaryDirectory() as folder:
+            unit = Path(folder) / "unit"
+            unit.mkdir()
+            fused_unit(unit / "u.mesh", inward_right=False)
+            out = Path(folder) / "repair"
+            out.mkdir()
+            # A runner without Blender must still reach the request, so the Blender lookup is stubbed too.
+            with mock.patch.object(repair_unit.heavy_job, "run", side_effect=stop), \
+                    mock.patch.object(repair_unit, "find_blender", return_value=Path("blender")), self.assertRaises(RuntimeError):
+                repair_unit.repair(unit, out, ["holes"], None, 16, None)
+        self.assertEqual(sent["cap_over_edges"], 56)
+        self.assertEqual(sent["max_hole_edges"], 16)
+
+
 @unittest.skipUnless(blender_available(), "Blender with io_pdx_mesh is not installed here")
 class RepairInBlender(unittest.TestCase):
     def test_the_normals_repair_fixes_normals_and_touches_nothing_else(self) -> None:
@@ -143,7 +168,7 @@ class RepairInBlender(unittest.TestCase):
 
     def test_holes_wind_the_cap_like_its_neighbours_and_leave_the_collision_box(self) -> None:
         # Recalculating the whole capped part turned every old face of an inside-out shell and left their
-        # stored normals pointing backwards; the ZIN Guild Workshop's repair did that to 0.75 % of its surface.
+        # stored normals pointing backwards; a total conversion mod's Guild Workshop's repair did that to 0.75 % of its surface.
         with tempfile.TemporaryDirectory() as folder:
             unit = Path(folder) / "building"
             unit.mkdir()

@@ -26,7 +26,7 @@ Do not claim completion when:
 - AI behavior is missing
 - assets are missing, unwired, or undocumented
 - a named event-owned scripted GUI is missing its `hoi4_event_ui_worker` handoff, intermediate MCP preview and correction evidence, or matched final layout comparison
-- a custom unit model is missing its rights-checked sourced sound package, source evidence, animation synchronization map, bespoke vanilla-green counter package, mandatory installed-vanilla counter inspection, or runtime handoff
+- a custom unit model is missing animation sounds (the entity's timed sound events), the game's own counters, or runtime handoff (a sourced sound package and bespoke counters are optional and never required)
 - maintained event logs, documentation, tables, or manifests that describe the changed system are stale
 - any requested route, country, decision, mission, achievement, event chain, focus path, custom progression milestone, researched text or audio package, or asset is missing
 - a fallback or simplification was used without explicit approval
@@ -47,3 +47,9 @@ Lead with the result and any needed user action; keep hashes, internal status la
 Every simplification must be reported. This includes skipped routes, fallback trees used in place of bespoke trees, missing assets, missing localisation, missing AI behavior, missing focus paths, missing dynamic scaling, hardcoded values where dynamic logic was requested, placeholder content, or weaker substitutes.
 
 If there are no simplifications, say so explicitly and provide evidence through audits, docs, or changed files. If the goal cannot be fully implemented, report that the goal is incomplete instead of presenting partial work as done.
+
+Methods, inputs and background work:
+
+- When a method fails its review twice, do not try it a third time. List the alternatives, put the tool's own features before your own repairs, try two to four side by side on one subject with the criteria written first, and let a fresh reviewer rank them.
+- A reported pass counts only after you check which input it ran on. A pass on a simplified or stand-in version is not a pass.
+- Do not end the turn while a stage you started still runs in the background. Wait for it and read its result. A user's "go on" or "looks fine" does not waive a failed check or review.

@@ -17,7 +17,7 @@
   const wait = (ms = 500) => new Promise((r) => setTimeout(r, ms));
   const text = (e) => (e && e.innerText ? e.innerText.replace(/\s+/g, " ").trim() : "");
   const TS = {
-    version: "2026-11-15",
+    version: "2026-12-18",
     wait,
     text,
     fire(el) {
@@ -169,7 +169,18 @@
       TS.escape();
       return out;
     },
+    // Operation calls Tripo refused since this file was pasted (see the fetch watch at the end).
+    refusals: [],
+    // What to do about a refusal. Nothing was spent, and a second click is refused the same way.
+    REFUSAL_STEPS: {
+      9103: "the account's project limit is full: the account owner frees projects in Assets or takes a plan. Delete nothing without the owner's word",
+    },
+    refusedResult(refusal) {
+      const step = TS.REFUSAL_STEPS[refusal.code] || "read the message; do not click again until its cause is fixed";
+      return { started: [], refused: refusal, next: step, credits: TS.credits() };
+    },
     // Start one generation. Refuses unless the button shows the expected price.
+    // Returns {started: [ids]}, or {refused, next} when Tripo turned the press down.
     // Returns the new task id. Never call it twice for one arm: check
     // TS.tasks() first if a call timed out.
     async generate(expected, { timeoutMs = 20000 } = {}) {
@@ -177,12 +188,14 @@
       if (price !== expected) throw new Error(`TS.generate: price is ${price}, expected ${expected}`);
       const before = new Set(TS.tasks().map((t) => t.id));
       const b = TS.generateButtons()[0];
-      b.click();
       const start = Date.now();
+      b.click();
       while (Date.now() - start < timeoutMs) {
         await wait(1000);
         const fresh = TS.tasks().filter((t) => !before.has(t.id));
         if (fresh.length) return { started: fresh.map((t) => t.id), credits: TS.credits() };
+        const refused = TS.refusals.filter((r) => r.at >= start);
+        if (refused.length) return TS.refusedResult(refused[refused.length - 1]);
       }
       return { started: [], note: "no new task seen yet; check TS.tasks() before clicking again", credits: TS.credits() };
     },
@@ -342,6 +355,27 @@
       return TS.exportState();
     },
   });
+  // Tripo answers a refused press with an HTTP error and shows nothing on the page (2026-12-18: four
+  // presses of Generate on a free account each got 403, code 9103 "Project count limit exceeded").
+  // Record every refused operation call, so TS.generate can say why no task started.
+  if (typeof window.fetch === "function" && !window.__tsFetchWatched) {
+    window.__tsFetchWatched = true;
+    const original = window.fetch;
+    window.fetch = async (...args) => {
+      const response = await original(...args);
+      try {
+        const url = String((args[0] && args[0].url) || args[0]);
+        if (!response.ok && url.includes("/operation/")) {
+          let body = {};
+          try {
+            body = JSON.parse(await response.clone().text());
+          } catch (e) {}
+          TS.refusals.push({ at: Date.now(), operation: url.split("/operation/")[1].split("?")[0], status: response.status, code: body.code, message: body.message });
+        }
+      } catch (e) {}
+      return response;
+    };
+  }
   window.TS = TS;
   return "TS " + TS.version + " ready";
 })();

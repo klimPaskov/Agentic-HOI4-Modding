@@ -20,6 +20,8 @@ When event work creates broad visible text, use `hoi4_localisation_auditor` befo
 
 Read this file first, then open the reference for the phase you are in. Every reference holds complete rules moved verbatim out of this file, and each rule there is as binding as a rule here.
 
+Write first with `hoi4.event_write`, the default for every new or changed file under `events/`: it validates the file as it writes. A hand edit (a script or shell heredoc included) goes in `docs/mod/hand-edits.md` as `- <path>: <reason>`, and `python -B .tools/check.py quick` reports a file that is neither tool-written nor listed (`WRITE-BYPASS`).
+
 Workflow:
 
 1. Before the first source write, run the MCP event-chain pass below (baseline `hoi4.event_inspect`).
@@ -47,6 +49,8 @@ Existing references, still current:
 ## Previews
 
 After writing or changing an event the player sees, render its window (the event-window recipe in `hoi4-project-rules/references/previews.md`), check it against the intent with `.tools/preview/preview.py` and show it labelled as an offline render.
+
+Before you show it: render what you changed with `hoi4.event_render`, look at it beside the base game or the reference, fix what is plainly wrong, then show it. Ask the user only for taste and decisions, never to find faults you can see.
 
 ## Reference map
 

@@ -97,6 +97,16 @@
       "face_limit": 20000,
       "generate_parts": false
     },
+    "hd_static": {
+      "family": "hd",
+      "model_version": "v3.5-20261108",
+      "geometry_quality": "standard",
+      "texture": true,
+      "pbr": true,
+      "texture_quality": "detailed",
+      "texture_mode": "traditional",
+      "delight": true
+    },
     "smart_mesh": {
       "family": "smart_mesh",
       "model_version": "Nexus-v2.0-20260801",
@@ -127,6 +137,14 @@
     "smart_mesh": {
       "credits": 100,
       "source": "Smart Mesh P2 base 100, paid plans only (Tripo skill, credit rules). The live schema has no variant count: one call gives one model, where the website gives four variants for one press"
+    },
+    "hd_static": {
+      "credits": 40,
+      "source": "Assumption: HD with PBR priced as HD v3.1 (base 15, PBR 5) and a 4K texture at 20. The HD v3.5 multiview charge was not read (the MCP has no balance tool). One call replaces Smart Mesh (100), its texture (10) and PBR (5)"
+    },
+    "multiview_images": {
+      "credits": 10,
+      "source": "Assumption: the charge for four generated views was not read (the MCP has no balance tool)"
     },
     "smart_mesh_texture": {
       "credits": 10,
@@ -245,11 +263,41 @@
         }
       ]
     },
+    "multiview_images": {
+      "calls": [
+        {
+          "tool": "tripo_generate_multiview_images",
+          "arguments": {
+            "image_key": "<object_key of the picture upload>"
+          },
+          "price": "multiview_images",
+          "note": "Tripo draws the front, left, back and right views of the picture. Read each with tripo_get_image_asset (result_key names the view), look at them, download them and upload left, back and right again with tripo_create_image_upload_grant: a generated view cannot be passed to the model call as it is."
+        }
+      ]
+    },
+    "hd_static": {
+      "calls": [
+        {
+          "tool": "tripo_multiview_to_model",
+          "arguments": {
+            "front": "<object_key of the picture upload>",
+            "left": "<object_key of the uploaded left view>",
+            "back": "<object_key of the uploaded back view>",
+            "right": "<object_key of the uploaded right view>",
+            "@settings": "hd_static",
+            "face_limit": "@polycount"
+          },
+          "price": "hd_static",
+          "note": "The front is your own picture, not the generated front view: the generated views drift in colour (olive for a bronze tank). HD v3.5 makes the mesh at the face limit with its texture and PBR in one call. In side-by-side trials on a tank (December 2026) one picture gave an invented, plain rear and a bare muzzle, and four views gave the real rear, the muzzle and round wheels."
+        }
+      ]
+    },
     "smart_mesh_texture": {
       "calls": [
         {
           "tool": "tripo_texture_model",
           "arguments": {
+            "image_key": "<object_key of the picture upload>",
             "source_model_id": "<model_id of the variant that passed the geometry trial>",
             "@settings": "texture"
           },

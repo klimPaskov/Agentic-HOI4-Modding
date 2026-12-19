@@ -13,8 +13,12 @@ holds the same `runtime/` layout, so it is wired the same way):
    (a file whose SHA-256 already matches is skipped). Default targets are `gfx/entities/<prefix>_units.gfx`
    and `.asset` (the mod's one `*_units.gfx`, else the stem's first word), the model folder's `<stem>.asset`,
    or the file that already holds the job's marked block. `--gfx-file` and `--entity-file` override them.
-2. checks that a sub-unit in `common/units` has `sprite = <stem>` and that its localisation keys
-   (`<id>`, `<id>_desc`) exist. It lists what is missing and never writes either.
+2. makes the unit usable, reusing the game's definitions (lib/unit_complete.py). `--use-for <TAG or culture> --vanilla-sub-unit <id>`
+   adds a copy of the entity named `<TAG>_<sprite>_entity`, the name vanilla looks up for a country's model, so the game's own
+   sub-unit, localisation, counters and sounds carry it. `--new-sub-unit <id> --template <game sub-unit> --unit-name <name>` copies
+   the game's sub-unit with the new id and `sprite = <stem>` into `common/units/<prefix>_<stem>_units.txt`, writes its two
+   localisation keys and points its two counter sprites at the template's art. Without either it checks that a sub-unit in
+   `common/units` has `sprite = <stem>` with its localisation keys (`<id>`, `<id>_desc`), and FAILs when one is missing.
 3. lists the counter sprites the unit needs (`GFX_unit_<sprite>_icon_medium` and `_medium_white`) and whether
    the mod or only the game defines each. Report only. It writes each sub-unit's text icon `GFX_unit_<id>_icon_small` (the game
    looks it up on every counter refresh and logs "Couldnt find texticon" without it) into `interface/<prefix>_texticons.gfx`,
@@ -48,6 +52,7 @@ KIT_ROOT = PIPELINE.parents[1]
 sys.path.insert(0, str(PIPELINE))
 
 from lib.paths import load_unit_types, read_job_document, resolve_job_root
+from lib import unit_complete as complete
 from lib import unit_sounds
 from lib import unit_wiring as wiring
 
@@ -351,7 +356,7 @@ def plan_effects(job: Path, registration: wiring.Registration, entity_block: str
         errors.append(f"effects: {error}")
     found = unit_effects.findings(folder, stem, plan, game=game_dir())
     errors += [f"effects {f['rule']}: {f['message']}" for f in found]
-    warnings.append("effects: only the game draws the real particles; ask for the in-game checks of docs/3d-effects.md")
+    warnings.append("effects: only the game draws the real particles; give the user the in-game checks of docs/3d-effects.md for their next game, never start the game for them")
     return entity_block, report
 
 
@@ -377,9 +382,99 @@ def check_subunits(mod_root: Path, registration: wiring.Registration, errors: Li
         groups = wiring.subunit_groups(mod_root, sprite, audit)
     missing_loc = wiring.missing_localisation(mod_root, [unit for unit, _file in subunits])
     if audit is not None and not subunits:
-        errors.append(f"no sub-unit in common/units has sprite = {sprite}, so the entity is never used (write the sub-unit in the mod)")
+        errors.append(f"no sub-unit in common/units has sprite = {sprite}, so the entity is never used: rerun with --use-for <TAG> --vanilla-sub-unit <id> "
+                      "to put the model on the game's own sub-unit, or --new-sub-unit <id> --template <id> --unit-name <name> for a new one")
     errors += [f"localisation key {key} is not defined (write it in the mod's localisation)" for key in missing_loc]
     return {"sprite": sprite, "subunits": [{"id": unit, "file": file} for unit, file in subunits], "missing_localisation": missing_loc, "groups": groups}
+
+
+def plan_completion(args: argparse.Namespace, entity_block: str, sprite: str) -> Dict[str, Any]:
+    """What --use-for or --new-sub-unit adds; {} without them. Raises WiringError on a bad request."""
+
+    if not args.use_for and not args.new_sub_unit:
+        return {}
+    if args.use_for and args.new_sub_unit:
+        raise wiring.WiringError("give --use-for or --new-sub-unit, not both")
+    game = game_dir()
+    try:
+        if args.use_for:
+            if bool(args.vanilla_sub_unit) == bool(args.vanilla_equipment):
+                raise complete.CompleteError("--use-for needs one of --vanilla-sub-unit (the game's sub-unit the model goes on: light_armor for a light "
+                                             "tank, artillery_brigade, destroyer) or --vanilla-equipment (a plane: medium_plane_airframe)")
+            if args.vanilla_equipment:
+                game_sprite, source = complete.game_equipment_sprite(game, args.vanilla_equipment)
+                target, of, folder = args.vanilla_equipment, "equipment", "common/units/equipment"
+            else:
+                block, source = complete.game_subunit(game, args.vanilla_sub_unit)
+                game_sprite = complete.subunit_sprite(block)
+                target, of, folder = args.vanilla_sub_unit, "sub-unit", "common/units"
+            frame = complete.game_entity(game, f"{game_sprite}_entity")
+            if frame and "attach" in frame:
+                # a towed gun or a motorised unit: the game's frame attaches the gun or truck and the crew, so copy the frame
+                own = complete.ENTITY_NAME.search(entity_block)
+                if not own:
+                    raise complete.CompleteError("the entity block has no name line")
+                alias, name = complete.alias_frame(frame, args.use_for, game_sprite, own.group(2))
+            else:
+                alias, name = complete.alias_entity(entity_block, args.use_for, game_sprite)
+            return {"mode": "use_for", "alias_block": alias, "entity": name, "subunit": target, "of": of, "sprite": game_sprite,
+                    "file": f"{folder}/{source}", "frame": bool(frame and "attach" in frame)}
+        if not args.template:
+            raise complete.CompleteError("--new-sub-unit needs --template, the game's sub-unit to copy (light_armor for a light tank)")
+        block, source = complete.game_subunit(game, args.template)
+        unit_text = complete.new_subunit(block, args.template, args.new_sub_unit, sprite)
+        counters, textures = complete.counter_sprites(game, complete.subunit_sprite(block), sprite)
+        group = re.search(r"(?m)^\s*group\s*=\s*([A-Za-z_]+)", block)
+        return {"mode": "new_sub_unit", "subunit": args.new_sub_unit, "template": args.template, "file": source, "unit_text": unit_text,
+                "counters": counters, "textures": textures, "group": group.group(1) if group else "",
+                "localisation": complete.localisation_file(args.new_sub_unit, args.unit_name or "", args.unit_description or "")}
+    except complete.CompleteError as error:
+        raise wiring.WiringError(str(error)) from error
+
+
+def add_new_subunit(mod_root: Path, stem: str, prefix: str, completion: Dict[str, Any], plan: wiring.Plan) -> List[str]:
+    """Put the new sub-unit, its counter sprites and its localisation in the plan; return the files."""
+
+    unit_rel = f"common/units/{prefix}_{stem}_units.txt"
+    counters_rel = f"interface/{prefix}_{stem}_subuniticons.gfx"
+    wiring._plan_block_group(mod_root, unit_rel, [wiring.Target(unit_rel, ".txt", stem, wiring.KIND_SUBUNIT, completion["unit_text"], "sub_units")], plan)
+    wiring._plan_block_group(mod_root, counters_rel, [wiring.Target(counters_rel, ".gfx", stem, wiring.KIND_COUNTERS, completion["counters"], "spriteTypes")], plan)
+    loc_rel = f"localisation/english/{prefix}_{stem}_l_english.yml"
+    data = completion["localisation"]
+    dest = mod_root / loc_rel
+    status = "create" if not dest.is_file() else ("unchanged" if dest.read_bytes() == data else "update")
+    plan.items.insert(0, wiring.PlanItem("block", loc_rel, status, "sub-unit localisation", payload=data))
+    return [unit_rel, counters_rel, loc_rel]
+
+
+def subunit_report(mod_root: Path, registration: wiring.Registration, prefix: str, completion: Dict[str, Any], plan: wiring.Plan,
+                   errors: List[str], warnings: List[str]) -> Dict[str, Any]:
+    """The sub-unit section of the result: the game's sub-unit (--use-for), the new one (--new-sub-unit, added to the plan) or the mod's."""
+
+    if completion.get("mode") == "use_for":
+        return {"sprite": completion["sprite"], "subunits": [{"id": completion["subunit"], "file": f"game: {completion['file']}"}],
+                "missing_localisation": [], "mode": "use_for", "entity": completion["entity"], "of": completion["of"], "groups": {}}
+    if completion.get("mode") == "new_sub_unit":
+        files = add_new_subunit(mod_root, registration.stem, prefix, completion, plan)
+        return {"sprite": wiring.sprite_token(registration), "subunits": [{"id": completion["subunit"], "file": files[0]}], "missing_localisation": [],
+                "mode": "new_sub_unit", "template": completion["template"], "groups": {completion["subunit"]: completion["group"]}}
+    return check_subunits(mod_root, registration, errors, warnings)
+
+
+def report_completion(mod_root: Path, completion: Dict[str, Any], sound: Dict[str, Any], result: Dict[str, Any], warnings: List[str]) -> None:
+    """The counters and soundeffects part of the result."""
+
+    if completion.get("mode") == "use_for":
+        result["counters"] = []
+        warnings.append(f"the model goes on the game's {completion['of']} {completion['subunit']} as {completion['entity']}: its definition, localisation and counters "
+                        "are the game's, and only that country or graphical culture shows the model")
+        check_soundeffects(mod_root, sound, warnings)
+    elif completion.get("mode") == "new_sub_unit":
+        result["counters"] = [{"token": token, "role": "large counter" if token.endswith("_medium") else "map counter", "status": "game art",
+                               "detail": f"written, on the art of the game's {completion['template']}"} for token in completion["textures"]]
+        check_soundeffects(mod_root, sound, warnings)
+    else:
+        report_counters_and_sounds(mod_root, result["subunit"]["sprite"], sound, result, warnings)
 
 
 def check_descriptor(mod_root: Path, warnings: List[str]) -> None:
@@ -391,6 +486,13 @@ def check_descriptor(mod_root: Path, warnings: List[str]) -> None:
         warnings.append(f'{descriptor.name} sets no supported_version: add supported_version="{SUPPORTED_VERSION}" (and to the launcher\'s .mod file)')
 
 
+def check_soundeffects(mod_root: Path, sound: Dict[str, Any], warnings: List[str]) -> None:
+    game = game_dir()
+    for event in sound["events"]:
+        if not wiring.soundeffect_defined(mod_root, game, event["soundeffect"]):
+            warnings.append(f"soundeffect {event['soundeffect']} is defined in no sound .asset file of the mod or the game")
+
+
 def report_counters_and_sounds(mod_root: Path, sprite: str, sound: Dict[str, Any], result: Dict[str, Any], warnings: List[str]) -> None:
     game = game_dir()
     counters = wiring.counter_tokens(mod_root, game, sprite)
@@ -398,9 +500,7 @@ def report_counters_and_sounds(mod_root: Path, sprite: str, sound: Dict[str, Any
     for counter in counters:
         if counter.status != "mod":
             warnings.append(f"counter {counter.token} ({counter.role}): {counter.status}. {counter.detail}".rstrip(". ") + ".")
-    for event in sound["events"]:
-        if not wiring.soundeffect_defined(mod_root, game, event["soundeffect"]):
-            warnings.append(f"soundeffect {event['soundeffect']} is defined in no sound .asset file of the mod or the game")
+    check_soundeffects(mod_root, sound, warnings)
 
 
 def run_written_checks(args: argparse.Namespace, mod_root: Path, registration: wiring.Registration, spec: Dict[str, Any], plan: wiring.Plan, result: Dict[str, Any], errors: List[str], warnings: List[str]) -> None:
@@ -446,6 +546,7 @@ def collect(args: argparse.Namespace) -> Dict[str, Any]:
     entity_block, effects = plan_effects(job, registration, entity_block, errors, warnings)
     particles["files"] = particles.get("files", []) + effects.pop("files", [])
     particles["effects"] = effects
+    completion = plan_completion(args, entity_block, wiring.sprite_token(registration))
     plan = wiring.build_plan(
         mod_root=mod_root,
         registration=registration,
@@ -454,11 +555,13 @@ def collect(args: argparse.Namespace) -> Dict[str, Any]:
         gfx_file=args.gfx_file,
         entity_file=args.entity_file,
         prefix=args.prefix,
+        alias_block=completion.get("alias_block"),
     )
     add_particle_files(mod_root, particles, plan)
     subunit_errors: List[str] = []
-    subunit = check_subunits(mod_root, registration, subunit_errors, warnings)
-    texticons = wiring.plan_texticons(mod_root, stem, subunit.pop("groups"), args.prefix or wiring.default_prefix(mod_root, stem), plan)
+    prefix = args.prefix or wiring.default_prefix(mod_root, stem)
+    subunit = subunit_report(mod_root, registration, prefix, completion, plan, subunit_errors, warnings)
+    texticons = wiring.plan_texticons(mod_root, stem, subunit.pop("groups"), prefix, plan)
     warnings += [f"text icon {row['token']} borrows the game's {row['art']} (draw the unit's own icon if it needs one)" for row in texticons if row["status"] == "written"]
     check_descriptor(mod_root, warnings)
     errors += plan.errors
@@ -476,7 +579,7 @@ def collect(args: argparse.Namespace) -> Dict[str, Any]:
     }
     result["subunit"] = subunit
     result["texticons"] = texticons
-    report_counters_and_sounds(mod_root, result["subunit"]["sprite"], sound, result, warnings)
+    report_completion(mod_root, completion, sound, result, warnings)
     if blocking:
         warnings.append("checks not run: the job or plan has errors, so nothing was written")
     elif args.dry_run:
@@ -500,7 +603,9 @@ def print_text(result: Dict[str, Any]) -> None:
         print(f"  {item['status']:9} {item['kind']:5} {item['path']}  ({item['detail']})")
     sub = result["subunit"]
     ids = ", ".join(f"{u['id']} ({u['file']})" for u in sub["subunits"]) or "none"
-    print(f"sub-unit with sprite = {sub['sprite']}: {ids}")
+    print(f"{sub.get('of', 'sub-unit')} with sprite = {sub['sprite']}: {ids}")
+    if sub.get("entity"):
+        print(f"  the model is {sub['entity']}, on the game's {sub.get('of', 'sub-unit')}")
     for key in sub["missing_localisation"]:
         print(f"  missing localisation: {key}")
     for row in result.get("texticons", []):
@@ -526,6 +631,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--gfx-file", help="mod-relative .gfx file for the pdxmesh block (default gfx/entities/<prefix>_units.gfx)")
     parser.add_argument("--entity-file", help="mod-relative .asset file for the entity block (default gfx/entities/<prefix>_units.asset)")
     parser.add_argument("--prefix", help="the <prefix> of the default target names")
+    parser.add_argument("--use-for", help="a country tag or graphical culture: the model replaces the game's model of --vanilla-sub-unit for it")
+    parser.add_argument("--vanilla-sub-unit", help="the game's sub-unit the model goes on with --use-for (light_armor for a light tank)")
+    parser.add_argument("--vanilla-equipment", help="with --use-for, for a plane: the game's equipment whose model it replaces (medium_plane_airframe); "
+                        "the game picks plane models by the equipment's sprite")
+    parser.add_argument("--new-sub-unit", help="id of a new sub-unit copied from --template, with sprite = this unit")
+    parser.add_argument("--template", help="the game's sub-unit a new sub-unit copies (light_armor for a light tank)")
+    parser.add_argument("--unit-name", help="the new sub-unit's name in the game")
+    parser.add_argument("--unit-description", help="the new sub-unit's description (default: its name)")
     parser.add_argument("--strict-audit", action="store_true", help="count every error of the mod's audit, not only those about this unit")
     args = parser.parse_args(argv)
     try:

@@ -30,7 +30,7 @@ Repairs, each optional and run in this order:
 A cap takes its winding from the old faces next to it, and old faces are never turned by `holes`: only
 `winding` turns them. A part that cannot be wound one way (the winding repair leaves it as it was) kept
 its faces, but recalculating the whole part around a cap turned some of them and left their stored
-normals pointing backwards (the ZIN Guild Workshop, 0.75 % of its surface, 2026-11-24).
+normals pointing backwards (a total conversion mod's Guild Workshop, 0.75 % of its surface, 2026-11-24).
 
 A `Collision` shape (a static model's selection box) is never repaired: it is only made smooth, so it exports its
 8 corners again as vanilla's boxes do.
@@ -182,6 +182,40 @@ def winding_conflicts(bm):
 
     conflicts = 0
     for edge in bm.edges:
+        if len(edge.link_faces) != 2:
+            continue
+        a, b = (next(c for c in face.loops if c.edge is edge) for face in edge.link_faces)
+        conflicts += a.vert is b.vert
+    return conflicts
+
+
+def face_pieces(bm):
+    """The faces of each piece connected through shared edges."""
+
+    seen = set()
+    pieces = []
+    for start in bm.faces:
+        if start in seen:
+            continue
+        seen.add(start)
+        piece, stack = [], [start]
+        while stack:
+            face = stack.pop()
+            piece.append(face)
+            for edge in face.edges:
+                for other in edge.link_faces:
+                    if other not in seen:
+                        seen.add(other)
+                        stack.append(other)
+        pieces.append(piece)
+    return pieces
+
+
+def piece_conflicts(edges):
+    """winding_conflicts over the given edges."""
+
+    conflicts = 0
+    for edge in edges:
         if len(edge.link_faces) != 2:
             continue
         a, b = (next(c for c in face.loops if c.edge is edge) for face in edge.link_faces)
@@ -358,10 +392,13 @@ def orient_caps(bm, caps):
                 break
     while frontier:
         face = frontier.pop()
-        for edge in face.edges:
-            if len(edge.link_faces) != 2:
+        for edge in list(face.edges):
+            # Copy the faces first: a flip reverses the corners this walk would follow, and on a dense
+            # cap fan the walk never ended (an hour in Blender on a 20,596-triangle figure, 2026-12-18).
+            linked = list(edge.link_faces)
+            if len(linked) != 2:
                 continue
-            for other in edge.link_faces:
+            for other in linked:
                 if other in caps and other not in oriented:
                     if runs_forward(other, edge) == runs_forward(face, edge):
                         other.normal_flip()
@@ -457,22 +494,58 @@ for obj in [o for o in scene.objects if o.type == "MESH"]:
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=height * 1e-5)
     entry["welded_vertices"] = count - len(bm.verts)
     if "winding" in repairs:
-        before = [f.normal.copy() for f in bm.faces]
         conflicts_before = winding_conflicts(bm)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.normal_update()
-        flipped = [f for f, n in zip(bm.faces, before) if f.normal.dot(n) < 0]
-        conflicts_after = winding_conflicts(bm)
-        if conflicts_after >= conflicts_before and conflicts_before:
-            # The surface cannot be wound one way (it folds through itself or is non-orientable):
-            # keep the original winding and report it for hand repair.
-            for face in flipped:
-                face.normal_flip()
+        flipped = []
+        unresolved = 0
+        # Each connected piece on its own: one piece that cannot be wound one way (it folds through itself, or three
+        # faces share an edge where a jacket meets the trousers) kept the whole figure's winding as it was, and a
+        # tangled waist left 86 flipped edges on a figure whose other pieces wound cleanly (2026-12-18).
+        for piece in face_pieces(bm):
+            edges = {e for f in piece for e in f.edges}
+            before_piece = piece_conflicts(edges)
+            if not before_piece:
+                continue
+            normals = [f.normal.copy() for f in piece]
+            bmesh.ops.recalc_face_normals(bm, faces=piece)
             bm.normal_update()
-            flipped = []
-            entry["winding_unresolved"] = conflicts_before
+            turned = [f for f, n in zip(piece, normals) if f.normal.dot(n) < 0]
+            if piece_conflicts(edges) >= before_piece:
+                # this piece cannot be wound one way: keep its winding and report it
+                for face in turned:
+                    face.normal_flip()
+                bm.normal_update()
+                unresolved += before_piece
+                continue
+            flipped.extend(turned)
+        if unresolved:
+            # A piece that cannot be wound one way is cut along the edges where its faces still disagree (the vertices
+            # stay where they are, so the cut does not show), and each side is wound on its own.
+            folds = [e for e in bm.edges if len(e.link_faces) == 2 and piece_conflicts([e])]
+            if folds:
+                bmesh.ops.split_edges(bm, edges=folds)
+                entry["fold_edges_cut"] = len(folds)
+                unresolved = 0
+                for piece in face_pieces(bm):
+                    edges = {e for f in piece for e in f.edges}
+                    before_piece = piece_conflicts(edges)
+                    if not before_piece:
+                        continue
+                    normals = [f.normal.copy() for f in piece]
+                    bmesh.ops.recalc_face_normals(bm, faces=piece)
+                    bm.normal_update()
+                    turned = [f for f, n in zip(piece, normals) if f.normal.dot(n) < 0]
+                    if piece_conflicts(edges) >= before_piece:
+                        for face in turned:
+                            face.normal_flip()
+                        bm.normal_update()
+                        unresolved += before_piece
+                        continue
+                    flipped.extend(turned)
+        conflicts_after = winding_conflicts(bm)
+        if unresolved:
+            entry["winding_unresolved"] = unresolved
         entry["faces_flipped"] = len(flipped)
-        entry["winding_conflicts"] = [conflicts_before, conflicts_after if flipped else conflicts_before]
+        entry["winding_conflicts"] = [conflicts_before, conflicts_after]
     if "bridges" in repairs and rig is not None:
         bm.verts.ensure_lookup_table()
         weights = weights_of(obj, bm)
@@ -498,6 +571,13 @@ for obj in [o for o in scene.objects if o.type == "MESH"]:
                       "caps": cap_loops(bm, rims, 0)})  # a cut rim is always closed, whatever its size
     if "holes" in repairs:
         entry["holes_closed"] = cap_loops(bm, list(bm.edges), request["max_hole_edges"])
+        over = request.get("cap_over_edges")
+        if over:
+            # An open rim longer than any vanilla unit's (a jacket hem of 61 edges at the waist, 2026-12-18) fails
+            # UNIT-HOLE whatever it is: it gets a cap, which sits inside the garment where the camera does not reach.
+            long_verts = {v for loop in boundary_loops([e for e in bm.edges if e.is_boundary]) if len(loop) > over for v in loop}
+            rims = [e for e in bm.edges if e.is_boundary and e.verts[0] in long_verts and e.verts[1] in long_verts]
+            entry["long_loops_capped"] = cap_loops(bm, rims, 0) if rims else 0
     if "weights" in repairs and rig is not None:
         bm.verts.ensure_lookup_table()
         weights = weights_of(obj, bm)

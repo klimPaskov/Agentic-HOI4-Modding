@@ -7,6 +7,8 @@ description: Explicit-invocation-only HOI4 debug playtest that fixes a mod from 
 
 Use this skill only when the user explicitly invokes it or explicitly authorizes autonomous desktop control for a Hearts of Iron IV mod test run.
 
+The live gameplay part (driving the interface, taking decisions, answering popups) runs only on macOS. On Windows and Linux this skill runs the startup and log loop and then the hands-off run of `hoi4-live-playtest` (Run form): the AI plays, and gameplay is judged from the logs and saves.
+
 Do not trigger this skill as a normal coding, review, validation, audit, or completion step. Do not add it to default agent routing. Do not infer permission from a request to implement a feature.
 
 Launch the game in debug mode, read fresh logs, repair the one selected mod until no new attributable error remains, then run bounded gameplay and UI tests, capture screenshots, fix confirmed defects and verify the fixes in game. The skill grants no capability itself: the Capability gate, the Hard scope boundary and the Hard stops below decide what may be done.

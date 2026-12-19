@@ -149,7 +149,36 @@
     "file": "gfx/entities/units_tanks.asset",
     "entity_scale": 0.7,
     "pdxmesh_scale": 0.6,
-    "pdxmesh": "GER_tank_light_mesh"
+    "pdxmesh": "GER_tank_light_mesh",
+    "particles": {
+     "states": {
+      "attack": [
+       "light_tank_attack_barrel_particle",
+       "light_tank_attack_barrel_smoke_particle"
+      ],
+      "defend": [
+       "light_tank_attack_barrel_particle",
+       "light_tank_attack_barrel_smoke_particle"
+      ],
+      "move": [
+       "tank_exhaust_particle",
+       "tank_moving_tracks_particle"
+      ],
+      "retreat": [
+       "tank_exhaust_particle",
+       "tank_moving_tracks_particle"
+      ],
+      "support_attack": [
+       "light_tank_attack_barrel_particle",
+       "light_tank_attack_barrel_smoke_particle"
+      ],
+      "training": [
+       "tank_exhaust_particle"
+      ]
+     },
+     "entities": 8,
+     "source": "the particle set most of vanilla's 8 entities named like GER_light_armor_entity fire in each state"
+    }
    },
    "triangle_budget": {
     "value": 3948,
@@ -559,25 +588,20 @@
      "texture_anim_speed": 0.5
     },
     "move_ground": {
-     "max_share": 0.0314,
+     "max_share": 0.0768,
      "per_model": {
-      "gfx/models/units/tanks/ENG_tank_light.mesh": 0.0136,
-      "gfx/models/units/tanks/FRA_tank_light.mesh": 0.0303,
-      "gfx/models/units/tanks/generic_tank_light.mesh": 0.0193,
-      "gfx/models/units/tanks/GER_tank_light.mesh": 0.0171,
-      "gfx/models/units/tanks/ITA_tank_light.mesh": 0.0279,
-      "gfx/models/units/tanks/JAP_tank_light.mesh": 0.0241,
-      "gfx/models/units/tanks/SOV_tank_light.mesh": 0.0271,
-      "gfx/models/units/tanks/USA_tank_light.mesh": 0.0314,
-      "gfx/models/units/tanks/FIN_light_armor.mesh": 0.0261
+      "gfx/models/units/tanks/ENG_tank_light.mesh": 0.0409,
+      "gfx/models/units/tanks/FRA_tank_light.mesh": 0.06,
+      "gfx/models/units/tanks/generic_tank_light.mesh": 0.05,
+      "gfx/models/units/tanks/GER_tank_light.mesh": 0.0587,
+      "gfx/models/units/tanks/ITA_tank_light.mesh": 0.0552,
+      "gfx/models/units/tanks/JAP_tank_light.mesh": 0.0452,
+      "gfx/models/units/tanks/SOV_tank_light.mesh": 0.0512,
+      "gfx/models/units/tanks/USA_tank_light.mesh": 0.0553,
+      "gfx/models/units/tanks/FIN_light_armor.mesh": 0.0768
      },
-     "source": "the hull's bob on its suspension in vanilla light tank moves (chassie against tank_base), the largest, as a share of the height"
+     "source": "the most the running gear's lowest point (tracks and wheels) leaves or sinks into the ground in vanilla light tanks' idle, moving and attack clips, as a share of the height; vanilla's move bounces the whole tank through tank_base"
     }
-   },
-   "attack_turn": {
-    "degrees": 21.7,
-    "ease_frames": 27,
-    "source": "gfx/models/units/tanks/GER_tank_light_idle.anim: the turret's widest turn from rest, and the frames its fastest rate needs for it (eased, so 1.5 times)"
    }
   },
   "plane": {
@@ -716,7 +740,28 @@
     "file": "gfx/entities/units_planes.asset",
     "entity_scale": 0.144,
     "pdxmesh_scale": 1.0,
-    "pdxmesh": "ENG_plane_light_mesh"
+    "pdxmesh": "ENG_plane_light_mesh",
+    "particles": {
+     "states": {
+      "bomb": [
+       "bomb_particle"
+      ],
+      "crash": [
+       "explosion_particle"
+      ],
+      "explode": [
+       "vehicle_explode_effect"
+      ],
+      "fire": [
+       "plane_mg_muzzle_particle"
+      ],
+      "firebomb": [
+       "napalm_particle"
+      ]
+     },
+     "entities": 9,
+     "source": "the particle set most of vanilla's 9 entities named like ENG_light_plane_entity fire in each state"
+    }
    },
    "triangle_budget": {
     "value": 2252,
@@ -988,7 +1033,59 @@
     "file": "gfx/entities/units_ships.asset",
     "entity_scale": 1.7,
     "pdxmesh_scale": 1.0,
-    "pdxmesh": "generic_destroyer_mesh"
+    "pdxmesh": "generic_destroyer_mesh",
+    "particles": {
+     "states": {
+      "attack": [
+       "ship_fire_small_particle"
+      ],
+      "damaged_attack": [
+       "ship_damaged_smoke_particle",
+       "ship_explosion_particle",
+       "ship_fire_small_particle",
+       "water_impact_particle"
+      ],
+      "damaged_attack_looping": [
+       "ship_damaged_smoke_particle",
+       "ship_fire_particle",
+       "ship_fire_small_particle",
+       "ship_fire_water_particle",
+       "water_impact_particle"
+      ],
+      "damaged_defend": [
+       "ship_damaged_smoke_particle",
+       "ship_explosion_particle",
+       "ship_fire_small_particle",
+       "ship_fire_water_particle",
+       "ship_fire_water_shockwave_particle"
+      ],
+      "damaged_defend_loop": [
+       "ship_damaged_smoke_particle",
+       "ship_fire_small_particle",
+       "ship_fire_water_particle",
+       "ship_fire_water_shockwave_particle"
+      ],
+      "death": [
+       "ship_damaged_smoke_particle",
+       "ship_explosion_particle",
+       "ship_fire_water_particle"
+      ],
+      "defend": [
+       "ship_fire_small_particle",
+       "ship_fire_water_particle",
+       "ship_fire_water_shockwave_particle"
+      ],
+      "idle": [
+       "ship_idle_small_particle"
+      ],
+      "move": [
+       "ship_moving_back_fleet_particle",
+       "ship_moving_front_fleet_particle"
+      ]
+     },
+     "entities": 1,
+     "source": "the particle set most of vanilla's 1 entities named like destroyer_entity fire in each state"
+    }
    },
    "triangle_budget": {
     "value": 10674,
@@ -1339,7 +1436,16 @@
     "file": "gfx/entities/buildings.asset",
     "entity_scale": 1.0,
     "pdxmesh_scale": 0.6,
-    "pdxmesh": "building_land_facility"
+    "pdxmesh": "building_land_facility",
+    "particles": {
+     "states": {
+      "idle": [
+       "lamp_green_particle"
+      ]
+     },
+     "entities": 1,
+     "source": "the particle set most of vanilla's 1 entities named like building_land_facility fire in each state"
+    }
    },
    "triangle_budget": {
     "value": 12348,
@@ -1702,12 +1808,17 @@
     "file": "gfx/entities/landmarks.asset",
     "entity_scale": 0.16,
     "pdxmesh_scale": 1.0,
-    "pdxmesh": "landmark_nanjing_presidential_palace_mesh"
+    "pdxmesh": "landmark_nanjing_presidential_palace_mesh",
+    "particles": {
+     "states": {},
+     "entities": 1,
+     "source": "the particle set most of vanilla's 1 entities named like building_landmark_nanjing_presidential_palace fire in each state"
+    }
    },
    "triangle_budget": {
     "value": 25829,
     "mesh": "gfx/models/buildings/landmarks/chinese_wall.mesh",
-    "models": 21
+    "models": 22
    },
    "shader": "PdxMeshAdvancedSnow",
    "texture_size": 512,
@@ -1920,7 +2031,28 @@
     "file": "gfx/entities/units_artillery.asset",
     "entity_scale": 1.0,
     "pdxmesh_scale": 1.0,
-    "pdxmesh": "unit_artillery_mesh"
+    "pdxmesh": "unit_artillery_mesh",
+    "particles": {
+     "states": {
+      "attack": [
+       "artillery_cartridge_particle",
+       "artillery_tyre_tracks_particle",
+       "light_tank_attack_barrel_particle"
+      ],
+      "defend": [
+       "artillery_cartridge_particle",
+       "artillery_tyre_tracks_particle",
+       "light_tank_attack_barrel_particle"
+      ],
+      "support_attack": [
+       "artillery_cartridge_particle",
+       "artillery_tyre_tracks_particle",
+       "light_tank_attack_barrel_particle"
+      ]
+     },
+     "entities": 2,
+     "source": "the particle set most of vanilla's 2 entities named like artillery_gun_entity fire in each state"
+    }
    },
    "triangle_budget": {
     "value": 2669,

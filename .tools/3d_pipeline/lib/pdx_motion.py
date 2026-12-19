@@ -19,7 +19,7 @@ No Blender: joints are posed with `pdx_deform.skinning_matrices`, the way the ga
 - `rotation_profile` and `same_clip` compare clips between units: how far each joint has turned
   since the first frame does not depend on how the rig's bones rest, so one library clip played on
   two bodies gives the same profile. Joint directions and rest-relative rotations were tried
-  first and blur shared clips (2 to 6 degrees apart on ZIN units).
+  first and blur shared clips (2 to 6 degrees apart on a total conversion mod's units).
 """
 
 from __future__ import annotations
@@ -47,11 +47,11 @@ SAMPLE_POSES = 48
 # Rule thresholds. Each was set between measured groups, not tuned to pass a unit:
 # - KNEE_TOLERANCE: no vanilla soldier's knee bends backward in any frame (0.0 over 31 meshes);
 #   0.05 of the leg's length is about 11 degrees of hyperextension. The shipped Chaos Redux gorilla
-#   and oracle attacks reach 0.39 and 0.37, library death clips on ZIN units 0.08 to 0.10.
+#   and oracle attacks reach 0.39 and 0.37, library death clips on a total conversion mod's units 0.08 to 0.10.
 # - SAME_RATIO: the distance between two clips of one unit divided by the larger clip's motion.
 #   Two variants of one vanilla role (charge, charge_2) measure 0.04 to 0.06, two different vanilla
 #   roles (march, moving) 0.23 and more. Chaos Redux's cave monster move and retreat measure 0.09.
-# - SHARED_DEGREES and SHARED_SHARE: one library clip on two different ZIN units measures 0.0 to
+# - SHARED_DEGREES and SHARED_SHARE: one library clip on two different units of a total conversion mod measures 0.0 to
 #   0.9 degrees; the closest clips that differ measure 1.4 degrees and more.
 KNEE_TOLERANCE = 0.05
 SAME_RATIO = 0.12

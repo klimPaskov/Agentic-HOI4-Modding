@@ -185,14 +185,33 @@ class Plan(unittest.TestCase):
         self.assertEqual(steps["weapon_model"]["fetch_to"], "armed/hob_weapon__model.glb")
         self.assertEqual(steps["export_rigged"]["fetch_to"], "armed/hob__body.glb")
 
-    def test_a_static_model_uses_smart_mesh_at_the_preset_polycount(self) -> None:
+    def test_a_tank_is_one_hd_v35_multiview_call_at_the_preset_polycount(self) -> None:
         preset = {"name": "tank", **tripo_presets.get("tank")}
-        plan = tripo_mcp.build_plan("m2a4", spec_for("tank"), preset, polycount=7000)
+        polycount = preset["polycount"]
+        plan = tripo_mcp.build_plan("m2a4", spec_for("tank"), preset, polycount=polycount)
+        steps = [item["step"] for item in plan["steps"]]
+        self.assertLess(steps.index("multiview_images"), steps.index("hd_static"))
+        call = next(item for item in plan["steps"] if item["step"] == "hd_static")["calls"][0]
+        self.assertEqual(call["tool"], "tripo_multiview_to_model")
+        self.assertEqual(call["arguments"]["front"], "<object_key of the picture upload>")
+        self.assertEqual(call["arguments"]["model_version"], "v3.5-20261108")
+        self.assertEqual(call["arguments"]["face_limit"], polycount)
+        self.assertTrue(call["arguments"]["texture"] and call["arguments"]["pbr"])
+        self.assertNotIn("smart_mesh", steps)
+        self.assertEqual(plan["total"], 50)
+        job = tripo_presets.get("tank")["job"]
+        self.assertEqual(job["texture_size"], 1024)
+        # one rigid body by default: a cut leaves flat caps that reviewers read as discs in the death
+        self.assertNotIn("turret_cut", job)
+        # the job's raise keeps the model at the preset's polycount: the kind's 3,948 plus the raise
+        self.assertGreaterEqual(3948 + job["running_gear_triangles"], polycount - 500)
+
+    def test_the_other_static_kinds_still_use_smart_mesh(self) -> None:
+        preset = {"name": "plane", **tripo_presets.get("plane")}
+        plan = tripo_mcp.build_plan("p", spec_for("plane"), preset, polycount=7000)
         mesh = next(item for item in plan["steps"] if item["step"] == "smart_mesh")["calls"][0]
         self.assertEqual(mesh["arguments"]["family"], "smart_mesh")
-        self.assertEqual(mesh["arguments"]["face_limit"], 7000)
         self.assertFalse(mesh["arguments"]["texture"])
-        self.assertEqual(plan["total"], 100 + 15)
 
     def test_every_preset_has_a_plan_and_every_step_a_mapping(self) -> None:
         config = tripo_mcp.load()
@@ -232,6 +251,10 @@ class Plan(unittest.TestCase):
         self.assertNotIn("pbr", config["settings"]["texture"])
         tools = [call["tool"] for call in config["steps"]["smart_mesh_texture"]["calls"]]
         self.assertEqual(tools, ["tripo_texture_model", "tripo_generate_pbr"])
+        # the live texture tool refuses a call with no texture reference ("Provide exactly one texture reference"):
+        # the texture step carries the picture the model was made from
+        texture = config["steps"]["smart_mesh_texture"]["calls"][0]["arguments"]
+        self.assertEqual(texture["image_key"], "<object_key of the picture upload>")
 
     def test_every_file_step_exports_because_the_asset_read_gives_no_model_file(self) -> None:
         # tripo_get_model_asset returns a preview picture, never a model file (live MCP, December 2026)
@@ -253,6 +276,14 @@ class Record(unittest.TestCase):
         self.assertEqual(row["estimate_credits"], 10)
         self.assertIn("task-1", calls)
         self.assertIn("Usage History", ledger)
+
+
+class ReferencePrice(unittest.TestCase):
+    def test_the_texture_steps_pbr_call_is_priced_as_pbr(self) -> None:
+        config = tripo_mcp.load()
+        self.assertEqual(tripo_mcp.reference_credits("smart_mesh_texture", tool="tripo_texture_model"), config["prices"]["smart_mesh_texture"]["credits"])
+        self.assertEqual(tripo_mcp.reference_credits("smart_mesh_texture", tool="tripo_generate_pbr"), config["prices"]["pbr"]["credits"])
+        self.assertEqual(tripo_mcp.reference_credits("preset_clips", tool="tripo_retarget_model"), config["prices"]["preset_clip"]["credits"])
 
 
 class Fetch(unittest.TestCase):
@@ -288,6 +319,21 @@ class Fetch(unittest.TestCase):
             code, line = mcp_fetch.fetch(SECRET_LINK, Path(tmp) / "a.glb", downloader=writer(glb_bytes(["EXT_meshopt_compression"])))
         self.assertEqual(code, 3)
         self.assertIn(mcp_fetch.GLTF_TRANSFORM_INSTALL, line)
+
+    def test_with_node_but_no_global_gltf_transform_npx_runs_the_pinned_version(self) -> None:
+        calls = []
+
+        def runner(command):
+            calls.append(command)
+            Path(command[-1]).write_bytes(glb_bytes())
+            return 0, ""
+
+        which = {"gltf-transform": None, "npx": "npx"}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mcp_fetch.shutil, "which", side_effect=which.get):
+            code, line = mcp_fetch.fetch(SECRET_LINK, Path(tmp) / "a.glb", runner=runner,
+                                         downloader=writer(glb_bytes(["EXT_meshopt_compression"], ["EXT_meshopt_compression"])))
+        self.assertEqual(code, 0, line)
+        self.assertEqual(calls[0][:4], ["npx", "-y", f"@gltf-transform/cli@{mcp_fetch.GLTF_TRANSFORM_VERSION}", "dequantize"])
 
     def test_a_cut_download_and_an_existing_file_are_refused(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

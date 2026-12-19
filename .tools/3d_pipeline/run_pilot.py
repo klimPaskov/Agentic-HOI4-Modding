@@ -4629,7 +4629,7 @@ def stage_runtime_files(job: Path, spec: Dict[str, Any], exports: Dict[str, Any]
                                                                                 humanoid=not tripo_quadruped(spec))
             records[f"{stem}_{role}.anim"]["staged"] = file_record(staged / f"{stem}_{role}.anim", relative_to=job)
         if burning:
-            # `tripo.burn_keep` names bones whose skin outlasts the burn: the ZIN devil leaves his skull on the ground (card 46).
+            # `tripo.burn_keep` names bones whose skin outlasts the burn: a total conversion mod's devil leaves his skull on the ground (card 46).
             records[f"{stem}.mesh"]["burn"] = burn_staged_death(staged, stem, sorted(exports["animations"]), (spec.get("tripo") or {}).get("burn_keep") or ())
             for name in [f"{stem}.mesh"] + [f"{stem}_{role}.anim" for role in sorted(exports["animations"])]:
                 records[name]["staged"] = file_record(staged / name, relative_to=job)

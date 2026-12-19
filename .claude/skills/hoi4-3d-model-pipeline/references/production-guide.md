@@ -10,13 +10,13 @@ Do not use it for 2D equipment illustrations, map counters, focus or idea icons,
 
 A provider result is a source candidate, a `.blend` is a working artifact, and a `.mesh` or `.anim` is a runtime candidate. The package is not complete merely because a provider task, Blender preview, or export succeeded. Completion requires the exact runtime registration, a live consumer, and in-game evidence owned by the parent implementation agent.
 
-The 3D worker may create: source GLB, FBX and texture downloads; `.blend` source and checkpoint files; processed PNG and DDS model textures; final `.mesh` and `.anim` files; previews and contact sheets; model job and history files; manifests, QA reports, action manifests, evidence ledgers, requirement-to-runtime crosswalk rows and runtime handoffs; downloaded sourced unit-audio candidates, immutable provenance and licensing records, mechanically derived game-ready audio and sound-design handoffs; custom-unit counter briefs, installed-vanilla reference evidence, `hoi4_icon_artist` handoffs, bespoke counter outputs and comparison evidence; and a patch handoff under `docs/plans/<feature_slug>/subagent_handoffs/` when the feature slug is known.
+The 3D worker may create: source GLB, FBX and texture downloads; `.blend` source and checkpoint files; processed PNG and DDS model textures; final `.mesh` and `.anim` files; previews and contact sheets; model job and history files; manifests, QA reports, action manifests, evidence ledgers, requirement-to-runtime crosswalk rows and runtime handoffs; sound handoffs; optional bespoke counter briefs and `hoi4_icon_artist` handoffs when the user takes that upgrade; and a patch handoff under `docs/plans/<feature_slug>/subagent_handoffs/` when the feature slug is known.
 
 It must not edit gameplay, sound definitions, localisation, scripted localisation, `.gfx`, `.gui`, `.asset`, entity, event, focus, decision, country, history, AI, on-action, spreadsheet, or unrelated asset files unless the parent grants a narrow exception explicitly. It must not change model identity, remove required components, omit required actions, reduce requested scope, or use an external, provider or source fallback without user discussion (the declared Blender recovery route itself is preauthorized). It must not create audio from scratch, expose a provider key, use an unpinned extension or MCP package, or claim in-game completion. The parent owns runtime identifiers, source wiring, live consumer validation, and the overall completion claim.
 
 `hoi4-feature-assets` remains the owner of broad asset inventories, source provenance conventions, texture/DDS conventions, and requirement-to-runtime coverage across asset types. Keep model geometry, model materials, entity wiring, and any separate 2D concept reference distinct. `hoi4-frame-animation` governs 2D frame-sheet animation; it does not replace skeletal 3D `.anim` production.
 
-Every new custom unit, subunit, creature, vehicle, aircraft or ship also requires a sourced sound-design package and new counter art for every counter surface it uses. Both are mandatory completion items; the rules are in the two companion sections below. The parent owns final sound definitions, GFX, runtime wiring and in-game validation.
+Every new custom unit, subunit, creature, vehicle, aircraft or ship is complete when it uses the game's own counters and sounds and its animations call sounds. Bespoke counter art is an optional upgrade (see the counter companion below). The parent owns final sound definitions, GFX, runtime wiring and in-game validation.
 
 ## Route selection and component completion
 
@@ -105,7 +105,7 @@ Validate the job before any paid work. The parent must provide:
 - named vanilla reference paths and the expected scale relationship
 - for buildings, the measured runtime footprint budget and whether the consumer is a dedicated provincial map building or a state-level gameplay building with a provincial visual anchor
 - required action roles, runtime consumer, the job's `credit_budget` (whole credits, see Credits and attempts), and, on a Meshy job, the one-attempt Meshy rig/action policy; rig or action failure switches to Blender, while provider geometry recovery stops for refusal, unavailable capability, an exhausted budget, or exhausted attempt limits
-- for every custom unit, a sound-design brief covering applicable voice, selection, movement, idle or engine loop, attack, impact, special-action, and death or destruction roles, plus the selected vanilla precedent and animation synchronization points
+- for every custom unit, the sound events its animations call (the game's own sounds, or the user's files in `sound_plan`), with the animation synchronization points
 - for every custom unit, a counter brief naming each exact runtime counter consumer, token, required state and size, final sprite and DDS path, inspected installed-vanilla definition and texture paths, matching skill-local counter reference family, and `hoi4_icon_artist` handoff path
 - the locked Blender, adapter, and `io_pdx_mesh` dependencies (and, for a Meshy job, the Meshy route)
 - the deterministic job root and exact handoff path
@@ -187,6 +187,8 @@ For a firearm-bearing unit, this one image must show the complete colored body w
 Do not create or submit a turnaround sheet, multi-view board, collage, side-profile set, or separate front/rear images. Vanilla references may be imported into Blender read-only for calibration, and Blender may render front, rear, side, top, underside, wireframe, or material QA views after generation, but none of those views is a generator input or may be sent back to the provider. For native image-generation routes, request transparent output when the downstream asset requires alpha; do not paint a checkerboard or simulated transparency into the submitted image. If native transparency is unavailable, stop or obtain explicit approval for a separate alpha-processing route; a flattened checkerboard is not equivalent. Use background removal only as a documented fallback for failed native output or an inherited, sourced, or user-provided opaque backdrop.
 
 Preflight the one input for silhouette, cropped parts, limb or component separation, dark gaps, strong shadows, alpha quality or background complexity, thin structures, painted details that may be mistaken for geometry, symmetry or asymmetry, unseen-side ambiguity, and source rights. The refinement may clarify or complete model readability and adapt production-facing presentation while preserving the selected traits and intended identity. Require explicit parent or user approval of the final image and source-to-refinement comparison before the first paid step. Keep the untouched source, final input, refinement prompt, processing record, comparison, and all checksums.
+
+Image models pull a non-human face toward a human one. Describe the non-human skull in the brief (brow, snout, jaw, tusks, eye depth) and check the result for it. Size the head and the defining weapon against body landmarks (shoulder, knee), because image models ignore numeric ratios.
 
 **Visual review.** The reference's visual preflight starts unreviewed: `init_pilot_jobs.py` writes `validation/reference_preflight.json` at `pending_review`, and nothing the job records counts as approval. The parent looks at the final image, then answers each check true or false (`single_subject`, `complete_silhouette`, `component_separation`, `neutral_background`, `no_multi_view_board`, `no_side_profile_sheet`) in a JSON file inside the repository, with an optional `notes` string, and records it:
 
@@ -284,19 +286,15 @@ For static map-building materials, use the shader from the installed vanilla bui
 
 Provider rigging follows Route selection and is tried only for a clear standard biped within the verified endpoint's constraints. Inspect and map a passing result in Blender; otherwise author or repair the rig and weights through the bounded Blender adapter. Nonhumanoids require a measured scale crosswalk, a dedicated custom rig, and a written rig map. Mechanical assets use rigid components and deliberate pivots: turrets, barrels, recoil, propellers, rotors, doors, wheels, and tracks must not bend from blended weights.
 
-When a requested variant is a faithful parent-unit specialization, reuse the approved parent model, rig, materials, and verified action set where the silhouette and animation semantics remain valid. Record the parent asset ID, source/checksum lineage, reused components, and every changed component. Do not silently reuse a parent counter or other 2D surface; route those surfaces through `hoi4-feature-assets` for bespoke production.
+When a requested variant is a faithful parent-unit specialization, reuse the approved parent model, rig, materials, and verified action set where the silhouette and animation semantics remain valid. Record the parent asset ID, source/checksum lineage, reused components, and every changed component. Do not silently reuse a parent counter or other 2D surface; use the game's own counters, or route bespoke counter art through `hoi4-feature-assets` as an optional upgrade.
 
 ## Custom unit-counter companion
 
-Every new custom unit or subunit must ship with bespoke counter art for every counter surface it uses. At minimum, a land subunit that emits the standard tokens needs its own large `unit_<subunit_id>_icon` counter strip and small `onmap_unit_<subunit_id>_icon` map counter. Air and naval units need the corresponding domain-specific map counters and inverted or state variants when the verified consumer exposes them. Derive the actual required tokens from the installed unit and `interface/subuniticons.gfx`; do not infer them only from this example.
+A custom unit is complete on the game's own counters. There are two complete defaults. A country's model goes on the game's own sub-unit (`wire_unit.py --use-for <TAG> --vanilla-sub-unit <id>`). A new sub-unit is copied from the game's, with the game's counter art (`wire_unit.py --new-sub-unit <id> --template <id> --unit-name <name>`). Step 12 of `docs/3d-units.md` explains both.
 
-This skill owns the custom-unit counter requirement and routes actual 2D production to `hoi4-feature-assets` and `hoi4_icon_artist`. The asset skill owns image-generation source evidence, alpha processing, native-canvas QA, contact sheets, DDS round-trip validation, and parent-review states. The 3D worker must not draw, trace, reconstruct, resize, recolour, or otherwise author 2D counter icons itself.
+Bespoke counter art is an optional upgrade. For a new sub-unit, offer it as a next step the user can take or leave. The route is `hoi4_icon_artist` through `hoi4-feature-assets`, which owns image generation, alpha processing, native-canvas QA and DDS round-trip checks. The 3D worker never draws, traces or recolours counter icons itself. A unit without bespoke counter art is never unfinished or blocked for that.
 
-Before counter design, inspect the closest matching installed-vanilla definition and DDS. Record source paths, native canvas, per-frame dimensions, `noOfFrames`, frame order, alpha/background behavior, border treatment, visual scale, silhouette, exact green hues and value range, shading, contrast, and owning consumer. Also inspect the matching skill-local reference and contact sheet: `units/land/counters_large/`, `units/land/map_counters/`, `units/air/map_counters/`, or `units/naval/map_counters/`. If the installed vanilla definition, texture, and matching reference family cannot be inspected, mark counter production `blocked`; never guess the canvas, frame layout, sprite contract, or style. A counter made without recorded vanilla-reference inspection cannot satisfy completion.
-
-Route the counter brief to `hoi4_icon_artist` through `hoi4-feature-assets`. Require the worker to return the original source PNG, saved prompt, processed alpha PNG, final DDS, native-size contact sheet, decoded DDS round-trip evidence, manifest entry, and `gfx_handoff.md`. Preserve the sampled exact vanilla green palette and selected, inverted, or frame-state behavior rather than using arbitrary green. The parent owns `.gfx`, texticons, subunit definitions, localisation, and runtime wiring. A missing bespoke counter is `needs_user_review` or `blocked`; never use a copied vanilla counter, renamed counter, generic placeholder, or other fallback for runtime promotion or completion.
-
-Keep the counter source, processed evidence, and runtime copy distinct, report the selected source and hashes, and never silently synchronize an older candidate back into the runtime surface. Until the parent visually reviews the native-size contact sheet, the handoff remains `needs_user_review` or `blocked` and the worker must not claim completion.
+If the user takes the upgrade, inspect the closest installed-vanilla definition and DDS first (canvas, frame layout, green palette, consumer), and derive the tokens from the installed unit and `interface/subuniticons.gfx`. The parent owns `.gfx`, texticons, subunit definitions, localisation and runtime wiring.
 
 Require no zero-weight deforming vertices, normalized weights, influence counts within local precedent, no unapproved opposite-side stretch, rigid assignment for rigid parts, and deformation tests in representative poses. Automatic weights are only a seed where the profile allows them.
 
@@ -314,49 +312,11 @@ A professional BVH source must use the bounded native BVH import route with a ve
 
 ## Custom unit sound-design companion
 
-Final unit audio is source-only. The worker must never create, synthesize, record, generate, or manually author sound, and must never replace a missing source with test tones, primitive waveforms, placeholder beeps, noise beds, or an unlicensed stock effect. If a suitable sourced file cannot be found and licensed, mark the affected role or package `blocked`.
+A custom unit is complete on the game's own sounds. The animations must call sounds. The kit's wiring already writes them: the vanilla entity's own events, or the defaults in `config/unit_sounds.json` for a new sub-unit. A unit whose animations call no sound is unfinished.
 
-Every new custom unit package must define a coherent custom sound identity. Do not leave a distinctive unit silent or attach an unrelated default sound family. A vanilla sound family may be reused only when the accepted design says it genuinely matches the unit.
+A sound package sourced from the Internet is not required, so no source URLs, licensing evidence or sound-design brief are needed. A user who brings their own sound files may still wire them through the job's `sound_plan`.
 
-Selection audio is mandatory for every custom unit package. Provide at least one sourced selection one-shot, a stable runtime identifier, and an exact consumer/binding plan; do not treat idle entry, entity creation, or another animation-state event as unit selection. Acceptance requires evidence from the actual selection consumer, not an idle or entity-state inference.
-
-Inspect the exact vanilla consumer before planning the package because land units, creatures, vehicles, aircraft, and ships do not necessarily expose the same sound roles. Include the applicable roles:
-
-- selection and order acknowledgements or unit voice
-- idle, ambient, engine, rotor, mechanical, or creature loops
-- movement
-- weapon discharge and attack
-- impact, hit, or contact
-- special actions
-- death, destruction, shutdown, or disappearance
-
-For infantry voices, recheck the installed vanilla templates and bindings for the current game version. Common templates include `TAG_infantry_idle`, `TAG_infantry_move_out`, `TAG_infantry_neutral_combat`, `TAG_infantry_positive_combat`, and `TAG_infantry_retreat`. A custom infantry family owned by a dedicated country or original tag must identify the exact `<TAG>_infantry_idle` selection soundeffect in the installed voice category, verify the effective tag or `original_tag` for dynamic and cosmetic transitions, and enumerate every infantry division under that identity. This is country/original-tag routing, not subunit or sprite routing. If ordinary and custom infantry under one tag require distinct selection voices, mark per-subunit selection blocked rather than replacing the other family.
-
-Use the repository web-search workflow to locate candidate files on the Internet, inspect the source page and direct download terms, record the source page and download URLs before downloading, and save only approved candidates under the deterministic job evidence root. This narrow research exception does not permit arbitrary URLs, remote execution, or files outside the job and approved reference roots. Prefer public-domain, Creative Commons, official archive, institutional, user-authorized, or otherwise clearly licensed sources. Reject unclear provenance, unclear recording rights, unclear modification rights, vague royalty-free claims, and sources that do not permit the intended mod use.
-
-Download and preserve the original source file under the deterministic job evidence root. Record the source page URL, direct download URL when distinct, title, creator or performer, license, usage terms, download date, original format and duration, and SHA-256 checksum. Keep the source file immutable and link every derived file back to it.
-
-Mechanical transformations such as trimming, fading, silence removal, normalization, channel conversion, resampling, and codec conversion are permitted only when the source license allows them. Keep the original source, transformation recipe, derived checksum, and final format in the evidence package. These operations must never become a way to create audio from scratch.
-
-The sound handoff must define:
-
-- the unit or subunit id and runtime consumer
-- the chosen vanilla sound and voice precedents
-- the mandatory selection source, soundeffect identifier, exact engine consumer, binding scope, resolved country or original tag, and every infantry consumer under that identity
-- proposed sound, soundeffect, wrapper, and file identifiers
-- one-shot or loop behavior
-- the animation action and exact frame or phase that each sound should follow
-- source mode, provenance, licence status, and forbidden substitutions
-- expected final file format and runtime path based on verified local precedent
-- any volume, range, variation, or randomization behavior supported by that precedent
-- the Internet source URL, attribution, license, original file path, derived file path, and checksums for every sourced audio candidate
-- the parent-owned files that must be wired and the validation still required
-
-Before claiming family-wide model or sound coverage, enumerate every `common/units` subunit that resolves the custom sprite token. An entity-state sound package reaches only consumers that resolve that entity; shared-family consumers must share the binding and deliberate exclusions must be recorded in the handoff.
-
-Custom vocal units should have voice direction that matches their culture, language, body, and role. Nonhuman or impossible units should use purpose-built, sourced vocalizations or mechanical sounds instead of ordinary soldier acknowledgements. Do not manufacture final audio from test tones, primitive oscillators, placeholder beeps, or unrelated stock effects.
-
-The model worker does not claim the sound package complete merely because synchronization points and identifiers are documented. It must provide sourced audio candidates and licensing evidence or mark the role blocked. Sound definitions, entity or unit wiring, and in-game playback validation remain parent-owned unless the task explicitly grants that production scope.
+Sound definitions, entity or unit wiring and in-game playback validation remain parent-owned unless the task grants that scope.
 
 ## PDX export and reimport evidence
 
@@ -394,16 +354,16 @@ The job package must contain, as applicable:
 - geometry, material, rig, weight, action, and export reports, including the fail-closed gate records with every profile exception applied and the exporter reports
 - Blender and extension versions, selected vanilla references, dependency-lock, route-schema and copy-provenance evidence, and the selected source-to-runtime hashes with the final synchronization result
 - source and final textures, animation previews, `.mesh`, and `.anim`
-- immutable Internet-sourced unit audio candidates, licensing records, derived files, transformations, and checksums
+- the sound events the unit's animations call (the game's own, or the user's files)
 - export/reimport evidence, manifest, and requirement-to-runtime crosswalk
 - a runtime handoff with proposed stable names, paths, material/shader mapping, action mapping, and the exact files/identifiers the parent must wire
-- for every custom unit, a sound-design handoff with sourced audio files, source URLs, attribution, licensing evidence, sound roles, voice direction where applicable, vanilla precedents, animation synchronization points, proposed runtime identifiers, and remaining parent-owned wiring
+- for every custom unit, a sound handoff with the sound events, animation synchronization points and remaining parent-owned wiring
 - for every custom unit, a counter handoff with inspected installed-vanilla definitions and DDS files, matching skill-local counter family, exact consumers and tokens, required frames/states/sizes, original counter-art paths, final DDS paths, sampled exact vanilla green evidence, source and runtime hashes, native-size comparison evidence, parent review status, proposed sprite definitions, and remaining parent-owned wiring
 - for static buildings, footprint/scale evidence, meshsettings object-name evidence, dedicated spawn or provincial-anchor evidence, and runtime-consumer evidence
 - the meaningful validation performed, the meaningful validation skipped and why, every blocker and `needs_user_review` item, and the remaining parent work
 - the clean static registration audit (below) once the parent has wired the model
 
-Each model manifest entry records the asset ID/slug, profile, source mode, source-search record, immutable source reference and checksum, source URL or authorization, creator or publisher, rights/license and AI-use status, refinement mode, source-informed refinement prompt and processing record, refined-input lineage and checksum, source-to-refinement comparison and approval, selected production/repair route, firearm intent and weapon-free body proof where applicable, provider lineage and one-attempt ledger, selected candidate, required-component inventory, Blender-authored component/rig/weight/action evidence, checkpoint hashes, geometry counts, objects/materials, armature/bones, actions/frame data, custom-unit sound/effect synchronization, custom-unit counter consumers, inspected vanilla counter references, bespoke counter handoff and status, source/final textures, exports/checksums and per-stream limits, exporter version/settings, proposed runtime identifiers, actual runtime registration only after parent wiring, live consumer, in-game evidence only after parent validation, and status. Use `complete`, `needs_user_review`, `blocked`, or `canceled`; never create a fallback completion state.
+Each model manifest entry records the asset ID/slug, profile, source mode, source-search record, immutable source reference and checksum, source URL or authorization, creator or publisher, rights/license and AI-use status, refinement mode, source-informed refinement prompt and processing record, refined-input lineage and checksum, source-to-refinement comparison and approval, selected production/repair route, firearm intent and weapon-free body proof where applicable, provider lineage and one-attempt ledger, selected candidate, required-component inventory, Blender-authored component/rig/weight/action evidence, checkpoint hashes, geometry counts, objects/materials, armature/bones, actions/frame data, custom-unit sound/effect synchronization, the unit's counters (the game's own, or an optional bespoke handoff and its status), source/final textures, exports/checksums and per-stream limits, exporter version/settings, proposed runtime identifiers, actual runtime registration only after parent wiring, live consumer, in-game evidence only after parent validation, and status. Use `complete`, `needs_user_review`, `blocked`, or `canceled`; never create a fallback completion state.
 
 When the event/system owner and slug are known, place the subagent handoff under the parent-provided `docs/plans/<owner_id>_<owner_slug>_plans/subagent_handoffs/` path. The parent must review every artifact and either wire it, queue it with a reason, reject it with a reason, or carry its blocker forward.
 
@@ -413,28 +373,20 @@ Treat the selected source exports, staged runtime copies, and active consumer fi
 
 ## Registration audit and in-game check
 
-Both belong to the parent. The worker never launches HOI4.
+Both belong to the parent. No agent starts HOI4 only to check or capture a model: the offline checks below and the review renders decide whether it works.
+
+Before wiring, compare a finished unit's size with the vanilla unit of its kind. A gun or vehicle far larger than vanilla's is a fault.
 
 **Static registration audit.** After the parent wires the mesh, animations, entity, unit sprite and `meshsettings`, run `py -3 -B .tools/audits/audit_asset_wiring_static.py --paths gfx interface common/units`. It reports `GFX-3D-*` errors for the mesh, animation, entity, unit sprite `<sprite>_entity`, `meshsettings` against the exported mesh, and textures. The handoff needs a run with no `GFX-3D-*` error.
 
 **Entity names the audit does not check.** [vanilla-confirmed 1.19.4.1] An entity's `propagate_state` keys are `attach` names, not mesh `node` names. An entity `event` `particle` takes the `pdxparticle` name defined in a `.gfx` file, not a particle name from an `.asset` file.
 
-**In-game check.** Unconfirmed: whether the console `moveunit` takes the `create_unit` script `id`, and the exact `hoi4_orders` arguments. The recipe has not been run; adjust those two commands when they differ and record what was used. Models load only at game launch.
-
-1. Run the static registration audit above.
-2. `hoi4_status`, `hoi4_launch restart=true` with the test mod in the playset, `hoi4_lock action=acquire purpose=unit-model`, `hoi4_load` a test-mode save, `hoi4_logs set_mark=model`.
-3. Place the unit: `hoi4_eval_effect scope=<TAG> effect='create_unit = { division = "name = \"Model test\" division_template = \"<template using the new sub-unit>\"" owner = <TAG> prioritize_location = <province id> id = 9001 }'`.
-4. Frame it: `goto_province <id>`, `nomapicons`, `nopausetext`, and zoom until the 3D model draws.
-5. Idle: `hoi4_screenshot`, and `dbg_ue` to note the resolved entity.
-6. Move: order the unit to a neighbouring province, step one day with popups stopped, and screenshot while it walks.
-7. Attack: create an enemy division next to it, declare war, step one day, and screenshot.
-8. Errors: `hoi4_logs log=error since=model`. A line naming the mod's mesh, anim, pdxmesh, entity or texture is a defect.
-9. Release the lock, leave the game paused, and report the screenshots, entity name and log delta as agent-observed evidence.
+**In the game.** The agent never starts the game for a model. What the offline checks cannot show (the real particles, the sound's timing, the look in the game's own light) goes to the user as a short list of what to watch the next time they play: the unit idle, moving and fighting, and `error.log` holding no line that names the mod's mesh, animation, entity or texture. A run made for another purpose that loads the unit (a mod's test run) may be read for the same list.
 
 ## Bounded subagent route
 
-Spawn `hoi4_3d_model_pipeline` without inherited conversation context, and put every needed constraint into the prompt or named repository files. The prompt must contain: the event, feature or system id and asset slug; the exact job root, output folders and handoff path; the approved reference/model-input paths and checksums, or the source/reference path or authorized source-search scope; source mode and status, with source permissions and explicit source/fallback authority; the asset profile; named vanilla references and the scale relationship; required components and actions; the selected route (see Route selection, chosen before provider calls); the job's approved `credit_budget` and the planned paid operations; the dependency lock; custom-unit sound roles and Internet-source requirements; custom-unit counter consumers and tokens, inspected vanilla counter definition/texture paths, the matching skill-local counter family and the counter-artist handoff path; synchronization requirements where applicable; and forbidden simplifications. The prompt must require the modern-artwork source-first gate, exactly one approved image per geometry task, and complete source-to-input evidence. If a required input is missing, the worker reports it instead of exploring the repository or guessing from invisible conversation state.
+Spawn `hoi4_3d_model_pipeline` without inherited conversation context, and put every needed constraint into the prompt or named repository files. The prompt must contain: the event, feature or system id and asset slug; the exact job root, output folders and handoff path; the approved reference/model-input paths and checksums, or the source/reference path or authorized source-search scope; source mode and status, with source permissions and explicit source/fallback authority; the asset profile; named vanilla references and the scale relationship; required components and actions; the selected route (see Route selection, chosen before provider calls); the job's approved `credit_budget` and the planned paid operations; the dependency lock; custom-unit sound events (the game's own); the unit's counters (the game's own, with any optional counter-artist handoff path); synchronization requirements where applicable; and forbidden simplifications. The prompt must require the modern-artwork source-first gate, exactly one approved image per geometry task, and complete source-to-input evidence. If a required input is missing, the worker reports it instead of exploring the repository or guessing from invisible conversation state.
 
 ## Final state and fallback disclosure
 
-Mark each requested 3D requirement as `complete`, `needs_user_review`, `blocked`, or `canceled` in the package. For a custom unit, the package must also record the sourced sound candidates, licensing evidence, synchronization handoff, bespoke counter package, mandatory vanilla-counter inspection evidence, and the status of parent-owned audio and counter wiring. A package-level `complete` means the worker's requested source, processing, export, sound-source research, counter handoff, and evidence outputs are present; it does not mean the repository runtime feature is complete. Report every omitted component, rejected candidate, unverified capability, budget stop, missing reimport proof, missing sound source, and proposed static companion explicitly. Never hide a simplification behind a successful export or a parent-owned runtime handoff.
+Mark each requested 3D requirement as `complete`, `needs_user_review`, `blocked`, or `canceled` in the package. For a custom unit, the package must also record the sound events its animations call and the status of parent-owned audio and counter wiring. A package-level `complete` means the worker's requested source, processing, export, sound events, and evidence outputs are present; it does not mean the repository runtime feature is complete. Report every omitted component, rejected candidate, unverified capability, budget stop, missing reimport proof, and proposed static companion explicitly. Never hide a simplification behind a successful export or a parent-owned runtime handoff.

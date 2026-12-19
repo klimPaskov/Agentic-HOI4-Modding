@@ -1,7 +1,7 @@
 """A clip whose chest keeps facing the unit's front (`"face_front": [role, ...]` in a job's `tripo` block). No Blender.
 
 Wide wings hang from the chest. When a clip turns the body about the up axis, a spread wing swings round in front of the body and hides it
-from the side. Tripo's free `look_around` idle turns the ZIN devil's hips up to 30 degrees in the middle of the clip, and with wings about
+from the side. Tripo's free `look_around` idle turns a total conversion mod's devil's hips up to 30 degrees in the middle of the clip, and with wings about
 2.8 times his body in span the near wing then hid 38.7% of his limbs and head from the left review camera (TRIPO-WING-FRONT, run devil_g,
 2026-11-29), while the front and map views lost at most 1.4%. So the route can keep the chest facing front on the exported clip:
 

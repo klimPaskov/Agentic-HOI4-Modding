@@ -8,7 +8,7 @@ itself is never changed and nothing is deleted.
 
 - `--hand keep` (default) only slides the weapon along its own axis so the palm sits `GRIP_SHARE` of its length from the butt. It fixes a
   weapon held by its head (TRIPO-GRIP-REVERSED) and leaves the hand as it is, so TRIPO-GRIP-ENCLOSURE still flags an open hand.
-- `--hand close` is an experiment that failed its fresh reviews on the ZIN goblin and hobgoblin (2026-12-05): it re-seats the weapon across
+- `--hand close` is an experiment that failed its fresh reviews on a total conversion mod's goblin and hobgoblin (2026-12-05): it re-seats the weapon across
   the palm and bends the finger-less mitten round the haft, which carries the weapon sideways (`--turn-share 1`) or leaves a crumpled hand
   (`--turn-share 0`). Do not use it for a unit that goes on.
 

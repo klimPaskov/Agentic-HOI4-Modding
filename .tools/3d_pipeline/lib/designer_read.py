@@ -57,7 +57,7 @@ def view_axes(mesh: pdx_deform.SkinnedMesh, view: Tuple[float, float] = designer
     """The designer screen's right and up axes for this mesh, the camera turned against its rest facing.
 
     `designer_preview.VIEW` is the review renderer's view in Blender. The `.mesh` file's own frame is its mirror, so the same camera stands
-    at the opposite azimuth here. Checked on the ZIN devil's retreat (2026-11-28): the sheet showed a wing over the head in frames 12 to 20,
+    at the opposite azimuth here. Checked on a total conversion mod's devil's retreat (2026-11-28): the sheet showed a wing over the head in frames 12 to 20,
     and from the `.mesh` frame only the mirrored azimuth reproduced it (the head 81% hidden at worst, 0% from the other side)."""
 
     return map_read.map_axes(map_read.front_of(mesh), -view[0], view[1])

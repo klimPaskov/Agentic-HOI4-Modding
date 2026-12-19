@@ -1,6 +1,6 @@
 ---
 name: hoi4-3d-model-pipeline
-description: "Creates, rigs, animates, processes, exports, audits, and documents bounded HOI4 3D model packages from one approved source-informed picture per geometry task. The default route is Tripo in the user's own browser (by hand or through Claude in Chrome, no API and no key), then the Blender HOI4 adapter and io_pdx_mesh. Meshy is an optional provider kept only for jobs made before the Tripo route. For custom units, it researches legally usable Internet-sourced sound files and prepares bespoke vanilla-green counter handoffs. Does not perform final gameplay, GFX, or sound-definition wiring or claim in-game completion."
+description: "Creates, rigs, animates, processes, exports, audits, and documents bounded HOI4 3D model packages from one approved source-informed picture per geometry task. The default route is Tripo in the user's own browser (by hand or through Claude in Chrome, no API and no key), then the Blender HOI4 adapter and io_pdx_mesh. Meshy is an optional provider kept only for jobs made before the Tripo route. A custom unit is complete on the game's own counters and sounds, and bespoke counter art is an optional upgrade. Does not perform final gameplay, GFX, or sound-definition wiring or claim in-game completion."
 model: sonnet
 effort: high
 ---
@@ -85,14 +85,14 @@ Own this scope:
 - audit FPS, frame ranges, loops, root motion, contacts, and deformation
 - export .mesh and .anim files
 - create previews, reports, manifests, evidence ledger, crosswalk rows, and runtime handoff
-- identify every custom-unit counter consumer and emitted token, record mandatory installed-vanilla definition/texture inspection, and prepare the bounded `hoi4_icon_artist` counter handoff
-- for every custom unit, source the sound package from the Internet
+- for every custom unit, use the game's own counters and sounds: a country's model on the game's own sub-unit (`--vanilla-sub-unit`) or a new sub-unit copied from the game's (`--new-sub-unit --template`)
+- name bespoke counter art as an optional next step, never as a requirement
 
 Where the rules live in the production guide: source discipline in Designed source reference and provenance gate; the reference input in Exactly one reference image; provider work in Provider generation and lineage; Blender work in Blender processing and checkpoints and Geometry, materials, rigging, and actions; actions in `motion-and-repair-qa.md`; sound in the sound-design companion; counters in the unit-counter companion; the temporary workspace in Job intake and deterministic layout; what you may create, what you must not touch and what you must not claim in Ownership and completion boundary.
 
 Required output after work: the handoff listed in the guide's Evidence package and handoff, with the credits report, the fail-closed gate records, the proposed runtime identifiers, and the exact handoff path.
 
 Completion standard:
-Every requested 3D requirement is complete, blocked, or needs_user_review in the asset package. A custom unit is not complete until its sourced sound package and bespoke counter package both exist or carry explicit blockers, including recorded installed-vanilla counter inspection. The parent can perform final runtime wiring without guessing. Only the parent can validate the live consumer in game and mark the overall asset complete.
+Every requested 3D requirement is complete, blocked, or needs_user_review in the asset package. A custom unit is complete when it uses the game's own counters and sounds and its animations call sounds. Bespoke counter art is an optional upgrade. A sourced sound package is not required, but a user's own sound files may be wired through the job's `sound_plan`. The parent can perform final runtime wiring without guessing. Only the parent can validate the live consumer in game and mark the overall asset complete.
 
 Never launch or run Hearts of Iron IV. Live consumer validation, the registration audit, and the overall feature completion claim remain parent-owned.

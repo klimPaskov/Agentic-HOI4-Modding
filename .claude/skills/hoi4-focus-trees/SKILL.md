@@ -19,19 +19,24 @@ Use this skill together with:
 
 This file is a router: it keeps the rules every focus-tree task needs and points to the references that hold the rest of the standard. References are as binding as this file, and no rule was dropped.
 
+Write first with `hoi4.focus_rewrite`, the default for every new or changed file under `common/national_focus/`: it validates the file as it writes. A hand edit (a script or shell heredoc included) goes in `docs/mod/hand-edits.md` as `- <path>: <reason>`, and `python -B .tools/check.py quick` reports a file that is neither tool-written nor listed (`WRITE-BYPASS`).
+
 How to work:
 
 1. Before touching any focus file, apply "1. Required checks" and "2. Prerequisite semantics" below. Never rely on memory for prerequisite, layout, AI or search-filter behaviour.
 2. When planning the route set, read [branch-structure](references/branch-structure.md) and [opening-and-pacing](references/opening-and-pacing.md), then [route-design](references/route-design.md) for visibility, pacing, tradeoffs and failure states.
 3. For a specific part, open the matching reference in the map. Rewards, ideas and national spirits are in [rewards-and-ideas](references/rewards-and-ideas.md).
 4. Before placing focuses or changing coordinates, read [layout-rules](references/layout-rules.md). Layouts must be compact and symmetrical with short direct connectors and no overlaps, fake non-linearity or decorative ladders.
-5. Before reporting completion, read [audit-documentation-and-handoff](references/audit-documentation-and-handoff.md) and then [completion-rules](references/completion-rules.md). Run `python -B .tools/check.py quick` first.
+5. Plan the lanes first, place focuses with automatic positions, render, then read the layout verdict. A verdict of `revise` or `blocked` means the tree is not finished. Revise only the failing branch and render again.
+6. Before reporting completion, read [audit-documentation-and-handoff](references/audit-documentation-and-handoff.md) and then [completion-rules](references/completion-rules.md). Run `python -B .tools/check.py quick` first.
 
 Costly to miss (full text in the references): a branch is real only with several focuses, a mechanical unlock, a meaningful choice and a payoff, and terminal focuses must be real capstones. No political routes to fill an ideology quota. Focuses must unlock gameplay, not only flat modifiers or one-time reward dumps. Every major route needs its own AI, localisation tone and a safe way out when an external event never happens.
 
 ## Previews
 
 Each `hoi4.focus_render` picture that the user should see goes through `.tools/preview/preview.py` (add, check against the plan, show) so it carries its kind label and lands in the project gallery: `hoi4-project-rules/references/previews.md`.
+
+Before you show it: render what you changed with `hoi4.focus_render`, look at it beside the base game or the reference, fix what is plainly wrong, then show it. Ask the user only for taste and decisions, never to find faults you can see. When you ask the user to choose a design, render two to four labelled options first (`hoi4.focus_render` or a prototype page) and show them side by side with your recommendation: a design question in words alone is a fault.
 
 ## Reference map
 

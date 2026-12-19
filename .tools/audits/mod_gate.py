@@ -44,7 +44,8 @@ While the ledger's `state` is `building`, the gate fails when:
 - the in-game testing answer is not recorded in `live_testing` (`run`: `yes`, `manual` or `no`), or it is not `no` and
   `live_testing.smoke` has not passed with existing evidence covering every passed feature once all have passed, or,
   with `when: phases`, every feature of the earlier phases once a later phase has a passed feature
-  (`hoi4-live-playtest`, Smoke test), unless `live_testing.blocker` records a true blocker. When HOI4 Live Tools is installed
+  (`hoi4-live-playtest`, Smoke test), unless `live_testing.blocker` records a true blocker. A mod that defines country tags
+  also needs `smoke.played` to name one of them, the country the run started as. When HOI4 Live Tools is installed
   for the mod, the smoke evidence must also list the game-load record (`check.py game-load record`, `audits/game_load.py`),
   whose file hash matches the current mod files and whose mod line count is zero, and `run: no` needs the user's words in
   `live_testing.said`. Without Live Tools the gate does not block on the load but prints that the mod was not loaded in the
@@ -60,12 +61,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
@@ -674,7 +677,24 @@ def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], L
 	missing = [name for name in required if name not in covers]
 	if missing:
 		problems.append("in-game smoke test: run it again, since it does not cover " + ", ".join(f"`{name}`" for name in missing))
+	problems.extend(played_problems(root, smoke))
 	return problems, notes
+
+
+def played_problems(root: Path, smoke: Dict[str, Any]) -> List[str]:
+	"""A mod that defines country tags is smoke-tested with one of them as the player's country: some faults (a bad idea
+	or a focus reward of that country) crash only when it is the player's, and a run as another country or as observer passes."""
+	tags = game_load.mod_tags(root)
+	if not tags:
+		return []
+	raw = smoke.get("played")
+	played = {str(item).strip().upper() for item in raw} if isinstance(raw, list) else set()
+	if played & tags:
+		return []
+	example = sorted(tags)[0]
+	return [f"in-game smoke test: start the run with one of the mod's own countries as the player's country and record it "
+		f"as `live_testing.smoke.played` (for example `[\"{example}\"]`); a run as another country or as observer can miss a "
+		"crash that happens only when the mod's country is played"]
 
 
 CHECK_STEP = re.compile(r"^\s*-\s*\[ \]\s+\S.{8,}$")
@@ -1029,6 +1049,155 @@ def last_assistant_text(rows: Sequence[Dict[str, Any]]) -> str:
 	return ""
 
 
+# Questions the kit says the agent never asks (`hoi4-feature-planning/references/consultation-questions.md`, Never ask):
+# approval of the names, lore or look it chose, which it records under `## Decided alone` instead. One match blocks the
+# stop once. Asking for error.log lines stays allowed, because the manual recipe of `hoi4-live-playtest` asks for them.
+NEVER_ASK = (
+	("approval of names or lore it chose", re.compile(
+		r"(proposals?|placeholders?|provisional)[^.?!\n]{0,40}until you (approve|confirm|sign off)"
+		r"|need[s]? your (approval|sign-?off)[^.?!\n]{0,80}\b(names?|lore|canon|house|leader|style|look|flag|portraits?|image provider)", re.I)),
+)
+
+
+def never_ask_hits(text: str) -> List[str]:
+	return [label for label, pattern in NEVER_ASK if pattern.search(text)]
+
+
+# A sentence that states the mod was loaded, run or seen in the game. A negated one ("never ran the game") is not a claim.
+LOAD_CLAIM = re.compile(r"\b(loads|loaded|boots|booted|runs|ran|tested|checked|looked at it|was seen|seen|works)"
+	r"( cleanly| fine| without errors| so far)? in(-| )(the )?game\b", re.I)
+LOAD_NEGATED = re.compile(r"\b(not|never|no|unchecked|untested|without)\b[^.!?\n]{0,40}$", re.I)
+REPORT_FILES = ("docs/mod/completion-report.md", "docs/mod/completion_report.md")
+
+
+def load_claims(text: str) -> List[str]:
+	"""The load claims in a text, each as the sentence part before the claim and the claim."""
+	found: List[str] = []
+	for match in LOAD_CLAIM.finditer(text):
+		start = max(text.rfind(".", 0, match.start()), text.rfind("\n", 0, match.start())) + 1
+		before = text[start:match.start()]
+		if not LOAD_NEGATED.search(before):
+			found.append((before + match.group(0)).strip()[-120:])
+	return found
+
+
+def unbacked_load_claims(root: Path, answer: str) -> List[str]:
+	"""Load claims in the answer or the completion report while this run holds no clean game-load record."""
+	if game_load.record_state(root) == "clean":
+		return []
+	texts = [answer] + [(root / name).read_text(encoding="utf-8", errors="replace") for name in REPORT_FILES if (root / name).is_file()]
+	return [claim for text in texts for claim in load_claims(text)]
+
+
+# Visual work the user sees. A claim that it is ready is held until this session rendered what changed (the owner found a
+# dead Back button, misaligned screens and poor contrast in a mod that was handed over as ready for a first look).
+VISUAL_NOUN = re.compile(r"\b(interface|ui|gui|windows?|screens?|buttons?|map|layers?|pictures?|images?|icons?|portraits?|flags?|"
+	r"units?|models?|events?|focus tree|focus|tech tree)\b", re.I)
+VISUAL_READY = re.compile(r"\b(ready|done|finished|complete[d]?|worth a look|take a look|have a look|look at (it|them|this))\b", re.I)
+VISUAL_NEGATED = re.compile(r"\b(not|isn'?t|aren'?t|never|n'?t|no|unfinished|still)\b", re.I)
+# Changed folder -> (what it is, the tools whose use this session counts as having rendered it, the tool to name).
+VISUAL_KINDS = (
+	("interface/", "an interface or window", ("hoi4_gui_render", "hoi4_event_render"), "hoi4_gui_render (or .tools/preview/preview.py)"),
+	("map/", "the map", ("hoi4_map_inspect",), "hoi4_map_inspect with a layer, area or tile"),
+	("history/states/", "the map", ("hoi4_map_inspect",), "hoi4_map_inspect with a layer, area or tile"),
+	("events/", "an event window", ("hoi4_event_render", "hoi4_gui_render"), "hoi4_event_render"),
+	("common/national_focus/", "a focus tree", ("hoi4_focus_render",), "hoi4_focus_render"),
+	("gfx/", "a picture, icon, flag or model", ("hoi4_asset_inspect", "hoi4_gui_render", "hoi4_tech_render"), "hoi4_asset_inspect"),
+)
+RENDER_COMMAND = re.compile(r"preview[/\\]preview\.py|\bgfx[/\\ ]\S*render|render\S*\.py|\bcheck\.py\s+\S*\s*gfx\b", re.I)
+# A style preview (a generated concept) or a wireframe shows an intended look, never the built screen, so it proves nothing finished.
+STYLE_PREVIEW_COMMAND = re.compile(r"--kind[= ]+concept\b|\bpreview\.py\s+wireframe\b", re.I)
+KNOWN_FAULTS = re.compile(r"known (issues?|faults?|defects?|problems?|bugs?)|still (broken|missing|wrong|misaligned|dead)|"
+	r"not yet (fixed|working|done|implemented)|\bTODO\b|open (faults?|defects?)|unresolved (faults?|issues?)", re.I)
+KNOWN_FAULTS_NEGATED = re.compile(r"\b(no|none|zero|without)\s+(known|open|unresolved)\b|\bno\s+(known\s+)?(issues?|faults?|todo)", re.I)
+
+
+def visual_ready_claims(text: str) -> List[str]:
+	"""Sentences that call visual work ready, done or worth a look. A negated or 'still' sentence is not a claim."""
+	found: List[str] = []
+	for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+		if VISUAL_READY.search(sentence) and VISUAL_NOUN.search(sentence) and not VISUAL_NEGATED.search(sentence):
+			found.append(sentence.strip()[:140])
+	return found
+
+
+def changed_files(root: Path) -> List[str]:
+	"""Files changed in the working tree or committed in the last 8 hours (the session's work, as far as git tells)."""
+	names = [line[3:].strip().strip('"').split(" -> ")[-1] for line in git_lines(root, "status", "--porcelain", "--untracked-files=all")]
+	names += git_lines(root, "log", "--since=8.hours", "--name-only", "--pretty=format:")
+	return sorted({name.replace("\\", "/") for name in names if name.strip()})
+
+
+def rendered_tools(rows: Sequence[Dict[str, Any]]) -> Tuple[Set[str], bool]:
+	"""The Agent Tools names called this session (without the mcp prefix) and whether a render command ran in a shell."""
+	names: Set[str] = set()
+	command_ran = False
+	for row in rows:
+		message = row.get("message")
+		parts = message.get("content") if isinstance(message, dict) else None
+		for part in parts if isinstance(parts, list) else []:
+			if not isinstance(part, dict) or part.get("type") != "tool_use":
+				continue
+			name = str(part.get("name") or "")
+			arguments: Dict[str, Any] = part["input"] if isinstance(part.get("input"), dict) else {}
+			if name.endswith("hoi4_map_inspect") and not any(arguments.get(key) for key in ("layer", "area", "tile")):
+				continue
+			names.add(name.rsplit("__", 1)[-1])
+			command = str(arguments.get("command") or "")
+			if RENDER_COMMAND.search(command) and not STYLE_PREVIEW_COMMAND.search(command):
+				command_ran = True
+	return names, command_ran
+
+
+def unrendered_visual_work(root: Path, rows: Sequence[Dict[str, Any]], answer: str) -> Optional[str]:
+	"""A held-message line when the answer or the completion report calls visual work ready and no matching render ran."""
+	texts = [answer] + [(root / name).read_text(encoding="utf-8", errors="replace") for name in REPORT_FILES if (root / name).is_file()]
+	if not any(visual_ready_claims(text) for text in texts):
+		return None
+	changed = changed_files(root)
+	names, command_ran = rendered_tools(rows)
+	for folder, label, tools, advice in VISUAL_KINDS:
+		if any(name.startswith(folder) for name in changed) and not command_ran and not names.intersection(tools):
+			return f"{label} (`{folder}`) changed and no render of it ran this session. Run {advice}"
+	return None
+
+
+# A design choice put to the user in words only. The owner of a mod was asked "Is that OK?" about an art style the agent had only described.
+CHOICE_QUESTION = re.compile(r"(which (one|style|look|layout|option|colou?r|design|of)|is (that|this|it) (ok|okay|fine|good)|do you (prefer|like|want)|"
+	r"would you (prefer|like)|pick one|what do you think|(ok|okay|good|fine) with (you|this|that))[^.!?]*\?", re.I)
+DESIGN_WORD = re.compile(r"\b(style|look|layout|colou?rs?|palette|flag|map|design|art|window|interface|focus tree|portraits?|icons?|theme)\b", re.I)
+IMAGE_CALL = re.compile(r"image|imagegen|render|preview[/\\]|prototype\.py|\.(png|jpe?g|dds)\b", re.I)
+
+
+def design_question_in_words(rows: Sequence[Dict[str, Any]], answer: str) -> Optional[str]:
+	"""The question when the answer asks the user to choose or approve a look and this session produced no image or render."""
+	match = CHOICE_QUESTION.search(answer[-1500:])
+	if not match or not DESIGN_WORD.search(answer[-1500:]):
+		return None
+	for row in rows:
+		message = row.get("message")
+		parts = message.get("content") if isinstance(message, dict) else None
+		for part in parts if isinstance(parts, list) else []:
+			if isinstance(part, dict) and part.get("type") == "tool_use":
+				arguments: Dict[str, Any] = part["input"] if isinstance(part.get("input"), dict) else {}
+				if IMAGE_CALL.search(str(part.get("name") or "")) or IMAGE_CALL.search(
+						str(arguments.get("command") or "") + str(arguments.get("file_path") or "")):
+					return None
+	return match.group(0).strip()[-120:]
+
+
+def ready_with_known_faults(root: Path, answer: str) -> Optional[str]:
+	"""A line of the answer or the completion report that lists known unresolved faults while it also says ready or done."""
+	texts = [answer] + [(root / name).read_text(encoding="utf-8", errors="replace") for name in REPORT_FILES if (root / name).is_file()]
+	for text in texts:
+		if not (claims_ready(text) or re.search(r"\b(done|finished|complete[d]?)\b", text, re.I)):
+			continue
+		for line in text.splitlines():
+			if KNOWN_FAULTS.search(line) and not KNOWN_FAULTS_NEGATED.search(line):
+				return line.strip()[:120]
+	return None
+
+
 def agent_tools_down_line(failure: str) -> str:
 	return (f"HOI4 Agent Tools is not connected this session ({failure}). Tell the user in your first answer, suggest restarting "
 		"the session or HOI4 Agentic Setup's repair, and report every check it would run (script validation, inspect, lint) as "
@@ -1044,7 +1213,48 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 		print(json.dumps({"decision": "block", "reason": "Your answer does not say that HOI4 Agent Tools is unavailable. "
 			+ agent_tools_down_line(failure) + " Correct the answer now."}))
 		return 0
-	if gate_off() or not (root / LEDGER).is_file():
+	if gate_off():
+		return 0
+	hits = [] if payload.get("stop_hook_active") else never_ask_hits(last_assistant_text(rows))
+	if hits:
+		# Once per stop, also at a checkpoint: the answer asks for something the kit says the agent decides or never asks.
+		print(json.dumps({"decision": "block", "reason": "Your answer asks the user for " + " and ".join(hits) + ", which the kit "
+			"never asks (hoi4-feature-planning, consultation-questions.md, Never ask). Decide it yourself, record it under "
+			"`## Decided alone` with the reason, say the user can overrule it, and rewrite the answer without asking for approval. A checkpoint agreement and the recorded in-game testing question stay."}))
+		return 0
+	answer = last_assistant_text(rows)
+	unrendered = None if payload.get("stop_hook_active") else unrendered_visual_work(root, rows, answer)
+	if unrendered:
+		# Once per stop: visual work called ready that this session never rendered is checked by the user's eyes, not the agent's.
+		print(json.dumps({"decision": "block", "reason": "Your answer or the completion report calls visual work ready, but " + unrendered
+			+ ". Render what you changed, look at the result beside the base game or the reference, fix what is plainly wrong "
+			"(misaligned, clipped or unreadable text, dead buttons, stale layers, poor contrast), then answer. Ask the user only for "
+			"taste and decisions, never to find faults you can see."}))
+		return 0
+	asked = None if payload.get("stop_hook_active") else design_question_in_words(rows, answer)
+	if asked:
+		# Once per stop: a design question in words only makes the user imagine the options the agent could have shown.
+		print(json.dumps({"decision": "block", "reason": f"Your answer asks the user to choose or approve a look (\"{asked}\") but this "
+			"session produced no picture or render of the options. Render two to four options first (hoi4_gui_render, the map render, "
+			"hoi4-imagegen samples at small size, or the prototype pages and preview gallery), show them side by side, each labelled, "
+			"with your recommendation, then ask."}))
+		return 0
+	faults = None if payload.get("stop_hook_active") else ready_with_known_faults(root, answer)
+	if faults:
+		# Once per stop: a known fault listed beside "ready" is handed to the user as finished work.
+		print(json.dumps({"decision": "block", "reason": f"Your answer or the completion report says ready or done and also lists known "
+			f"unresolved faults (\"{faults}\"). State what is finished and what is not, without the word \"ready\", and keep fixing "
+			"what is yours to fix before you hand it over."}))
+		return 0
+	if not (root / LEDGER).is_file():
+		return 0
+	claims = [] if payload.get("stop_hook_active") else unbacked_load_claims(root, last_assistant_text(rows))
+	if claims:
+		# Once per stop: a user's "it works" or an agent's guess must never read as a load this run recorded.
+		print(json.dumps({"decision": "block", "reason": "Your answer or the completion report says the mod was loaded or seen in "
+			f"the game (\"{claims[0]}\"), but this run holds no clean game-load record (`{game_load.RECORD.as_posix()}`). Write "
+			"\"Not loaded in the game by me\" instead, keep a user's report as the user's words (\"you said it works so far\"), and "
+			"give the manual check of `hoi4-live-playtest`."}))
 		return 0
 	ledger, _ = load_ledger(root)
 	if ledger is not None and ledger.get("awaiting_user"):
@@ -1109,6 +1319,160 @@ def print_learned(root: Path) -> None:
 		print(digest)
 
 
+# Outdated tools (17 Dec 2026): an old global Agent Tools first on PATH, and a default Python without the kit's packages,
+# went unnoticed for a week. The doctor asks the running server; the session-start line reads files only.
+AGENT_TOOLS_PACKAGE = "hoi4-agent-tools"
+AGENT_TOOLS_FIX = "python -I .tools/mcp/bootstrap_hoi4_agent_tools.py"
+
+
+def agent_tools_pin(repo_root: Path) -> Optional[str]:
+	"""The Agent Tools version this kit pins (`PACKAGE_VERSION` in the bootstrap), or None."""
+	try:
+		text = (repo_root / ".tools/mcp/bootstrap_hoi4_agent_tools.py").read_text(encoding="utf-8")
+	except OSError:
+		return None
+	match = re.search(r'^PACKAGE_VERSION = "([0-9][^"]*)"', text, re.M)
+	return match.group(1) if match else None
+
+
+def agent_tools_command(repo_root: Path) -> Optional[str]:
+	"""The command `.mcp.json` starts for `hoi4_agent_tools`, or None."""
+	try:
+		servers = json.loads((repo_root / ".mcp.json").read_text(encoding="utf-8")).get("mcpServers", {})
+		return str(servers["hoi4_agent_tools"]["command"])
+	except (OSError, ValueError, KeyError, TypeError, AttributeError):
+		return None
+
+
+def installed_package_version(found: str) -> Optional[str]:
+	"""Offline and fast: the version of the npm package a resolved command starts (the Windows shim folder's
+	node_modules, or the package that a symlinked command points into)."""
+	shim = Path(found)
+	candidates = [shim.parent / "node_modules" / AGENT_TOOLS_PACKAGE, shim.resolve().parent]
+	for start in candidates:
+		for folder in (start, *start.parents):
+			manifest = folder / "package.json"
+			if not manifest.is_file():
+				continue
+			try:
+				data = json.loads(manifest.read_text(encoding="utf-8"))
+			except (OSError, ValueError):
+				continue
+			if data.get("name") == AGENT_TOOLS_PACKAGE:
+				return str(data.get("version") or "") or None
+	return None
+
+
+def served_version(found: str, repo_root: Path, timeout: float = 90) -> Optional[str]:
+	"""Start the server the way a client does, send `initialize` and return the version it answers itself."""
+	hello = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18",
+		"capabilities": {}, "clientInfo": {"name": "check-doctor", "version": "1"}}}) + "\n"
+	environment = {**os.environ, "HOI4_AGENT_TOOLS_PROFILES": "all"}
+	try:
+		process = subprocess.Popen([found], cwd=repo_root, env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+			stderr=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace")
+	except OSError:
+		return None
+	try:
+		assert process.stdin is not None and process.stdout is not None
+		process.stdin.write(hello)
+		process.stdin.flush()
+		answer: List[str] = []
+		stdout = process.stdout
+
+		def read_one() -> None:
+			answer.append(stdout.readline())
+
+		reader = threading.Thread(target=read_one, daemon=True)
+		reader.start()
+		reader.join(timeout)
+		for line in answer:
+			try:
+				info = (json.loads(line).get("result") or {}).get("serverInfo") or {}
+			except (ValueError, AttributeError):
+				continue
+			if info.get("version"):
+				return str(info["version"])
+		return None
+	finally:
+		process.kill()
+
+
+def version_older(found: str, wanted: str) -> bool:
+	def numbers(text: str) -> List[int]:
+		return [int(part) for part in re.findall(r"\d+", text)[:3]]
+
+	return numbers(found) < numbers(wanted)
+
+
+def doctor_modules() -> Sequence[Tuple[str, str, str]]:
+	from lib.doctor import PYTHON_MODULES
+	return PYTHON_MODULES
+
+
+def agent_tools_version_item(repo_root: Path, start_server: bool = True) -> Any:
+	"""Check the HOI4 Agent Tools that `.mcp.json` really starts: the command resolves on PATH, and the version it
+	answers itself (or, without `start_server`, the installed package's version) is the kit's pin. An older copy first
+	on PATH is the usual cause of a difference."""
+	from lib.doctor import Item  # lib is on the path when check.py runs this
+	command = agent_tools_command(repo_root)
+	if command is None:
+		return Item("HOI4 Agent Tools version", False, False, "no hoi4_agent_tools server in .mcp.json (changed-file script validation)",
+			f"install it with HOI4 Agentic Setup or `{AGENT_TOOLS_FIX}`")
+	found = shutil.which(command) or (command if Path(command).is_file() else None)
+	if found is None:
+		return Item("HOI4 Agent Tools version", False, False, f"`{command}` not found (changed-file script validation)",
+			f"install it with HOI4 Agentic Setup or `{AGENT_TOOLS_FIX}`")
+	pin = agent_tools_pin(repo_root)
+	version = (served_version(found, repo_root) if start_server else None) or installed_package_version(found)
+	if pin and version and version != pin:
+		return Item("HOI4 Agent Tools version", False, False, f"{found} answers {version}, this kit pins {pin}" + (
+			" (an older copy comes first on PATH, or the install is old)" if version_older(version, pin) else ""),
+			f"`{AGENT_TOOLS_FIX}`, then make sure its folder comes first on PATH (`where {command}` on Windows, "
+			f"`command -v {command}` elsewhere, lists every copy) and start a new session")
+	return Item("HOI4 Agent Tools version", True, False, f"{found} ({version or 'version unknown'})", "")
+
+
+PIP_REQUIREMENTS = "python -m pip install -r .tools/requirements.txt"
+PARENT_FILES = ("CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".mcp.json")
+
+
+def parent_instruction_files(repo_root: Path) -> List[str]:
+	"""Instruction and MCP files in any folder above the mod. Coding clients such as Claude Code load the CLAUDE.md
+	files and merge the .mcp.json of parent folders, so a mod inside another project gets that project's rules and
+	servers mixed into its sessions (seen 18 Dec 2026: a test mod inside a tool's checkout read the tool's rules)."""
+	found: List[str] = []
+	for folder in repo_root.resolve().parents:
+		found.extend(str(folder / name) for name in PARENT_FILES if (folder / name).is_file())
+	return found
+
+
+def session_line(repo_root: Path) -> Optional[str]:
+	"""One line for the session-start hook when the tools are outdated, else None. Offline and without a delay: it
+	reads the installed package and the Python modules, and starts nothing."""
+	notes = []
+	command = agent_tools_command(repo_root)
+	found = command and (shutil.which(command) or (command if Path(command).is_file() else None))
+	pin = agent_tools_pin(repo_root)
+	if found and pin:
+		version = installed_package_version(found)
+		if version and version != pin:
+			notes.append(f"HOI4 Agent Tools at {found} is {version}, this kit pins {pin} (fix: `{AGENT_TOOLS_FIX}`, "
+				f"then put its folder first on PATH and start a new session)")
+	missing = [package for module, package, _ in doctor_modules() if importlib.util.find_spec(module) is None]
+	if missing:
+		notes.append(f"the Python the hooks start ({sys.executable}) lacks {', '.join(missing)} (fix: `{PIP_REQUIREMENTS}` "
+			"with that Python, or `python -B .tools/check.py setup`)")
+	parents = parent_instruction_files(repo_root)
+	mixed = ("Files of another project apply to this session: " + ", ".join(parents) + ". Their rules and servers are "
+		"not this mod's. Tell the user once, follow this mod's CLAUDE.md where they differ, and suggest moving the mod "
+		"to a folder of its own.") if parents else ""
+	if not notes:
+		return mixed or None
+	return (mixed + " " if mixed else "") + ("Outdated tools: " + "; ".join(notes) + ". Tell the user once, name the version and the fix, and work on "
+		"with what runs: never fake what a missing tool would do and never ask again.")
+
+
 def agent_tools_warning(root: Path) -> Optional[str]:
 	"""One line when `.mcp.json` registers HOI4 Agent Tools but its command is not installed, else None.
 
@@ -1129,6 +1493,11 @@ def agent_tools_warning(root: Path) -> Optional[str]:
 def hook_session_start(root: Path) -> int:
 	"""Claude Code `SessionStart` hook: a missing Agent Tools install, the session-start routine, then the learned digest."""
 	warning = agent_tools_warning(root)
+	if not warning:
+		try:  # outdated tools: one offline line, nothing started (lib is on the path when check.py runs the hook)
+			warning = session_line(root)
+		except ImportError:  # pragma: no cover - a test that loads this module alone
+			warning = None
 	if warning:
 		print(warning)
 	if gate_off():

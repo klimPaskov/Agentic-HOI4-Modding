@@ -1,6 +1,6 @@
 ---
 name: hoi4-3d-model-pipeline
-description: Create, rig, animate, convert, export, or repair custom Hearts of Iron IV 3D models and prepare their sourced sound and bespoke counter handoffs.
+description: Create, rig, animate, convert, export, or repair custom Hearts of Iron IV 3D models and wire them with the game's own counters and sounds, with bespoke counter art as an optional upgrade.
 ---
 
 # HOI4 3D Model Pipeline
@@ -71,7 +71,7 @@ Each gate is defined once in the guide:
   locators, fired by entity events, never part of the model. Add them with
   `tripo/effects_stage.py` from the job's `effects` block (profiles the
   preset lists, and the unit's `setting`), look at `tripo/effects_sheet.py`,
-  and list the in-game checks of `docs/3d-effects.md`. Each effect must fit
+  and list for the user the in-game checks of `docs/3d-effects.md`. Each effect must fit
   the unit: a world without gunpowder never gets a muzzle flash.
 - **Picture sources**: a 3D reference picture is made from existing
   references and research, never from a text prompt alone. Start from the
@@ -102,8 +102,7 @@ Each gate is defined once in the guide:
   intended look such as a torn hem), the item-by-item checklist, and the same views.
   After fixes, review only the changed clips (`--clips`), then a full round with a new
   reviewer before acceptance (decision 3D-7).
-- **Custom units**: defensibly sourced audio (including selection) and bespoke
-  vanilla-green counters, or the package stays blocked ([counters](references/production-guide.md#custom-unit-counter-companion), [sound](references/production-guide.md#custom-unit-sound-design-companion)).
+- **Custom units**: complete on the game's own counters and sounds, and their animations call sounds ([counters](references/production-guide.md#custom-unit-counter-companion), [sound](references/production-guide.md#custom-unit-sound-design-companion)). Bespoke counter art is an optional upgrade the user can take or leave.
 - A creature that breathes or casts fire: its fire attack is approved from an in-game capture (`docs/3d-effects.md`). The review stand-in only shows where and when it fires.
 
 ## Handoff
@@ -112,6 +111,15 @@ The worker hands off source/checkpoint/export lineage, task/credit records
 (including the `--credits-report` output), meaningful QA, audio/counter status,
 exact proposed runtime identifiers, and remaining work. The parent owns runtime
 integration, a clean `GFX-3D-*` run of `.tools/audits/audit_asset_wiring_static.py`,
-reviewed live-consumer evidence, and final completion
+and final completion
 ([Registration audit and in-game check](references/production-guide.md#registration-audit-and-in-game-check)).
-Never launch HOI4 from the 3D worker.
+Never start the game only to check or capture a model, neither the worker nor
+the parent. The offline checks decide whether it works: `check_unit_files.py`
+and the route's checks (names, bones, clips, sounds wired), the static
+registration audit (every entity, mesh, animation and texture name resolves),
+and the review renders at game size beside a base-game unit (scale and facing).
+The unit is seen in the game only when the user plays, or a run made for
+another purpose loads it. Where an offline check cannot answer a question, the
+fix is a better check, not a launch.
+
+Before you show it: render what you changed with the review renders at game size, look at it beside the base game or the reference, fix what is plainly wrong, then show it. Ask the user only for taste and decisions, never to find faults you can see.
