@@ -232,6 +232,12 @@ def run_tool_writes(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional
 	return findings, None
 
 
+def run_mcp_paths(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[str]]:
+	"""Each MCP server in `.mcp.json` points at files that exist (`audits/mcp_paths.py`)."""
+	from audits import mcp_paths
+	return [Finding("mcp-paths", rule, level, path, 0, message) for rule, level, path, message in mcp_paths.check_findings(REPO_ROOT, paths)], None
+
+
 def generator_prefixes() -> Tuple[str, ...]:
 	"""Path prefixes of every generator input and output, so `quick` knows when to run the generators check."""
 	try:
@@ -366,6 +372,7 @@ CHECKS = (
 	Check("gui-rules", ("interface/",), True,
 		run_report_tool("gui-rules", "audits/audit_gui_rules.py")),
 	Check("previews", ("interface/",), True, run_previews),
+	Check("mcp-paths", (".mcp.json",), True, run_mcp_paths),
 	Check("tool-writes", ("common/", "events/", "history/", "localisation/", "docs/mod/hand-edits.md", ".hoi4-agent/"), True,
 		run_tool_writes),
 	Check("gfx", ("gfx/", "interface/", "sound/", "music/"), True,
