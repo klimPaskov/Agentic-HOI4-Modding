@@ -81,6 +81,18 @@ class CountryRulesTest(unittest.TestCase):
 			self.write("descriptor.mod", f'name="A"\nsupported_version="{good}"\n')
 			self.assertEqual(self.found(), [], good)
 
+	def test_a_state_building_above_the_games_cap_is_an_error_and_a_mod_cap_overrides_it(self):
+		(self.game / "common/buildings").mkdir(parents=True)
+		(self.game / "common/buildings/00_buildings.txt").write_text(
+			"buildings = {\n\tinfrastructure = {\n\t\tlevel_cap = {\n\t\t\tstate_max = 5\n\t\t}\n\t}\n}\n", encoding="utf-8")
+		self.write("history/states/697-Kessmark.txt", state(extra="\t\tbuildings = { infrastructure = 6 }\n"))
+		self.assertIn(("LOAD-STATE-BUILDING-CAP", "history/states/697-Kessmark.txt", 8), self.found())
+		self.write("history/states/697-Kessmark.txt", state(extra="\t\tbuildings = { infrastructure = 5 }\n"))
+		self.assertNotIn("LOAD-STATE-BUILDING-CAP", [rule for rule, _path, _line in self.found()])
+		self.write("common/buildings/KSM_buildings.txt", "buildings = {\n\tinfrastructure = {\n\t\tlevel_cap = { state_max = 8 }\n\t}\n}\n")
+		self.write("history/states/697-Kessmark.txt", state(extra="\t\tbuildings = { infrastructure = 6 }\n"))
+		self.assertNotIn("LOAD-STATE-BUILDING-CAP", [rule for rule, _path, _line in self.found()])
+
 	def test_a_missing_supported_version_is_a_warning(self):
 		self.write("descriptor.mod", 'name="A"\nversion="1.0"\n')
 		self.assertEqual(self.found(), [("LOAD-DESCRIPTOR-VERSION-MISSING", "descriptor.mod", 1)])
