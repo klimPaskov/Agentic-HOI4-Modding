@@ -103,6 +103,24 @@ class CutRuleTest(unittest.TestCase):
         self.assertLess(cut.at(s_blow)[2], 20.0)  # with the elbow nearly straight
 
 
+class DrawRuleTest(unittest.TestCase):
+    """The bow's shot aims the bow arm ahead and holds a full draw through the middle, and gives both arms back at the ends."""
+
+    def test_keys(self):
+        draw = D.Draw.__new__(D.Draw)
+        self.assertEqual(draw.at(0.0)[0], 0.0)
+        self.assertAlmostEqual(draw.at(1.0)[0], 0.0)
+        w, bow, string = draw.at(0.5)
+        self.assertEqual(w, 1.0)
+        self.assertGreater(bow[0][0], 0.9)  # the bow arm straight ahead
+        self.assertLess(string[0][0], 0.0)  # the string elbow back
+        self.assertGreater(string[1][0], 0.0)  # its forearm forward to the face
+
+    def test_bow_is_a_class(self):
+        self.assertIn("bow", D.CLASSES)
+        self.assertGreater(D.BOW_LEAN["defend"], D.BOW_LEAN["idle"])  # lowered in defend
+
+
 class InputsTest(unittest.TestCase):
     def test_every_role_needs_a_clip(self) -> None:
         clips = D.parse_clips("idle=idle,move=walk,attack=chop,defend=hit,retreat=flee,death=defeat")

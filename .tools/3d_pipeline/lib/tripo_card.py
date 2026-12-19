@@ -38,7 +38,7 @@ FUSED = "fused"
 # body onto its own `Weapon` bone and gives it the grip stage's hold, clearance and drop (the weapon-in-hand trial of 2026-12-19,
 # docs/3d-units.md). The stage's result is a separately modelled weapon to the intake: part tripo_part_1 on bone Weapon, let go in the death.
 SPLIT = "split"
-WEAPON_CLASSES = ("polearm", "one_handed")  # tripo/drive_weapon.py CLASSES
+WEAPON_CLASSES = ("polearm", "one_handed", "bow")  # tripo/drive_weapon.py CLASSES
 FUSED_CARD_MESSAGE = (
     "tripo.weapon.source is \"fused\": the card has no steps for it yet. Follow docs/3d-units.md, Armed units, \"The weapon kept in the "
     "body\", step by step, and run tripo/arm_unit.py at its step 6.")

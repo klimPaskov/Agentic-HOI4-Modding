@@ -44,6 +44,8 @@ from lib import tripo_arm_seat as G  # noqa: E402
 UP = np.array([0.0, 1.0, 0.0])  # GLB is y-up; Tripo models face +z at rest
 FRONT = np.array([0.0, 0.0, 1.0])
 ROLE_LEAN = {"idle": 6.0, "move": 20.0, "defend": -8.0, "retreat": 35.0}
+# A bow is held upright in the bow hand, a little forward on the march, tipped well forward and down in defend (lowered).
+BOW_LEAN = {"idle": 0.0, "move": 8.0, "defend": 35.0, "retreat": 20.0}
 THRUST_DOWN = 8.0
 THRUST_INWARD = 15.0
 BLEND_SHARE = 0.15
@@ -55,7 +57,7 @@ ROLES = ("idle", "move", "attack", "defend", "retreat", "death")
 # on a braced body. A one-handed weapon (sword, axe, mace, club) keeps the picture's angle to the body in the held roles, so it hangs or
 # rests as it was drawn, and in the attack follows the forearm's swing, keeping the picture's angle to the forearm: the empty-hand chop
 # becomes a cut, whatever the wrist does.
-CLASSES = ("polearm", "one_handed")
+CLASSES = ("polearm", "one_handed", "bow")
 
 
 def unit(v):
@@ -328,6 +330,74 @@ class Cut:
 
     def tracks(self, Wt, W2):
         return {"upper": np.linalg.inv(Wt[self.pi]) @ W2[self.ai], "fore": np.linalg.inv(W2[self.ai]) @ W2[self.fi]}
+
+
+# A bow's shot by rule over the attack's body: both arms posed by direction in the body's frame (ahead, up, out to the arm's own side).
+# The bow arm rises straight ahead at shoulder height. The string arm's elbow goes out and back, its forearm folded forward to the face:
+# a full draw. Each key is (share of the clip, bow arm (upper, fore), string arm (upper, fore)); None gives the arm back to the clip.
+_AIM = ((1.0, 0.08, 0.12), (1.0, 0.08, 0.12))
+_DRAW = ((-0.35, 0.05, 1.0), (0.7, 0.1, -0.75))
+_NOCK = ((0.35, -0.4, 0.6), (0.9, 0.5, -0.5))
+DRAW_KEYS = ((0.0, None, None), (0.15, _AIM, _NOCK), (0.3, _AIM, _DRAW), (0.65, _AIM, _DRAW), (0.72, _AIM, _NOCK), (0.85, _AIM, _NOCK),
+             (1.0, None, None))
+
+
+class Draw:
+    """Poses both arms for a bow's shot by `DRAW_KEYS`, layered on the attack clip's body."""
+
+    def __init__(self, rig, bow_hand, side):
+        names = {n.get("name", "").split(":")[-1]: i for i, n in enumerate(rig.nodes)}
+        string_hand = "RightHand" if "Left" in bow_hand else "LeftHand"
+        self.ok = "Hips" in names and all(h.replace("Hand", x) in names for h in (bow_hand, string_hand) for x in ("Arm", "ForeArm", "Hand"))
+        if not self.ok:
+            return
+        node_to_joint = {n: j for j, n in enumerate(rig.joints)}
+        self.hips = rig.joints.index(names["Hips"])
+        self.W0 = rig.joint_worlds({})
+        self.arms, self.nodes = [], {}
+        for key, hand, sgn in (("bow", bow_hand, np.sign(side) or 1.0), ("string", string_hand, -(np.sign(side) or 1.0))):
+            upper, fore = hand.replace("Hand", "Arm"), hand.replace("Hand", "ForeArm")
+            parent = next(i for i, n in enumerate(rig.nodes) if names[upper] in n.get("children", []))
+            self.arms.append({"key": key, "sgn": sgn, "ai": node_to_joint[names[upper]], "fi": node_to_joint[names[fore]],
+                              "hi": node_to_joint[names[hand]], "pi": node_to_joint[parent],
+                              "up_tree": arm_subtree(rig, names[upper]), "fore_tree": arm_subtree(rig, names[fore])})
+            self.nodes[key + "_upper"], self.nodes[key + "_fore"] = names[upper], names[fore]
+
+    def at(self, s):
+        for (s0, b0, t0), (s1, b1, t1) in zip(DRAW_KEYS, DRAW_KEYS[1:]):
+            if s <= s1:
+                x = smooth((s - s0) / max(s1 - s0, 1e-9))
+                if b0 is None:
+                    return x, b1, t1
+                if b1 is None:
+                    return 1 - x, b0, t0
+                mix = lambda p, q: tuple(tuple(a + (b - a) * x for a, b in zip(u, v)) for u, v in zip(p, q))
+                return 1.0, mix(b0, b1), mix(t0, t1)
+        return 0.0, None, None
+
+    def pose(self, Wt, s):
+        w, bow, string = self.at(s)
+        if w <= 0:
+            return Wt
+        f = unit((Wt[self.hips][:3, :3] @ np.linalg.inv(self.W0[self.hips][:3, :3]) @ FRONT) * [1, 0, 1])
+        side = unit(np.cross(UP, f))
+        for arm, dirs in zip(self.arms, (bow, string)):
+            out = side * arm["sgn"]
+            vec = lambda d: unit(f * d[0] + UP * d[1] + out * d[2])
+            shoulder = Wt[arm["ai"]][:3, 3]
+            R1 = slerp(np.eye(3), rot_between(Wt[arm["fi"]][:3, 3] - shoulder, vec(dirs[0])), w)
+            Wt = rotate_about(Wt, arm["up_tree"], R1, shoulder)
+            elbow = Wt[arm["fi"]][:3, 3]
+            R2 = slerp(np.eye(3), rot_between(Wt[arm["hi"]][:3, 3] - elbow, vec(dirs[1])), w)
+            Wt = rotate_about(Wt, arm["fore_tree"], R2, elbow)
+        return Wt
+
+    def tracks(self, Wt, W2):
+        out = {}
+        for arm in self.arms:
+            out[arm["key"] + "_upper"] = np.linalg.inv(Wt[arm["pi"]]) @ W2[arm["ai"]]
+            out[arm["key"] + "_fore"] = np.linalg.inv(W2[arm["ai"]]) @ W2[arm["fi"]]
+        return out
 
 
 class ShieldDriver:
@@ -690,9 +760,11 @@ def fill_shield_bite(doc, blob, path, other):
 def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, release_frame: int, weapon_class: str = "polearm") -> dict:
     doc, blob = G.read_glb(src)
     names = {role: find_clip(doc, clip) for role, clip in clips.items()}
-    polearm = weapon_class == "polearm"
+    polearm, bow = weapon_class == "polearm", weapon_class == "bow"
     if polearm:
         copy_body_motion(doc, names["attack"], names[thrust_from])
+    if bow:  # a shot stands still: the arms draw over the idle's body (Tripo's chop bows the whole body forward)
+        copy_body_motion(doc, names["attack"], names["idle"])
     G.write_glb(out, doc, blob)  # the rig reads the attack's new body motion
     other = "LeftHand" if "Right" in hand else "RightHand"
     bite = fill_shield_bite(doc, blob, out, other) if any(n.get("name") == "tripo_part_2" for n in doc["nodes"]) else 0
@@ -720,11 +792,17 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
         end = float(times[-1]) if len(times) else 0.0
         tracks = tracks_by[name]
         T, Q = [], []
-        cut = Cut(rig, hand, d.side) if role == "attack" and not polearm else None
-        cut = cut if cut is not None and cut.ok and end > 0 else None
-        arm_T = {"upper": [], "fore": []}
-        arm_Q = {"upper": [], "fore": []}
-        base = (lambda Wt, role=role: d.hold(Wt, ROLE_LEAN.get(role, ROLE_LEAN["idle"]))) if polearm else d.picture
+        cut = None
+        if role == "attack" and end > 0 and weapon_class != "polearm":
+            cut = (Draw if bow else Cut)(rig, hand, d.side)
+            cut = cut if cut.ok else None
+        arm_T, arm_Q = {}, {}
+        if polearm:
+            base = lambda Wt, role=role: d.hold(Wt, ROLE_LEAN.get(role, ROLE_LEAN["idle"]))
+        elif bow:  # upright in the hand, the attack's draw too (the arms carry it to the aim)
+            base = lambda Wt, role=role: d.hold(Wt, BOW_LEAN.get(role, 0.0))
+        else:
+            base = d.picture
         tip = weapon_clearance(d, rig, tracks, times, base) if role in HELD_ROLES else np.zeros(len(times))
         report_tip = float(tip.max()) if len(tip) else 0.0
         for k, t in enumerate(times):
@@ -732,8 +810,8 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
             if cut is not None:
                 W2 = cut.pose(Wt, float(t) / end)
                 for key, L in cut.tracks(Wt, W2).items():
-                    arm_T[key].append(L[:3, 3])
-                    arm_Q[key].append(quat(L[:3, :3]))
+                    arm_T.setdefault(key, []).append(L[:3, 3])
+                    arm_Q.setdefault(key, []).append(quat(L[:3, :3]))
                 Wt = W2
             if role == "death" and k >= release_frame:
                 L = np.linalg.inv(Wt[d.hi]) @ Wt[d.wj]  # the split stage's drop, unchanged
@@ -742,7 +820,7 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
                 continue
             R, P = base(Wt)
             R = d.tip_out(Wt, R, tip[k])
-            if role == "attack" and end > 0:
+            if role == "attack" and end > 0 and not bow:
                 s = float(t) / end
                 w = smooth(s / BLEND_SHARE) * (1 - smooth((s - (1 - BLEND_SHARE)) / BLEND_SHARE))
                 if cut is not None:
@@ -758,7 +836,7 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
                     P = d.above_ground(R, P)
                     R = slerp(R, S[:3, :3], w)
                     P = (1 - w) * P + w * (S[:3, :3] @ d.g0 + S[:3, 3])
-            if polearm:
+            if polearm or bow:
                 P = d.above_ground(R, P)
             tr, q = d.local(Wt, R, P)
             T.append(tr)
@@ -769,7 +847,7 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
                 Q[i] = -Q[i]
         write_track(doc, blob, anim, dense, d.weapon_node, np.array(T), Q)
         if cut is not None:
-            for key in ("upper", "fore"):
+            for key in arm_Q:
                 AQ = np.array(arm_Q[key])
                 for i in range(1, len(AQ)):
                     if AQ[i] @ AQ[i - 1] < 0:
