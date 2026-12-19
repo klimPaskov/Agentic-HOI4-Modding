@@ -91,7 +91,10 @@ def _largest(mask: np.ndarray) -> np.ndarray:
     return labels == best
 
 
-def measure(path: Path, tolerance: float = BACKGROUND_TOLERANCE) -> Profile:
+def measure(path: Path, tolerance: float = BACKGROUND_TOLERANCE, round_head: bool = False) -> Profile:
+    """The prop's outline from the butt to the head. `round_head` keeps every column round (a club, a mace's haft, a torch): a wide
+    head is then a swelling of the shaft, not a flat blade."""
+
     image = Image.open(path).convert("RGBA")
     rgb = np.asarray(image.convert("RGB"), dtype=float)
     mask = _mask(rgb, tolerance)
@@ -121,7 +124,7 @@ def measure(path: Path, tolerance: float = BACKGROUND_TOLERANCE) -> Profile:
         xs, centre, width = xs[::-1], centre[::-1], width[::-1]
     flat = np.zeros(len(xs), dtype=bool)
     wide = width > FLAT_RATIO * shaft
-    if wide.any():
+    if wide.any() and not round_head:
         # the blade runs from the head end inward to the first column (from the shaft side) of the last wide run
         index = len(xs) - 1
         while index >= 0 and not wide[index]:

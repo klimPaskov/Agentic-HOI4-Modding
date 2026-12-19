@@ -1,4 +1,4 @@
-"""Build a spear, lance, pike, pole or staff from one side-view picture, for free (lib/turned_prop.py).
+"""Build a spear, lance, pike, pole, staff or club from one side-view picture, for free (lib/turned_prop.py).
 
     py -3.13 -B .tools/3d_pipeline/tripo/turned_prop.py <picture.png> --length 3.0 --out <weapon.glb> [--report report.json]
 
@@ -27,8 +27,9 @@ def main(argv=None) -> int:
     parser.add_argument("--length", type=float, default=3.0, help="the prop's real length in metres (a demi-lance is about 3)")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--round", action="store_true", help="a round prop with no flat blade: a club, a torch, a staff with a knob (a wide head is a swelling, not a leaf)")
     args = parser.parse_args(argv)
-    profile = turned_prop.measure(args.picture)
+    profile = turned_prop.measure(args.picture, round_head=args.round)
     mesh = turned_prop.build(profile, args.length)
     turned_prop.write_glb(args.out, mesh, turned_prop.filled_texture(profile), args.out.stem)
     report = {
