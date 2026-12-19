@@ -11,7 +11,9 @@ sat 78 to 90 degrees off the picture's upright pose in every role from frame 0, 
 under the ground in the death (lib/tripo_split.py has the numbers). The steps:
 
 1. Find the weapon by its weight on the hand and its fingers (`lib/tripo_split.find_weapon`) and cut its faces out of the body into their
-   own mesh, `tripo_part_1`. The fist stays in the body as Tripo modelled it round the haft.
+   own mesh, `tripo_part_1`. The fist stays in the body as Tripo modelled it round the haft. A shield on the other forearm or in the
+   other hand (`lib/tripo_split.find_strapped`) stays in the body but is bound wholly to that hand, so the wrist no longer bends it
+   (`--keep-other-hand` leaves Tripo's weights).
 2. Drop the holding hand's finger channels from every clip, so the modelled fist keeps its shape (the intake merges the fingers into the
    hand anyway).
 3. The grip stage's steps from the bind on (`tripo/grip_weapon.py`): the weapon bound rigidly to its own `Weapon` bone under the hand, the
