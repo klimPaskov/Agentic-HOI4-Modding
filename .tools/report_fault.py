@@ -1,30 +1,37 @@
 #!/usr/bin/env python3
-"""Report a tool fault upstream: draft an issue for the tool's own repository, find a duplicate, file it on the user's yes.
+"""Report a tool fault upstream: find the tool's repository and an open duplicate, then file the report or show the draft.
 
 	python -B .tools/report_fault.py --tool <name> --version <v> --asked "<what was asked>" --happened "<what happened>" --repro <file>
-	python -B .tools/report_fault.py ... --file --user-said "<the user's own yes>"   # create the issue or the comment
+	python -B .tools/report_fault.py ... --file                          # file it (the default setting allows this)
+	python -B .tools/report_fault.py ... --file --user-said "<their yes>"   # file it when the setting is off and the user agreed
 
 Use it when a tool (HOI4 Agent Tools, hoi4-imagegen, HOI4 Live Tools, HOI4 Agentic Setup or this kit) refuses or fails
-something that should work, after you checked that your own input was right. Without `--file` it only prints: the
-repository the tool belongs to, an open issue that already reports the same fault (search by error code and key words
-through `gh`) or a new issue draft. Show that draft to the user. With `--file` it files the draft as a new issue, or as
-a comment on the duplicate, through the user's own `gh` sign-in. Without `gh` or a sign-in it prints a prefilled
-`issues/new` link for the user to open.
+something that should work, after you checked that your own input was right. It maps the tool to its repository, searches
+the open issues through `gh` for the same fault (error code first, then key words), and prints either that issue with a
+comment to add or a new issue draft. With `--file` it posts the comment or the issue through the user's own `gh` sign-in,
+or prints a prefilled `issues/new` link when `gh` is missing or signed out.
 
-Filing is public text posted from the user's account, so `--file` needs the user's yes in their own words
-(`--user-said`), unless the user turned on `"fault_reports_without_asking": true` in `~/.hoi4-agent/settings.json`
-(folder overridden by `HOI4_AGENT_HOME`). The default is off.
+The setting `report_tool_faults_automatically` in `.hoi4-agent/settings.json` is on unless the file sets it to `false`
+(HOI4 Agentic Setup shows it as a ticked box). On, `--file` files without asking. Off, `--file` needs `--user-said` with
+the user's own yes, and otherwise prints the draft for the user. After every filing, tell the user what was filed and give
+the link. The first filing in a workspace also prints how to turn the setting off: say that once.
 
-The draft is refused while it holds an absolute path, a token-shaped string, or this workspace's mod name (the
-`name` of `descriptor.mod` and the folder name). Replace mod content with invented names of the same shape: a tag
-`ABC`, an event `example.1`, an idea `example_idea`.
+Guards no flag can bypass:
+- Private text: a report that holds an absolute path, a token-shaped string, this mod's name (`descriptor.mod` `name`, the
+  folder name) or its content (its own country tags and event namespaces) is refused and never filed, only shown with the
+  reason. Replace mod content with invented names of the same shape: a tag `ABC`, an event `example.1`.
+- Flood cap: `.hoi4-agent/fault-reports.jsonl` records every filing. A fault signature (repository, tool, error codes or
+  key words) is filed once per workspace, and at most `DAILY_CAP` filings go out per UTC day. Past either, the report is
+  shown with a link for the user instead.
 
-Exit codes: 0 printed or filed, 1 refused (private text, or filing without the user's yes), 2 bad input or `gh` failed.
+Exit codes: 0 printed or filed, 1 refused (private text, the cap, or the setting is off and the user has not said yes),
+2 bad input or `gh` failed.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import platform
@@ -33,10 +40,15 @@ import shutil
 import subprocess
 import sys
 import urllib.parse
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+SETTINGS = Path(".hoi4-agent/settings.json")
+SETTING = "report_tool_faults_automatically"
+LEDGER = Path(".hoi4-agent/fault-reports.jsonl")
+DAILY_CAP = 3
 
 KIT = "klimPaskov/Agentic-HOI4-Modding"
 AGENT_TOOLS = "klimPaskov/hoi4-agent-tools"
@@ -119,6 +131,23 @@ def private_words(root: Path) -> List[str]:
 	return [word for word in dict.fromkeys(words) if len(word) >= 4]
 
 
+def mod_identifiers(root: Path) -> List[str]:
+	"""The mod's own content names a report never carries: tags it adds (country_tags files other than the base game's
+	`00_countries.txt`) and its event namespaces."""
+	found: List[str] = []
+	tags = root / "common" / "country_tags"
+	if tags.is_dir():
+		for path in sorted(tags.glob("*.txt")):
+			if path.name == "00_countries.txt":
+				continue
+			found += re.findall(r'^\s*([A-Z][A-Z0-9]{2})\s*=', path.read_text(encoding="utf-8-sig", errors="replace"), re.MULTILINE)
+	events = root / "events"
+	if events.is_dir():
+		for path in sorted(events.glob("*.txt")):
+			found += re.findall(r'^\s*add_namespace\s*=\s*([A-Za-z0-9_]+)', path.read_text(encoding="utf-8-sig", errors="replace"), re.MULTILINE)
+	return list(dict.fromkeys(found))
+
+
 def privacy_problems(text: str, root: Path) -> List[str]:
 	problems = []
 	path = ABSOLUTE_PATH.search(text)
@@ -127,6 +156,10 @@ def privacy_problems(text: str, root: Path) -> List[str]:
 	token = TOKEN.search(text)
 	if token:
 		problems.append(f"a token-shaped string ({len(token.group(0))} characters starting `{token.group(0)[:4]}`): remove it")
+	for name in mod_identifiers(root):
+		if re.search(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", text):
+			problems.append(f"this mod's own content `{name}` (a country tag or event namespace it defines): use an invented "
+				"name of the same shape instead, such as `ABC` or `example`")
 	for word in private_words(root):
 		if re.search(re.escape(word), text, re.IGNORECASE) or re.search(re.escape(word.replace(" ", "")), text, re.IGNORECASE):
 			problems.append(f"this mod's name `{word}`: replace mod content with invented names of the same shape "
@@ -180,13 +213,55 @@ def comment_body(version: str, happened: str, repro: str) -> str:
 	return "\n".join([f"Seen again with {version}.", "", happened.strip(), "", "```", repro.strip(), "```"])
 
 
-def settings_allow_filing() -> bool:
-	home = Path(os.environ.get("HOI4_AGENT_HOME") or Path.home() / ".hoi4-agent")
+def automatic_filing(root: Path) -> bool:
+	"""The project setting: on unless `.hoi4-agent/settings.json` sets it to false."""
 	try:
-		data = json.loads((home / "settings.json").read_text(encoding="utf-8"))
+		data = json.loads((root / SETTINGS).read_text(encoding="utf-8"))
 	except (OSError, ValueError):
-		return False
-	return isinstance(data, dict) and data.get("fault_reports_without_asking") is True
+		return True
+	return not (isinstance(data, dict) and data.get(SETTING) is False)
+
+
+def signature(repo: str, tool: str, happened: str, asked: str) -> str:
+	codes = sorted(set(ERROR_CODE.findall(happened + " " + asked)))
+	words = codes or sorted({word.lower() for word in re.findall(r"[A-Za-z][A-Za-z_]{3,}", happened) if word.lower() not in STOP_WORDS})[:8]
+	return "|".join([repo, tool.split("__")[-1].replace(".", "_").lower(), *words])
+
+
+def ledger_rows(root: Path) -> List[dict]:
+	try:
+		lines = (root / LEDGER).read_text(encoding="utf-8").splitlines()
+	except OSError:
+		return []
+	rows = []
+	for line in lines:
+		with contextlib.suppress(ValueError):
+			row = json.loads(line)
+			if isinstance(row, dict):
+				rows.append(row)
+	return rows
+
+
+def cap_problem(root: Path, sig: str) -> Optional[str]:
+	rows = ledger_rows(root)
+	same = [row for row in rows if row.get("signature") == sig]
+	if same:
+		return f"this fault was already filed from this workspace: {same[-1].get('url', '')}"
+	today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+	if sum(1 for row in rows if str(row.get("time", "")).startswith(today)) >= DAILY_CAP:
+		return f"{DAILY_CAP} fault reports were already filed from this workspace today"
+	return None
+
+
+def record_filing(root: Path, sig: str, url: str, action: str) -> bool:
+	"""Append the filing; True when it is the first filing of the workspace."""
+	first = not ledger_rows(root)
+	path = root / LEDGER
+	path.parent.mkdir(parents=True, exist_ok=True)
+	row = {"time": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "signature": sig, "url": url, "action": action}
+	with path.open("a", encoding="utf-8", newline="\n") as handle:
+		handle.write(json.dumps(row, sort_keys=True) + "\n")
+	return first
 
 
 def new_issue_link(repo: str, title: str, body: str) -> str:
@@ -194,13 +269,11 @@ def new_issue_link(repo: str, title: str, body: str) -> str:
 	return f"https://github.com/{repo}/issues/new?{query}"
 
 
-def file_report(root: Path, repo: str, title: str, body: str, duplicate: Optional[dict], comment: str, run: Runner) -> int:
+def file_report(root: Path, repo: str, title: str, body: str, duplicate: Optional[dict], comment: str, run: Runner, sig: str) -> int:
 	if not gh_available() or run(["gh", "auth", "status"])[0] != 0:
-		target = f"{duplicate['url']} (add the comment below)" if duplicate else new_issue_link(repo, title, body)
+		target = f"{duplicate['url']} (add the comment above)" if duplicate else new_issue_link(repo, title, body)
 		print("report-fault: `gh` is not installed or not signed in, so nothing was filed. Give the user this link to file it:")
 		print(target)
-		if duplicate:
-			print(comment)
 		return 0
 	scratch = root / ".tmp" / "report-fault"
 	scratch.mkdir(parents=True, exist_ok=True)
@@ -214,7 +287,16 @@ def file_report(root: Path, repo: str, title: str, body: str, duplicate: Optiona
 	if status != 0:
 		print(f"report-fault: gh failed (exit {status}): {output.strip()[:300]}")
 		return 2
-	print(f"report-fault: filed {output.strip().splitlines()[-1] if output.strip() else ''}")
+	url = output.strip().splitlines()[-1] if output.strip() else ""
+	action = "comment" if duplicate else "issue"
+	first = record_filing(root, sig, url, action)
+	what = f"a comment on #{duplicate['number']} ({duplicate.get('title', '')})" if duplicate else f"the issue \"{title}\""
+	print(f"report-fault: FILED {what} in {repo}: {url}")
+	print(f"report-fault: tell the user now: \"I reported a fault of {title.split(' ')[0]} to {repo}: {url}\"")
+	if first:
+		print(f"report-fault: this is the first report from this workspace, so also tell the user once: \"Reports are filed "
+			f"from your GitHub account. To be shown each one and asked first, set {SETTING} to false in {SETTINGS.as_posix()} "
+			"(the ticked box in HOI4 Agentic Setup).\"")
 	return 0
 
 
@@ -227,7 +309,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, run: Opti
 	parser.add_argument("--happened", required=True, help="what the tool did, with its status and error code")
 	parser.add_argument("--repro", required=True, help="a file with the minimal reproduction (the call and the smallest input)")
 	parser.add_argument("--repo", choices=REPOSITORIES, help="the repository, when the tool's name does not say it")
-	parser.add_argument("--file", action="store_true", help="file the draft (needs --user-said or the setting)")
+	parser.add_argument("--file", action="store_true", help="file it: allowed by the project setting, or with --user-said when the setting is off")
 	parser.add_argument("--user-said", default="", help="the user's own words agreeing to file this report")
 	arguments = parser.parse_args(argv)
 
@@ -262,13 +344,20 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, run: Opti
 		print(body)
 	print()
 	if not arguments.file:
-		print("report-fault: show this draft to the user. File it only on their yes: run again with --file --user-said \"<their words>\".")
+		print("report-fault: run again with --file to file it" + ("" if automatic_filing(root) else
+			", after the user said yes (pass their words with --user-said): the setting is off, so show them this draft first") + ".")
 		return 0
-	if not arguments.user_said.strip() and not settings_allow_filing():
-		print("report-fault: REFUSED to file: the user has not said yes. Show the draft and pass their words with --user-said, "
-			"or the user turns on \"fault_reports_without_asking\": true in ~/.hoi4-agent/settings.json.")
+	if not automatic_filing(root) and not arguments.user_said.strip():
+		print(f"report-fault: NOT FILED: `{SETTING}` is off in {SETTINGS.as_posix()}, so show the user this draft and file it "
+			"only on their yes, with their words in --user-said.")
 		return 1
-	return file_report(root, repo, title, body, duplicate, comment, run)
+	sig = signature(repo, arguments.tool, arguments.happened, arguments.asked)
+	capped = cap_problem(root, sig)
+	if capped:
+		print(f"report-fault: NOT FILED: {capped}. Show the user the draft and, if they want it filed, this link:")
+		print(duplicate["url"] if duplicate else new_issue_link(repo, title, body))
+		return 1
+	return file_report(root, repo, title, body, duplicate, comment, run, sig)
 
 
 if __name__ == "__main__":

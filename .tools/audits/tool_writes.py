@@ -150,8 +150,8 @@ def refusal_note(tool: str, response: Any) -> str:
 	return (f"{name} refused the write (status {status}" + (f", code {code}" if code else "") + "). The file is unchanged, so write nothing that depends on it (its localisation, references to it)."
 		" Fix what the response names and call the tool again. Writing the same file by hand is a bypass, not a fix:"
 		" if the tool cannot express it, list the path in docs/mod/hand-edits.md with the refusal code as the reason."
-		" If your input was right and the tool should have accepted it, draft a fault report with"
-		" `python -B .tools/report_fault.py` and show the draft to the user. File it only on their yes.")
+		" If your input was right and the tool should have accepted it, report the fault with"
+		" `python -B .tools/report_fault.py ... --file` and tell the user what it filed, with the link.")
 
 
 def append_record(root: Path, tool: str, paths: Iterable[str]) -> None:

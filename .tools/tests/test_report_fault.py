@@ -5,7 +5,6 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import os
 import sys
 import tempfile
 import unittest
@@ -50,12 +49,17 @@ class ReportFaultTest(unittest.TestCase):
 		(self.root / "descriptor.mod").write_text('name="Crimson Tide Reborn"\nversion="1.0"\n', encoding="utf-8")
 		self.repro = self.root / "repro.txt"
 		self.repro.write_text("hoi4_focus_rewrite { relativePath: common/national_focus/abc.txt, focus: ABC_example_focus }\n", encoding="utf-8")
-		home = Path(self.folder.name) / "home"
-		home.mkdir()
-		self.home = home
-		environment = patch.dict(os.environ, {"HOI4_AGENT_HOME": str(home)})
-		environment.start()
-		self.addCleanup(environment.stop)
+		(self.root / "common" / "country_tags").mkdir(parents=True)
+		(self.root / "common" / "country_tags" / "zz_tags.txt").write_text('QRV = "countries/Qarvia.txt"\n', encoding="utf-8")
+		(self.root / "events").mkdir()
+		(self.root / "events" / "qarvia.txt").write_text("add_namespace = qarvia_story\n", encoding="utf-8")
+
+	def setting(self, value):
+		(self.root / ".hoi4-agent").mkdir(exist_ok=True)
+		(self.root / ".hoi4-agent" / "settings.json").write_text(json.dumps({report_fault.SETTING: value}), encoding="utf-8")
+
+	def filed(self, gh):
+		return [call for call in gh.calls if call[1:3] in (["issue", "create"], ["issue", "comment"])]
 
 	def report(self, *extra, gh=None, have_gh=True, happened=HAPPENED, asked=ASKED, tool="mcp__hoi4_agent_tools__hoi4_focus_rewrite"):
 		gh = gh or FakeGh()
@@ -96,7 +100,7 @@ class ReportFaultTest(unittest.TestCase):
 		self.assertIn("no open duplicate found", out)
 		self.assertIn("Title: hoi4_focus_rewrite 4.23.0:", out)
 		self.assertIn("## Minimal reproduction", out)
-		self.assertIn("show this draft to the user", out)
+		self.assertIn("run again with --file", out)
 		searches = [call for call in gh.calls if call[1:3] == ["issue", "list"]]
 		self.assertTrue(searches and '"FOCUS_GAMEPLAY_REFERENCE_MISSING"' in searches[0])
 		self.assertFalse([call for call in gh.calls if call[1:3] in (["issue", "create"], ["issue", "comment"])])
@@ -113,17 +117,51 @@ class ReportFaultTest(unittest.TestCase):
 		self.assertTrue([call for call in gh.calls if call[1:4] == ["issue", "comment", "7"]])
 		self.assertFalse([call for call in gh.calls if call[1:3] == ["issue", "create"]])
 
-	def test_filing_needs_the_users_yes_or_the_setting(self):
-		status, out, gh = self.report("--file")
-		self.assertEqual(status, 1)
-		self.assertIn("REFUSED to file", out)
-		self.assertFalse([call for call in gh.calls if call[1:3] == ["issue", "create"]])
-		(self.home / "settings.json").write_text(json.dumps({"fault_reports_without_asking": True}), encoding="utf-8")
+	def test_the_setting_is_on_by_default_and_filing_reports_the_link(self):
 		status, out, gh = self.report("--file")
 		self.assertEqual(status, 0)
 		create = [call for call in gh.calls if call[1:3] == ["issue", "create"]]
 		self.assertTrue(create and report_fault.AGENT_TOOLS in create[0])
-		self.assertIn("filed https://github.com/klimPaskov/hoi4-agent-tools/issues/900", out)
+		self.assertIn("FILED the issue", out)
+		self.assertIn("tell the user now", out)
+		self.assertIn("https://github.com/klimPaskov/hoi4-agent-tools/issues/900", out)
+		self.assertIn(f"set {report_fault.SETTING} to false", out, "the first filing says how to turn it off")
+		rows = report_fault.ledger_rows(self.root)
+		self.assertEqual(len(rows), 1)
+		self.assertTrue(rows[0]["url"].endswith("/issues/900"))
+		status, out, _ = self.report("--file", happened="hoi4_focus_rewrite answered status blocked with code FOCUS_LAYOUT_OVERLAP")
+		self.assertEqual(status, 0)
+		self.assertIn("FILED", out)
+		self.assertNotIn(f"set {report_fault.SETTING} to false", out, "the way to turn it off is said once")
+
+	def test_with_the_setting_off_filing_needs_the_users_yes(self):
+		self.setting(False)
+		status, out, gh = self.report("--file")
+		self.assertEqual(status, 1)
+		self.assertIn("NOT FILED", out)
+		self.assertIn("## What happened", out, "the draft is shown for the user")
+		self.assertEqual(self.filed(gh), [])
+		status, out, gh = self.report("--file", "--user-said", "yes, report it")
+		self.assertEqual(status, 0)
+		self.assertTrue(self.filed(gh))
+
+	def test_one_issue_per_fault_signature(self):
+		self.assertEqual(self.report("--file")[0], 0)
+		status, out, gh = self.report("--file", "--user-said", "yes")
+		self.assertEqual(status, 1)
+		self.assertIn("already filed from this workspace", out)
+		self.assertIn("issues/900", out)
+		self.assertEqual(self.filed(gh), [])
+
+	def test_a_daily_cap_per_workspace(self):
+		for number in range(report_fault.DAILY_CAP):
+			status, _, _ = self.report("--file", happened=f"answered status blocked with code EXAMPLE_FAULT_{number}A")
+			self.assertEqual(status, 0)
+		status, out, gh = self.report("--file", "--user-said", "yes", happened="answered status blocked with code EXAMPLE_FAULT_ZZ")
+		self.assertEqual(status, 1)
+		self.assertIn("already filed from this workspace today", out)
+		self.assertIn("/issues/new?", out, "the user still gets a link")
+		self.assertEqual(self.filed(gh), [])
 
 	def test_private_text_is_refused(self):
 		for happened, expected in (
@@ -132,12 +170,23 @@ class ReportFaultTest(unittest.TestCase):
 			("the key ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4 was rejected", "token-shaped"),
 			("failed in the Crimson Tide Reborn idea file", "this mod's name"),
 			("failed in CrimsonTideReborn", "this mod's name"),
+			("failed for QRV when the focus fires", "own content `QRV`"),
+			("failed for event qarvia_story.4", "own content `qarvia_story`"),
 		):
-			status, out, gh = self.report(happened=happened)
+			status, out, gh = self.report("--file", "--user-said", "yes, file everything", happened=happened)
 			self.assertEqual(status, 1, happened)
 			self.assertIn("REFUSED", out)
 			self.assertIn(expected, out)
 			self.assertEqual(gh.calls, [], "nothing is searched or filed before the text is clean")
+			self.assertEqual(report_fault.ledger_rows(self.root), [])
+
+	def test_no_flag_or_setting_bypasses_the_private_text_check(self):
+		self.setting(True)
+		status, out, gh = self.report("--file", "--user-said", "yes", "--repo", report_fault.AGENT_TOOLS, happened="crash in /Users/someone/mod")
+		self.assertEqual(status, 1)
+		self.assertEqual(gh.calls, [])
+		source = Path(report_fault.__file__).read_text(encoding="utf-8")
+		self.assertNotRegex(source, r"add_argument\(\"--(force|skip|allow|no-check|override)", "no flag may switch the check off")
 
 	def test_the_folder_name_counts_as_the_mod_name(self):
 		status, out, _ = self.report(asked="Add a focus to the workspace mod")
@@ -145,7 +194,7 @@ class ReportFaultTest(unittest.TestCase):
 		self.assertIn("`workspace`", out)
 
 	def test_without_gh_the_link_is_prefilled(self):
-		status, out, gh = self.report("--file", "--user-said", "yes", have_gh=False)
+		status, out, gh = self.report("--file", have_gh=False)
 		self.assertEqual(status, 0)
 		self.assertIn("none was searched", out)
 		link = next(line for line in out.splitlines() if line.startswith("https://github.com/"))
@@ -155,7 +204,7 @@ class ReportFaultTest(unittest.TestCase):
 		self.assertEqual(gh.calls, [])
 
 	def test_gh_signed_out_gives_the_link(self):
-		status, out, gh = self.report("--file", "--user-said", "yes", gh=FakeGh(signed_in=False))
+		status, out, gh = self.report("--file", gh=FakeGh(signed_in=False))
 		self.assertEqual(status, 0)
 		self.assertIn("not signed in", out)
 		self.assertFalse([call for call in gh.calls if call[1:3] == ["issue", "create"]])
