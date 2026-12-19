@@ -17,7 +17,8 @@ Repairs, each optional and run in this order:
   Skinning tears such faces into spikes and webs in every clip. A bridge inside one continuous
   skin (the two sides still connect through the rest of the mesh) is kept and reported as a
   weight seam: it needs blended weights, not a cut.
-- `holes`: close open loops of at most `max_hole_edges` edges.
+- `holes`: close open loops of at most `max_hole_edges` edges. With `winding`, a rim flap left after the holes (a triangle that walks an
+  edge the same way as its neighbour and has an open edge of its own, `lib/pdx_deform.flap_triangles`) is then dropped.
 - `weights`: blend existing weights across each weight seam and each leg seam named in
   `leg_seam_pairs` (bone pairs found by `lib/pdx_motion.seam_edges`), then keep four influences.
 - `normals`: runs last, after `winding` and `holes`. A stored corner normal that points against its own
@@ -578,6 +579,29 @@ for obj in [o for o in scene.objects if o.type == "MESH"]:
             long_verts = {v for loop in boundary_loops([e for e in bm.edges if e.is_boundary]) if len(loop) > over for v in loop}
             rims = [e for e in bm.edges if e.is_boundary and e.verts[0] in long_verts and e.verts[1] in long_verts]
             entry["long_loops_capped"] = cap_loops(bm, rims, 0) if rims else 0
+    if "winding" in repairs:
+        # A rim flap the cut folds left (it walks an edge the same way as its neighbour and has an open edge of its own) is dropped:
+        # no winding of it agrees with both neighbours (the ents' crown, 2026-12-19). lib/pdx_deform.flap_triangles picks them on the
+        # welded surface, as the check counts flips.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import numpy as np
+        from lib.pdx_deform import flap_triangles
+
+        bm.verts.ensure_lookup_table()
+        bm.faces.ensure_lookup_table()
+        triangles = [f for f in bm.faces if len(f.verts) == 3]
+        if triangles:
+            flaps = flap_triangles(np.array([tuple(v.co) for v in bm.verts]), np.array([[v.index for v in f.verts] for f in triangles]),
+                                   height * 1e-5)
+            if len(flaps):
+                bmesh.ops.delete(bm, geom=[triangles[i] for i in flaps], context="FACES_ONLY")
+                loose = [e for e in bm.edges if not e.link_faces]
+                if loose:
+                    bmesh.ops.delete(bm, geom=loose, context="EDGES")
+                loose_verts = [v for v in bm.verts if not v.link_faces]
+                if loose_verts:
+                    bmesh.ops.delete(bm, geom=loose_verts, context="VERTS")
+            entry["rim_flaps_removed"] = int(len(flaps))
     if "weights" in repairs and rig is not None:
         bm.verts.ensure_lookup_table()
         weights = weights_of(obj, bm)

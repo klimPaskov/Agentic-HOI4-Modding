@@ -400,3 +400,30 @@ class Calibration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RimFlapTest(unittest.TestCase):
+    def grid(self):
+        points = np.array([[x, 0.0, z] for z in range(3) for x in range(4)], float)
+        tris = []
+        for z in range(2):
+            for x in range(3):
+                a, b, c, d = z * 4 + x, z * 4 + x + 1, (z + 1) * 4 + x, (z + 1) * 4 + x + 1
+                tris += [[a, b, d], [a, d, c]]
+        return points, np.array(tris)
+
+    def test_the_flipped_rim_triangle_is_picked_and_its_neighbours_are_not(self):
+        from lib import pdx_deform
+
+        points, tris = self.grid()
+        self.assertEqual(len(pdx_deform.flap_triangles(points, tris, 1e-6)), 0)
+        tris[2] = tris[2][::-1]  # a rim triangle (bottom row) walks its edges the other way
+        self.assertEqual(pdx_deform.flap_triangles(points, tris, 1e-6).tolist(), [2])
+
+    def test_a_flip_inside_the_sheet_is_left_to_the_winding_repair(self):
+        from lib import pdx_deform
+
+        points = np.array([[0, 0, 0], [2, 0, 0], [1, 0, 2], [1, 0, 0.7], [-1, 0, 1], [3, 0, 1], [1, 0, -1]], float)
+        tris = np.array([[0, 1, 3], [1, 2, 3], [3, 2, 0], [0, 3, 1]])  # the last one doubles the first the other way: an inner fold
+        picked = pdx_deform.flap_triangles(points, tris, 1e-6).tolist()
+        self.assertNotIn(1, picked)

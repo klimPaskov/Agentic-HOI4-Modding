@@ -181,6 +181,39 @@ def _edges(triangles: np.ndarray) -> np.ndarray:
     return np.concatenate([triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]])
 
 
+def flap_triangles(positions: np.ndarray, triangles: np.ndarray, tolerance: float) -> np.ndarray:
+    """Indices of the rim flaps: triangles that meet a neighbour across an edge both walk the same way (a winding flip, as
+    `surface_report` counts it on the welded surface) and have an open edge of their own. Such a flap folds over the rim of a sheet, so
+    no winding of it agrees with both neighbours; without it the rim is one edge longer and the flip is gone. The ents' crown (a total
+    conversion mod, 2026-12-19) kept one after the winding repair cut its folds, and UNIT-WINDING allows none on organic units."""
+
+    canon = weld(np.asarray(positions, float), tolerance)
+    tris = canon[np.asarray(triangles)]
+    keep = (tris[:, 0] != tris[:, 1]) & (tris[:, 1] != tris[:, 2]) & (tris[:, 2] != tris[:, 0])
+    index = np.where(keep)[0]
+    tris = tris[keep]
+    if not len(tris):
+        return np.zeros(0, dtype=np.int64)
+    directed = _edges(tris)
+    keys, inverse, counts = np.unique(np.sort(directed, axis=1), axis=0, return_inverse=True, return_counts=True)
+    inverse = inverse.ravel()
+    same = np.zeros(len(keys), dtype=np.int64)
+    np.add.at(same, inverse, np.where(directed[:, 0] < directed[:, 1], 1, -1))
+    owner = np.arange(len(directed)) % len(tris)
+    flip_edge = ((counts == 2) & (np.abs(same) == 2))[inverse]
+    flips = np.bincount(owner[flip_edge], minlength=len(tris))
+    rim = np.bincount(owner[(counts == 1)[inverse]], minlength=len(tris)) > 0
+    chosen = set()
+    for edge in np.unique(inverse[flip_edge]):
+        a, b = owner[inverse == edge]
+        # the flap is the one on the rim; when both are, the one that disagrees with more neighbours; a tie picks none
+        if rim[a] != rim[b]:
+            chosen.add(int(a if rim[a] else b))
+        elif rim[a] and flips[a] != flips[b]:
+            chosen.add(int(a if flips[a] > flips[b] else b))
+    return np.array(sorted(index[list(chosen)]), dtype=np.int64)
+
+
 def surface_report(mesh: SkinnedMesh, tolerance_share: float = 1e-5) -> SurfaceReport:
     canon = weld(mesh.positions, max(mesh.height, 1e-6) * tolerance_share)
     tris = canon[mesh.triangles]
