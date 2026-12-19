@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "9b7b2cf0757574aa7c2b91def455ac4a8cfd7e60",
+  "generated_for_revision": "1f02ddf3c4e86d6bfd61b963308823e8379a9b9e",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -13338,7 +13338,7 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_agent_tools.py",
-          "sha256": "f127f98f1b3b5c68ec6068fac4e517e40de610d554f10f56f9470dea96ff887f",
+          "sha256": "4f2536e5342bf546f175365ba73edf408f15fa13f4c87e1581501e2bff06ee90",
           "size": 45297
         }
       ]
@@ -13596,7 +13596,7 @@
       "expected_files": [
         {
           "path": "docs/systems/hoi4_agent_tools_mcp_integration.md",
-          "sha256": "40880b2db2b178f04f845f90f7eecb7f8df74653316b52029e6fb0ede229fb08",
+          "sha256": "311397222343cca24118424007eb7f5f8651ff03f988955f25b6cd49ed8d007a",
           "size": 33677
         }
       ]
@@ -18793,7 +18793,7 @@
       "expected_files": [
         {
           "path": ".tools/image_generation/runtime/provider_catalog.json",
-          "sha256": "b4d0a6740d10363768d792ea401f2155349fdfd72000f89ffb8222d74849abc8",
+          "sha256": "17f6406253441bd7c2ca40a3e7b31fc8f4e608e6e358667dcd4e7b4ea594d435",
           "size": 109057
         },
         {
