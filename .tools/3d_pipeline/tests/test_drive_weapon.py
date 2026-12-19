@@ -160,6 +160,25 @@ class ThrustRuleTest(unittest.TestCase):
         self.assertLess(D.ROLE_LEAN["retreat"], 0.0)
 
 
+class DeathDropTest(unittest.TestCase):
+    def test_the_weapon_is_let_go_as_the_body_falls(self):
+        # Standing still to 2.0 s, then falling: the props wait for the fall (the levy let go at 1.5 s, still standing).
+        heights = [1.0] * 60 + list(np.linspace(1.0, 0.2, 40)) + [0.2] * 30
+        frame = D.fall_frame(heights)
+        self.assertGreater(frame, 60)
+        self.assertLess(frame, 80)
+        self.assertEqual(D.fall_frame([1.0] * 10), 0)
+
+    def test_the_drop_starts_slowly_and_ends_lying(self):
+        R, P = np.eye(3), np.array([0.0, 1.0, 0.0])
+        R_lie, P_lie = D.axis_turn(np.array([1.0, 0.0, 0.0]), 90.0), np.array([0.3, 0.0, 0.0])
+        _r, start = D.lying_drop(R, P, R_lie, P_lie, 0.1)
+        r_end, end = D.lying_drop(R, P, R_lie, P_lie, 1.0)
+        self.assertLess(np.linalg.norm(start - P), 0.02)
+        np.testing.assert_allclose(end, P_lie)
+        np.testing.assert_allclose(r_end, R_lie, atol=1e-9)
+
+
 class DrawRuleTest(unittest.TestCase):
     """The bow's shot aims the bow arm ahead and holds a full draw through the middle, and gives both arms back at the ends."""
 

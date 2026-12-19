@@ -52,6 +52,8 @@ THRUST_INWARD = 15.0
 BLEND_SHARE = 0.15
 DEATH_LANE_SHARE = 0.26
 BLEND_FRAMES = 6
+FALL_SHARE = 0.3  # the weapon is let go once the hips have come down this share of their fall in the death
+WEAPON_DROP_FRAMES = 10  # and reaches the ground beside the body this many frames later
 RELEASE_TURN_PER_FRAME = 20.0  # degrees: the death's blend into the drop turns the weapon no faster (vanilla's fastest joint: 37)
 GROUND_MARGIN_SHARE = 0.005
 ROLES = ("idle", "move", "attack", "defend", "retreat", "death")
@@ -570,6 +572,26 @@ class ShieldDriver:
         return L[:3, 3], quat(L[:3, :3])
 
 
+def fall_frame(heights, share=FALL_SHARE):
+    """The first frame at which the hips have come down `share` of their whole fall in the clip (the levy let its spear and shield go
+    at 1.5 s while it still stood, and fell only from 2.0 s: the props hit the ground first). 0 for a clip with no fall."""
+
+    heights = np.asarray(heights, float)
+    if not len(heights):
+        return 0
+    drop = float(heights[0] - heights.min())
+    if drop <= 0:
+        return 0
+    return int(np.argmax(heights[0] - heights >= share * drop))
+
+
+def lying_drop(R, P, R_lie, P_lie, x):
+    """The weapon `x` of the way through its fall from the let-go pose (R, P) to lying (R_lie, P_lie): it turns over evenly and drops as
+    a body falls, slowly first."""
+
+    return slerp(R, R_lie, smooth(x)), P + (P_lie - P) * (x * x)
+
+
 def write_track(doc, blob, anim, dense, node, T, Q):
     """Write a bone's translation and rotation keys on the clip's densest time input, adding the channels if the clip had none."""
 
@@ -883,8 +905,18 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
             base = d.picture
         tip = weapon_clearance(d, rig, tracks, times, base) if role in HELD_ROLES else np.zeros(len(times))
         report_tip = float(tip.max()) if len(tip) else 0.0
-        release_turn, blend = None, BLEND_FRAMES
-        if role == "death" and 0 < release_frame < len(times):
+        release_turn, blend, drop_from, let_go = None, BLEND_FRAMES, None, None
+        if role == "death" and len(times):
+            hips_heights = [rig.joint_worlds(rig.pose_for(tracks, float(t)))[d.hips][1, 3] for t in times]
+            later = fall_frame(hips_heights)
+            if later > release_frame:  # let go as the body falls, and lie beside where it lies (not the split stage's early drop)
+                drop_from = later
+                W_end = rig.joint_worlds(rig.pose_for(tracks, float(times[-1])))
+                f0 = d.facing(rig.joint_worlds(rig.pose_for(tracks, float(times[0]))))
+                aside = unit(np.cross(UP, f0)) * (np.sign(d.side) or 1.0)
+                lie_at = W_end[d.hips][:3, 3] + aside * DEATH_LANE_SHARE * d.H
+                lie_at[1] = d.ground
+        if role == "death" and drop_from is None and 0 < release_frame < len(times):
             # The blend into the drop is as long as the turn it makes needs: a hold half a turn from the drop over 6 frames turned the
             # goblin's weapon 47 degrees a frame (vanilla's fastest joint: 37). Smoothstep's steepest step is 1.5 times the mean.
             from scipy.spatial.transform import Rotation
@@ -900,7 +932,17 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
                     arm_T.setdefault(key, []).append(L[:3, 3])
                     arm_Q.setdefault(key, []).append(quat(L[:3, :3]))
                 Wt = W2
-            if role == "death" and k >= release_frame:
+            if drop_from is not None and k >= drop_from:
+                if let_go is None:
+                    R0, P0 = held
+                    R_lie = rot_between(R0 @ d.head_up, unit(f0 + 0.15 * aside)) @ R0
+                    let_go = (R0, P0, R_lie, d.above_ground(R_lie, lie_at))
+                R, P = lying_drop(*let_go, min(1.0, (k - drop_from + 1) / WEAPON_DROP_FRAMES))
+                tr, q = d.local(Wt, R, d.above_ground(R, P))
+                T.append(tr)
+                Q.append(q)
+                continue
+            if role == "death" and drop_from is None and k >= release_frame:
                 L = np.linalg.inv(Wt[d.hi]) @ Wt[d.wj]  # the split stage's drop, unchanged
                 T.append(L[:3, 3])
                 Q.append(quat(L[:3, :3]))
@@ -919,7 +961,7 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
                 R = slerp(R, A, w) if 0 < w < 1 else (A if w >= 1 else R)
             if role == "death":
                 P = d.lane(Wt, P, DEATH_LANE_SHARE)
-                if k > release_frame - blend:
+                if drop_from is None and k > release_frame - blend:
                     w = smooth((k - (release_frame - blend)) / blend)
                     S = Wt[d.wj] @ np.linalg.inv(d.J0)
                     P = d.above_ground(R, P)
@@ -927,6 +969,7 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
                     P = (1 - w) * P + w * (S[:3, :3] @ d.g0 + S[:3, 3])
             if polearm or bow:
                 P = d.above_ground(R, P)
+            held = (R, P)
             tr, q = d.local(Wt, R, P)
             T.append(tr)
             Q.append(q)
@@ -943,7 +986,7 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
                         AQ[i] = -AQ[i]
                 write_track(doc, blob, anim, dense, cut.nodes[key], np.array(arm_T[key]), AQ)
         if sd is not None:
-            arm = shield_track(sd, rig, tracks, times, role, release_frame)
+            arm = shield_track(sd, rig, tracks, times, role, drop_from if drop_from is not None else release_frame)
             for key, node in (("upper", sd.nodes["upper"]), ("fore", sd.nodes["fore"]), ("hand", sd.nodes["hand"]), ("shield", sd.node)):
                 write_track(doc, blob, anim, dense, node, *arm[key])
         report["clips"][name] = {"role": role, "frames": len(times), "shield": sd is not None, "tip_out_max": round(report_tip, 1),
