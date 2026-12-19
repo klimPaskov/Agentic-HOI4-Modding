@@ -13385,7 +13385,7 @@
           "id": "hoi4-agent-tools.cmd",
           "required": true,
           "version_policy": "manifest",
-          "version": "4.22.3",
+          "version": "4.23.0",
           "health_checks": [
             "hoi4-agent-tools.cmd resolves",
             "MCP initialize succeeds"
@@ -13404,8 +13404,8 @@
           "target": "hoi4-agent-tools.cmd",
           "parameters": {
             "package_name": "hoi4-agent-tools",
-            "package_version": "4.22.3",
-            "package_integrity": "sha512-V7B7UuIZRPA0yj4yDzWZtAPEeg9F+Unj5BvrjDNOBD9At+or3U0XK5ZXrI1j1xzSKsk/REfwUEMHU8v3j3cR1Q==",
+            "package_version": "4.23.0",
+            "package_integrity": "sha512-cret0ctjOblxywC22XuhxX6wk+M77qHNAzWfC4+/sRP3uFfp30UejW7vIEuHUA/jEnOPjnHbKs4/FKnVGUL4QA==",
             "runtime_entry": "dist/bin/stdio.js",
             "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
             "runtime_entry_size": 4831,
@@ -13428,8 +13428,8 @@
             "expected_writes": [],
             "privilege": "current_user",
             "rollback_boundary": "The health action performs no writes and starts no tool call.",
-            "package_tree_sha256": "90b3db41733de127edc114df2533e950a9086ee6bb20e282fe04a41446c8f739",
-            "package_file_count": 5961,
+            "package_tree_sha256": "66aad0f6fe2d5874fe2a20ec1ad6c7abf927452c6a672310e406f5921ded6318",
+            "package_file_count": 5749,
             "platform_targets": {
               "windows": "hoi4-agent-tools.cmd",
               "linux": "hoi4-agent-tools",
@@ -13437,15 +13437,15 @@
             },
             "platform_pins": {
               "windows": {
-                "package_tree_sha256": "90b3db41733de127edc114df2533e950a9086ee6bb20e282fe04a41446c8f739",
-                "package_file_count": 5961,
+                "package_tree_sha256": "66aad0f6fe2d5874fe2a20ec1ad6c7abf927452c6a672310e406f5921ded6318",
+                "package_file_count": 5749,
                 "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
                 "runtime_entry_size": 4831,
                 "package_symlinks": {}
               },
               "linux": {
-                "package_tree_sha256": "632e6f1682023dcb7c7028aba35c0211e9625e13c1370e10fb7b3416bcb45a99",
-                "package_file_count": 5825,
+                "package_tree_sha256": "282ccc4163f28c3171ab8e6f88d6dc975689cc5c4a3c91a5a368c1bbdfa6d35e",
+                "package_file_count": 5829,
                 "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
                 "runtime_entry_size": 4831,
                 "package_symlinks": {
@@ -13455,8 +13455,8 @@
                 }
               },
               "macos": {
-                "package_tree_sha256": "9b6caf3e31ca452f4ab8e0b5d666c1dbdba97510d4c42a1ce3ecc316c7e0de15",
-                "package_file_count": 5814,
+                "package_tree_sha256": "2838ec83a0cfd2d5b7d33ea946fd7cb671c1ac85691fa328e511a07408dab492",
+                "package_file_count": 5818,
                 "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
                 "runtime_entry_size": 4831,
                 "package_symlinks": {

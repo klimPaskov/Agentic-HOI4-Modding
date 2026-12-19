@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pin HOI4 Agent Tools 4.23.0 (was 4.22.3), measured on Windows, Linux and macOS. The 47-tool contract is unchanged. Islands that `add_landmass` makes no longer get one-pixel province tails.
 - Meshy joins the referral rule: the 3D setup and units guides link the Meshy referral link, and the referral check fails a plain meshy.ai home or sign-up link.
 - `load-rules` fails a state building set above its cap (`LOAD-STATE-BUILDING-CAP`, such as `infrastructure = 6` where `state_max` is 5). A proof mod's capital did this, and the game logged `Trying to set invalid state building "infrastructure"`. The cap comes from the mod's own `common/buildings/` first, then the base game's.
 - `check.py` gains `mcp-paths`: an MCP server in `.mcp.json` whose script or program path no longer exists (a runtime folder an update deleted) is an error, where the doctor used to say ok. `load-rules` warns when `supported_version` names another minor than the installed game (`LOAD-DESCRIPTOR-VERSION-OLD`, such as `1.19.*` on 1.20.3). Both came from a real mod that passed every other check.
