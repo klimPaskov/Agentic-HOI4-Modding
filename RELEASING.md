@@ -35,13 +35,13 @@ Release from the Claude-first source repository. Keep package code, generated ru
    ```powershell
    $releaseRevision = git rev-parse HEAD
    python scripts/generate_manifest_evidence.py --manifest hoi4-mod-setup.manifest.json --source-root . --revision $releaseRevision
-   python scripts/validate_published_manifests.py
+   python scripts/validate_published_manifests.py --release
    git diff --check
    git add -- hoi4-mod-setup.manifest.json
    git commit -m "Refresh release manifest evidence"
    ```
 
-   The manifest commit points to its preceding source commit; it cannot hash itself. Preserve existing commit messages and do not add attribution trailers to release commits, tags, pull requests, or release notes.
+   The manifest commit points to its preceding source commit; it cannot hash itself. `--release` fails while any installed file changed after that commit, so refresh again after the last commit that touches an installed file (a new file in a component's `include` counts). Preserve existing commit messages and do not add attribution trailers to release commits, tags, pull requests, or release notes.
 
 ## Push and merge
 

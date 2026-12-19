@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -22,9 +24,39 @@ from coding_environment_data import (
 
 
 ROOT = Path(__file__).resolve().parents[1]
+REFRESH = ("python scripts/generate_manifest_evidence.py --manifest hoi4-mod-setup.manifest.json --source-root . "
+    "--revision <the last commit that changed an installed file>")
 
 
-def main() -> None:
+def evidence_behind(root: Path, manifest: dict, head: str | None = None) -> list[str]:
+    """Installed files whose evidence no longer matches HEAD: the evidence names `generated_for_revision`, so it can be
+    exact for that commit while a later commit added, changed or removed a file a component installs. Setup refuses such
+    an install, so a release needs this list empty."""
+    head = head or subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+    if head == manifest["generated_for_revision"]:
+        return []
+    snapshot = generator.git_snapshot(root, head)
+    behind: list[str] = []
+    for component in manifest["components"]:
+        try:
+            current = generator.git_evidence_for(component, snapshot)
+        except SystemExit as problem:
+            behind.append(f"{component['id']}: {problem}")
+            continue
+        published = {item["path"]: item.get("sha256") for item in component["expected_files"]}
+        now = {item["path"]: item.get("sha256") for item in current}
+        for path in sorted(set(published) | set(now)):
+            if published.get(path) != now.get(path):
+                what = "added" if path not in published else "removed" if path not in now else "changed"
+                behind.append(f"{component['id']}: {path} {what}")
+    return behind
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Validate the single published setup manifest.")
+    parser.add_argument("--release", action="store_true",
+        help="also fail when an installed file changed after generated_for_revision (run before a release is pushed)")
+    arguments = parser.parse_args(argv)
     manifest = json.loads((ROOT / "hoi4-mod-setup.manifest.json").read_text(encoding="utf-8-sig"))
     schema = load_manifest_schema(manifest.get("schema_version"), ROOT)
     Draft202012Validator.check_schema(schema)
@@ -90,7 +122,15 @@ def main() -> None:
     for component in manifest["components"]:
         if component["expected_files"] != generator.git_evidence_for(component, snapshot):
             raise SystemExit(f"stale file evidence for component {component['id']}")
-    print("Published canonical manifest is schema-valid and exact.")
+    behind = evidence_behind(ROOT, manifest)
+    if behind:
+        listed = "; ".join(behind[:10]) + (f"; and {len(behind) - 10} more" if len(behind) > 10 else "")
+        message = (f"manifest evidence is behind HEAD: {len(behind)} installed file(s) changed after {revision[:12]} "
+            f"({listed}). Setup refuses such an install. Refresh it: {REFRESH}")
+        if arguments.release:
+            raise SystemExit(message)
+        print("WARNING " + message)
+    print("Published canonical manifest is schema-valid and exact" + (" for its revision." if behind else "."))
 
 
 if __name__ == "__main__":
