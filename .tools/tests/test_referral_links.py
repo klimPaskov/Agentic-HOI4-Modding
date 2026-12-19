@@ -1,4 +1,4 @@
-"""Tripo and RunPod sign-up links in docs and agent texts carry the referral code.
+"""Tripo, RunPod and Meshy sign-up links in docs and agent texts carry the referral code.
 
 Run from the kit root: `python -B .tools/tests/test_referral_links.py`.
 """
@@ -28,7 +28,8 @@ class ReferralLinks(unittest.TestCase):
 
 	def test_plain_sign_up_and_home_links_are_refused(self):
 		for link in ("https://studio.tripo3d.ai", "https://studio.tripo3d.ai/", "https://www.tripo3d.ai/",
-				"https://tripo3d.ai/signup", "https://runpod.io", "https://www.runpod.io/console/signup", "https://runpod.io/?utm=x"):
+				"https://tripo3d.ai/signup", "https://runpod.io", "https://www.runpod.io/console/signup", "https://runpod.io/?utm=x",
+				"https://www.meshy.ai/", "https://meshy.ai", "https://app.meshy.ai/pricing", "https://www.meshy.ai/?utm_source=x"):
 			with self.subTest(link=link):
 				found = self.plant(f"Make an account at [the site]({link}).\n")
 				self.assertEqual(len(found), 1, found)
@@ -36,7 +37,8 @@ class ReferralLinks(unittest.TestCase):
 
 	def test_referral_links_and_working_pages_pass(self):
 		for link in (TRIPO_REF, "https://runpod.io/?ref=9t44ghaf", "https://msapi.tripo3d.ai/mcp", "https://studio.tripo3d.ai/canvas",
-				"https://studio.tripo3d.ai/workspace/generate/abc", "https://platform.tripo3d.ai/docs", "https://docs.runpod.io/serverless"):
+				"https://studio.tripo3d.ai/workspace/generate/abc", "https://platform.tripo3d.ai/docs", "https://docs.runpod.io/serverless",
+				"https://www.meshy.ai/?utm_source=meshy&utm_medium=referral-program&utm_content=PDYWQV&share_type=invite-friends", "https://docs.meshy.ai/en/api/animation", "https://api.meshy.ai/openapi/v1/balance"):
 			with self.subTest(link=link):
 				self.assertEqual(self.plant(f"See [the page]({link}).\n"), [])
 

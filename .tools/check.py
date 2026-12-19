@@ -181,7 +181,7 @@ def run_guidance(paths: Optional[List[str]]) -> Tuple[List[Finding], Optional[st
 	if completed.returncode not in (0, 1) or (completed.returncode == 1 and not findings):
 		tail = (completed.stderr or completed.stdout).strip().splitlines()[-3:]
 		return findings, f"check_guidance_size.py exited {completed.returncode}: {' | '.join(tail)}"
-	# Tripo and RunPod links in docs and agent texts carry the referral code (check_referral_links.py).
+	# Tripo, RunPod and Meshy links in docs and agent texts carry the referral code (check_referral_links.py).
 	referral = subprocess.run([sys.executable, "-B", str(TOOLS / "sync" / "check_referral_links.py")],
 		cwd=REPO_ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
 	for line in referral.stdout.splitlines():

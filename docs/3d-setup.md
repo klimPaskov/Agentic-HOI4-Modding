@@ -151,7 +151,7 @@ What the MCP route does not do, and where those steps stay:
 - **One route per unit.** Models made through the MCP never appear on the website, and website models are not visible to the MCP. A unit stays on the route it started on.
 - **Plans.** Free accounts can use the MCP with their own credits, but Smart Mesh, segmentation and multiview models need a paid plan there, and free trials and free retries do not apply. Team accounts are not supported yet.
 
-**Meshy** is a fully supported provider for every kind of model, and only Meshy jobs need a Meshy key. Tripo is recommended because it gives better, more reliable results and is tested more.
+**Meshy** is a fully supported provider for every kind of model, and only Meshy jobs need a Meshy key. Make a Meshy account with the [Meshy referral link](https://www.meshy.ai/?utm_source=meshy&utm_medium=referral-program&utm_content=PDYWQV&share_type=invite-friends). Tripo is recommended because it gives better, more reliable results and is tested more.
 
 ## The check
 
@@ -173,7 +173,7 @@ Run it again after each fix until it ends with "Ready for 3D units." Your agent 
 - **A particular Blender.** Set `BLENDER_EXE` to its executable before the setup. It must be Blender 5.1 or 5.2. The setup refuses any other version, because the HOI4 mesh add-on is checked only on those.
 - **Your own uv.** Set `UV_EXE` to it before the setup.
 - **The game folder.** The size checks compare your unit with vanilla's units. The kit finds the game in your Steam libraries. If it is elsewhere, set `HOI4_GAME_DIR` to its folder (in Steam, right-click the game, then Manage, then Browse local files), or record it once with `.tools/check.py setup --save-game-dir <folder>`, and run the setup again.
-- **Meshy.** Only Meshy jobs need a Meshy key. Without a key the setup skips Meshy, which is all the Tripo route needs.
+- **Meshy.** Only Meshy jobs need a Meshy key (account through the [Meshy referral link](https://www.meshy.ai/?utm_source=meshy&utm_medium=referral-program&utm_content=PDYWQV&share_type=invite-friends)). Without a key the setup skips Meshy, which is all the Tripo route needs.
 
 ## When the setup fails
 

@@ -133,7 +133,7 @@ Units are rigged with Tripo's auto-rig and animated with its free preset library
 
 The unrestricted Blender Lab MCP server is a development aid for kit maintainers. The setup installs it only with `--with-blender-lab`.
 
-A Meshy key is optional. HOI4 Agentic Setup offers it as a sub-step of **3D models workflow**: add a key to use Meshy, leave it empty to use Tripo, which needs none. Without a key the setup prepares only the Blender stage, which is everything the Tripo route needs. With a key it also installs the pinned Meshy MCP server.
+A Meshy key is optional (make the account with the [Meshy referral link](https://www.meshy.ai/?utm_source=meshy&utm_medium=referral-program&utm_content=PDYWQV&share_type=invite-friends)). HOI4 Agentic Setup offers it as a sub-step of **3D models workflow**: add a key to use Meshy, leave it empty to use Tripo, which needs none. Without a key the setup prepares only the Blender stage, which is everything the Tripo route needs. With a key it also installs the pinned Meshy MCP server.
 
 **The Tripo account.** A free account can try the route (about 13 models a month, public models, non-commercial use). A paid plan gives private models, commercial use and enough credits for a unit roster. You sign in yourself. The agent never types your password.
 
