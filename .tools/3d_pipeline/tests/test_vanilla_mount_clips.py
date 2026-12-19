@@ -12,7 +12,7 @@ import numpy as np
 PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
 
-from lib import pdx_binary, pdx_deform as pd, pdx_write, vanilla_mount_clips as vmc  # noqa: E402
+from lib import pdx_binary, pdx_deform as pd, pdx_write, vanilla_mount_clips as vmc
 
 
 def mesh(names, parents, heads, height_pad=0.0):

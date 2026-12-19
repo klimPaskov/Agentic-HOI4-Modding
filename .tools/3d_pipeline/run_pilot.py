@@ -4617,6 +4617,17 @@ def early_geometry_gate(job: Path, mesh: Path, unit: Optional[Dict[str, Any]]) -
         raise RuntimeError(f"the repaired mesh fails its geometry before the weight and clip stages (runtime/early_geometry.json): {lines}")
 
 
+def ground_staged_roles(job: Path, staged: Path, spec: Dict[str, Any], roles: List[str], burning: bool, weapon: Any, records: Dict[str, Any]) -> None:
+    """Each staged clip grounded on the mesh the game loads (`ground_exported_clip`), the roles in the pool (`per_role`), recorded."""
+
+    stem = spec["runtime_stem"]
+    grounds = per_role(ground_exported_clip, [(staged / f"{stem}.mesh", staged / f"{stem}_{role}.anim", "burn_stand" if burning and role == "death" else role,
+                                               weapon, not tripo_quadruped(spec)) for role in roles])
+    for role, ground in zip(roles, grounds):
+        records[f"{stem}_{role}.anim"]["runtime_ground"] = ground
+        records[f"{stem}_{role}.anim"]["staged"] = file_record(staged / f"{stem}_{role}.anim", relative_to=job)
+
+
 def stage_runtime_files(job: Path, spec: Dict[str, Any], exports: Dict[str, Any]) -> Dict[str, Any]:
     """Copy the selected exports into runtime/files under their final names, check them and write the registration."""
 
@@ -4673,12 +4684,7 @@ def stage_runtime_files(job: Path, spec: Dict[str, Any], exports: Dict[str, Any]
         # Then the mesh the game loads decides where the ground is. A death that burns away (`"death_kind": "burn"`, lib/tripo_burn.py) is grounded
         # as the standing reaction it is, then burnt: its heap, bone and locator join the mesh, and its plan is written beside the files.
         burning = (spec.get("tripo") or {}).get("death_kind") == "burn" and "death" in exports["animations"]
-        grounded_roles = sorted(exports["animations"])
-        grounds = per_role(ground_exported_clip, [(staged / f"{stem}.mesh", staged / f"{stem}_{role}.anim", "burn_stand" if burning and role == "death" else role,
-                                                   weapon_cfg, not tripo_quadruped(spec)) for role in grounded_roles])
-        for role, ground in zip(grounded_roles, grounds):
-            records[f"{stem}_{role}.anim"]["runtime_ground"] = ground
-            records[f"{stem}_{role}.anim"]["staged"] = file_record(staged / f"{stem}_{role}.anim", relative_to=job)
+        ground_staged_roles(job, staged, spec, sorted(exports["animations"]), burning, weapon_cfg, records)
         if burning:
             # `tripo.burn_keep` names bones whose skin outlasts the burn: a total conversion mod's devil leaves his skull on the ground (card 46).
             records[f"{stem}.mesh"]["burn"] = burn_staged_death(staged, stem, sorted(exports["animations"]), (spec.get("tripo") or {}).get("burn_keep") or ())

@@ -38,8 +38,8 @@ PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 sys.path.insert(0, str(PIPELINE_ROOT / "tripo"))
 
-import clip_check as cc  # noqa: E402
-from lib import tripo_arm_seat as G  # noqa: E402
+import clip_check as cc
+from lib import tripo_arm_seat as G
 
 UP = np.array([0.0, 1.0, 0.0])  # GLB is y-up; Tripo models face +z at rest
 FRONT = np.array([0.0, 0.0, 1.0])
@@ -421,7 +421,7 @@ class Draw:
                     return x, b1, t1
                 if b1 is None:
                     return 1 - x, b0, t0
-                mix = lambda p, q: tuple(tuple(a + (b - a) * x for a, b in zip(u, v)) for u, v in zip(p, q))
+                mix = lambda p, q, x=x: tuple(tuple(a + (b - a) * x for a, b in zip(u, v)) for u, v in zip(p, q))
                 return 1.0, mix(b0, b1), mix(t0, t1)
         return 0.0, None, None
 
@@ -433,7 +433,7 @@ class Draw:
         side = unit(np.cross(UP, f))
         for arm, dirs in zip(self.arms, (bow, string)):
             out = side * arm["sgn"]
-            vec = lambda d: unit(f * d[0] + UP * d[1] + out * d[2])
+            vec = lambda d, out=out: unit(f * d[0] + UP * d[1] + out * d[2])
             shoulder = Wt[arm["ai"]][:3, 3]
             R1 = slerp(np.eye(3), rot_between(Wt[arm["fi"]][:3, 3] - shoulder, vec(dirs[0])), w)
             Wt = rotate_about(Wt, arm["up_tree"], R1, shoulder)

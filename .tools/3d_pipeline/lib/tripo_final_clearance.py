@@ -232,6 +232,14 @@ def _written_turns(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, wor
     return channels, smooth, radius
 
 
+def _worst_share(f: Dict[str, list], triangles: np.ndarray, height: float) -> float:
+    """The clearance solve's own first measure alone: the deepest share of the part in the body over the clip's frames."""
+
+    free = CL._clip_free_points(f["weapon"], f["pivots"], height, None, None)
+    return float(max((CL.deep_share(free[i], f["body"][i], triangles, height, CL.CLEAR_MARGIN_SHARE, ground_axis=UP_AXIS)
+                      for i in range(len(free))), default=0.0))
+
+
 def clear_part(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, bone: str, others: Sequence[str], keyed: Sequence[str]):
     """(the clip with the turns applied, the record, the bones whose rotations changed). The clip itself when the part is clear in every frame.
 
@@ -258,10 +266,8 @@ def clear_part(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, bone: s
     f = _posed_frames(mesh, anim, held, body, {"hand": hand, "part": mesh.bones.index(bone), "elbow": elbow, "upper": upper}, can_arm)
     # The solve's own first measure, alone: a clip whose part is clear in every frame is left as it is, without the solve's further passes
     # over every frame (the same test, so the same answer; an idle of 368 frames cost the levy most of its clearance time).
-    free = CL._clip_free_points(f["weapon"], f["pivots"], height, None, None)
-    before = [CL.deep_share(free[i], f["body"][i], triangles, height, CL.CLEAR_MARGIN_SHARE, ground_axis=UP_AXIS) for i in range(len(free))]
-    if max(before, default=0.0) <= CL.TARGET:
-        record.worst_before = record.worst_after = float(max(before, default=0.0))
+    record.worst_before = record.worst_after = _worst_share(f, triangles, height)
+    if record.worst_before <= CL.TARGET:
         return anim, record, []
     result = CL.clear_clip_staged(f["weapon"], f["pivots"], f["body"], triangles, height, grips=f["grips"] if can_roll else None,
                                   haft_axes=f["hafts"] if can_roll else None, shoulders=f["shoulders"] if can_arm else None,

@@ -8,7 +8,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from lib import tripo_split as S  # noqa: E402
+from lib import tripo_split as S
 
 
 def tube(x, y, z0, z1, radius, rings, sides=8):

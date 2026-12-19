@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import run_pilot  # noqa: E402
+import run_pilot
 
 
 def write_role(folder: str, role: str, size: int) -> dict:

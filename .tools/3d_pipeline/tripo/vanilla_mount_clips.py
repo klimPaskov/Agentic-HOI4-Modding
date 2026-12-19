@@ -21,8 +21,8 @@ from pathlib import Path
 PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
 
-from lib import pdx_deform as pd  # noqa: E402
-from lib import vanilla_mount_clips as vmc  # noqa: E402
+from lib import pdx_deform as pd
+from lib import vanilla_mount_clips as vmc
 
 DEFAULT_ROLES = {"idle": "idle", "move": "walk", "retreat": "charge"}
 

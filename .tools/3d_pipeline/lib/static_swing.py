@@ -12,7 +12,7 @@ it turns about a horizontal axle. This module is the replacement rule, in Blende
 from __future__ import annotations
 
 import math
-from typing import Dict, List, Sequence, Tuple
+from typing import List, Sequence, Tuple
 
 import numpy as np
 
