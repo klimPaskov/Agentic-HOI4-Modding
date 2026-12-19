@@ -4,8 +4,11 @@ Meshy rigs a prop that hangs free of the body (a maul on a belt, a quiver) with 
 weights of whatever limbs are nearest, so it smears when they move. A rule selects
 the loose parts whose bounds lie inside a box, measured in fractions of the unit's
 height (x and y from the body's centre, z from its lowest point), and either deletes
-them or gives every vertex of the part to one bone. The largest part, the body, is
-never touched. A rule that matches nothing is an error, so a wrong box cannot pass
+them, gives every vertex of the part to one bone (bind), or gives each vertex the
+weights of the nearest body vertex (follow). Follow is for a sliver of skin that the
+generator cut loose from the limb it lies on, where the limb blends two bones: a rigid
+bind then drifts off the skin, and a drop rewrites the mesh. The largest part, the body,
+is never touched. A rule that matches nothing is an error, so a wrong box cannot pass
 silently.
 """
 
@@ -16,6 +19,7 @@ from typing import Any, Dict, List
 
 import bmesh
 import bpy
+from mathutils import kdtree
 
 AXES = ("x", "y", "z")
 MAX_EDITED_PARTS = 64
@@ -45,8 +49,8 @@ def _validate(rules: Any) -> List[Dict[str, Any]]:
     if not isinstance(rules, list) or not 1 <= len(rules) <= 8:
         raise ValueError("Loose part edits need 1 to 8 rules.")
     for rule in rules:
-        if rule.get("action") not in {"drop", "bind"}:
-            raise ValueError("Each loose part rule's action is drop or bind.")
+        if rule.get("action") not in {"drop", "bind", "follow"}:
+            raise ValueError("Each loose part rule's action is drop, bind or follow.")
         if rule["action"] == "bind" and not isinstance(rule.get("bone"), str):
             raise ValueError("A bind rule names its bone.")
         box = rule.get("box", {})
@@ -87,6 +91,7 @@ def edit_loose_parts(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
         bm.verts.ensure_lookup_table()
         parts = sorted(_components(bm), key=len, reverse=True)
         drop: List[int] = []
+        body_tree = None
         for part in parts[1:]:
             points = [obj.matrix_world @ bm.verts[index].co for index in part]
             bounds = {
@@ -101,6 +106,20 @@ def edit_loose_parts(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
             edited.append({"object": obj.name, "vertices": len(part), "bounds": bounds, "action": rule["action"], "bone": rule.get("bone")})
             if rule["action"] == "drop":
                 drop.extend(part)
+            elif rule["action"] == "follow":
+                if body_tree is None:
+                    body_tree = kdtree.KDTree(len(parts[0]))
+                    for index in parts[0]:
+                        body_tree.insert(bm.verts[index].co, index)
+                    body_tree.balance()
+                names = {group.index: group for group in obj.vertex_groups}
+                for index in part:
+                    _, nearest, _ = body_tree.find(bm.verts[index].co)
+                    source = {item.group: item.weight for item in obj.data.vertices[nearest].groups if item.weight > 0}
+                    for group in obj.vertex_groups:
+                        group.remove([index])
+                    for group_index, weight in source.items():
+                        names[group_index].add([index], weight, "REPLACE")
             else:
                 group = obj.vertex_groups.get(rule["bone"]) or obj.vertex_groups.new(name=rule["bone"])
                 for other in obj.vertex_groups:
@@ -125,5 +144,5 @@ def edit_loose_parts(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
         "unit_height": height,
         "edited_parts": edited,
         "geometry": h["geometry_metrics"](),
-        "policy": "the largest part is kept; a part fully inside a rule's box is dropped or bound to one bone",
+        "policy": "the largest part is kept; a part fully inside a rule's box is dropped, bound to one bone, or given its nearest body vertex's weights",
     }
