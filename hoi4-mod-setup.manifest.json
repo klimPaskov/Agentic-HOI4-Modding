@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "cd0fa93ae23e07c252a447010fe4a407867a4925",
+  "generated_for_revision": "4c76450091693664f7fdccfe09ae8a195b2265c8",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -13338,7 +13338,7 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_agent_tools.py",
-          "sha256": "f127f98f1b3b5c68ec6068fac4e517e40de610d554f10f56f9470dea96ff887f",
+          "sha256": "70e66d9d0396367bab24818d4a1f8c3690e8d2a0dab41e4aea80efdd275aafa0",
           "size": 45297
         }
       ]
@@ -13385,7 +13385,7 @@
           "id": "hoi4-agent-tools.cmd",
           "required": true,
           "version_policy": "manifest",
-          "version": "4.22.3",
+          "version": "4.23.0",
           "health_checks": [
             "hoi4-agent-tools.cmd resolves",
             "MCP initialize succeeds"
@@ -13404,8 +13404,8 @@
           "target": "hoi4-agent-tools.cmd",
           "parameters": {
             "package_name": "hoi4-agent-tools",
-            "package_version": "4.22.3",
-            "package_integrity": "sha512-V7B7UuIZRPA0yj4yDzWZtAPEeg9F+Unj5BvrjDNOBD9At+or3U0XK5ZXrI1j1xzSKsk/REfwUEMHU8v3j3cR1Q==",
+            "package_version": "4.23.0",
+            "package_integrity": "sha512-cret0ctjOblxywC22XuhxX6wk+M77qHNAzWfC4+/sRP3uFfp30UejW7vIEuHUA/jEnOPjnHbKs4/FKnVGUL4QA==",
             "runtime_entry": "dist/bin/stdio.js",
             "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
             "runtime_entry_size": 4831,
@@ -13428,8 +13428,8 @@
             "expected_writes": [],
             "privilege": "current_user",
             "rollback_boundary": "The health action performs no writes and starts no tool call.",
-            "package_tree_sha256": "90b3db41733de127edc114df2533e950a9086ee6bb20e282fe04a41446c8f739",
-            "package_file_count": 5961,
+            "package_tree_sha256": "ae4351a72ebe214a9a4af8b29ad278d8002c507b50849a2a4078daa8c46edcc2",
+            "package_file_count": 5965,
             "platform_targets": {
               "windows": "hoi4-agent-tools.cmd",
               "linux": "hoi4-agent-tools",
@@ -13437,15 +13437,15 @@
             },
             "platform_pins": {
               "windows": {
-                "package_tree_sha256": "90b3db41733de127edc114df2533e950a9086ee6bb20e282fe04a41446c8f739",
-                "package_file_count": 5961,
+                "package_tree_sha256": "ae4351a72ebe214a9a4af8b29ad278d8002c507b50849a2a4078daa8c46edcc2",
+                "package_file_count": 5965,
                 "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
                 "runtime_entry_size": 4831,
                 "package_symlinks": {}
               },
               "linux": {
-                "package_tree_sha256": "632e6f1682023dcb7c7028aba35c0211e9625e13c1370e10fb7b3416bcb45a99",
-                "package_file_count": 5825,
+                "package_tree_sha256": "282ccc4163f28c3171ab8e6f88d6dc975689cc5c4a3c91a5a368c1bbdfa6d35e",
+                "package_file_count": 5829,
                 "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
                 "runtime_entry_size": 4831,
                 "package_symlinks": {
@@ -13455,8 +13455,8 @@
                 }
               },
               "macos": {
-                "package_tree_sha256": "9b6caf3e31ca452f4ab8e0b5d666c1dbdba97510d4c42a1ce3ecc316c7e0de15",
-                "package_file_count": 5814,
+                "package_tree_sha256": "2838ec83a0cfd2d5b7d33ea946fd7cb671c1ac85691fa328e511a07408dab492",
+                "package_file_count": 5818,
                 "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
                 "runtime_entry_size": 4831,
                 "package_symlinks": {
@@ -13596,7 +13596,7 @@
       "expected_files": [
         {
           "path": "docs/systems/hoi4_agent_tools_mcp_integration.md",
-          "sha256": "40880b2db2b178f04f845f90f7eecb7f8df74653316b52029e6fb0ede229fb08",
+          "sha256": "311397222343cca24118424007eb7f5f8651ff03f988955f25b6cd49ed8d007a",
           "size": 33677
         }
       ]
@@ -18793,7 +18793,7 @@
       "expected_files": [
         {
           "path": ".tools/image_generation/runtime/provider_catalog.json",
-          "sha256": "b4d0a6740d10363768d792ea401f2155349fdfd72000f89ffb8222d74849abc8",
+          "sha256": "462266fd9c1c5d6851f5c4f8c1e44be250d9f48313d565805663ab7c5f7eb6be",
           "size": 109057
         },
         {
@@ -38406,7 +38406,7 @@
           "source_repository": "https://github.com/klimPaskov/hoi4-imagegen-mcp",
           "source_revision": null,
           "package_name": "hoi4-imagegen",
-          "package_version": "0.4.8",
+          "package_version": "1.0.0",
           "package_tree_sha256": null,
           "source_tree_sha256": null,
           "package_lock_sha256": null,
@@ -38527,57 +38527,57 @@
           ],
           "requires_primary_coding_environment": null,
           "release_binary": {
-            "version": "0.4.8",
+            "version": "1.0.0",
             "install_root": ".tools/image_generation/hoi4-imagegen",
             "targets": {
               "x86_64-pc-windows-msvc": {
-                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v0.4.8/hoi4-imagegen-v0.4.8-x86_64-pc-windows-msvc.zip",
-                "sha256": "0f9841142a30b6deb17bf99fddfc51baf00111e57ee98a1c2a482e2039fc02c1",
-                "size": 20277421,
+                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-pc-windows-msvc.zip",
+                "sha256": "afa626a3ee9d05de2f2f4a07b2970935d5a778af02c5b99c2a9a6072f10f970b",
+                "size": 21640138,
                 "archive": "zip",
                 "entries": {
-                  "mcp": "hoi4-imagegen-v0.4.8-x86_64-pc-windows-msvc/hoi4-imagegen-mcp.exe",
-                  "cli": "hoi4-imagegen-v0.4.8-x86_64-pc-windows-msvc/hoi4-imagegen.exe"
+                  "mcp": "hoi4-imagegen-v1.0.0-x86_64-pc-windows-msvc/hoi4-imagegen-mcp.exe",
+                  "cli": "hoi4-imagegen-v1.0.0-x86_64-pc-windows-msvc/hoi4-imagegen.exe"
                 }
               },
               "aarch64-apple-darwin": {
-                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v0.4.8/hoi4-imagegen-v0.4.8-aarch64-apple-darwin.tar.gz",
-                "sha256": "5cca5b2d28344918a3d6a6b1d4304b11b5f765d54949e57761d23b10234dd804",
-                "size": 20248030,
+                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-aarch64-apple-darwin.tar.gz",
+                "sha256": "6ac34b3153e3c597d0c1ea40adda727bf142e9180757aeebe282cfd356076dc7",
+                "size": 21650765,
                 "archive": "tar.gz",
                 "entries": {
-                  "mcp": "hoi4-imagegen-v0.4.8-aarch64-apple-darwin/hoi4-imagegen-mcp",
-                  "cli": "hoi4-imagegen-v0.4.8-aarch64-apple-darwin/hoi4-imagegen"
+                  "mcp": "hoi4-imagegen-v1.0.0-aarch64-apple-darwin/hoi4-imagegen-mcp",
+                  "cli": "hoi4-imagegen-v1.0.0-aarch64-apple-darwin/hoi4-imagegen"
                 }
               },
               "x86_64-apple-darwin": {
-                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v0.4.8/hoi4-imagegen-v0.4.8-x86_64-apple-darwin.tar.gz",
-                "sha256": "e1ccfa4b762611a5bfb44b956499acc56c27bfc1b5652426572568be7a828ae4",
-                "size": 22274053,
+                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-apple-darwin.tar.gz",
+                "sha256": "2dc0b3cf874f4cc7ebcccbea5133235d017f3f21ccb488728c821ea0be7fcce2",
+                "size": 23702108,
                 "archive": "tar.gz",
                 "entries": {
-                  "mcp": "hoi4-imagegen-v0.4.8-x86_64-apple-darwin/hoi4-imagegen-mcp",
-                  "cli": "hoi4-imagegen-v0.4.8-x86_64-apple-darwin/hoi4-imagegen"
+                  "mcp": "hoi4-imagegen-v1.0.0-x86_64-apple-darwin/hoi4-imagegen-mcp",
+                  "cli": "hoi4-imagegen-v1.0.0-x86_64-apple-darwin/hoi4-imagegen"
                 }
               },
               "x86_64-unknown-linux-gnu": {
-                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v0.4.8/hoi4-imagegen-v0.4.8-x86_64-unknown-linux-gnu.tar.gz",
-                "sha256": "2368e0bf1ceea108627186fd006639e5128472a533e3641967f5753fbe04ec45",
-                "size": 24601259,
+                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-unknown-linux-gnu.tar.gz",
+                "sha256": "528f1185c5ae01065170dd98b15c03790edfba1f5c6c39b11acfd0081a01c4bb",
+                "size": 26063059,
                 "archive": "tar.gz",
                 "entries": {
-                  "mcp": "hoi4-imagegen-v0.4.8-x86_64-unknown-linux-gnu/hoi4-imagegen-mcp",
-                  "cli": "hoi4-imagegen-v0.4.8-x86_64-unknown-linux-gnu/hoi4-imagegen"
+                  "mcp": "hoi4-imagegen-v1.0.0-x86_64-unknown-linux-gnu/hoi4-imagegen-mcp",
+                  "cli": "hoi4-imagegen-v1.0.0-x86_64-unknown-linux-gnu/hoi4-imagegen"
                 }
               },
               "aarch64-unknown-linux-gnu": {
-                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v0.4.8/hoi4-imagegen-v0.4.8-aarch64-unknown-linux-gnu.tar.gz",
-                "sha256": "060db3b393174333f3752939a2e20ca1f6f7437a7cbc7e81b07efa1bdb8da28e",
-                "size": 23655384,
+                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-aarch64-unknown-linux-gnu.tar.gz",
+                "sha256": "fa01bd7b4a35e16912d52f3efd5f56fb7d6a0b40cf29740e99fca45b3f40522c",
+                "size": 25091165,
                 "archive": "tar.gz",
                 "entries": {
-                  "mcp": "hoi4-imagegen-v0.4.8-aarch64-unknown-linux-gnu/hoi4-imagegen-mcp",
-                  "cli": "hoi4-imagegen-v0.4.8-aarch64-unknown-linux-gnu/hoi4-imagegen"
+                  "mcp": "hoi4-imagegen-v1.0.0-aarch64-unknown-linux-gnu/hoi4-imagegen-mcp",
+                  "cli": "hoi4-imagegen-v1.0.0-aarch64-unknown-linux-gnu/hoi4-imagegen"
                 }
               }
             }
@@ -38856,7 +38856,7 @@
             "hoi4.image_unit",
             "hoi4.image_interface"
           ],
-          "version": "0.4.8"
+          "version": "1.0.0"
         }
       },
       {
