@@ -187,7 +187,7 @@ def pdx_property(name: str, kind: str, values: Tuple[object, ...]) -> bytes:
 
 
 def pdx_mesh(*objects: str) -> bytes:
-	"""A small PDX binary mesh in the layout of the exported zin meshes: one `object` block of shapes, then a `locator` block.
+	"""A small PDX binary mesh in the layout of the exported meshes of a total conversion mod: one `object` block of shapes, then a `locator` block.
 
 	Float and string payloads carry bytes that look like markers (`[` and `!`), so a reader that
 	scans for markers instead of skipping each property by its size loses its place.

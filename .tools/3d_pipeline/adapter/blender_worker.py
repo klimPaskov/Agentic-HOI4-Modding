@@ -1783,7 +1783,7 @@ def wind_like_welded_copy(bm: "bmesh.types.BMesh") -> int:
 
     A provider mesh is split at every UV seam, so each UV island is its own connected piece and
     recalculating the split mesh orients each island on its own: thin fur, cloth and leaf cards
-    come out facing inward, and the game's back-face culling shows them as holes (ZIN yeti: 22,486
+    come out facing inward, and the game's back-face culling shows them as holes (a total conversion mod's yeti: 22,486
     flipped edges and 7 % of its silhouette missing). Recalculate on a welded copy instead and
     flip only the split faces whose welded twin disagrees, so seams, UVs and normals stay as they are.
     """

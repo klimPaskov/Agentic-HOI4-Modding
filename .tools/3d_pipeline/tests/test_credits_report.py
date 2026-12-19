@@ -1,4 +1,4 @@
-"""The credits ledger and the `run_pilot.py --credits-report` option, tested on real zin pilot records."""
+"""The credits ledger and the `run_pilot.py --credits-report` option, tested on real pilot records of a total conversion mod."""
 
 from __future__ import annotations
 
@@ -16,9 +16,9 @@ sys.path.insert(0, str(ROOT))
 from lib import credits
 from lib.credits import PaidRequest
 
-ZIN_RECORDS = ROOT / "tests" / "fixtures" / "zin_credit_records"
-MEN = ZIN_RECORDS / "zin_men_infantry"
-ORCS = ZIN_RECORDS / "zin_orcs_warrior"
+TCM_RECORDS = ROOT / "tests" / "fixtures" / "tcm_credit_records"
+MEN = TCM_RECORDS / "tcm_infantry"
+ORCS = TCM_RECORDS / "tcm_warrior"
 
 
 def request(operation: str, scope: str = "") -> PaidRequest:
@@ -56,8 +56,8 @@ class ZinRecordTests(unittest.TestCase):
         self.assertEqual(generation["reconciliation"], "balance_delta_mismatch")
 
     def test_report_over_two_real_jobs(self) -> None:
-        report = credits.credits_report(credits.find_job_roots(ZIN_RECORDS))
-        self.assertEqual([job["job"] for job in report["jobs"]], ["zin_men_infantry", "zin_orcs_warrior"])
+        report = credits.credits_report(credits.find_job_roots(TCM_RECORDS))
+        self.assertEqual([job["job"] for job in report["jobs"]], ["tcm_infantry", "tcm_warrior"])
         self.assertEqual([job["consumed"] for job in report["jobs"]], [49, 49])
         totals = report["totals"]
         self.assertEqual(totals["consumed"], 98)
@@ -78,11 +78,11 @@ class ZinRecordTests(unittest.TestCase):
 
     def test_report_for_one_job_and_for_a_root_find_the_same_jobs(self) -> None:
         self.assertEqual(credits.find_job_roots(MEN), [MEN.resolve()])
-        self.assertEqual(len(credits.find_job_roots(ZIN_RECORDS)), 2)
+        self.assertEqual(len(credits.find_job_roots(TCM_RECORDS)), 2)
         self.assertEqual(credits.credits_report([MEN])["totals"]["consumed"], 49)
 
     def test_the_fixture_records_hold_no_signed_download_urls(self) -> None:
-        for path in ZIN_RECORDS.rglob("*.json"):
+        for path in TCM_RECORDS.rglob("*.json"):
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("Signature=", text, path.name)
 
@@ -96,12 +96,12 @@ class CommandLineTests(unittest.TestCase):
         )
 
     def test_the_option_prints_the_totals_without_an_api_key(self) -> None:
-        completed = self.run_report(str(ZIN_RECORDS))
+        completed = self.run_report(str(TCM_RECORDS))
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("Credits report for 2 job(s)", completed.stdout)
         self.assertIn("consumed 98 credits, of which 0 on failed attempts", completed.stdout)
         self.assertIn("generation: 60", completed.stdout)
-        self.assertIn("zin_orcs_warrior: 49 consumed, 0 wasted, 0 avoided", completed.stdout)
+        self.assertIn("tcm_warrior: 49 consumed, 0 wasted, 0 avoided", completed.stdout)
 
     def test_one_job_can_be_reported_alone(self) -> None:
         completed = self.run_report(str(MEN))

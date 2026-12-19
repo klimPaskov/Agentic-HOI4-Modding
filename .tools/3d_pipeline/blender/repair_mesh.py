@@ -30,7 +30,7 @@ Repairs, each optional and run in this order:
 A cap takes its winding from the old faces next to it, and old faces are never turned by `holes`: only
 `winding` turns them. A part that cannot be wound one way (the winding repair leaves it as it was) kept
 its faces, but recalculating the whole part around a cap turned some of them and left their stored
-normals pointing backwards (the ZIN Guild Workshop, 0.75 % of its surface, 2026-11-24).
+normals pointing backwards (a total conversion mod's Guild Workshop, 0.75 % of its surface, 2026-11-24).
 
 A `Collision` shape (a static model's selection box) is never repaired: it is only made smooth, so it exports its
 8 corners again as vanilla's boxes do.

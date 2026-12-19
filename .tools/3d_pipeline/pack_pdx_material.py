@@ -150,7 +150,7 @@ def pack_pdx_specular_map(
         # Meshy materials are far shinier than vanilla units, whose specular maps keep metalness
         # (blue) near 10-21 mean and 57-79 at the 95th percentile, and glossiness (alpha) near
         # 36-87 mean and 77-114 at the 95th percentile (ENG, FRA, FIN infantry, 1.19.4.1). Unscaled,
-        # the ZIN knights rendered with white specular speckles in game, so both channels are scaled.
+        # a total conversion mod's knights rendered with white specular speckles in game, so both channels are scaled.
         metal_l = metal_l.point(lambda value: round(value * PDX_METALLIC_SCALE))
         raw_gloss = ImageOps.invert(rough_l)
         if gloss_p95_limit is not None and gloss_remap is None:

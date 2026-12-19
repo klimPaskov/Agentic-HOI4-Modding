@@ -1,6 +1,6 @@
 """Move clips from one rigged GLB to another of the same skeleton names, by each bone's turn from its rest pose in the world.
 
-Tripo's humanoid auto-rig fails on some bodies, and its clips then come out wrong even where the rig can be repaired. On the ZIN devil
+Tripo's humanoid auto-rig fails on some bodies, and its clips then come out wrong even where the rig can be repaired. On a total conversion mod's devil
 (2026-11-22 and 23) five rigs gave one usable one (its arms repaired by `lib/tripo_arm_seat.py`), and on that rig Tripo's idle and walk
 pulled both feet to the middle, because the rig's hip joints sit close together while the drawn legs stand wide. A clip that reads well
 on a body Tripo rigs cleanly can be moved onto such a rig instead:
@@ -196,7 +196,7 @@ def body_frame(rig: "Rig") -> np.ndarray:
 
 
 def mirrored(rig: "Rig") -> bool:
-    """Whether the rig's Left joints lie on the body's right. Tripo's rig of the ZIN devil (2026-11-23) named its sides the wrong way round
+    """Whether the rig's Left joints lie on the body's right. Tripo's rig of a total conversion mod's devil (2026-11-23) named its sides the wrong way round
     for a body facing its toes: its own clips then turned the hooves half round, crossed the legs and bent the knees backward."""
 
     across = rig.rest_world[rig.joints["LeftUpLeg"]][:3, 3] - rig.rest_world[rig.joints["RightUpLeg"]][:3, 3]
@@ -219,7 +219,7 @@ def hips_name(names: Sequence[str]) -> str:
 
 
 # Hinged limbs: (root, middle, end) joints. A world turn copied bone by bone bends a hinge the target aims differently the wrong way: on
-# the ZIN devil (run devil_e, 2026-11-23) the knees read 11 to 24% of the leg backward after the transfer, though the donor's knees bent
+# a total conversion mod's devil (run devil_e, 2026-11-23) the knees read 11 to 24% of the leg backward after the transfer, though the donor's knees bent
 # forward. Each limb is solved again as a two-bone chain (`solve_limb`).
 LIMBS = tuple((f"{side}{a}", f"{side}{b}", f"{side}{c}") for side in ("Left", "Right")
               for a, b, c in (("UpLeg", "Leg", "Foot"), ("Arm", "ForeArm", "Hand")))

@@ -2,7 +2,7 @@
 
     py -3.13 -B .tools/3d_pipeline/tripo/clip_transfer.py <source rigged.glb> <target rigged.glb> --out <out.glb> [--clips NAME ...]
 
-Use it when Tripo's auto-rig cannot rig the unit's body well enough for its clips (the ZIN devil: five rigs, one usable after
+Use it when Tripo's auto-rig cannot rig the unit's body well enough for its clips (a total conversion mod's devil: five rigs, one usable after
 `tripo/arm_seat.py`, and on it Tripo's idle and walk crossed the legs). Apply the unit's claimed clips on another asset whose Tripo rig is
 clean (a plain humanoid), export it, and move them onto the repaired rig here. The clips stay claimed by the unit they are moved to: the
 source only lends the motion. `--clips` takes exact names or the first words of a made clip. The output holds only the moved clips,

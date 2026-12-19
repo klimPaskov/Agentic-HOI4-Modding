@@ -17,12 +17,12 @@ from PIL import Image
 
 import review_unit
 
-PASS_REPLY = """UNIT: zin_knights
+PASS_REPLY = """UNIT: tcm_knights
 VERDICT: pass
 DEFECTS: none. Checked rest, idle, move, attack, defend, retreat and death.
 """
 
-FAIL_REPLY = """UNIT: zin_knights
+FAIL_REPLY = """UNIT: tcm_knights
 VERDICT: fail
 DEFECTS:
 - [attack f12 left] 2 The cape stretches into a spike. major.

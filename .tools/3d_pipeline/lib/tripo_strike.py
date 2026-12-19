@@ -56,7 +56,7 @@ WING_PREFIX = "Wing"  # lib/tripo_chains.REGION_PREFIX["wings"]
 
 def body_height(mesh: pdx_deform.SkinnedMesh) -> float:
     """The height the strike is measured in: the body's own, without the skin the wing chains carry (`Wing` bones,
-    lib/tripo_chains.py). Wings that rise over the head made the ZIN devil 12.53 high on a body of 8.63 (run devil_e, 2026-11-23), so
+    lib/tripo_chains.py). Wings that rise over the head made a total conversion mod's devil 12.53 high on a body of 8.63 (run devil_e, 2026-11-23), so
     his hands' travel read 0.12 of the height where it was 0.17 of the body. A unit without wing chains keeps the mesh's height."""
 
     dominant = pdx_deform.dominant_bones(mesh)

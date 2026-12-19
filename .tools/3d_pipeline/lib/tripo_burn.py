@@ -452,7 +452,7 @@ def _kept_groups(mesh: pdx_deform.SkinnedMesh, part: set) -> List[tuple]:
 
 def keep_parts(mesh: pdx_deform.SkinnedMesh, channels, frames: int, start: int, ground: float, whole: np.ndarray,
                kept: Sequence[str]) -> Dict[str, Dict[str, list]]:
-    """Bones whose skin outlasts the burn (`kept_part`, the ZIN devil's skull, which his revival needs): each ends at the world size it had
+    """Bones whose skin outlasts the burn (`kept_part`, a total conversion mod's devil's skull, which his revival needs): each ends at the world size it had
     before the burn (`whole`, (F, B)) while the body shrinks under it, and each connected piece comes down with the body's burn until its
     lowest point rests on the ground. A limb or wing that hangs from a kept bone and is not kept burns to the size it would have had.
     Returns the rest pose of any bone the clip did not key yet."""
@@ -737,7 +737,7 @@ def burn_findings(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, plan
     numbers: Dict[str, float] = {}
     _stands(mesh, joints, hips, clip, out, numbers, kept_bones)
     # The clip's own travel, up to the burn's start. After it the body only shrinks toward the ground point between the feet, so hips
-    # that stand behind the feet slide to it as the body goes: the ZIN devil's hips stood 0.13 hip heights behind his hooves and slid
+    # that stand behind the feet slide to it as the body goes: a total conversion mod's devil's hips stood 0.13 hip heights behind his hooves and slid
     # 0.12 while the clip itself held them still (run devil_e, 2026-11-23). That pull is reported, not judged.
     travel = float(np.ptp(joints[: start + 1, hips][:, [0, 2]], axis=0).max()) / max(rest_hips, 1e-6)
     numbers["hip_travel"] = round(travel, 3)

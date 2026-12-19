@@ -1,7 +1,7 @@
 """The grip of a weapon a Tripo unit carries in one hand, fixed on the exported mesh before the clips are judged. No Blender.
 
 A Tripo unit modelled with its weapon in hand carries the weapon on its own bone under the hand (`Weapon`), rigid (weight 1.0), and a hand whose
-fingers are merged into one mitten with no finger bones. Two faults come from the model itself (the ZIN goblin and hobgoblin, 2026-12-04):
+fingers are merged into one mitten with no finger bones. Two faults come from the model itself (a total conversion mod's goblin and hobgoblin, 2026-12-04):
 
 - **Held by the head.** The palm sits nearer the weapon's head than its butt (the benchmark's `right_way`, TRIPO-GRIP-REVERSED), so the haft
   grazes the unit's own head in a chop. Turning the weapon end for end about the palm cannot fix it, because every distance from the palm stays

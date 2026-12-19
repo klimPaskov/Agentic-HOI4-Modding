@@ -583,7 +583,7 @@ def _hanging_tail_only(allowed, q, distance, bones, behind_y: float, min_z: floa
     """Give a tail that hangs below the belly to the tail bones alone.
 
     Such a tail is behind the rear legs and nearer the tail chain than any leg bone. Leg weights
-    there tear it when the tail lifts (the ZIN grave horse's trot).
+    there tear it when the tail lifts (a total conversion mod's grave horse's trot).
     """
 
     tail_bones = [index for index, bone in enumerate(bones) if bone.deform and bone.name.startswith("Tail_")]

@@ -50,16 +50,16 @@ STYLES: Dict[str, Dict[str, dict]] = {
         "wind": {"upper": (-0.15, 0.6, 0.78), "fore": (-0.55, 0.8, -0.2), "head": (-0.75, -0.2, -0.3), "lean": 12.0, "turn": 20.0,
                  "off": ((0.55, -0.1, 0.5), (0.85, 0.35, 0.15))},
         # The arm comes down in front and partly out to the weapon side, not along the line from the shoulder: a haft held part way up has its butt behind the
-        # palm, and with the arm in line the butt went into the unit's own shoulder (the ZIN goblin and hobgoblin, 11 to 16% of the weapon
+        # palm, and with the arm in line the butt went into the unit's own shoulder (a total conversion mod's goblin and hobgoblin, 11 to 16% of the weapon
         # inside, 2026-12-04).
         # The blow lands forward and well out to the weapon side, the head angled outward: brought straight down in front, the weapon lay
-        # along the unit's own leg from the designer's 3/4 camera and did not read (the ZIN goblin's axe covered the body's outline in 98%
+        # along the unit's own leg from the designer's 3/4 camera and did not read (a total conversion mod's goblin's axe covered the body's outline in 98%
         # of its points on screen, 36% with these keys, 2026-12-04). A torso turned far into the blow also read as a cut to a profile view.
         "impact": {"upper": (0.5, -0.4, 0.85), "fore": (0.55, -0.45, 0.7), "head": (0.45, -0.7, 0.9), "lean": -10.0, "turn": -6.0,
                    "off": ((-0.35, -0.85, 0.4), (-0.15, -0.95, 0.25))},
         # After the impact the weapon is lifted back to the cocked pose, then lowered to the stance: both are the clean paths of the
         # stroke and the wind-up run backward. A follow-through down past the body put a long haft into the unit's own legs, shoulder or
-        # head (the ZIN orc 19.8%, hobgoblin 17%, 2026-12-04).
+        # head (a total conversion mod's orc 19.8%, hobgoblin 17%, 2026-12-04).
         "follow": "wind",
     },
     # A thrust (spear, pike, lance, a sword's point): the hand drawn back beside the hip with the point forward, then driven straight ahead.
@@ -153,7 +153,7 @@ def weapon_bone(mesh: pdx_deform.SkinnedMesh) -> Optional[Tuple[str, str]]:
 
 def weapon_head(mesh: pdx_deform.SkinnedMesh, weapon: str) -> Optional[int]:
     """The vertex at the far end of the weapon's head: along the weapon's long axis, the end whose cross-section is wider (a blade, an axe
-    head, a mallet), not the end farthest from the hand. A poleaxe held near its head has its butt farthest from the hand (the ZIN orc,
+    head, a mallet), not the end farthest from the hand. A poleaxe held near its head has its butt farthest from the hand (a total conversion mod's orc,
     2026-12-04), and a blow led by the farthest point swung the butt first. A weapon with no wider end (a plain staff) gives the farthest end."""
 
     index = mesh.bones.index(weapon)
@@ -381,7 +381,7 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
 
     plan = schedule(anim.frames, fps, strike_seconds)
     # A key is solved on a scratch frame of the clip. The torso lean is applied to the frame's own rotation, so the frame is put back before
-    # the pass below poses it, or its torso leans twice and snaps (about 30 degrees a frame on the ZIN goblin, 2026-12-04).
+    # the pass below poses it, or its torso leans twice and snaps (about 30 degrees a frame on a total conversion mod's goblin, 2026-12-04).
     before_keys = {name: channel["q"].copy() for name, channel in channels.items()}
     scratch: List[int] = []
     stance_rel = relative(0)
@@ -443,7 +443,7 @@ def _strike_once(mesh_path: Path, anim_path: Path, front: np.ndarray, style: str
 def _torso_curves(plan, pose, fps: float) -> Tuple[np.ndarray, np.ndarray]:
     """The torso's lean and turn in every frame: the key poses' values along the plan, smoothed over TORSO_SMOOTH_SECONDS. The arm's stroke
     is a few frames long, and a torso keyed with it threw the whole upper body round about 46 degrees in four frames, which read as a cut to a
-    profile view (the ZIN goblin, 2026-12-04). Smoothed, the body starts into the blow a little before the arm, as a real one does."""
+    profile view (a total conversion mod's goblin, 2026-12-04). Smoothed, the body starts into the blow a little before the arm, as a real one does."""
 
     lean = np.zeros(len(plan))
     turn = np.zeros(len(plan))

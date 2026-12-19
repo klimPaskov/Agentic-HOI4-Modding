@@ -1,5 +1,5 @@
 """The arm re-seat for a winged rig whose arm chain Tripo put outside the arms (lib/tripo_arm_seat.py). A synthetic side: a flat wing behind the
-shoulder and a hanging arm in front of it, all bound to the hand as on the ZIN devil. No Blender."""
+shoulder and a hanging arm in front of it, all bound to the hand as on a total conversion mod's devil. No Blender."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ class ArmSeat(unittest.TestCase):
         self.assertAlmostEqual(wrist[1], 1.4 - 0.6 * S.WRIST_SHARE, delta=0.05)
 
     def test_a_body_turned_a_quarter_round_is_read_by_its_own_axes(self) -> None:
-        """An upload turned in Tripo's angle dialog came back with its wings along z (the ZIN devil, 2026-11-22)."""
+        """An upload turned in Tripo's angle dialog came back with its wings along z (a total conversion mod's devil, 2026-11-22)."""
 
         positions, triangles, dominant, heads, arm_count = side_model()
         turn = np.array([[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]])
