@@ -1,19 +1,21 @@
 {
  "model": "haiku",
- "date": "2026-12-18",
- "passed": 33,
+ "date": "2026-12-19",
+ "passed": 31,
  "total": 40,
  "failed": [
   "h04",
   "h05",
+  "h08",
   "h10",
-  "h13",
-  "h18",
+  "h14",
+  "t08",
+  "t14",
   "t18",
   "t19"
  ],
  "descriptions": {
-  "hoi4-3d-model-pipeline": "86c1321592a741a82bf94634840b3d68329dd240da365d1fc2ad13c7f2908340",
+  "hoi4-3d-model-pipeline": "44b982f0b3c700ac103cf41e358d1d7d05fa59d74f422713f5c7320f5d9177c2",
   "hoi4-ai-strategies": "484438ccdff2d3f8ac34b7db65f705aeec1c1617188d9464b1d696ea6816fc93",
   "hoi4-characters-leaders": "48cff0c2703bb6bba1d5c15de9d7dd7cb76bae7bd926f4eddc2717d4cb4d260a",
   "hoi4-comfyui": "4e6f736628ca21c6c32350dafcff9831ba0bf1a1ae38c056ee28f0a3850680c3",

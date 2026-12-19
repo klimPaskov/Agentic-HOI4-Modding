@@ -136,7 +136,9 @@ class LongLoops(unittest.TestCase):
             fused_unit(unit / "u.mesh", inward_right=False)
             out = Path(folder) / "repair"
             out.mkdir()
-            with mock.patch.object(repair_unit.heavy_job, "run", side_effect=stop), self.assertRaises(RuntimeError):
+            # A runner without Blender must still reach the request, so the Blender lookup is stubbed too.
+            with mock.patch.object(repair_unit.heavy_job, "run", side_effect=stop), \
+                    mock.patch.object(repair_unit, "find_blender", return_value=Path("blender")), self.assertRaises(RuntimeError):
                 repair_unit.repair(unit, out, ["holes"], None, 16, None)
         self.assertEqual(sent["cap_over_edges"], 56)
         self.assertEqual(sent["max_hole_edges"], 16)

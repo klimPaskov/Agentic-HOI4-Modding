@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refuse a plain sign-up or home page link to Tripo or RunPod in the docs and agent texts.
+"""Refuse a plain sign-up or home page link to Tripo, RunPod or Meshy in the docs and agent texts.
 
 The kit sends people to these services with the maintainer's referral links, which give the reader sign-up benefits.
 A plain link to a home or sign-up page loses that, so every such link must carry the referral code. Links to a
@@ -27,16 +27,20 @@ SKIP_PARTS = {".git", "node_modules", ".venv", "__pycache__", ".mypy_cache", "te
 URL = re.compile(r"https?://[^\s)\]\"'`<>]+", re.IGNORECASE)
 TRIPO_HOST = re.compile(r"^https?://(?:(?:www|studio)\.)?tripo3d\.ai(?P<path>/[^?#]*)?(?P<query>\?[^#]*)?", re.IGNORECASE)
 RUNPOD_HOST = re.compile(r"^https?://(?:www\.)?runpod\.io(?P<path>/[^?#]*)?(?P<query>\?[^#]*)?", re.IGNORECASE)
+MESHY_HOST = re.compile(r"^https?://(?:www\.|app\.)?meshy\.ai(?P<path>/[^?#]*)?(?P<query>\?[^#]*)?", re.IGNORECASE)
 SIGN_UP_PATHS = re.compile(r"^/?(?:$|sign-?up|register|login|console/signup|pricing)/?$", re.IGNORECASE)
 TRIPO_REFERRAL = "invite_code="
 RUNPOD_REFERRAL = "ref="
-REFERRALS = {"Tripo": "docs/3d-resources.md#tripo-sign-up", "RunPod": "https://runpod.io/?ref=9t44ghaf"}
+MESHY_REFERRAL = "utm_content=PDYWQV"
+REFERRALS = {"Tripo": "docs/3d-resources.md#tripo-sign-up", "RunPod": "https://runpod.io/?ref=9t44ghaf",
+	"Meshy": "https://www.meshy.ai/?utm_source=meshy&utm_medium=referral-program&utm_content=PDYWQV&share_type=invite-friends"}
 
 
 def plain_link(url: str) -> Optional[str]:
 	"""The service whose home or sign-up page this link opens without the referral code, or None."""
 	url = url.rstrip(".,;:")
-	for name, host, code in (("Tripo", TRIPO_HOST, TRIPO_REFERRAL), ("RunPod", RUNPOD_HOST, RUNPOD_REFERRAL)):
+	for name, host, code in (("Tripo", TRIPO_HOST, TRIPO_REFERRAL), ("RunPod", RUNPOD_HOST, RUNPOD_REFERRAL),
+			("Meshy", MESHY_HOST, MESHY_REFERRAL)):
 		match = host.match(url)
 		if not match:
 			continue
@@ -79,7 +83,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 	for path, number, message in found:
 		print(f"REFERRAL: {path}:{number} {message}")
 	if not found:
-		print("referral links: no plain Tripo or RunPod sign-up link")
+		print("referral links: no plain Tripo, RunPod or Meshy sign-up link")
 	return 1 if found else 0
 
 
