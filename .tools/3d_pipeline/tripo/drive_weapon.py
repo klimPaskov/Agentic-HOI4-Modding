@@ -225,11 +225,11 @@ class Driver:
         return L[:3, 3], quat(L[:3, :3])
 
 
-SHIELD_FACE = {"idle": 45.0, "move": 55.0, "attack": 15.0, "defend": 10.0, "retreat": 75.0, "death": 60.0}
+SHIELD_FACE = {"idle": 20.0, "move": 25.0, "attack": 15.0, "defend": 10.0, "retreat": 50.0, "death": 30.0}
 SHIELD_DROP_FRAMES = 8
 # How far the shield arm's upper arm swings forward about the shoulder per role, so the shield is carried in front of the body
 # instead of trailing beside it (a fresh review of the levy: "faces the flank and trails behind").
-SHIELD_ARM_FORWARD = {"idle": 20.0, "move": 20.0, "attack": 40.0, "defend": 45.0, "retreat": 10.0, "death": 20.0}
+SHIELD_ARM_FORWARD = {"idle": 35.0, "move": 35.0, "attack": 40.0, "defend": 45.0, "retreat": 20.0, "death": 20.0}
 
 
 class ShieldDriver:
@@ -402,7 +402,20 @@ def shield_track(sd, rig, tracks, times, role, release_frame):
         add("upper", np.linalg.inv(Wt[sd.pi]) @ Wt[sd.ai])
         add("fore", np.linalg.inv(Wt[sd.ai]) @ Wf)
         add("hand", hand_rel)
-        add("shield", shield_rel)
+        if w > 0:  # the death: the shield settles face up on the ground at the hand, still strapped on, so nothing stretches
+            S = Wh @ shield_rel
+            carried = S[:3, :3] @ np.linalg.inv(sd.J0[:3, :3])
+            centre = carried @ sd.c0 + (S[:3, 3] - carried @ sd.J0[:3, 3])
+            flat = sd.orient(UP, sd.facing(poses[0]))
+            near = float(np.clip(1 - (Wh[:3, 3][1] - sd.ground) / (0.3 * sd.H), 0, 1))  # flat only as the hand nears the ground
+            Rw = slerp(carried, flat, w * near)
+            low = float(((sd.s0 - sd.c0) @ Rw.T)[:, 1].min())
+            centre[1] = max(centre[1], sd.ground - low + GROUND_MARGIN_SHARE * sd.H)
+            M = np.eye(4)
+            M[:3, :3], M[:3, 3] = Rw, centre - Rw @ sd.c0
+            add("shield", np.linalg.inv(Wh) @ M @ sd.J0)
+        else:
+            add("shield", shield_rel)
     return out
 
 HELD_ROLES = ("idle", "move", "defend", "retreat")
