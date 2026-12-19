@@ -51,6 +51,42 @@ class ShieldRuleTest(unittest.TestCase):
         self.assertLess(D.SHIELD_FACE["idle"], D.SHIELD_FACE["retreat"])  # toward its side when running
 
 
+class ShieldBiteTest(unittest.TestCase):
+    """The shield's middle left in the body moves into the shield's mesh with its faces, so nothing joins it to the arm."""
+
+    def mesh(self, doc, blob, name, pos, faces):
+        n = len(pos)
+        attrs = {
+            "POSITION": D.add_typed(doc, blob, np.asarray(pos, np.float32), 5126, "VEC3"),
+            "NORMAL": D.add_typed(doc, blob, np.tile([0, 0, 1], (n, 1)).astype(np.float32), 5126, "VEC3"),
+            "TEXCOORD_0": D.add_typed(doc, blob, np.zeros((n, 2), np.float32), 5126, "VEC2"),
+            "JOINTS_0": D.add_typed(doc, blob, np.zeros((n, 4), np.uint16), 5123, "VEC4"),
+            "WEIGHTS_0": D.add_typed(doc, blob, np.tile([1, 0, 0, 0], (n, 1)).astype(np.float32), 5126, "VEC4"),
+        }
+        idx = D.add_typed(doc, blob, np.asarray(faces, np.uint32).reshape(-1), 5125, "SCALAR")
+        doc["meshes"].append({"primitives": [{"attributes": attrs, "indices": idx, "material": 0}]})
+        doc["nodes"].append({"name": name, "mesh": len(doc["meshes"]) - 1, "skin": 0})
+
+    def test_faces_touching_the_bite_move_to_the_shield(self):
+        doc = {"nodes": [], "meshes": [], "accessors": [], "bufferViews": [], "buffers": [{"byteLength": 0}]}
+        blob = bytearray()
+        # body: two triangles sharing an edge, vertex 3 is the bite
+        self.mesh(doc, blob, "tripo_part_0", [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]], [[0, 1, 2], [1, 3, 2]])
+        self.mesh(doc, blob, "tripo_part_2", [[5, 0, 0], [6, 0, 0], [5, 1, 0]], [[0, 1, 2]])
+        mask = np.array([False, False, False, True])
+        self.assertTrue(D.move_faces_to_shield(doc, blob, mask, 7))
+        body, shield = (doc["meshes"][i]["primitives"][0] for i in (0, 1))
+        self.assertEqual(D.G.get(doc, blob, body["indices"]).size, 3)
+        self.assertEqual(D.G.get(doc, blob, body["attributes"]["POSITION"]).shape[0], 3)
+        self.assertEqual(D.G.get(doc, blob, shield["indices"]).size, 6)
+        joints = D.G.get(doc, blob, shield["attributes"]["JOINTS_0"])
+        self.assertEqual(joints.shape[0], 6)
+        self.assertTrue((joints[3:, 0] == 7).all())
+        tri = D.G.get(doc, blob, shield["indices"]).reshape(-1, 3)[1]
+        pos = D.G.get(doc, blob, shield["attributes"]["POSITION"])
+        self.assertEqual(sorted(map(tuple, pos[tri].tolist())), [(0.0, 1.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 0.0)])
+
+
 class InputsTest(unittest.TestCase):
     def test_every_role_needs_a_clip(self) -> None:
         clips = D.parse_clips("idle=idle,move=walk,attack=chop,defend=hit,retreat=flee,death=defeat")

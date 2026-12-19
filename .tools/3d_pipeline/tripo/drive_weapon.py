@@ -227,6 +227,7 @@ class Driver:
 
 SHIELD_FACE = {"idle": 20.0, "move": 25.0, "attack": 15.0, "defend": 10.0, "retreat": 50.0, "death": 30.0}
 SHIELD_DROP_FRAMES = 8
+SHIELD_LIE_SHARE = 0.18
 # How far the shield arm's upper arm swings forward about the shoulder per role, so the shield is carried in front of the body
 # instead of trailing beside it (a fresh review of the levy: "faces the flank and trails behind").
 SHIELD_ARM_FORWARD = {"idle": 35.0, "move": 35.0, "attack": 40.0, "defend": 45.0, "retreat": 20.0, "death": 20.0}
@@ -236,7 +237,7 @@ class ShieldDriver:
     """A shield cut onto its own bone `Shield` under the other hand (`split_weapon.py --cut-shield`). Bound to the hand it took the empty
     arm's turn and read as a tray carried flat before the chest, edge-on to the enemy. Here it stays where the hand carries it, upright,
     its face turned from the unit's facing toward its own side by `SHIELD_FACE` degrees for the role (near front in attack and defend,
-    toward the side on the march and in a retreat). In the death it stays strapped on and the arm goes back to the clip after the weapon's release."""
+    toward the side on the march and in a retreat). In the death it is let go at the weapon's release and falls face up beside the body."""
 
     def __init__(self, rig, other):
         self.rig = rig
@@ -290,6 +291,20 @@ class ShieldDriver:
 
     def facing(self, Wt):
         return unit((Wt[self.hips][:3, :3] @ np.linalg.inv(self.W0[self.hips][:3, :3]) @ FRONT) * [1, 0, 1])
+
+    def lying(self, W_first, W_end):
+        """Face up on the ground on the shield's own side, clear of the fallen body: the side is taken from the clip's first frame (a body
+        lying face down turns the hips' forward axis to the ground), and the shield's edge lies `SHIELD_LIE_SHARE` of the height past
+        the body's furthest point on that side."""
+
+        f = self.facing(W_first)
+        out = unit(np.cross(UP, f)) * self.side
+        body = self.rig.skin(self.rig.body, self.rig.skin_mats(W_end))
+        hips = W_end[self.hips][:3, 3]
+        reach = float(((body - hips) @ out).max())
+        P = hips + out * (reach + SHIELD_LIE_SHARE * self.H * 0.5 + self.radius)
+        P[1] = self.ground + self.thick / 2 + GROUND_MARGIN_SHARE * self.H
+        return self.orient(UP, f), P
 
     def orient(self, n, u):
         u = unit(u - (u @ n) * n)
@@ -391,6 +406,7 @@ def shield_track(sd, rig, tracks, times, role, release_frame):
         out[key][0].append(L[:3, 3])
         out[key][1].append(quat(L[:3, :3]))
 
+    lie = sd.lying(poses[0], poses[-1]) if role == "death" else None
     for k, Wt in enumerate(poses):
         R = sd.hold(Wt, role, turn[k])[0]
         Wf = np.eye(4)
@@ -402,17 +418,16 @@ def shield_track(sd, rig, tracks, times, role, release_frame):
         add("upper", np.linalg.inv(Wt[sd.pi]) @ Wt[sd.ai])
         add("fore", np.linalg.inv(Wt[sd.ai]) @ Wf)
         add("hand", hand_rel)
-        if w > 0:  # the death: the shield settles face up on the ground at the hand, still strapped on, so nothing stretches
-            S = Wh @ shield_rel
-            carried = S[:3, :3] @ np.linalg.inv(sd.J0[:3, :3])
-            centre = carried @ sd.c0 + (S[:3, 3] - carried @ sd.J0[:3, 3])
-            flat = sd.orient(UP, sd.facing(poses[0]))
-            near = float(np.clip(1 - (Wh[:3, 3][1] - sd.ground) / (0.3 * sd.H), 0, 1))  # flat only as the hand nears the ground
-            Rw = slerp(carried, flat, w * near)
-            low = float(((sd.s0 - sd.c0) @ Rw.T)[:, 1].min())
-            centre[1] = max(centre[1], sd.ground - low + GROUND_MARGIN_SHARE * sd.H)
+        if lie is not None and k >= release_frame:  # let go at the weapon's release, it falls flat beside the body
+            Wr = poses[release_frame]
+            Wf0 = np.eye(4)
+            Wf0[:3, :3], Wf0[:3, 3] = sd.hold(Wr, role, turn[release_frame])[0] @ W0[sd.fi][:3, :3], Wr[sd.fi][:3, 3]
+            S0 = Wf0 @ hand_rel @ shield_rel
+            R0 = S0[:3, :3] @ np.linalg.inv(sd.J0[:3, :3])
+            c_from = R0 @ sd.c0 + (S0[:3, 3] - R0 @ sd.J0[:3, 3])
             M = np.eye(4)
-            M[:3, :3], M[:3, 3] = Rw, centre - Rw @ sd.c0
+            M[:3, :3] = slerp(R0, lie[0], w)
+            M[:3, 3] = (1 - w) * c_from + w * lie[1] - M[:3, :3] @ sd.c0
             add("shield", np.linalg.inv(Wh) @ M @ sd.J0)
         else:
             add("shield", shield_rel)
@@ -454,6 +469,74 @@ def weapon_clearance(d, rig, tracks, times, base):
     return np.convolve(np.pad(held, 2, mode="edge"), np.array([1, 2, 3, 2, 1], float) / 9, mode="valid")
 
 
+def add_typed(doc, blob, values, component, kind, target=None):
+    """Append an accessor of any component type (`component` 5123 uint16, 5125 uint32, 5126 float) to the blob."""
+    values = np.ascontiguousarray(values)
+    while len(blob) % 4:
+        blob.append(0)
+    start = len(blob)
+    blob.extend(values.tobytes())
+    view = {"buffer": 0, "byteOffset": start, "byteLength": values.nbytes}
+    if target:
+        view["target"] = target
+    doc["bufferViews"].append(view)
+    acc = {"bufferView": len(doc["bufferViews"]) - 1, "componentType": component, "count": int(values.shape[0]), "type": kind}
+    if kind == "VEC3" and component == 5126:
+        acc["min"], acc["max"] = values.min(0).astype(float).tolist(), values.max(0).astype(float).tolist()
+    doc["accessors"].append(acc)
+    doc["buffers"][0]["byteLength"] = len(blob)
+    return len(doc["accessors"]) - 1
+
+
+ATTR_KIND = {"POSITION": ("VEC3", 5126, np.float32), "NORMAL": ("VEC3", 5126, np.float32),
+             "TEXCOORD_0": ("VEC2", 5126, np.float32), "JOINTS_0": ("VEC4", 5123, np.uint16),
+             "WEIGHTS_0": ("VEC4", 5126, np.float32)}
+
+
+def move_faces_to_shield(doc, blob, mask, joint):
+    """Move every body face that touches a bite vertex into the shield's own mesh, skinned wholly to the `Shield` joint. Only re-skinned,
+    those vertices kept their triangles with the arm, and a shield let go in the death stretched the arm's skin to the ground after it.
+    Needs one primitive each with the same material and attributes (Tripo's export); returns False to fall back to re-skinning."""
+
+    nodes = {nd.get("name"): nd for nd in doc["nodes"] if "mesh" in nd}
+    if "tripo_part_0" not in nodes or "tripo_part_2" not in nodes:
+        return False
+    bp_all = doc["meshes"][nodes["tripo_part_0"]["mesh"]]["primitives"]
+    sp_all = doc["meshes"][nodes["tripo_part_2"]["mesh"]]["primitives"]
+    if len(bp_all) != 1 or len(sp_all) != 1:
+        return False
+    bp, sp = bp_all[0], sp_all[0]
+    if set(bp["attributes"]) != set(ATTR_KIND) or set(sp["attributes"]) != set(ATTR_KIND) or "indices" not in bp or "indices" not in sp:
+        return False
+    if bp.get("material") != sp.get("material"):
+        return False
+    faces = G.get(doc, blob, bp["indices"]).reshape(-1, 3).astype(np.int64)
+    take = mask[faces].any(1)
+    if not take.any():
+        return False
+    battr = {k: G.get(doc, blob, bp["attributes"][k]) for k in ATTR_KIND}
+    sattr = {k: G.get(doc, blob, sp["attributes"][k]) for k in ATTR_KIND}
+    sfaces = G.get(doc, blob, sp["indices"]).reshape(-1, 3).astype(np.int64)
+    keep = faces[~take]
+    used = np.unique(keep)
+    remap = np.full(len(mask), -1, np.int64)
+    remap[used] = np.arange(len(used))
+    moved = np.unique(faces[take])
+    mremap = np.full(len(mask), -1, np.int64)
+    mremap[moved] = np.arange(len(moved)) + len(sattr["POSITION"])
+    for k, (kind, comp, dt) in ATTR_KIND.items():
+        rows = battr[k][moved].astype(dt)
+        if k == "JOINTS_0":
+            rows[:] = [joint, 0, 0, 0]
+        if k == "WEIGHTS_0":
+            rows[:] = [1.0, 0.0, 0.0, 0.0]
+        bp["attributes"][k] = add_typed(doc, blob, battr[k][used].astype(dt), comp, kind, 34962)
+        sp["attributes"][k] = add_typed(doc, blob, np.concatenate([sattr[k].astype(dt), rows]), comp, kind, 34962)
+    bp["indices"] = add_typed(doc, blob, remap[keep].astype(np.uint32).reshape(-1), 5125, "SCALAR", 34963)
+    sp["indices"] = add_typed(doc, blob, np.concatenate([sfaces, mremap[faces[take]]]).astype(np.uint32).reshape(-1), 5125, "SCALAR", 34963)
+    return True
+
+
 def fill_shield_bite(doc, blob, path, other):
     """Body vertices of the shield-hand's arm family that lie inside the shield's disc (within its thickness and radius) are the part
     of the shield the split stage left in the body: the stage cuts only what stands off the forearm, and Tripo models the shield's
@@ -480,6 +563,8 @@ def fill_shield_bite(doc, blob, path, other):
     if not mask.any():
         return 0
     joint = names.index("Shield")
+    if move_faces_to_shield(doc, blob, mask, joint):
+        return int(mask.sum())
     node = next(nd for nd in doc["nodes"] if nd.get("name") == "tripo_part_0" and "mesh" in nd)
     offset = 0
     for prim in doc["meshes"][node["mesh"]]["primitives"]:

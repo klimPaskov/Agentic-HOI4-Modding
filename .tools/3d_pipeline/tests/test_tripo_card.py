@@ -340,7 +340,7 @@ class SplitWeaponTests(unittest.TestCase):
         self.assertIn("--cut-shield", commands[0])
         from lib import tripo as T
         shield = T.held_parts(spec)[1]
-        self.assertEqual((shield["part"], shield["bone"], shield.get("release_roles")), ("tripo_part_2", "Shield", None))
+        self.assertEqual((shield["part"], shield["bone"], shield["release_roles"]), ("tripo_part_2", "Shield", ["death"]))
 
     def test_the_weapon_class_picks_the_drive_table(self) -> None:
         write_glb(self.files["body"], CLIPS)
