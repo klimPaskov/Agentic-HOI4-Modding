@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "4c76450091693664f7fdccfe09ae8a195b2265c8",
+  "generated_for_revision": "026b8b0ac2dfff69aa84d0439cdd7d03260014aa",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
