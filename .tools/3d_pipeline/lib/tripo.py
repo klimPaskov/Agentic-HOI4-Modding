@@ -44,7 +44,10 @@ def held_parts(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
     if isinstance(block.get("shield"), dict):  # an empty block is a shield with the default part and bone
         from lib.tripo_shield import SHIELD_BONE, SHIELD_PART
 
-        parts.append({"part": SHIELD_PART, "bone": SHIELD_BONE, **block["shield"]})
+        shield = {"part": SHIELD_PART, "bone": SHIELD_BONE, **block["shield"]}
+        if shield.get("source") == "split":  # cut from the body, laid on the ground in the death by tripo/drive_weapon.py
+            shield.setdefault("release_roles", ["death"])
+        parts.append(shield)
     return parts
 
 

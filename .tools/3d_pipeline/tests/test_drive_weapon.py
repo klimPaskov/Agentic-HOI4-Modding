@@ -32,6 +32,25 @@ class RuleMathsTest(unittest.TestCase):
         self.assertAlmostEqual(D.smooth(0.5), 0.5)
 
 
+class ShieldRuleTest(unittest.TestCase):
+    def test_the_shield_face_turns_to_the_target_and_stays_upright(self) -> None:
+        sd = object.__new__(D.ShieldDriver)
+        sd.n0 = D.unit(np.array([1.0, 0.0, 0.2]))  # the picture's face: out to the side, a little forward
+        sd.u0 = D.unit(D.UP - (D.UP @ sd.n0) * sd.n0)
+        sd.frame0 = np.stack([sd.n0, sd.u0, np.cross(sd.n0, sd.u0)], 1)
+        for target in ([0.0, 0.0, 1.0], [0.6, 0.0, 0.8], [-1.0, 0.0, 0.0]):
+            n = D.unit(np.array(target))
+            R = sd.orient(n, D.UP)
+            self.assertTrue(np.allclose(R @ sd.n0, n, atol=1e-9))
+            self.assertAlmostEqual(float((R @ sd.u0) @ D.UP), 1.0, places=9)
+            self.assertAlmostEqual(float(np.linalg.det(R)), 1.0, places=9)
+
+    def test_every_role_has_a_shield_face(self) -> None:
+        self.assertEqual(set(D.SHIELD_FACE), set(D.ROLES))
+        self.assertLess(D.SHIELD_FACE["defend"], D.SHIELD_FACE["idle"])  # toward the enemy when braced
+        self.assertLess(D.SHIELD_FACE["idle"], D.SHIELD_FACE["retreat"])  # toward its side when running
+
+
 class InputsTest(unittest.TestCase):
     def test_every_role_needs_a_clip(self) -> None:
         clips = D.parse_clips("idle=idle,move=walk,attack=chop,defend=hit,retreat=flee,death=defeat")

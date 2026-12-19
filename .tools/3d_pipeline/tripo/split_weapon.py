@@ -41,7 +41,7 @@ from types import SimpleNamespace
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
@@ -50,6 +50,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import grip_weapon as GW
 from lib import tripo_clearance as CL
 from lib import tripo_split as SP
+from lib.tripo_shield import SHIELD_BONE, SHIELD_PART
 
 PREFIX = GW.PREFIX
 
@@ -71,6 +72,7 @@ def parse_args():
     parser.add_argument("--hold-hand", default="picture", help="'picture' (the rest pose's grip point) or out,forward,up as shares of the height")
     parser.add_argument("--hold-axis", default="picture", help="'picture' (the rest pose's weapon axis) or x,y,z")
     parser.add_argument("--keep-other-hand", action="store_true", help="leave a piece on the other forearm or hand (a shield) with Tripo's weights")
+    parser.add_argument("--cut-shield", action="store_true", help="cut the piece on the other forearm (a shield) onto its own bone Shield as tripo_part_2")
     parser.add_argument("--ease-snaps", type=float, default=14.0)
     parser.add_argument("--check-frames", type=int, default=6)
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
@@ -211,6 +213,9 @@ def bind_other_hand_piece(c) -> None:
     segment = (GW.rest_head(arm, PREFIX + other.replace("Hand", "ForeArm")), GW.rest_head(arm, PREFIX + other + "Middle1"))
     mask = SP.find_strapped(c.rest_coords, weights, segment, GW.body_triangles(body))
     indices = [int(i) for i in np.where(mask)[0]]
+    if indices and c.args.cut_shield:
+        cut_shield(c, mask, other)
+        return
     if indices:
         for group in body.vertex_groups:
             group.remove(indices)
@@ -218,6 +223,64 @@ def bind_other_hand_piece(c) -> None:
         target.add(indices, 1.0, "REPLACE")
     c.groups = GW.dominant_groups(body)
     c.report["other_hand_piece"] = {"hand": other, "vertices_bound": len(indices)}
+
+
+def cut_shield(c, mask, other) -> None:
+    """`--cut-shield`: the shield on the other forearm becomes its own mesh `tripo_part_2`, bound later to its own bone `Shield` under
+    that hand (`bind_shield`), so tripo/drive_weapon.py can face it toward the enemy as it does the spear. Bound to the hand it only
+    followed the empty arm's turn and read as a tray carried flat in front of the chest."""
+
+    body = c.body
+    in_shield = np.array([all(mask[i] for i in p.vertices) for p in body.data.polygons])
+    shield = body.copy()
+    shield.data = body.data.copy()
+    bpy.context.scene.collection.objects.link(shield)
+    shield.modifiers.clear()
+    shield.vertex_groups.clear()
+    shield.parent = None
+    shield.matrix_world = body.matrix_world.copy()
+    delete_faces(shield, ~in_shield)
+    delete_faces(body, in_shield)
+    world = GW.world_array(shield, GW.mesh_coords(shield))
+    shield.matrix_world = Matrix.Identity(4)
+    shield.data.vertices.foreach_set("co", world.ravel())
+    shield.data.update()
+    c.shield, c.shield_hand, c.shield_world = shield, other, world
+    c.rest_coords = GW.world_array(body, GW.mesh_coords(body))
+    c.groups = GW.dominant_groups(body)
+    c.report["other_hand_piece"] = {"hand": other, "cut_to": SHIELD_PART, "bone": SHIELD_BONE, "vertices": len(world),
+                                    "faces": int(in_shield.sum())}
+
+
+def bind_shield(c) -> None:
+    """The cut shield's bone `Shield`, a child of the other hand at the shield's centre, and the shield bound wholly to it."""
+
+    shield = getattr(c, "shield", None)
+    if shield is None:
+        return
+    arm = c.arm
+    centre = c.shield_world.mean(axis=0)
+    bpy.ops.object.select_all(action="DESELECT")
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    bone = arm.data.edit_bones.new(PREFIX + SHIELD_BONE)
+    inverse_arm = np.linalg.inv(np.array(arm.matrix_world))
+    bone.head = Vector(inverse_arm[:3, :3] @ centre + inverse_arm[:3, 3])
+    bone.tail = Vector(inverse_arm[:3, :3] @ (centre + np.array([0.0, 0.0, 0.08 * c.height])) + inverse_arm[:3, 3])
+    bone.parent = arm.data.edit_bones[PREFIX + c.shield_hand]
+    bone.use_connect = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    arm.pose.bones[PREFIX + SHIELD_BONE].rotation_mode = "QUATERNION"
+    bpy.context.view_layer.update()
+    shield.parent = arm
+    shield.matrix_parent_inverse = arm.matrix_world.inverted()
+    group = shield.vertex_groups.new(name=PREFIX + SHIELD_BONE)
+    group.add(list(range(len(shield.data.vertices))), 1.0, "REPLACE")
+    modifier = shield.modifiers.new("Armature", "ARMATURE")
+    modifier.object = arm
+    shield.name, shield.data.name = SHIELD_PART, SHIELD_PART
+    c.extra_objects = (shield,)
 
 
 def drop_finger_channels(c) -> None:
@@ -270,6 +333,7 @@ def main():
     drop_finger_channels(c)
     picture_hold(c)
     GW.bind_weapon(c)
+    bind_shield(c)
     GW.hold_arm(c)
     c.report["rotation_keys"] = {action.name: GW.ease_clip(c, action) for action in bpy.data.actions}
     GW.clear_weapon_from_body(c)

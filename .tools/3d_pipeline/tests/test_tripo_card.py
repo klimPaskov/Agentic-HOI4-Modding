@@ -325,13 +325,40 @@ class SplitWeaponTests(unittest.TestCase):
         self.assertEqual(sorted(part.split("=")[0] for part in drive[drive.index("--clips") + 1].split(",")),
                          sorted(C.ROLES))
 
-    def test_a_split_job_with_a_separate_shield_is_refused(self) -> None:
-        write_glb(self.files["body"], CLIPS)
+    def test_a_split_job_with_a_separate_shield_model_is_refused(self) -> None:
         spec = split_spec()
         spec["tripo"]["shield"] = {"name": "round shield"}
-        write_glb(self.files["shield"], CLIPS)
-        with self.assertRaises(ValueError):
-            arm_unit.plan(spec, "hob", "blender", self.root)
+        self.assertTrue(any("shield" in item for item in C.problems(spec)))
+
+    def test_a_shield_modelled_in_the_body_is_cut_with_the_weapon(self) -> None:
+        write_glb(self.files["body"], CLIPS)
+        spec = split_spec()
+        spec["tripo"]["shield"] = {"source": "split", "name": "round shield"}
+        self.assertEqual([item for item in C.problems(spec) if "shield" in item], [])
+        commands = arm_unit.plan(spec, "hob", "blender", self.root)
+        self.assertEqual(len(commands), 2)  # no shield stage: the split stage cuts it and the drive faces it
+        self.assertIn("--cut-shield", commands[0])
+        from lib import tripo as T
+        shield = T.held_parts(spec)[1]
+        self.assertEqual((shield["part"], shield["bone"], shield["release_roles"]), ("tripo_part_2", "Shield", ["death"]))
+
+    def test_the_weapon_class_picks_the_drive_table(self) -> None:
+        write_glb(self.files["body"], CLIPS)
+        spec = split_spec()
+        drive = arm_unit.plan(spec, "hob", "blender", self.root)[1]
+        self.assertEqual(drive[drive.index("--class") + 1], "polearm")
+        spec["tripo"]["weapon"]["class"] = "one_handed"
+        drive = arm_unit.plan(spec, "hob", "blender", self.root)[1]
+        self.assertEqual(drive[drive.index("--class") + 1], "one_handed")
+        spec["tripo"]["weapon"]["class"] = "bow"
+        self.assertTrue(any("class" in item for item in C.problems(spec)))
+        import drive_weapon
+        self.assertEqual(tuple(drive_weapon.CLASSES), C.WEAPON_CLASSES)
+
+    def test_a_split_shield_needs_a_split_weapon(self) -> None:
+        spec = armed_spec()
+        spec["tripo"]["shield"] = {"source": "split"}
+        self.assertTrue(any("split" in item for item in C.problems(spec)))
 
     def test_the_split_weapon_is_a_rigid_part_on_its_bone_let_go_in_the_death(self) -> None:
         from lib.tripo import held_parts
