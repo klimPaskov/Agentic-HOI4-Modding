@@ -134,6 +134,7 @@
           "check.py",
           "quality.py",
           "report_fault.py",
+          "usage.py",
           "quality_baseline.json",
           "requirements.txt",
           "requirements-dev.txt",

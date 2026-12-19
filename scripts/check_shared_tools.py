@@ -1,12 +1,17 @@
 """Check that the tools shared with the upstream repository have not drifted.
 
 `shared_tools.json` lists every file this package carries as a byte-identical copy of an upstream
-tool (Chaos Redux is the upstream). Content is compared after normalising line endings to LF, so
+tool. Chaos Redux is the upstream unless an entry names another repository in `repository` (the improvement
+loop library comes from klimPaskov/hoi4-factory). Content is compared after normalising line endings to LF, so
 a Windows checkout and a CI checkout hash the same.
 
 	python scripts/check_shared_tools.py                      # copies match their recorded hashes
 	python scripts/check_shared_tools.py --upstream <mod>     # copies also match an upstream checkout
 	python scripts/check_shared_tools.py --upstream <mod> --write   # copy upstream files in and record them
+	python scripts/check_shared_tools.py --upstream <hoi4-factory> --repository klimPaskov/hoi4-factory
+
+`--repository` picks which entries `--upstream` compares or writes (default: Chaos Redux). The other entries are skipped
+in that mode. The plain hash check covers every entry.
 
 A changed copy fails: change the upstream tool, then copy it here with `--write`. Project-specific
 values belong in each tool's settings file (`project_settings.json`, `.tools/gfx/settings.json`),
@@ -22,6 +27,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_REPOSITORY = "klimPaskov/Chaos-Redux"
 LOCK = Path(__file__).with_name("shared_tools.json")
 
 
@@ -29,18 +35,20 @@ def normalised_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, lock_path: Path = LOCK, root: Path = ROOT) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("--upstream", type=Path, help="root of an upstream checkout to compare with")
     parser.add_argument("--write", action="store_true", help="copy the upstream files in and record their hashes")
+    parser.add_argument("--repository", default=DEFAULT_REPOSITORY,
+                        help="which upstream the --upstream checkout is (entries of other repositories are skipped)")
     args = parser.parse_args(argv)
     if args.write and not args.upstream:
         parser.error("--write needs --upstream")
-    lock = json.loads(LOCK.read_text(encoding="utf-8"))
+    lock = json.loads(lock_path.read_text(encoding="utf-8"))
     problems: list[str] = []
     for local, entry in sorted(lock["files"].items()):
-        target = ROOT / local
-        if args.upstream:
+        target = root / local
+        if args.upstream and entry.get("repository", DEFAULT_REPOSITORY) == args.repository:
             source = args.upstream / entry["upstream"]
             if not source.is_file():
                 print(f"MISSING upstream {entry['upstream']}", file=sys.stderr)
@@ -57,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
         if normalised_sha256(target) != entry["sha256"]:
             problems.append(f"DRIFT: {local} differs from its recorded upstream copy")
     if args.write:
-        LOCK.write_text(json.dumps(lock, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+        lock_path.write_text(json.dumps(lock, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
         print(f"Recorded {len(lock['files'])} shared files from {args.upstream}.")
         return 0
     for problem in problems:
