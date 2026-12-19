@@ -5,6 +5,9 @@
 		--tool hoi4_focus_rewrite --failed-check focus-gameplay-reference --correction too_many_questions --retries 1
 	python -B .tools/usage.py consent yes|no      # after asking the user once with the paragraph `record` prints
 	python -B .tools/usage.py status              # the setting, the pending count and the file of sent records
+	python -B .tools/usage.py send                # post the queued records now (record does it at most once a day)
+	python -B .tools/usage.py off                 # stop sharing and empty the outbox
+	python -B .tools/usage.py reset               # ask the store to delete this id's records, then make a new id
 
 Nothing is written until the user said yes: the key `share_usage_data` in `~/.hoi4-agent/settings.json` is missing
 (then `record` prints the one paragraph to ask with and writes nothing), false (nothing is written) or true. The record
@@ -24,6 +27,8 @@ import re
 import sys
 from pathlib import Path
 from typing import List, Optional, Sequence
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `lib` resolves when a caller loads this file by path
 
 from lib import usage_record
 from lib.kit_identity import kit_version, semver_or_zero
@@ -71,7 +76,48 @@ def build_parser() -> argparse.ArgumentParser:
 	consent = sub.add_parser("consent", help="store the user's answer")
 	consent.add_argument("answer", choices=("yes", "no"))
 	sub.add_parser("status", help="show the setting and the pending records")
+	sub.add_parser("send", help="post the queued records now")
+	sub.add_parser("off", help="stop sharing and empty the outbox")
+	sub.add_parser("reset", help="ask the store to delete this id's records, then make a new id")
 	return parser
+
+
+SEND_TIMEOUT = 3
+SEND_HTTP = None  # tests put a fake poster here
+
+
+def quick_http(method: str, url: str, body: bytes) -> tuple:
+	"""The library's poster with a short timeout, for the automatic send after a record."""
+	import json
+	import urllib.error
+	import urllib.request
+	request = urllib.request.Request(url, data=body or None, method=method,
+		headers={"content-type": "application/json", "user-agent": f"hoi4-usage-record/{usage_record.VERSION}"})
+	try:
+		with urllib.request.urlopen(request, timeout=SEND_TIMEOUT) as response:
+			return response.status, json.loads(response.read() or b"{}")
+	except urllib.error.HTTPError as error:
+		return error.code, {}
+	except (OSError, ValueError):
+		return 0, {}
+
+
+def last_send_file(home: Optional[Path]) -> Path:
+	return usage_record.home_dir(home) / "usage-data" / "kit-last-send.txt"
+
+
+def send_once_a_day(home: Optional[Path], http=None) -> None:
+	"""Post the outbox at most once a UTC day. A failure keeps the outbox and says nothing."""
+	marker = last_send_file(home)
+	today = usage_record._now().strftime("%Y-%m-%d")
+	try:
+		if marker.is_file() and marker.read_text(encoding="utf-8").strip() == today:
+			return
+		marker.parent.mkdir(parents=True, exist_ok=True)
+		marker.write_text(today, encoding="utf-8")
+		usage_record.send(home, http=http or SEND_HTTP or quick_http)
+	except Exception:  # noqa: BLE001 (sending is best effort and never fails a task)
+		return
 
 
 def record_command(arguments: argparse.Namespace, root: Path, home: Optional[Path]) -> int:
@@ -117,6 +163,7 @@ def record_command(arguments: argparse.Namespace, root: Path, home: Optional[Pat
 		print("usage: nothing was written.")
 		return 0
 	print("usage: one anonymous record was queued.")
+	send_once_a_day(home)
 	if "note" in record:
 		print(f"usage: tell the user in one line: \"Shared a note: {record['note']}\"")
 	return 0
@@ -130,6 +177,18 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, home: Opt
 		return 0
 	if arguments.command == "status":
 		return usage_record.main(["status"])
+	if arguments.command == "send":
+		result = usage_record.send(home, http=SEND_HTTP or usage_record._http)
+		print(f"usage: sent {result['sent']}, refused {result['refused']}")
+		return 0
+	if arguments.command == "off":
+		usage_record.set_consent(False, home)
+		print("usage: sharing is off and the outbox is empty.")
+		return 0
+	if arguments.command == "reset":
+		result = usage_record.reset(home, http=SEND_HTTP or usage_record._http)
+		print(f"usage: new id made, old records deleted: {result.get('old_deleted')}")
+		return 0
 	return record_command(arguments, root, home)
 
 

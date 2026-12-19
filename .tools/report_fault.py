@@ -25,6 +25,9 @@ Guards no flag can bypass:
   key words) is filed once per workspace, and at most `DAILY_CAP` filings go out per UTC day. Past either, the report is
   shown with a link for the user instead.
 
+Callers that load this file by path (importlib) need nothing else: it puts its own folder on `sys.path` for `lib`.
+The stable entry points are `main(argv, root, run)` and `privacy_problems(text, root)`.
+
 Exit codes: 0 printed or filed, 1 refused (private text, the cap, or the setting is off and the user has not said yes),
 2 bad input or `gh` failed.
 """
@@ -44,6 +47,8 @@ import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Tuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # `lib` resolves when a caller loads this file by path
 
 from lib import usage_record
 from lib.kit_identity import kit_version

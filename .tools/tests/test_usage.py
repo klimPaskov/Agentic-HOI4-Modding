@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import usage
@@ -25,6 +26,16 @@ class UsageTest(unittest.TestCase):
 		self.root.mkdir()
 		(self.root / "descriptor.mod").write_text('name="Crimson Tide Reborn"\nversion="1.0"\n', encoding="utf-8")
 		self.home = Path(self.folder.name) / "home"
+		self.posts = []
+		self.answer = (0, {})  # the store is unreachable unless a test says otherwise
+
+		def fake_http(method, url, body):
+			self.posts.append((method, url, body))
+			return self.answer
+
+		poster = patch.object(usage, "SEND_HTTP", fake_http)
+		poster.start()
+		self.addCleanup(poster.stop)
 
 	def run_usage(self, *arguments):
 		out = io.StringIO()
@@ -98,6 +109,70 @@ class UsageTest(unittest.TestCase):
 		self.run_usage("consent", "yes")
 		self.run_usage(*BASE, "--tool", "hoi4_event_write", "--tool", "my_private_server_tool", "--tool", "check.py")
 		self.assertEqual(self.outbox()[0]["tools_used"], ["hoi4_event_write", "other", "check.py"])
+
+
+	def test_record_sends_at_most_once_a_day(self):
+		self.run_usage("consent", "yes")
+		self.answer = (200, {"refused": []})
+		self.run_usage(*BASE)
+		self.run_usage(*BASE)
+		self.assertEqual([post[0] for post in self.posts], ["POST"], "one send a day")
+		self.assertEqual(len(self.outbox()), 1, "the second record waits for tomorrow's send")
+		sent = (self.home / "usage-data" / "sent.jsonl").read_text(encoding="utf-8").splitlines()
+		self.assertEqual(len(sent), 1)
+
+	def test_a_failed_send_keeps_the_outbox_and_is_silent(self):
+		self.run_usage("consent", "yes")
+		self.answer = (0, {})
+		status, out = self.run_usage(*BASE)
+		self.assertEqual(status, 0)
+		self.assertEqual(len(self.outbox()), 1)
+		self.assertNotIn("store", out)
+		self.assertNotIn("unreachable", out)
+
+	def test_send_prints_only_the_counts(self):
+		self.run_usage("consent", "yes")
+		self.answer = (0, {})
+		self.run_usage(*BASE)
+		self.answer = (200, {"refused": []})
+		status, out = self.run_usage("send")
+		self.assertEqual(status, 0)
+		self.assertEqual(out.strip(), "usage: sent 1, refused 0")
+		self.assertEqual(self.outbox(), [])
+
+	def test_off_empties_the_outbox(self):
+		self.run_usage("consent", "yes")
+		self.answer = (0, {})
+		self.run_usage(*BASE)
+		status, out = self.run_usage("off")
+		self.assertEqual(status, 0)
+		self.assertIs(usage_record.consent(self.home), False)
+		self.assertEqual(self.outbox(), [])
+
+	def test_reset_deletes_the_old_id_and_makes_a_new_one(self):
+		self.run_usage("consent", "yes")
+		old = usage_record.install_id(self.home)
+		self.answer = (200, {"deleted": 3})
+		status, out = self.run_usage("reset")
+		self.assertEqual(status, 0)
+		self.assertIn("old records deleted: 3", out)
+		self.assertEqual(self.posts[-1][0], "DELETE")
+		self.assertIn(old, self.posts[-1][1])
+		self.assertNotEqual(usage_record.install_id(self.home), old)
+
+	def test_both_tools_load_by_file_path(self):
+		import importlib.util
+		tools = Path(usage.__file__).resolve().parent
+		for name in ("usage", "report_fault"):
+			saved = list(sys.path)
+			sys.path[:] = [entry for entry in sys.path if Path(entry or ".").resolve() != tools]
+			try:
+				spec = importlib.util.spec_from_file_location(f"loaded_{name}", tools / f"{name}.py")
+				module = importlib.util.module_from_spec(spec)
+				spec.loader.exec_module(module)
+				self.assertTrue(callable(module.main))
+			finally:
+				sys.path[:] = saved
 
 
 if __name__ == "__main__":
