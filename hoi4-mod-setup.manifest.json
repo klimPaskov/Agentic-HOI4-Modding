@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "80430943414fc6993b70a773de834f64aefa251b",
+  "generated_for_revision": "fc15f18f58d5dfa060929c1b7c430df55a86da0c",
   "repository": {
     "provider": "github",
     "owner": "klimPaskov",
@@ -300,8 +300,8 @@
         },
         {
           "path": ".tools/check.py",
-          "sha256": "0207c6145fc295dd32e93fd621775c34a7ef3239751c9d1fc1706c64d3eddf00",
-          "size": 32806
+          "sha256": "cb2c9dcae4f966618307f05072b4664cfca1f3d6a96e34698c4042a3f4181e51",
+          "size": 32813
         },
         {
           "path": ".tools/gfx/README.md",
@@ -470,8 +470,8 @@
         },
         {
           "path": ".tools/sync/check_referral_links.py",
-          "sha256": "37509d9b73fc5fd083f85d5655f1343a2f04183e6810054cab8cb81346f8d5e7",
-          "size": 3641
+          "sha256": "bd7ec356e63de397e360a43cdba469bb84da522d8cf528eb7512d59dd8d57c2b",
+          "size": 3976
         },
         {
           "path": ".tools/sync/check_task_budget.py",
@@ -780,8 +780,8 @@
         },
         {
           "path": ".tools/tests/test_referral_links.py",
-          "sha256": "a207c779ce61e6725142eccdbcc903d20e1ba4dbb3db3ee194201b72d032c6d7",
-          "size": 2278
+          "sha256": "68d003666d4b56e629631cf0bb9193a606c150cabb6bf74c935ebd1d19ee819c",
+          "size": 2608
         },
         {
           "path": ".tools/tests/test_report_provenance.py",
@@ -13701,13 +13701,13 @@
         },
         {
           "path": "docs/3d-setup.md",
-          "sha256": "a06b6bfc906088d50f8bb6a208b267ae9eccd49b29823112aac81fcd0dcecadf",
-          "size": 15501
+          "sha256": "c0cf23094166390a9ff7ef14a18b9af7458d3bb981344bbb46db1b23d33771a2",
+          "size": 15824
         },
         {
           "path": "docs/3d-units.md",
-          "sha256": "602bcebd85177ec675d1619fed9fdf98a183bc7b90527575ef7967eaf060b75a",
-          "size": 421825
+          "sha256": "40481f9443c450bdc1dcb6a3cb76c974c4f4aa7b61159de0788c509d7ac1160d",
+          "size": 421988
         }
       ]
     },
@@ -17296,8 +17296,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_repair_unit.py",
-          "sha256": "ed3a6737b9c7bbd59979432481efd5586037ebd39f466ca082486a1b562207a6",
-          "size": 14779
+          "sha256": "aeb6a3931feeff500460358727e98acff37ef72132adc05c0e49f590d4e7d682",
+          "size": 14986
         },
         {
           "path": ".tools/3d_pipeline/tests/test_reusable_adapter_advances.py",
