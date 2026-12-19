@@ -227,15 +227,16 @@ class Driver:
 
 SHIELD_FACE = {"idle": 45.0, "move": 55.0, "attack": 15.0, "defend": 10.0, "retreat": 75.0, "death": 60.0}
 SHIELD_DROP_FRAMES = 8
-SHIELD_LIE_SHARE = 0.18
+# How far the shield arm's upper arm swings forward about the shoulder per role, so the shield is carried in front of the body
+# instead of trailing beside it (a fresh review of the levy: "faces the flank and trails behind").
+SHIELD_ARM_FORWARD = {"idle": 20.0, "move": 20.0, "attack": 40.0, "defend": 45.0, "retreat": 10.0, "death": 20.0}
 
 
 class ShieldDriver:
     """A shield cut onto its own bone `Shield` under the other hand (`split_weapon.py --cut-shield`). Bound to the hand it took the empty
     arm's turn and read as a tray carried flat before the chest, edge-on to the enemy. Here it stays where the hand carries it, upright,
     its face turned from the unit's facing toward its own side by `SHIELD_FACE` degrees for the role (near front in attack and defend,
-    toward the side on the march and in a retreat). In the death it is let go at the weapon's release and lies face up on the ground
-    beside the body, `SHIELD_LIE_SHARE` of the height out from the hips on its own side."""
+    toward the side on the march and in a retreat). In the death it stays strapped on and the arm goes back to the clip after the weapon's release."""
 
     def __init__(self, rig, other):
         self.rig = rig
@@ -244,7 +245,18 @@ class ShieldDriver:
         self.hi, self.hips, self.sj = (rig.joints.index(names[n]) for n in (other, "Hips", "Shield"))
         fore, upper = other.replace("Hand", "ForeArm"), other.replace("Hand", "Arm")
         self.fi, self.ai = rig.joints.index(names[fore]), rig.joints.index(names[upper])
-        self.nodes = {"fore": names[fore], "hand": names[other]}
+        self.nodes = {"fore": names[fore], "hand": names[other], "upper": names[upper]}
+        node_to_joint = {n: j for j, n in enumerate(rig.joints)}
+        below, stack = [], [names[upper]]
+        while stack:
+            n = stack.pop()
+            if n in node_to_joint:
+                below.append(node_to_joint[n])
+            stack.extend(rig.nodes[n].get("children", []))
+        self.subtree = np.array(below)
+        parent = next(i for i, n in enumerate(rig.nodes) if names[upper] in n.get("children", []))
+        self.pi = node_to_joint[parent]
+
         W0 = self.W0 = rig.joint_worlds({})
         body0 = rig.skin(rig.body, rig.skin_mats(W0))
         s0 = self.s0 = rig.skin(rig.weapon, rig.skin_mats(W0))
@@ -260,6 +272,22 @@ class ShieldDriver:
         self.J0 = W0[self.sj]
         self.frame0 = np.stack([self.n0, self.u0, np.cross(self.n0, self.u0)], 1)
 
+    def arm_forward(self, Wt, role, w=1.0):
+        """`Wt` with the shield arm swung forward about the shoulder by the role's `SHIELD_ARM_FORWARD` (times `w`), the arm's whole
+        subtree carried with it."""
+
+        a = np.radians(SHIELD_ARM_FORWARD[role]) * w
+        if not a:
+            return Wt
+        f = self.facing(Wt)
+        R = rot_between(-UP, unit(-UP * np.cos(a) + f * np.sin(a)))
+        S = np.eye(4)
+        pivot = Wt[self.ai][:3, 3]
+        S[:3, :3], S[:3, 3] = R, pivot - R @ pivot
+        out = Wt.copy()
+        out[self.subtree] = np.einsum("ij,kjl->kil", S, Wt[self.subtree])
+        return out
+
     def facing(self, Wt):
         return unit((Wt[self.hips][:3, :3] @ np.linalg.inv(self.W0[self.hips][:3, :3]) @ FRONT) * [1, 0, 1])
 
@@ -274,20 +302,6 @@ class ShieldDriver:
         R = self.orient(unit(f * np.cos(a) + out * np.sin(a)), UP)
         hand = (Wt[self.hi] @ np.linalg.inv(self.W0[self.hi]) @ np.append(self.c0, 1))[:3]
         return R, hand
-
-    def lying(self, W_first, W_end):
-        """Face up on the ground on the shield's own side, clear of the fallen body: the side is taken from the clip's first frame (a body
-        lying face down turns the hips' forward axis to the ground), and the shield's edge lies `SHIELD_LIE_SHARE` of the height past
-        the body's furthest point on that side."""
-
-        f = self.facing(W_first)
-        out = unit(np.cross(UP, f)) * self.side
-        body = self.rig.skin(self.rig.body, self.rig.skin_mats(W_end))
-        hips = W_end[self.hips][:3, 3]
-        reach = float(((body - hips) @ out).max())
-        P = hips + out * (reach + SHIELD_LIE_SHARE * self.H * 0.5 + self.radius)
-        P[1] = self.ground + self.thick / 2 + GROUND_MARGIN_SHARE * self.H
-        return self.orient(UP, f), P
 
     def local(self, Wt, R, P):
         M = np.eye(4)
@@ -335,6 +349,7 @@ def shield_clearance(sd, rig, poses, role):
     to_shield = hand_rel @ np.linalg.inv(W0[sd.hi]) @ W0[sd.sj] @ np.linalg.inv(sd.J0)  # the shield's world move from the forearm's
     need = []
     for Wt in poses:
+        Wt = sd.arm_forward(Wt, role)
         body = rig.skin(rig.body, rig.skin_mats(Wt))[:, :3]
         extra = 0.0
         while True:
@@ -360,13 +375,17 @@ def shield_track(sd, rig, tracks, times, role, release_frame):
     its rest place on the hand. Turning the shield alone cut it through the forearm strapped behind it. In the death the arm blends back
     to the clip's own pose at the weapon's release, and the shield, let go, lies on the ground."""
 
-    poses = [rig.joint_worlds(rig.pose_for(tracks, float(t))) for t in times]
+    clip = [rig.joint_worlds(rig.pose_for(tracks, float(t))) for t in times]
+    fade = [1.0 - (smooth((k - release_frame) / SHIELD_DROP_FRAMES) if role == "death" and k >= release_frame else 0.0)
+            for k in range(len(clip))]
+    poses = [sd.arm_forward(Wt, role, fade[k]) for k, Wt in enumerate(clip)]
     W0 = sd.W0
-    turn = shield_clearance(sd, rig, poses, role)
+    turn = shield_clearance(sd, rig, clip, role)
     hand_rel = np.linalg.inv(W0[sd.fi]) @ W0[sd.hi]
     shield_rel = np.linalg.inv(W0[sd.hi]) @ W0[sd.sj]
-    lie = sd.lying(poses[0], poses[-1]) if role == "death" else None
-    out = {"fore": ([], []), "hand": ([], []), "shield": ([], [])}
+    # A strapped shield stays on the arm in the death: let go, the part of it Tripo modelled round the forearm (in the body mesh,
+    # skinned to the shield's bone by `fill_shield_bite`) stretched the body's skin from the arm to the shield lying on the ground.
+    out = {"upper": ([], []), "fore": ([], []), "hand": ([], []), "shield": ([], [])}
 
     def add(key, L):
         out[key][0].append(L[:3, 3])
@@ -376,25 +395,14 @@ def shield_track(sd, rig, tracks, times, role, release_frame):
         R = sd.hold(Wt, role, turn[k])[0]
         Wf = np.eye(4)
         Wf[:3, :3], Wf[:3, 3] = R @ W0[sd.fi][:3, :3], Wt[sd.fi][:3, 3]
-        w = smooth((k - release_frame) / SHIELD_DROP_FRAMES) if lie is not None and k >= release_frame else 0.0
+        w = smooth((k - release_frame) / SHIELD_DROP_FRAMES) if role == "death" and k >= release_frame else 0.0
         if w > 0:
             Wf[:3, :3] = slerp(Wf[:3, :3], Wt[sd.fi][:3, :3], w)
         Wh = Wf @ hand_rel
+        add("upper", np.linalg.inv(Wt[sd.pi]) @ Wt[sd.ai])
         add("fore", np.linalg.inv(Wt[sd.ai]) @ Wf)
         add("hand", hand_rel)
-        if lie is not None and k >= release_frame:
-            Wr = poses[release_frame]
-            Wf0 = np.eye(4)
-            Wf0[:3, :3], Wf0[:3, 3] = sd.hold(Wr, role, turn[release_frame])[0] @ W0[sd.fi][:3, :3], Wr[sd.fi][:3, 3]
-            S0 = Wf0 @ hand_rel @ shield_rel  # the shield where it was let go
-            M = np.eye(4)
-            M[:3, :3] = slerp(S0[:3, :3] @ np.linalg.inv(sd.J0[:3, :3]), lie[0], w)
-            c_from = S0[:3, :3] @ np.linalg.inv(sd.J0[:3, :3]) @ sd.c0 + (S0[:3, 3] - S0[:3, :3] @ np.linalg.inv(sd.J0[:3, :3]) @ sd.J0[:3, 3])
-            P = (1 - w) * c_from + w * lie[1]
-            M[:3, 3] = P - M[:3, :3] @ sd.c0
-            add("shield", np.linalg.inv(Wh) @ M @ sd.J0)
-        else:
-            add("shield", shield_rel)
+        add("shield", shield_rel)
     return out
 
 HELD_ROLES = ("idle", "move", "defend", "retreat")
@@ -433,6 +441,57 @@ def weapon_clearance(d, rig, tracks, times, base):
     return np.convolve(np.pad(held, 2, mode="edge"), np.array([1, 2, 3, 2, 1], float) / 9, mode="valid")
 
 
+def fill_shield_bite(doc, blob, path, other):
+    """Body vertices of the shield-hand's arm family that lie inside the shield's disc (within its thickness and radius) are the part
+    of the shield the split stage left in the body: the stage cuts only what stands off the forearm, and Tripo models the shield's
+    middle round the forearm. Turned with the shield's bone they would stay with the arm and show as a torn grey bite in the disc, so
+    they are skinned wholly to the `Shield` joint. Returns how many were moved."""
+
+    rig = cc.Rig(str(path), "tripo_part_0", "tripo_part_2")
+    names = [x.split(":")[-1] for x in rig.joint_names]
+    if "Shield" not in names:
+        return 0
+    W0 = rig.joint_worlds({})
+    m = rig.skin_mats(W0)
+    body, shield = rig.skin(rig.body, m), rig.skin(rig.weapon, m)
+    c = shield.mean(0)
+    n = np.linalg.svd(shield - c)[2][2]
+    s = (shield - c) @ n
+    radius = float(np.linalg.norm(shield - c, axis=1).max())
+    d = (body - c) @ n
+    radial = np.linalg.norm((body - c) - np.outer(d, n), axis=1)
+    family = [i for i, x in enumerate(names) if x.startswith(other) or x == other.replace("Hand", "ForeArm")]
+    weight = sum(rig.body["weights"][:, k] * np.isin(rig.body["joint_ids"][:, k], family) for k in range(4))
+    H = float(np.ptp(body[:, 1]))
+    mask = (d >= s.min() - 0.005 * H) & (d <= s.max() + 0.005 * H) & (radial <= 0.98 * radius) & (weight >= 0.5)
+    if not mask.any():
+        return 0
+    joint = names.index("Shield")
+    node = next(nd for nd in doc["nodes"] if nd.get("name") == "tripo_part_0" and "mesh" in nd)
+    offset = 0
+    for prim in doc["meshes"][node["mesh"]]["primitives"]:
+        attr = prim["attributes"]
+        count = doc["accessors"][attr["POSITION"]]["count"]
+        local = mask[offset: offset + count]
+        offset += count
+        if not local.any() or "JOINTS_0" not in attr:
+            continue
+        ids = np.array(G.get(doc, blob, attr["JOINTS_0"]), dtype=np.uint16).reshape(count, 4)
+        wts = np.array(G.get(doc, blob, attr["WEIGHTS_0"]), dtype=np.float32).reshape(count, 4)
+        ids[local] = [joint, 0, 0, 0]
+        wts[local] = [1.0, 0.0, 0.0, 0.0]
+        attr["WEIGHTS_0"] = add_accessor(doc, blob, wts)
+        while len(blob) % 4:
+            blob.append(0)
+        start = len(blob)
+        blob.extend(ids.tobytes())
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": start, "byteLength": ids.nbytes})
+        doc["accessors"].append({"bufferView": len(doc["bufferViews"]) - 1, "componentType": 5123, "count": count, "type": "VEC4"})
+        doc["buffers"][0]["byteLength"] = len(blob)
+        attr["JOINTS_0"] = len(doc["accessors"]) - 1
+    return int(mask.sum())
+
+
 def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, release_frame: int, weapon_class: str = "polearm") -> dict:
     doc, blob = G.read_glb(src)
     names = {role: find_clip(doc, clip) for role, clip in clips.items()}
@@ -440,6 +499,10 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
     if polearm:
         copy_body_motion(doc, names["attack"], names[thrust_from])
     G.write_glb(out, doc, blob)  # the rig reads the attack's new body motion
+    other = "LeftHand" if "Right" in hand else "RightHand"
+    bite = fill_shield_bite(doc, blob, out, other) if any(n.get("name") == "tripo_part_2" for n in doc["nodes"]) else 0
+    if bite:
+        G.write_glb(out, doc, blob)
     rig = cc.Rig(str(out), "tripo_part_0", "tripo_part_1")
     if rig.weapon is None:
         raise SystemExit(2)
@@ -449,7 +512,7 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
         any(n.get("name", "").split(":")[-1] == "Shield" for n in rig.nodes)
     sd = ShieldDriver(cc.Rig(str(out), "tripo_part_0", "tripo_part_2"), other) if has_shield else None
     tracks_by = {n: t for n, t, e in rig.clips()}
-    report = {"height": d.H, "release_frame": release_frame, "class": weapon_class,
+    report = {"height": d.H, "release_frame": release_frame, "class": weapon_class, "shield_bite_vertices": bite,
               "thrust_from": names[thrust_from] if polearm else None, "clips": {}}
     role_of = {name: role for role, name in names.items()}
     for anim in doc["animations"]:
@@ -499,7 +562,7 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
         write_track(doc, blob, anim, dense, d.weapon_node, np.array(T), Q)
         if sd is not None:
             arm = shield_track(sd, rig, tracks, times, role, release_frame)
-            for key, node in (("fore", sd.nodes["fore"]), ("hand", sd.nodes["hand"]), ("shield", sd.node)):
+            for key, node in (("upper", sd.nodes["upper"]), ("fore", sd.nodes["fore"]), ("hand", sd.nodes["hand"]), ("shield", sd.node)):
                 write_track(doc, blob, anim, dense, node, *arm[key])
         report["clips"][name] = {"role": role, "frames": len(times), "shield": sd is not None, "tip_out_max": round(report_tip, 1)}
     G.write_glb(out, doc, blob)
