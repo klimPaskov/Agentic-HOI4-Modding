@@ -47,6 +47,21 @@ class ArmStamp(unittest.TestCase):
         self.assertIn(arm_stamp.stamp(SPEC, self.rigged, self.tmp, self.files)["drive_hash"][:12], found)
         self.assertIn("tripo/drive_weapon.py", found)
 
+    def test_a_module_the_drive_imports_makes_the_arm_stale(self):
+        (self.tmp / "lib").mkdir()
+        (self.tmp / "lib" / "tcm_motion.py").write_text("EASE = 0.3\n", encoding="utf-8")
+        (self.tmp / "lib" / "tcm_split.py").write_text("from lib import tcm_motion\n", encoding="utf-8")
+        self.drive.write_text("from lib import tcm_split\nTHRUST = 1\n", encoding="utf-8")
+        self.assertEqual(arm_stamp.closure(self.tmp, self.files), ["lib/tcm_motion.py", "lib/tcm_split.py", "tripo/drive_weapon.py"])
+        arm_stamp.write(SPEC, self.rigged, self.tmp, self.files)
+        (self.tmp / "lib" / "tcm_motion.py").write_text("EASE = 0.5\n", encoding="utf-8")
+        self.assertIn("lib/tcm_motion.py", self.problem())
+
+    def test_the_real_drive_closure_holds_the_split_and_motion_modules(self):
+        found = arm_stamp.closure()
+        for name in ("tripo/drive_weapon.py", "lib/tripo_split.py", "lib/tripo_card.py"):
+            self.assertIn(name, found)
+
     def test_missing_stamp_and_changed_file_are_refused(self):
         self.assertIn("no arm stamp", self.problem())
         arm_stamp.write(SPEC, self.rigged, self.tmp, self.files)

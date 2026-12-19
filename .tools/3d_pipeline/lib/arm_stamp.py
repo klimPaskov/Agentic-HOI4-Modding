@@ -11,18 +11,18 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import Any, Dict, Iterable, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 PIPELINE = Path(__file__).resolve().parents[1]
 
-# The code that decides the held weapon's motion. A change to any of these needs a new arm.
+# The stage scripts that make the armed file. The stamp hashes them and every kit module they import, directly or through another kit
+# module (lib/tripo_split, lib/pdx_motion and the rest), found by reading their imports, so a new import is covered without a list to keep.
 DRIVE_FILES = (
     "tripo/arm_unit.py",
     "tripo/split_weapon.py",
     "tripo/drive_weapon.py",
     "tripo/grip_weapon.py",
     "tripo/shield_stage.py",
-    "lib/tripo_split.py",
     "lib/tripo_card.py",
 )
 # Keys of the job's tripo block that the arm step reads. bone and release_roles are read by the unit run, not the arm.
@@ -34,8 +34,50 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _imports(root: Path, name: str) -> Iterable[str]:
+    """The kit modules one file imports: lib.X and sibling scripts in tripo/, as paths relative to root."""
+
+    import ast
+
+    try:
+        tree = ast.parse((root / name).read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, UnicodeDecodeError):
+        return []
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            parts = node.module.split(".")
+            if parts[0] == "lib" and len(parts) > 1:
+                found.append("lib/" + "/".join(parts[1:]) + ".py")
+            elif parts[0] == "lib":
+                found += ["lib/" + alias.name + ".py" for alias in node.names]
+            else:
+                found += ["tripo/" + parts[0] + ".py", "lib/" + parts[0] + ".py"]
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                parts = alias.name.split(".")
+                if parts[0] == "lib" and len(parts) > 1:
+                    found.append("lib/" + "/".join(parts[1:]) + ".py")
+                else:
+                    found += ["tripo/" + parts[0] + ".py", "lib/" + parts[0] + ".py"]
+    return [path for path in found if (root / path).is_file()]
+
+
+def closure(root: Path = PIPELINE, files: Iterable[str] = DRIVE_FILES) -> List[str]:
+    """The stage files and every kit module they reach through imports."""
+
+    seen, todo = set(), [name for name in files if (root / name).is_file()]
+    while todo:
+        name = todo.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        todo += [path for path in _imports(root, name) if path not in seen]
+    return sorted(seen)
+
+
 def code_hashes(root: Path = PIPELINE, files: Iterable[str] = DRIVE_FILES) -> Dict[str, str]:
-    return {name: _sha((root / name).read_bytes()) for name in files if (root / name).is_file()}
+    return {name: _sha((root / name).read_bytes()) for name in closure(root, files)}
 
 
 def job_view(spec: Dict[str, Any]) -> Dict[str, Any]:
