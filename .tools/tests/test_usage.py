@@ -174,6 +174,31 @@ class UsageTest(unittest.TestCase):
 			finally:
 				sys.path[:] = saved
 
+	def test_a_host_module_called_lib_does_not_shadow_the_kit_helpers(self):
+		import importlib.util
+		import types
+		tools = Path(usage.__file__).resolve().parent
+		fake = types.ModuleType("lib")
+		fake.__path__ = []  # a package with nothing in it, like a host project's own `lib`
+		saved = {name: sys.modules.get(name) for name in ("lib", "lib.usage_record", "lib.kit_identity", "hoi4kit_usage_record", "hoi4kit_kit_identity")}
+		for name in saved:
+			sys.modules.pop(name, None)
+		sys.modules["lib"] = fake
+		try:
+			for name in ("usage", "report_fault"):
+				spec = importlib.util.spec_from_file_location(f"shadowed_{name}", tools / f"{name}.py")
+				module = importlib.util.module_from_spec(spec)
+				spec.loader.exec_module(module)
+				self.assertEqual(Path(module.usage_record.__file__).resolve(), tools / "lib" / "usage_record.py")
+				self.assertTrue(callable(module.kit_version))
+			self.assertIs(sys.modules["lib"], fake)
+		finally:
+			for name, module in saved.items():
+				if module is None:
+					sys.modules.pop(name, None)
+				else:
+					sys.modules[name] = module
+
 
 if __name__ == "__main__":
 	unittest.main()

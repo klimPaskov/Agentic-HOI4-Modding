@@ -17,6 +17,9 @@ The setting `report_tool_faults_automatically` in `.hoi4-agent/settings.json` is
 the user's own yes, and otherwise prints the draft for the user. After every filing, tell the user what was filed and give
 the link. The first filing in a workspace also prints how to turn the setting off: say that once.
 
+Keep `--happened` the same each time the same fault comes back: its status and error code, with no counts,
+dates or run names. The one-filing-per-fault guard compares the error codes, or without one the words of `--happened`.
+
 Guards no flag can bypass:
 - Private text: a report that holds an absolute path, a token-shaped string, this mod's name (`descriptor.mod` `name`, the
   folder name) or its content (its own country tags and event namespaces) is refused and never filed, only shown with the
@@ -36,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib.util
 import json
 import os
 import platform
@@ -48,10 +52,27 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Tuple
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # `lib` resolves when a caller loads this file by path
+def _kit_helper(name: str):
+	"""Load `lib/<name>.py` beside this file under a name no host project uses.
 
-from lib import usage_record
-from lib.kit_identity import kit_version
+	A host that embeds this tool can already hold its own module called `lib`
+	(a Windows virtual environment has a `Lib` folder too), so a plain
+	`from lib import ...` could pick up the wrong code.
+	"""
+	unique = f"hoi4kit_{name}"
+	if unique not in sys.modules:
+		spec = importlib.util.spec_from_file_location(unique, Path(__file__).resolve().parent / "lib" / f"{name}.py")
+		if spec is None or spec.loader is None:
+			raise ImportError(f"kit helper lib/{name}.py not found")
+		module = importlib.util.module_from_spec(spec)
+		sys.modules[unique] = module
+		spec.loader.exec_module(module)
+	return sys.modules[unique]
+
+
+usage_record = _kit_helper("usage_record")
+_identity = _kit_helper("kit_identity")
+kit_version = _identity.kit_version
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = Path(".hoi4-agent/settings.json")
