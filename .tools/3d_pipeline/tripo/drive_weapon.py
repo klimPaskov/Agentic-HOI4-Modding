@@ -51,6 +51,7 @@ THRUST_INWARD = 15.0
 BLEND_SHARE = 0.15
 DEATH_LANE_SHARE = 0.26
 BLEND_FRAMES = 6
+RELEASE_TURN_PER_FRAME = 20.0  # degrees: the death's blend into the drop turns the weapon no faster (vanilla's fastest joint: 37)
 GROUND_MARGIN_SHARE = 0.005
 ROLES = ("idle", "move", "attack", "defend", "retreat", "death")
 # The rule tables by weapon class. A polearm (spear, pike, halberd, long axe) is carried upright with a lean per role and thrusts level
@@ -72,6 +73,28 @@ def rot_between(a, b):
         return 2 * np.outer(p, p) - np.eye(3)
     k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
     return np.eye(3) + k + k @ k / (1 + c)
+
+
+def axis_turn(axis, degrees):
+    """The rotation by `degrees` about the unit `axis` (Rodrigues)."""
+
+    r = np.radians(degrees)
+    k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+    return np.eye(3) + np.sin(r) * k + (1 - np.cos(r)) * (k @ k)
+
+
+def steady_blend(R, S, w, previous):
+    """(R turned the share `w` of the way to S, the rotation vector used). Near a half turn the shortest way's axis flips from frame to
+    frame, and a blend through it spun the goblin's weapon 140 degrees in one frame at the death's release: the rotation vector is kept on
+    the side of the previous frame's, going the long way round instead when the short way would flip."""
+
+    from scipy.spatial.transform import Rotation
+
+    vector = Rotation.from_matrix(S @ R.T).as_rotvec()
+    angle = float(np.linalg.norm(vector))
+    if previous is not None and angle > 1e-9 and float(vector @ previous) < 0:
+        vector = vector - 2 * np.pi * vector / angle
+    return Rotation.from_rotvec(w * vector).as_matrix() @ R, vector
 
 
 def yaw(angle):
@@ -321,10 +344,7 @@ class Cut:
 
         upright = self.dirn(Wt, 180.0)
         f = unit((Wt[self.hips][:3, :3] @ np.linalg.inv(self.W0[self.hips][:3, :3]) @ FRONT) * [1, 0, 1])
-        axis = unit(np.cross(f, UP))
-        r = np.radians(deg - 180.0)
-        k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
-        turn = np.eye(3) + np.sin(r) * k + (1 - np.cos(r)) * (k @ k)
+        turn = axis_turn(unit(np.cross(f, UP)), deg - 180.0)
         return rot_between(turn @ upright, self.dirn(Wt, deg)) @ turn @ rot_between(head, upright)
 
     def pose(self, Wt, s):
@@ -336,11 +356,21 @@ class Cut:
             return self.dirn(Wt, deg)
 
         shoulder = Wt[self.ai][:3, 3]
-        R1 = slerp(np.eye(3), rot_between(Wt[self.fi][:3, 3] - shoulder, dirn(a)), w)
+        R1 = slerp(np.eye(3), self.carry(Wt, Wt[self.fi][:3, 3] - shoulder, a), w)
         W1 = rotate_about(Wt, self.up_tree, R1, shoulder)
         elbow = W1[self.fi][:3, 3]
-        R2 = slerp(np.eye(3), rot_between(W1[self.hi][:3, 3] - elbow, dirn(a + b)), w)
+        R2 = slerp(np.eye(3), self.carry(Wt, W1[self.hi][:3, 3] - elbow, a + b), w)
         return rotate_about(W1, self.fore_tree, R2, elbow)
+
+    def carry(self, Wt, bone, deg):
+        """The turn that carries a bone's direction to `dirn(deg)` as a swing about the arm's side axis, then the small rest. The shortest
+        turn from an arm hanging down to one raised over the head is nearly a half turn whose axis is undefined, and it rolled the goblin's
+        hand 88 degrees in one frame (UNIT-ANIM-SPIN)."""
+
+        f = unit((Wt[self.hips][:3, :3] @ np.linalg.inv(self.W0[self.hips][:3, :3]) @ FRONT) * [1, 0, 1])
+        now = np.degrees(np.arctan2(float(bone @ f), float(-(bone @ UP))))
+        turn = axis_turn(unit(np.cross(f, UP)), deg - now)
+        return rot_between(turn @ bone, self.dirn(Wt, deg)) @ turn
 
     def tracks(self, Wt, W2):
         return {"upper": np.linalg.inv(Wt[self.pi]) @ W2[self.ai], "fore": np.linalg.inv(W2[self.ai]) @ W2[self.fi]}
@@ -827,6 +857,15 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
             base = d.picture
         tip = weapon_clearance(d, rig, tracks, times, base) if role in HELD_ROLES else np.zeros(len(times))
         report_tip = float(tip.max()) if len(tip) else 0.0
+        release_turn, blend = None, BLEND_FRAMES
+        if role == "death" and 0 < release_frame < len(times):
+            # The blend into the drop is as long as the turn it makes needs: a hold half a turn from the drop over 6 frames turned the
+            # goblin's weapon 47 degrees a frame (vanilla's fastest joint: 37). Smoothstep's steepest step is 1.5 times the mean.
+            from scipy.spatial.transform import Rotation
+
+            Wr = rig.joint_worlds(rig.pose_for(tracks, float(times[release_frame])))
+            gap = np.degrees(np.linalg.norm(Rotation.from_matrix((Wr[d.wj] @ np.linalg.inv(d.J0))[:3, :3] @ base(Wr)[0].T).as_rotvec()))
+            blend = int(min(max(BLEND_FRAMES, np.ceil(1.5 * gap / RELEASE_TURN_PER_FRAME)), release_frame))
         for k, t in enumerate(times):
             Wt = rig.joint_worlds(rig.pose_for(tracks, float(t)))
             if cut is not None:
@@ -852,11 +891,11 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
                 R = slerp(R, A, w) if 0 < w < 1 else (A if w >= 1 else R)
             if role == "death":
                 P = d.lane(Wt, P, DEATH_LANE_SHARE)
-                if k > release_frame - BLEND_FRAMES:
-                    w = smooth((k - (release_frame - BLEND_FRAMES)) / BLEND_FRAMES)
+                if k > release_frame - blend:
+                    w = smooth((k - (release_frame - blend)) / blend)
                     S = Wt[d.wj] @ np.linalg.inv(d.J0)
                     P = d.above_ground(R, P)
-                    R = slerp(R, S[:3, :3], w)
+                    R, release_turn = steady_blend(R, S[:3, :3], w, release_turn)
                     P = (1 - w) * P + w * (S[:3, :3] @ d.g0 + S[:3, 3])
             if polearm or bow:
                 P = d.above_ground(R, P)

@@ -117,6 +117,31 @@ class CutRuleTest(unittest.TestCase):
         np.testing.assert_allclose(turns[200] @ head, cut.dirn(Wt, 200.0), atol=1e-9)
 
 
+    def test_raising_a_hanging_arm_never_rolls_it(self):
+        # The shortest turn from an arm hanging down to one over the head is nearly a half turn with no defined axis: it rolled the goblin's
+        # hand 88 degrees in one frame. The carry swings about the side axis, so each step of the target is a small step of the turn.
+        cut = D.Cut.__new__(D.Cut)
+        cut.hips, cut.side = 0, -1.0
+        cut.W0 = np.eye(4)[None]
+        Wt = np.eye(4)[None]
+        hanging = D.unit(np.array([0.02, -1.0, 0.03]))
+        turns = [cut.carry(Wt, hanging, deg) for deg in np.linspace(0.0, 300.0, 301)]
+        for before, after in zip(turns, turns[1:]):
+            self.assertLess(np.degrees(np.arccos(np.clip((np.trace(after @ before.T) - 1) / 2, -1, 1))), 3.0)
+
+    def test_a_blend_through_a_half_turn_keeps_its_way_round(self):
+        # Blending a weapon into a drop half a turn away flipped the shortest way's axis between frames: 140 degrees in one frame.
+        R = np.eye(3)
+        previous, last, worst = None, None, 0.0
+        for k in range(40):
+            S = D.axis_turn(D.unit(np.array([0.0, 1.0, 0.002 * (-1) ** k])), 179.0 + 2.0 * (k % 2))
+            out, previous = D.steady_blend(R, S, (k + 1) / 40, previous)
+            if last is not None:
+                worst = max(worst, np.degrees(np.arccos(np.clip((np.trace(out @ last.T) - 1) / 2, -1, 1))))
+            last = out
+        self.assertLess(worst, 20.0)
+
+
 class DrawRuleTest(unittest.TestCase):
     """The bow's shot aims the bow arm ahead and holds a full draw through the middle, and gives both arms back at the ends."""
 
