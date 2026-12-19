@@ -49,6 +49,11 @@ Record each candidate you show as a `generated` preview (a concept as `concept`)
 10. `hoi4.image_install { target, approval_id }`. The default `mode: handoff` writes the sprite into `docs/assets/<feature>/gfx_handoff.md`, and the main agent wires `.gfx`.
 11. When the feature is done, `hoi4.image_audit`, and list what it found in the handoff.
 
+Review discipline for the loop:
+* The worker that generated a picture never approves it. A fresh reviewer or the user picks.
+* Do not send an identical request again while the first is still running (generations take two to four minutes). Before a repeat, review the first result and name the candidate the repeat replaces.
+* Edit an approved picture two or three times at most. After that, generate again from the source with the lessons in the brief. Never pass a flawed earlier picture as a reference, because its flaws carry over.
+
 ## What it refuses (and why)
 * Install without a passing validation, an approving review of the exact file, and unchanged hashes (file, raw candidate, plan).
 * Overwriting any file it did not install. Pick a new asset name.

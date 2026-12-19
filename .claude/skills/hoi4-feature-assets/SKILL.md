@@ -21,6 +21,7 @@ Always apply:
 - Animated finals come from planned source frames through `hoi4-frame-animation`, never from transforming one still.
 - Final DDS files go into the engine folders, feature-scoped except for achievements and flags, and nothing at runtime may point into `docs/assets/`.
 - Never substitute an asset that cannot be made cleanly: mark it blocked.
+- Never claim a source the user did not give (a drawing, a sheet). Check that the path exists, and research a public reference otherwise.
 
 Generated source art: read [generation-and-review.md](references/generation-and-review.md) and the `hoi4-imagegen` skill before any generation or editing.
 

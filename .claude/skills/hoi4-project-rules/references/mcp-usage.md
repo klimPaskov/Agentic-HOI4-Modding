@@ -45,6 +45,9 @@ Use a route only when the connected server advertises it, and read its live sche
 - `hoi4.localisation_inspect`, `hoi4.localisation_write`: see `hoi4-localisation`.
 - `hoi4.mod_index`: `mode = overview`, or `mode = next_id` before allocating an ID. It does not reserve the ID.
 - `hoi4.error_log`: only for user-supplied or explicitly requested logs. Never seek logs during ordinary issue review.
+- Scope every Agent Tools call to one file (`relativePath`) or one tree. A call with no scope covers the whole workspace, and with the game folder loaded that is every base-game tree.
+- A write or rewrite whose `status` is not `ok`, or whose target file is unchanged, is a refusal. Write nothing that depends on it (localisation for a focus that was never written), fix what the refusal code names and call the tool again.
+- A render or inspect tool can answer `ok` on broken input (no file scope, a window with no view). Look at what it returned and check it shows the thing you changed.
 - Keep continuation URIs, source revisions, coverage and unresolved findings from final results.
 
 ### The tools cannot see this mod

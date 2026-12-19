@@ -27,7 +27,8 @@ How to work:
 2. When planning the route set, read [branch-structure](references/branch-structure.md) and [opening-and-pacing](references/opening-and-pacing.md), then [route-design](references/route-design.md) for visibility, pacing, tradeoffs and failure states.
 3. For a specific part, open the matching reference in the map. Rewards, ideas and national spirits are in [rewards-and-ideas](references/rewards-and-ideas.md).
 4. Before placing focuses or changing coordinates, read [layout-rules](references/layout-rules.md). Layouts must be compact and symmetrical with short direct connectors and no overlaps, fake non-linearity or decorative ladders.
-5. Before reporting completion, read [audit-documentation-and-handoff](references/audit-documentation-and-handoff.md) and then [completion-rules](references/completion-rules.md). Run `python -B .tools/check.py quick` first.
+5. Plan the lanes first, place focuses with automatic positions, render, then read the layout verdict. A verdict of `revise` or `blocked` means the tree is not finished. Revise only the failing branch and render again.
+6. Before reporting completion, read [audit-documentation-and-handoff](references/audit-documentation-and-handoff.md) and then [completion-rules](references/completion-rules.md). Run `python -B .tools/check.py quick` first.
 
 Costly to miss (full text in the references): a branch is real only with several focuses, a mechanical unlock, a meaningful choice and a payoff, and terminal focuses must be real capstones. No political routes to fill an ideology quota. Focuses must unlock gameplay, not only flat modifiers or one-time reward dumps. Every major route needs its own AI, localisation tone and a safe way out when an external event never happens.
 

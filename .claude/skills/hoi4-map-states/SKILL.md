@@ -28,6 +28,8 @@ After a map or state change, render the area with `hoi4.map_inspect` and record 
 
 Before you show it: render what you changed with `hoi4.map_inspect` (a layer, area or tile), look at it beside the base game or the reference, fix what is plainly wrong, then show it. Ask the user only for taste and decisions, never to find faults you can see. When you ask the user to choose a design, render two to four labelled options first (map renders) and show them side by side with your recommendation: a design question in words alone is a fault.
 
+Derive terrain, trees and colours from continuous fields, not from province borders. Judge a map at the strategic zoom plus at least three close-ups beside the base game. Straight rims, fan-shaped patches and flat slabs of one colour are faults.
+
 ## Reference map
 
 - [Source map](references/sources-and-precedents.md): Read to find the authoritative documentation, wiki page and vanilla precedent for a map or state topic before you cite or mirror it. Covers: Contents; Source map.

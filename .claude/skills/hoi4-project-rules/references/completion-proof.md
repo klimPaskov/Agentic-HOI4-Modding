@@ -47,3 +47,9 @@ Lead with the result and any needed user action; keep hashes, internal status la
 Every simplification must be reported. This includes skipped routes, fallback trees used in place of bespoke trees, missing assets, missing localisation, missing AI behavior, missing focus paths, missing dynamic scaling, hardcoded values where dynamic logic was requested, placeholder content, or weaker substitutes.
 
 If there are no simplifications, say so explicitly and provide evidence through audits, docs, or changed files. If the goal cannot be fully implemented, report that the goal is incomplete instead of presenting partial work as done.
+
+Methods, inputs and background work:
+
+- When a method fails its review twice, do not try it a third time. List the alternatives, put the tool's own features before your own repairs, try two to four side by side on one subject with the criteria written first, and let a fresh reviewer rank them.
+- A reported pass counts only after you check which input it ran on. A pass on a simplified or stand-in version is not a pass.
+- Do not end the turn while a stage you started still runs in the background. Wait for it and read its result. A user's "go on" or "looks fine" does not waive a failed check or review.

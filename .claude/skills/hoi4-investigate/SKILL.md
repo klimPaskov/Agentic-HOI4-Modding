@@ -61,8 +61,10 @@ Never ask for logs and never search the user's folders for them. When the user s
 4. `error.log` filtered by the mod's own identifiers: tag, event namespaces, focus, decision and idea ids, scripted effect and trigger names. Lines from other mods or vanilla are not yours to fix.
 5. `text.log` for duplicate localisation keys. A pair can be an intended `localisation/replace/` override. [unverified]
 
+A crash whose `error.log` names no cause is isolated by variants: copies of the mod that each drop one content group (ideas, focus tree, events, history, AI strategy, the map change), each run the same way, with crash or no crash recorded per variant. Then split the guilty file by block. Change nothing before a variant result names the group.
+
 To learn what condition an engine error message checks, search the game executable for its exact text and read the strings around it; the condition is often narrower than the message suggests.
 
 ## 7. Report
 
-State the root cause with file and line evidence, the rung reached, what remains unproven, the fix (applied or proposed), and the regression check that covers it. If an indispensable input is missing, finish the independent work and list the question for the next batch (Upfront consultation in `CLAUDE.md`).
+A cause that no isolating run has confirmed is an assumption. Call it a suspect in the report, never the cause. State the root cause with file and line evidence, the rung reached, what remains unproven, the fix (applied or proposed), and the regression check that covers it. If an indispensable input is missing, finish the independent work and list the question for the next batch (Upfront consultation in `CLAUDE.md`).

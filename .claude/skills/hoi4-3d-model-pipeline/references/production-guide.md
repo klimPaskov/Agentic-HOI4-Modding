@@ -188,6 +188,8 @@ Do not create or submit a turnaround sheet, multi-view board, collage, side-prof
 
 Preflight the one input for silhouette, cropped parts, limb or component separation, dark gaps, strong shadows, alpha quality or background complexity, thin structures, painted details that may be mistaken for geometry, symmetry or asymmetry, unseen-side ambiguity, and source rights. The refinement may clarify or complete model readability and adapt production-facing presentation while preserving the selected traits and intended identity. Require explicit parent or user approval of the final image and source-to-refinement comparison before the first paid step. Keep the untouched source, final input, refinement prompt, processing record, comparison, and all checksums.
 
+Image models pull a non-human face toward a human one. Describe the non-human skull in the brief (brow, snout, jaw, tusks, eye depth) and check the result for it. Size the head and the defining weapon against body landmarks (shoulder, knee), because image models ignore numeric ratios.
+
 **Visual review.** The reference's visual preflight starts unreviewed: `init_pilot_jobs.py` writes `validation/reference_preflight.json` at `pending_review`, and nothing the job records counts as approval. The parent looks at the final image, then answers each check true or false (`single_subject`, `complete_silhouette`, `component_separation`, `neutral_background`, `no_multi_view_board`, `no_side_profile_sheet`) in a JSON file inside the repository, with an optional `notes` string, and records it:
 
 ```powershell
@@ -372,6 +374,8 @@ Treat the selected source exports, staged runtime copies, and active consumer fi
 ## Registration audit and in-game check
 
 Both belong to the parent. No agent starts HOI4 only to check or capture a model: the offline checks below and the review renders decide whether it works.
+
+Before wiring, compare a finished unit's size with the vanilla unit of its kind. A gun or vehicle far larger than vanilla's is a fault.
 
 **Static registration audit.** After the parent wires the mesh, animations, entity, unit sprite and `meshsettings`, run `py -3 -B .tools/audits/audit_asset_wiring_static.py --paths gfx interface common/units`. It reports `GFX-3D-*` errors for the mesh, animation, entity, unit sprite `<sprite>_entity`, `meshsettings` against the exported mesh, and textures. The handoff needs a run with no `GFX-3D-*` error.
 
