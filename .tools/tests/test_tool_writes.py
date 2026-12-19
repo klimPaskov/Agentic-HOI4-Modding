@@ -152,6 +152,7 @@ class HookTest(unittest.TestCase):
 			self.assertEqual(note["hookEventName"], "PostToolUse")
 			self.assertIn("The file is unchanged", note["additionalContext"])
 			self.assertIn("hand-edits.md", note["additionalContext"])
+			self.assertIn(".tools/report_fault.py", note["additionalContext"])
 
 	def test_a_refusal_names_its_status_and_code(self):
 		self.hook({"tool_name": EVENT_TOOL, "tool_input": {"relativePath": "common/national_focus/a.txt"},

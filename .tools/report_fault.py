@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""Report a tool fault upstream: draft an issue for the tool's own repository, find a duplicate, file it on the user's yes.
+
+	python -B .tools/report_fault.py --tool <name> --version <v> --asked "<what was asked>" --happened "<what happened>" --repro <file>
+	python -B .tools/report_fault.py ... --file --user-said "<the user's own yes>"   # create the issue or the comment
+
+Use it when a tool (HOI4 Agent Tools, hoi4-imagegen, HOI4 Live Tools, HOI4 Agentic Setup or this kit) refuses or fails
+something that should work, after you checked that your own input was right. Without `--file` it only prints: the
+repository the tool belongs to, an open issue that already reports the same fault (search by error code and key words
+through `gh`) or a new issue draft. Show that draft to the user. With `--file` it files the draft as a new issue, or as
+a comment on the duplicate, through the user's own `gh` sign-in. Without `gh` or a sign-in it prints a prefilled
+`issues/new` link for the user to open.
+
+Filing is public text posted from the user's account, so `--file` needs the user's yes in their own words
+(`--user-said`), unless the user turned on `"fault_reports_without_asking": true` in `~/.hoi4-agent/settings.json`
+(folder overridden by `HOI4_AGENT_HOME`). The default is off.
+
+The draft is refused while it holds an absolute path, a token-shaped string, or this workspace's mod name (the
+`name` of `descriptor.mod` and the folder name). Replace mod content with invented names of the same shape: a tag
+`ABC`, an event `example.1`, an idea `example_idea`.
+
+Exit codes: 0 printed or filed, 1 refused (private text, or filing without the user's yes), 2 bad input or `gh` failed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import urllib.parse
+from pathlib import Path
+from typing import Callable, List, Optional, Sequence, Tuple
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+KIT = "klimPaskov/Agentic-HOI4-Modding"
+AGENT_TOOLS = "klimPaskov/hoi4-agent-tools"
+IMAGEGEN = "klimPaskov/hoi4-imagegen-mcp"
+LIVE_TOOLS = "klimPaskov/HOI4-Live-Tools"
+SETUP = "klimPaskov/HOI4-Mod-Setup"
+REPOSITORIES = (KIT, AGENT_TOOLS, IMAGEGEN, LIVE_TOOLS, SETUP)
+
+# MCP server names as the clients register them (the part between `mcp__` and the tool name)
+SERVERS = {"hoi4_agent_tools": AGENT_TOOLS, "hoi4-agent-tools": AGENT_TOOLS, "hoi4_imagegen": IMAGEGEN,
+	"hoi4-imagegen": IMAGEGEN, "hoi4_live": LIVE_TOOLS, "hoi4-live": LIVE_TOOLS, "hoi4live": LIVE_TOOLS}
+# HOI4 Live Tools names that Agent Tools does not also have; a shared name needs the server prefix or --repo
+LIVE_ONLY = {"hoi4_advance", "hoi4_army", "hoi4_briefing", "hoi4_console", "hoi4_construction", "hoi4_decisions",
+	"hoi4_diplomacy", "hoi4_eval_effect", "hoi4_fire_event", "hoi4_focus", "hoi4_hover", "hoi4_journal", "hoi4_launch",
+	"hoi4_live_desktop", "hoi4_load", "hoi4_lock", "hoi4_logs", "hoi4_navy_air", "hoi4_new_game", "hoi4_ocr",
+	"hoi4_orders", "hoi4_politics", "hoi4_popups", "hoi4_production", "hoi4_research", "hoi4_save", "hoi4_save_query",
+	"hoi4_scenario", "hoi4_screen", "hoi4_screenshot", "hoi4_shutdown", "hoi4_smoke_namespace", "hoi4_state",
+	"hoi4_status", "hoi4_sweep_loc", "hoi4_telemetry", "hoi4_time"}
+SETUP_NAMES = {"setup", "hoi4-mod-setup", "hoi4 mod setup", "hoi4 agentic setup", "agentic setup"}
+
+ABSOLUTE_PATH = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]|(?<![\w.])(?:/Users/|/home/|/mnt/[a-z]/|/var/folders/|/private/|~/)"
+	r"|\\\\[A-Za-z0-9_.-]+\\")
+TOKEN = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}"
+	r"|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b")
+ERROR_CODE = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+){1,}\b")
+STOP_WORDS = {"the", "and", "that", "this", "with", "from", "when", "into", "what", "which", "would", "should", "could",
+	"there", "their", "were", "have", "been", "does", "only", "then", "than", "also", "still", "after", "before", "file",
+	"tool", "call", "said", "says", "answer", "answered", "returned", "result", "error"}
+
+Runner = Callable[[Sequence[str]], Tuple[int, str]]
+
+
+def run_command(arguments: Sequence[str]) -> Tuple[int, str]:
+	"""Run a command and return its exit code and output. Tests replace this to stand in for `gh`."""
+	try:
+		done = subprocess.run(list(arguments), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+	except (OSError, subprocess.TimeoutExpired) as problem:
+		return 127, str(problem)
+	return done.returncode, (done.stdout or "") + (done.stderr or "")
+
+
+def gh_available() -> bool:
+	return shutil.which("gh") is not None
+
+
+def repository_for(tool: str) -> Optional[str]:
+	"""The repository a tool belongs to, from its MCP server prefix or its name, or None when the name says nothing."""
+	name = tool.strip()
+	lowered = name.lower()
+	match = re.match(r"^mcp__([^_].*?)__(.+)$", name)
+	if match:
+		server = match.group(1).lower()
+		if server in SERVERS:
+			return SERVERS[server]
+		lowered = match.group(2).lower()
+	if lowered in SETUP_NAMES or "mod-setup" in lowered or "agentic setup" in lowered:
+		return SETUP
+	if re.match(r"^hoi4[._]image_", lowered) or "imagegen" in lowered:
+		return IMAGEGEN
+	if lowered.replace(".", "_") in LIVE_ONLY or "live-tools" in lowered or "live tools" in lowered:
+		return LIVE_TOOLS
+	if re.match(r"^hoi4[._][a-z_]+$", lowered) or "agent-tools" in lowered or "agent tools" in lowered:
+		return AGENT_TOOLS
+	if lowered.startswith((".tools/", "check.py", "learn.py", "kit", "hoi4-")) or lowered.endswith(".py"):
+		return KIT
+	return None
+
+
+def private_words(root: Path) -> List[str]:
+	"""This workspace's mod name: the descriptor's `name` and the folder name, which a public issue never carries."""
+	words: List[str] = []
+	descriptor = root / "descriptor.mod"
+	if descriptor.is_file():
+		found = re.search(r'^\s*name\s*=\s*"([^"]+)"', descriptor.read_text(encoding="utf-8-sig", errors="replace"), re.MULTILINE)
+		if found:
+			words.append(found.group(1).strip())
+	folder = root.name
+	if folder and len(folder) >= 4 and folder.lower() not in {"mod", "mods", "repo", "work", "project"}:
+		words.append(folder)
+	return [word for word in dict.fromkeys(words) if len(word) >= 4]
+
+
+def privacy_problems(text: str, root: Path) -> List[str]:
+	problems = []
+	path = ABSOLUTE_PATH.search(text)
+	if path:
+		problems.append(f"an absolute path (near `{text[path.start():path.start() + 24]}`): give a path relative to the mod, such as `events/example.txt`")
+	token = TOKEN.search(text)
+	if token:
+		problems.append(f"a token-shaped string ({len(token.group(0))} characters starting `{token.group(0)[:4]}`): remove it")
+	for word in private_words(root):
+		if re.search(re.escape(word), text, re.IGNORECASE) or re.search(re.escape(word.replace(" ", "")), text, re.IGNORECASE):
+			problems.append(f"this mod's name `{word}`: replace mod content with invented names of the same shape "
+				"(a tag `ABC`, an event `example.1`, an idea `example_idea`)")
+	return problems
+
+
+def search_terms(happened: str, asked: str) -> List[str]:
+	"""Error codes first, then the few longest distinctive words of what happened."""
+	codes = list(dict.fromkeys(ERROR_CODE.findall(happened + " " + asked)))
+	words = [word for word in re.findall(r"[A-Za-z][A-Za-z0-9_]{3,}", happened) if word.lower() not in STOP_WORDS and word not in codes]
+	ranked = sorted(dict.fromkeys(words), key=lambda word: (-len(word), word))[:4]
+	return codes[:2] + ranked
+
+
+def find_duplicate(repo: str, tool: str, terms: Sequence[str], run: Runner) -> Optional[dict]:
+	"""An open issue that reports the same fault: one that names the error code, else one that names the tool and a key word."""
+	if not terms:
+		return None
+	code_terms = [term for term in terms if ERROR_CODE.fullmatch(term)]
+	queries = [f'"{code}"' for code in code_terms] or [" ".join([tool.split("__")[-1], *terms[:2]])]
+	for query in queries:
+		status, output = run(["gh", "issue", "list", "--repo", repo, "--state", "open", "--search", query,
+			"--json", "number,title,url", "--limit", "5"])
+		if status != 0:
+			return None
+		try:
+			rows = json.loads(output or "[]")
+		except ValueError:
+			return None
+		if isinstance(rows, list) and rows and isinstance(rows[0], dict):
+			return rows[0]
+	return None
+
+
+def draft(tool: str, version: str, asked: str, happened: str, repro: str) -> Tuple[str, str]:
+	short = re.sub(r"\s+", " ", happened).strip()
+	short = short if len(short) <= 70 else short[:67].rstrip() + "..."
+	title = f"{tool.split('__')[-1]} {version}: {short}"
+	body = "\n".join([
+		"## Tool and version", "", f"`{tool.split('__')[-1]}` {version}, on {platform.system()}.", "",
+		"## What was asked", "", asked.strip(), "",
+		"## What happened", "", happened.strip(), "",
+		"## Minimal reproduction", "", "```", repro.strip(), "```", "",
+		"The reproduction uses invented names. Reported through the kit's `.tools/report_fault.py`.",
+	])
+	return title, body
+
+
+def comment_body(version: str, happened: str, repro: str) -> str:
+	return "\n".join([f"Seen again with {version}.", "", happened.strip(), "", "```", repro.strip(), "```"])
+
+
+def settings_allow_filing() -> bool:
+	home = Path(os.environ.get("HOI4_AGENT_HOME") or Path.home() / ".hoi4-agent")
+	try:
+		data = json.loads((home / "settings.json").read_text(encoding="utf-8"))
+	except (OSError, ValueError):
+		return False
+	return isinstance(data, dict) and data.get("fault_reports_without_asking") is True
+
+
+def new_issue_link(repo: str, title: str, body: str) -> str:
+	query = urllib.parse.urlencode({"title": title, "body": body})
+	return f"https://github.com/{repo}/issues/new?{query}"
+
+
+def file_report(root: Path, repo: str, title: str, body: str, duplicate: Optional[dict], comment: str, run: Runner) -> int:
+	if not gh_available() or run(["gh", "auth", "status"])[0] != 0:
+		target = f"{duplicate['url']} (add the comment below)" if duplicate else new_issue_link(repo, title, body)
+		print("report-fault: `gh` is not installed or not signed in, so nothing was filed. Give the user this link to file it:")
+		print(target)
+		if duplicate:
+			print(comment)
+		return 0
+	scratch = root / ".tmp" / "report-fault"
+	scratch.mkdir(parents=True, exist_ok=True)
+	text_file = scratch / "body.md"
+	text_file.write_bytes((comment if duplicate else body).encode("utf-8"))
+	if duplicate:
+		status, output = run(["gh", "issue", "comment", str(duplicate["number"]), "--repo", repo, "--body-file", str(text_file)])
+	else:
+		status, output = run(["gh", "issue", "create", "--repo", repo, "--title", title, "--body-file", str(text_file)])
+	text_file.unlink(missing_ok=True)
+	if status != 0:
+		print(f"report-fault: gh failed (exit {status}): {output.strip()[:300]}")
+		return 2
+	print(f"report-fault: filed {output.strip().splitlines()[-1] if output.strip() else ''}")
+	return 0
+
+
+def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, run: Optional[Runner] = None) -> int:
+	run = run or run_command
+	parser = argparse.ArgumentParser(prog="report_fault.py", description=(__doc__ or "").split("\n\n")[0])
+	parser.add_argument("--tool", required=True, help="the tool's name, with its MCP server prefix when it has one")
+	parser.add_argument("--version", required=True, help="the tool's version as the tool itself reports it")
+	parser.add_argument("--asked", required=True, help="what was asked of the tool, with invented names")
+	parser.add_argument("--happened", required=True, help="what the tool did, with its status and error code")
+	parser.add_argument("--repro", required=True, help="a file with the minimal reproduction (the call and the smallest input)")
+	parser.add_argument("--repo", choices=REPOSITORIES, help="the repository, when the tool's name does not say it")
+	parser.add_argument("--file", action="store_true", help="file the draft (needs --user-said or the setting)")
+	parser.add_argument("--user-said", default="", help="the user's own words agreeing to file this report")
+	arguments = parser.parse_args(argv)
+
+	repro_path = Path(arguments.repro)
+	if not repro_path.is_file():
+		print(f"report-fault: no reproduction file: {arguments.repro}")
+		return 2
+	repro = repro_path.read_text(encoding="utf-8-sig", errors="replace")
+	repo = arguments.repo or repository_for(arguments.tool)
+	if repo is None:
+		print(f"report-fault: `{arguments.tool}` names no known tool; pass --repo, one of: {', '.join(REPOSITORIES)}")
+		return 2
+	text = "\n".join([arguments.tool, arguments.version, arguments.asked, arguments.happened, repro])
+	problems = privacy_problems(text, root)
+	if problems:
+		print("report-fault: REFUSED, the report holds private text. Fix it and run again:")
+		for problem in problems:
+			print(f"  - {problem}")
+		return 1
+
+	title, body = draft(arguments.tool, arguments.version, arguments.asked, arguments.happened, repro)
+	comment = comment_body(arguments.version, arguments.happened, repro)
+	duplicate = find_duplicate(repo, arguments.tool, search_terms(arguments.happened, arguments.asked), run) if gh_available() else None
+	print(f"report-fault: repository {repo}")
+	if duplicate:
+		print(f"report-fault: an open issue already reports this: #{duplicate.get('number')} {duplicate.get('title')} {duplicate.get('url')}")
+		print("report-fault: add this comment to it instead of opening a second issue:\n")
+		print(comment)
+	else:
+		print("report-fault: no open duplicate found" + ("" if gh_available() else " (gh is not installed, so none was searched)") + ". Draft:\n")
+		print(f"Title: {title}\n")
+		print(body)
+	print()
+	if not arguments.file:
+		print("report-fault: show this draft to the user. File it only on their yes: run again with --file --user-said \"<their words>\".")
+		return 0
+	if not arguments.user_said.strip() and not settings_allow_filing():
+		print("report-fault: REFUSED to file: the user has not said yes. Show the draft and pass their words with --user-said, "
+			"or the user turns on \"fault_reports_without_asking\": true in ~/.hoi4-agent/settings.json.")
+		return 1
+	return file_report(root, repo, title, body, duplicate, comment, run)
+
+
+if __name__ == "__main__":
+	os.environ.setdefault("PYTHONUTF8", "1")
+	sys.exit(main())

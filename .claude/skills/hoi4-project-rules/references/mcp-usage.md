@@ -47,6 +47,7 @@ Use a route only when the connected server advertises it, and read its live sche
 - `hoi4.error_log`: only for user-supplied or explicitly requested logs. Never seek logs during ordinary issue review.
 - Scope every Agent Tools call to one file (`relativePath`) or one tree. A call with no scope covers the whole workspace, and with the game folder loaded that is every base-game tree.
 - A write or rewrite whose `status` is not `ok`, or whose target file is unchanged, is a refusal. Write nothing that depends on it (localisation for a focus that was never written), fix what the refusal code names and call the tool again.
+- A tool that refuses or fails something that should work, after you checked your own input, is a fault to report upstream. Run `python -B .tools/report_fault.py` (tool, version, what was asked, what happened, a reproduction with invented names). It finds the repository and an open duplicate and prints a draft. Show the draft to the user and file it with `--file` only on their yes, unless they turned on filing without asking.
 - A render or inspect tool can answer `ok` on broken input (no file scope, a window with no view). Look at what it returned and check it shows the thing you changed.
 - Keep continuation URIs, source revisions, coverage and unresolved findings from final results.
 
