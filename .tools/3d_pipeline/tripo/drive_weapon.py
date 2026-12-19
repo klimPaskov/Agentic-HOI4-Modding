@@ -233,6 +233,103 @@ SHIELD_LIE_SHARE = 0.04
 SHIELD_ARM_FORWARD = {"idle": 35.0, "move": 35.0, "attack": 40.0, "defend": 45.0, "retreat": 20.0, "death": 20.0}
 
 
+# A one-handed cut by rule, over the attack's body: (share of the clip, upper arm's angle from straight down toward the front, elbow bend).
+# Tripo's chop is made for an empty hand and has no wind-up, so the weapon arm is posed here: raised over the shoulder with the forearm
+# folded back in the first third, cut down through the middle, held, and given back to the clip's own arm at the end.
+CUT_KEYS = ((0.0, None, None), (0.1, 120.0, 70.0), (0.25, 165.0, 115.0), (0.42, 55.0, 10.0), (0.65, 45.0, 20.0), (1.0, None, None))
+CUT_LEAD = 25.0
+CUT_OUT = 15.0  # the arm leans out to its own side by this much, so it clears the head on the way up
+
+
+def arm_subtree(rig, top):
+    """Joint indices of node `top` and everything below it."""
+
+    node_to_joint = {n: j for j, n in enumerate(rig.joints)}
+    below, stack = [], [top]
+    while stack:
+        n = stack.pop()
+        if n in node_to_joint:
+            below.append(node_to_joint[n])
+        stack.extend(rig.nodes[n].get("children", []))
+    return np.array(below)
+
+
+def rotate_about(Wt, joints, R, pivot):
+    S = np.eye(4)
+    S[:3, :3], S[:3, 3] = R, pivot - R @ pivot
+    out = Wt.copy()
+    out[joints] = np.einsum("ij,kjl->kil", S, Wt[joints])
+    return out
+
+
+class Cut:
+    """Poses the weapon arm for a one-handed cut by `CUT_KEYS`, layered on the attack clip's body."""
+
+    def __init__(self, rig, hand, side):
+        names = {n.get("name", "").split(":")[-1]: i for i, n in enumerate(rig.nodes)}
+        upper, fore = hand.replace("Hand", "Arm"), hand.replace("Hand", "ForeArm")
+        self.ok = all(n in names for n in (upper, fore, hand, "Hips"))
+        if not self.ok:
+            return
+        node_to_joint = {n: j for j, n in enumerate(rig.joints)}
+        self.ai, self.fi, self.hi = (rig.joints.index(names[n]) for n in (upper, fore, hand))
+        self.hips = rig.joints.index(names["Hips"])
+        self.up_tree, self.fore_tree = arm_subtree(rig, names[upper]), arm_subtree(rig, names[fore])
+        parent = next(i for i, n in enumerate(rig.nodes) if names[upper] in n.get("children", []))
+        self.pi = node_to_joint[parent]
+        self.nodes = {"upper": names[upper], "fore": names[fore]}
+        self.W0 = rig.joint_worlds({})
+        self.side = side
+
+    def at(self, s):
+        """(weight, upper arm angle, elbow bend) at share `s` of the clip."""
+
+        for (s0, a0, b0), (s1, a1, b1) in zip(CUT_KEYS, CUT_KEYS[1:]):
+            if s <= s1:
+                x = smooth((s - s0) / max(s1 - s0, 1e-9))
+                if a0 is None:
+                    return x, a1, b1
+                if a1 is None:
+                    return 1 - x, a0, b0
+                return 1.0, a0 + (a1 - a0) * x, b0 + (b1 - b0) * x
+        return 0.0, 0.0, 0.0
+
+    def dirn(self, Wt, deg):
+        """The direction `deg` degrees from straight down toward the unit's front, leaning out to the arm's side by `CUT_OUT`."""
+
+        f = unit((Wt[self.hips][:3, :3] @ np.linalg.inv(self.W0[self.hips][:3, :3]) @ FRONT) * [1, 0, 1])
+        out = unit(np.cross(UP, f)) * (np.sign(self.side) or 1.0)
+        r = np.radians(deg)
+        return unit(-UP * np.cos(r) + f * np.sin(r) + out * np.tan(np.radians(CUT_OUT)))
+
+    def weapon(self, d, Wt, s):
+        """The weapon carried on from the forearm, its head `CUT_LEAD` degrees further down the cut: back down behind the shoulder in
+        the wind-up, out ahead of the fist at the blow. Keeping the picture's angle to the forearm (a weapon held upright at the side)
+        pointed the head back at the body at the blow."""
+
+        w, a, b = self.at(s)
+        f, R_yaw = d.turn(Wt)
+        return w, rot_between(R_yaw @ d.head_up, self.dirn(Wt, a + b - CUT_LEAD)) @ R_yaw
+
+    def pose(self, Wt, s):
+        w, a, b = self.at(s)
+        if w <= 0:
+            return Wt
+
+        def dirn(deg):
+            return self.dirn(Wt, deg)
+
+        shoulder = Wt[self.ai][:3, 3]
+        R1 = slerp(np.eye(3), rot_between(Wt[self.fi][:3, 3] - shoulder, dirn(a)), w)
+        W1 = rotate_about(Wt, self.up_tree, R1, shoulder)
+        elbow = W1[self.fi][:3, 3]
+        R2 = slerp(np.eye(3), rot_between(W1[self.hi][:3, 3] - elbow, dirn(a + b)), w)
+        return rotate_about(W1, self.fore_tree, R2, elbow)
+
+    def tracks(self, Wt, W2):
+        return {"upper": np.linalg.inv(Wt[self.pi]) @ W2[self.ai], "fore": np.linalg.inv(W2[self.ai]) @ W2[self.fi]}
+
+
 class ShieldDriver:
     """A shield cut onto its own bone `Shield` under the other hand (`split_weapon.py --cut-shield`). Bound to the hand it took the empty
     arm's turn and read as a tray carried flat before the chest, edge-on to the enemy. Here it stays where the hand carries it, upright,
@@ -623,11 +720,21 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
         end = float(times[-1]) if len(times) else 0.0
         tracks = tracks_by[name]
         T, Q = [], []
+        cut = Cut(rig, hand, d.side) if role == "attack" and not polearm else None
+        cut = cut if cut is not None and cut.ok and end > 0 else None
+        arm_T = {"upper": [], "fore": []}
+        arm_Q = {"upper": [], "fore": []}
         base = (lambda Wt, role=role: d.hold(Wt, ROLE_LEAN.get(role, ROLE_LEAN["idle"]))) if polearm else d.picture
         tip = weapon_clearance(d, rig, tracks, times, base) if role in HELD_ROLES else np.zeros(len(times))
         report_tip = float(tip.max()) if len(tip) else 0.0
         for k, t in enumerate(times):
             Wt = rig.joint_worlds(rig.pose_for(tracks, float(t)))
+            if cut is not None:
+                W2 = cut.pose(Wt, float(t) / end)
+                for key, L in cut.tracks(Wt, W2).items():
+                    arm_T[key].append(L[:3, 3])
+                    arm_Q[key].append(quat(L[:3, :3]))
+                Wt = W2
             if role == "death" and k >= release_frame:
                 L = np.linalg.inv(Wt[d.hi]) @ Wt[d.wj]  # the split stage's drop, unchanged
                 T.append(L[:3, 3])
@@ -638,7 +745,10 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
             if role == "attack" and end > 0:
                 s = float(t) / end
                 w = smooth(s / BLEND_SHARE) * (1 - smooth((s - (1 - BLEND_SHARE)) / BLEND_SHARE))
-                A = d.level(Wt) if polearm else d.swing(Wt)
+                if cut is not None:
+                    w, A = cut.weapon(d, Wt, s)
+                else:
+                    A = d.level(Wt) if polearm else d.swing(Wt)
                 R = slerp(R, A, w) if 0 < w < 1 else (A if w >= 1 else R)
             if role == "death":
                 P = d.lane(Wt, P, DEATH_LANE_SHARE)
@@ -658,11 +768,19 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
             if Q[i] @ Q[i - 1] < 0:
                 Q[i] = -Q[i]
         write_track(doc, blob, anim, dense, d.weapon_node, np.array(T), Q)
+        if cut is not None:
+            for key in ("upper", "fore"):
+                AQ = np.array(arm_Q[key])
+                for i in range(1, len(AQ)):
+                    if AQ[i] @ AQ[i - 1] < 0:
+                        AQ[i] = -AQ[i]
+                write_track(doc, blob, anim, dense, cut.nodes[key], np.array(arm_T[key]), AQ)
         if sd is not None:
             arm = shield_track(sd, rig, tracks, times, role, release_frame)
             for key, node in (("upper", sd.nodes["upper"]), ("fore", sd.nodes["fore"]), ("hand", sd.nodes["hand"]), ("shield", sd.node)):
                 write_track(doc, blob, anim, dense, node, *arm[key])
-        report["clips"][name] = {"role": role, "frames": len(times), "shield": sd is not None, "tip_out_max": round(report_tip, 1)}
+        report["clips"][name] = {"role": role, "frames": len(times), "shield": sd is not None, "tip_out_max": round(report_tip, 1),
+                                 "cut_by_rule": cut is not None}
     G.write_glb(out, doc, blob)
     return report
 
