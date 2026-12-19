@@ -994,6 +994,8 @@ The split route does not fix a bow or any weapon whose parts lie along the legs 
 1. The bow is held out from the body in the off hand, its limbs clear of the legs and chest by at least a hand's width, never across the chest or against a thigh, and the string hand is empty and open.
 2. The quiver sits high on the back as part of the body, and any cloak or cape ends at the shoulders or the hips, never below.
 
+A long cloak cannot be cured by weights. Skinned to the hips, spine and shoulders only, its arm and leg weights removed, a ranger's cloak stretched about half as much (14% in the shot, 12% in the death, against 26% and 25%) and the legs no longer came through it in the shot, but it still failed TRIPO-CLOAK-STRETCH, and in the kneeling shot it hung stiff from the back through the ground. Averaging the weights across the seam pulled the leg weights back in and stretched it more. Give a unit a short shoulder cape in the picture instead.
+
 `grip_weapon.py` refuses a hand whose finger has no skin of its own near its bones and names the finger. A body made with the weapon in its hand and then cut apart with Segment has a fist in one piece, so the stage has nothing to curl. Use this route for such a body, or make the body again with open, empty hands.
 
 **When the redraw drifts, stop redrawing.** An image tool redraws the whole figure for every edit, so taking the weapon out of the hand can move other parts away from the passed art. On a total conversion mod's giant (2026-11-27) four redraws each failed a fresh picture review on something new: shorter arms, redder skin, a bodybuilder's chest, a shrunken cloak, blond hair. When the empty-hands picture fails the picture review twice and each redraw drifts, make no further redraw:
