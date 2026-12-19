@@ -74,7 +74,7 @@ BLEND_MIN_RINGS = 4
 # angel_a, 2026-11-23: blends of 1, 2, 3 and 5 times that bone gave 19.9%, 6.2%, 2.2% and 4.1%).
 BLEND_THICKNESS_FACTOR = 6.0
 # A membrane wing blends into the back over this many times that length. Tripo binds the back round the wing roots to the shoulders, and the
-# same swing spread over one bone stretched it: the ZIN devil's roots read 7.3% of their edges stretched in the attack, 5.5% in the move
+# same swing spread over one bone stretched it: a total conversion mod's devil's roots read 7.3% of their edges stretched in the attack, 5.5% in the move
 # and 5.7% in the retreat (limit 5%, TRIPO-WING-ROOT-STRETCH), and 3.5%, 2.3% and 3.9% at 1.5 times, with the mesh's deformed edges down in
 # the attack, move, retreat and idle. The demon's fell in four of five clips (root 2.4% to 0.2% in the idle, 2.0% to 0.3% in the retreat,
 # 11 to 13 deformed edges in the move). Both measured 2026-12-04 by writing the planned weights onto the exported mesh and running the
@@ -1266,7 +1266,7 @@ WING_ROLES: Dict[str, Dict[str, float]] = {
 }
 WING_DEFAULT_ROLE = "idle"
 # A job may change these settings of one role for its own unit (`"chains": [{"region": "wings", "roles": {"retreat": {"lower": 0}}}]`,
-# passed to the prepare stage as `--wing-role retreat:lower=0`). The ZIN devil's wings span 2.8 times his height, and his folded retreat
+# passed to the prepare stage as `--wing-role retreat:lower=0`). A total conversion mod's devil's wings span 2.8 times his height, and his folded retreat
 # wing at the kit's `lower` 30 hung over his arm and head from the side (TRIPO-WING-FRONT, 17.8% replayed on run devil_g's dump, 13.6% at
 # `lower` 0). The kit's table stays as reviewed for every other unit.
 WING_ROLE_KEYS = ("fold", "flap", "lower")
@@ -1921,7 +1921,7 @@ def sheet_rise_turns(directions: np.ndarray, rest_direction: np.ndarray, up: np.
 
 
 # Round devil (2026-11-24): a membrane wing is capped as one sheet. `capped_rise` turned each bone down on its own against its own rest
-# elevation. On the ZIN devil, whose wings span 1.45 times his body's height, the chains of one wing stand from 30 degrees above level
+# elevation. On a total conversion mod's devil, whose wings span 1.45 times his body's height, the chains of one wing stand from 30 degrees above level
 # to hanging down, so a torso turn took some bones past their cap and left their neighbours: the membrane between them tore. Replayed on
 # run devil_f (tripo/chain_replay.py), the attack's wing stretch fell from 11.9% to 0.4% without the per-bone cap. The review that set the
 # cap judged the wing's mean direction (`WING_RISE_MAX`), so the cap now reads that and turns the whole wing down by the excess.

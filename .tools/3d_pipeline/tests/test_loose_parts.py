@@ -104,7 +104,7 @@ def findings(extra, collision=None, prop=None):
 
 def polearm(bone: str, shift: float = 0.0):
     """A polearm in pieces, all bound wholly to `bone`: a grip at the left thigh, a shaft, a band set
-    2.5 % of the height off the shaft, and a spike that sits beside the head at rest (ZIN's halberd)."""
+    2.5 % of the height off the shaft, and a spike that sits beside the head at rest (a total conversion mod's halberd)."""
 
     skin = [(bone, 1.0)]
     x = 0.20 + shift

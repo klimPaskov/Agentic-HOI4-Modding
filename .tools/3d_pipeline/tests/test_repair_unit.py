@@ -166,7 +166,7 @@ class RepairInBlender(unittest.TestCase):
 
     def test_holes_wind_the_cap_like_its_neighbours_and_leave_the_collision_box(self) -> None:
         # Recalculating the whole capped part turned every old face of an inside-out shell and left their
-        # stored normals pointing backwards; the ZIN Guild Workshop's repair did that to 0.75 % of its surface.
+        # stored normals pointing backwards; a total conversion mod's Guild Workshop's repair did that to 0.75 % of its surface.
         with tempfile.TemporaryDirectory() as folder:
             unit = Path(folder) / "building"
             unit.mkdir()

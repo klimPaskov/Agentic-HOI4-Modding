@@ -5,7 +5,7 @@ Coordinates are the working frame of `quadruped_layout.py`: +Z up, the ground at
 
 A Smart Mesh animal is dozens of loose shells (hooves, ties, hair wisps), and `quadruped_layout.skin_weights` skins each vertex by where it
 lies, not by which skin it belongs to. A hair wisp at the tail's tip that lies beside a hind hoof then follows the hind leg, and the leg
-swings it away from the tail (the ZIN lancer's horse, 2026-12-10). Two things fix that. `unify_limbs` runs on every model and makes each loose piece follow one limb. A job rule says which bone a piece follows when the
+swings it away from the tail (a total conversion mod's lancer's horse, 2026-12-10). Two things fix that. `unify_limbs` runs on every model and makes each loose piece follow one limb. A job rule says which bone a piece follows when the
 automatic step cannot know:
 
     "tripo": {"bind_parts": [{"box": {"x": [0.05, 0.2], "y": [0.3, 0.5], "z": [0.0, 0.25]}, "bone": "Tail_03"}], "bind_parts_reason": "..."}
@@ -172,7 +172,7 @@ def unify_limbs(points: np.ndarray, triangles: np.ndarray, names: List[str], ind
     the nearest vertex of the piece that is on the piece's own limb.
 
     The weights go by where a vertex lies, so a tail's end that hangs beside a hind leg was skinned to the leg. The leg swing then tore
-    that end from the rest of the tail (the ZIN lancer's horse, UNIT-LOOSE-PART, 2026-12-10). A piece's limb is the one holding most of its
+    that end from the rest of the tail (a total conversion mod's lancer's horse, UNIT-LOOSE-PART, 2026-12-10). A piece's limb is the one holding most of its
     weight (the tail, a leg). Body bones (Pelvis, Spine, Chest, the neck) count for no limb but do count in the whole, so barding or a mane
     that lies mostly on the body is left as it is. The largest piece (the body) is never touched."""
 

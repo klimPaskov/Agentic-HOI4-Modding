@@ -1,5 +1,5 @@
 """The grip fix (lib/grip_fix.py, tripo/grip_fix.py) on a synthetic Tripo-style unit written as a real .mesh: a mitten hand curled along a haft,
-the weapon on its own `Weapon` bone under the hand and held near its head, as the ZIN hobgoblin was (2026-12-04). No Blender."""
+the weapon on its own `Weapon` bone under the hand and held near its head, as a total conversion mod's hobgoblin was (2026-12-04). No Blender."""
 
 from __future__ import annotations
 

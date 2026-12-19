@@ -3,7 +3,7 @@
 Every stage command (`check_unit_files.py`, `repair_unit.py`, `review_unit.py`, `measure_body.py`, and the
 Meshy stages of `run_pilot.py`) can write the same shape:
 
-    {"stage": "check", "ok": false, "verdict": "fail", "unit": "zin_yeti_band",
+    {"stage": "check", "ok": false, "verdict": "fail", "unit": "tcm_yeti_band",
      "outputs": {...}, "sheets": [...], "checklist": "...", "findings": [...],
      "escalate": null, "next": ["py -3.13 -B .tools/3d_pipeline/repair_unit.py ..."]}
 

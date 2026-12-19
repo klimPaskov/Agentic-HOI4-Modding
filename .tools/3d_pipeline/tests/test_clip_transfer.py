@@ -22,7 +22,7 @@ from lib import clip_transfer as C
 
 
 def renamed_copy(source: Path, target: Path) -> None:
-    """The same GLB with every Left and Right joint name swapped: its sides named the wrong way round, as Tripo named the ZIN devil's."""
+    """The same GLB with every Left and Right joint name swapped: its sides named the wrong way round, as Tripo named a total conversion mod's devil's."""
 
     data = source.read_bytes()
     length = struct.unpack("<I", data[12:16])[0]

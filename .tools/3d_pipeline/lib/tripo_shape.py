@@ -23,7 +23,7 @@ MIN_IOU = 0.97
 MAX_GAP = 0.02
 # A shell the source already held apart (a chimney cap on its pots, a hanging sign) keeps its gap through a reduction,
 # give or take the welding of its corners. The gap counts only when the reduction widened it by more than this share
-# of the length: the ZIN Guild Workshop's cap read 7.1 % before and 7.2 % after, with nothing moved (2026-11-23).
+# of the length: a total conversion mod's Guild Workshop's cap read 7.1 % before and 7.2 % after, with nothing moved (2026-11-23).
 GAP_GROWTH = 0.005
 MASK_SIZE = 384
 TOLERANCE_PIXELS = 1

@@ -123,7 +123,7 @@ class Blow(ArmedBiped):
 
     def test_no_bone_snaps_between_two_frames(self) -> None:
         """The keys are solved on scratch frames of the clip. A scratch frame left posed got its torso lean twice and snapped about 30
-        degrees in one frame on the ZIN goblin."""
+        degrees in one frame on a total conversion mod's goblin."""
 
         from lib import tripo_pose
 
@@ -141,7 +141,7 @@ class Blow(ArmedBiped):
 
     def test_the_torso_turns_into_the_blow_smoothly(self) -> None:
         """The torso keyed with the four-frame stroke threw the upper body round 46 degrees in four frames (17.8 a frame), which read as a
-        cut to a profile view at game size (the ZIN goblin, 2026-12-04). Smoothed, it turned 3.9 a frame."""
+        cut to a profile view at game size (a total conversion mod's goblin, 2026-12-04). Smoothed, it turned 3.9 a frame."""
 
         from lib import tripo_pose
 

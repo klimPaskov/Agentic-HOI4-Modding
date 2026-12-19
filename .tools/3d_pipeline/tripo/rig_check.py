@@ -2,7 +2,7 @@
 
     py -3.13 -B .tools/3d_pipeline/tripo/rig_check.py <rigged.glb> [--json out.json]
 
-Large wings can make Tripo's auto-rig place the arm chain wrong. On the ZIN devil (2026-11-22, after Tripo's "Not Ready for Auto-Rigging"
+Large wings can make Tripo's auto-rig place the arm chain wrong. On a total conversion mod's devil (2026-11-22, after Tripo's "Not Ready for Auto-Rigging"
 dialog) the shoulder, upper arm, forearm and wrist joints sat close together high on the chest, and the hand joint with its finger joints
 carried both whole wings and the real arms: no vertex at all was bound to a forearm. The route then reads the wing as an arm and finds no
 wing, and every clip moves the wings with the hands. No later step repairs such a rig, so check it before paying for clips or running Blender.

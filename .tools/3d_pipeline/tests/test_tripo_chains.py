@@ -954,7 +954,7 @@ class RoundFourRules(unittest.TestCase):
         np.testing.assert_allclose(C.unit(lowered - (lowered @ UP) * UP), C.unit(risen - (risen @ UP) * UP), atol=1e-9)
 
     def test_a_leaning_membrane_wing_keeps_its_fan_under_the_sheet_cap(self) -> None:
-        # Two chains of one wing at very different elevations (the ZIN devil's wings: chains from 30 degrees above level to hanging down).
+        # Two chains of one wing at very different elevations (a total conversion mod's devil's wings: chains from 30 degrees above level to hanging down).
         # Under a lean the per-bone cap stopped the high chain and let the low one rise, so the angle between them changed and the
         # membrane tore. The sheet cap turns both by one rotation, so the angle between the chains stays as the pose made it.
         lateral = np.cross(UP, FRONT)

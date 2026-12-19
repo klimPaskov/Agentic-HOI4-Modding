@@ -149,7 +149,7 @@ class OutsideRegistry(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_release_gives_back_only_the_holders_own_claim(self):
-        # A worker claimed a clip, then the intake refused it (hip travel over 0.1, zin_demon 2026-11-23): it gives the clip back.
+        # A worker claimed a clip, then the intake refused it (hip travel over 0.1, tcm_demon 2026-11-23): it gives the clip back.
         A.claim(self.registry, "demon", {"retreat": "flee_02", "defend": "A tall winged demon is struck in the chest"})
         A.claim(self.registry, "late_unit", {"retreat": "flee_02"})  # held: nothing is written for late_unit
         reg = str(self.registry)

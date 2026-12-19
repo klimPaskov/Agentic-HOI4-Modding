@@ -1,6 +1,6 @@
 """Plant a boot on the ground when a Tripo death ends with both feet in the air (TRIPO-DEATH-FEET).
 
-The ZIN goblin's made death (2026-11-29) lay face down with both boots 3.0% of the height above the ground for the last 15 frames, the lower one
+A total conversion mod's goblin's made death (2026-11-29) lay face down with both boots 3.0% of the height above the ground for the last 15 frames, the lower one
 too, while the legs' settle (`tripo_pose.settle_death_legs`) could not take its turn further without kicking a boot up (TRIPO-DEATH-LEG-KICK).
 The check judges the lowest foot vertex of the two boots, so one boot on the ground answers it, and a lying body's leg turned a few degrees about
 its hip, pitched down about the horizontal line square to the leg, puts a boot there: the foot lowers by the leg's horizontal reach times the angle.

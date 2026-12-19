@@ -97,7 +97,7 @@ class PresetFile(unittest.TestCase):
         """D-134: the presets and Canvas workflows are general, one per unit type, never per creature. A creature's or a mod's own
         wording (its name, its canon, its prompts) belongs in that mod's job files. size_vs_horse is the kit's own size measure."""
         names = ("goblin", "orc", "ogre", "troll", "dwarf", "demon", "devil", "angel", "dragon", "griffin", "zombie", "golem", "yeti",
-                 "kror", "zin", "elephant", "camel", "wolf")
+                 "elephant", "camel", "wolf")
         for path in (P.PRESETS, P.WORKFLOWS, PIPELINE_ROOT / "tripo" / "tripo_canvas.js"):
             words = set(re.findall(r"[a-z]+", path.read_text(encoding="utf-8").lower()))
             self.assertEqual(sorted(words & set(names)), [], path.name)

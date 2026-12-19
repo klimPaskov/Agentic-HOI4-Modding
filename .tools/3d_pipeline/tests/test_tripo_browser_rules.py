@@ -35,7 +35,7 @@ class TripoBrowserRules(unittest.TestCase):
 
 class RedrawDrift(unittest.TestCase):
     """An armed unit whose empty-hands redraw keeps drifting from the passed art is modelled from that art, and the weapon is taken off in
-    Tripo (2026-11-27, four redraws of a ZIN giant each failed review on something new). The card and the docs both say when to stop."""
+    Tripo (2026-11-27, four redraws of a total conversion mod's giant each failed review on something new). The card and the docs both say when to stop."""
 
     def test_the_card_and_the_docs_say_when_to_stop_redrawing(self) -> None:
         card = (DOC.parents[1] / ".tools" / "3d_pipeline" / "tripo" / "CARD_TEMPLATE.md").read_text(encoding="utf-8")

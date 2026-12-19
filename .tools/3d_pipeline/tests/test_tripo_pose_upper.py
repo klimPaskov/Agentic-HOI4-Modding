@@ -110,7 +110,7 @@ class StanceTwistTracks(unittest.TestCase):
         self.assertFalse(np.isnan(self.tracks(pitch=25.0)[1]))
 
     def test_a_hoof_turned_about_the_up_axis_is_read_by_the_hip_line(self) -> None:
-        """Tripo's clips turned the ZIN devil's hooves about 180 degrees. A foot that far off the hip line is read by the hips."""
+        """Tripo's clips turned a total conversion mod's devil's hooves about 180 degrees. A foot that far off the hip line is read by the hips."""
 
         angle = math.radians(50.0)
         left = np.array([[-1.0, 1.0, 0.0], [-math.cos(angle), 1.0, math.sin(angle)]])

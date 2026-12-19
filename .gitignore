@@ -66,3 +66,5 @@
 
 # 3D job registry, job folders and pictures (private pictures must never be committed)
 /docs/assets/hoi4_3d_model_jobs/
+# Private mod names checked by scripts/check_private_words.py on this machine only.
+scripts/private_words.local.txt
