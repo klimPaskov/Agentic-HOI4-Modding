@@ -22,16 +22,35 @@ Exit codes: 0 done or nothing to do, 2 bad input.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import os
 import re
 import sys
 from pathlib import Path
 from typing import List, Optional, Sequence
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # `lib` resolves when a caller loads this file by path
+def _kit_helper(name: str):
+	"""Load `lib/<name>.py` beside this file under a name no host project uses.
 
-from lib import usage_record
-from lib.kit_identity import kit_version, semver_or_zero
+	A host that embeds this tool can already hold its own module called `lib`
+	(a Windows virtual environment has a `Lib` folder too), so a plain
+	`from lib import ...` could pick up the wrong code.
+	"""
+	unique = f"hoi4kit_{name}"
+	if unique not in sys.modules:
+		spec = importlib.util.spec_from_file_location(unique, Path(__file__).resolve().parent / "lib" / f"{name}.py")
+		if spec is None or spec.loader is None:
+			raise ImportError(f"kit helper lib/{name}.py not found")
+		module = importlib.util.module_from_spec(spec)
+		sys.modules[unique] = module
+		spec.loader.exec_module(module)
+	return sys.modules[unique]
+
+
+usage_record = _kit_helper("usage_record")
+_identity = _kit_helper("kit_identity")
+kit_version = _identity.kit_version
+semver_or_zero = _identity.semver_or_zero
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TOOL_NAME = re.compile(r"^hoi4[._][a-z_]+$")
