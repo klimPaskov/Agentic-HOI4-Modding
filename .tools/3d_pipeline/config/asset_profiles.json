@@ -165,7 +165,7 @@
       },
       "texture_max_dimension": 1024,
       "triangle_range": {
-        "preferred_min": 12000,
+        "preferred_min": 8000,
         "preferred_max": 50000,
         "hard_max": 90000,
         "working_triangle_target": 21000
