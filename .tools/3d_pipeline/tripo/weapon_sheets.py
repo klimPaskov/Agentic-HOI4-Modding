@@ -259,6 +259,21 @@ def reference_maps(mesh: Path) -> Dict:
             "specular": specular or review_unit.specular_maps(mesh.resolve())}
 
 
+PREVIEW_MAX_FILL = 0.95  # the share of the frame a unit's rest pose may fill before the preview frame widens (vanilla infantry at 0.8 fills 0.86)
+
+
+def preview_widen(folder: Path, entity_scale: float) -> float:
+    """How much the preview frame widens so a unit larger than the game's designer frame shows whole: 1.0 when its rest pose fills at most
+    `PREVIEW_MAX_FILL` of the frame. Both rows widen by the same factor, so the unit's size beside vanilla stays true; the label says so,
+    because the game's own designer crops such a unit."""
+
+    meshes = sorted(folder.glob("*.mesh"))
+    if not meshes:
+        return 1.0
+    width, height = designer_preview.frame_fill(pdx_deform.load_mesh(meshes[0]).positions, entity_scale)
+    return max(1.0, max(width, height) / PREVIEW_MAX_FILL)
+
+
 def preview_sheet(folder: Path, out: Path) -> Path:
     """Every clip at the size of the game's designer preview, where a player watches a unit's animations (D-140): six frames each, in tiles
     `designer_preview.PREVIEW_PX` square, drawn with the designer's camera at the unit's entity scale. The first row is the class's vanilla
@@ -268,12 +283,15 @@ def preview_sheet(folder: Path, out: Path) -> Path:
     view = {"designer": list(designer_preview.VIEW)}
     size = designer_preview.PREVIEW_PX
     reference = settings["reference"]
-    ref_index = render_tiles(reference.parent, out, [], 1, ["designer"], view, size, 1.0, ortho=designer_preview.ortho_for(settings["reference_scale"]),
+    widen = preview_widen(folder, settings["entity_scale"])
+    ref_index = render_tiles(reference.parent, out, [], 1, ["designer"], view, size, 1.0, ortho=designer_preview.ortho_for(settings["reference_scale"]) * widen,
                              tiles_name="preview_reference_tiles", reference=reference_maps(reference))
-    index = render_tiles(folder, out, [], 6, ["designer"], view, size, 1.0, ortho=designer_preview.ortho_for(settings["entity_scale"]),
+    index = render_tiles(folder, out, [], 6, ["designer"], view, size, 1.0, ortho=designer_preview.ortho_for(settings["entity_scale"]) * widen,
                          tiles_name="preview_tiles")
     names = [c["name"] for c in index["clips"] if c["name"] != "rest"]
     label = f"vanilla {reference.stem} (scale {settings['reference_scale']:g}), the same camera"
+    if widen > 1.0:
+        label += f", frame widened {widen:.2f}x: the unit overflows the game's designer frame, which crops it"
     top = sheet(ref_index, out / "preview_reference_tiles", ["designer"], ["rest"], lambda n, f, v: label)
     body = sheet(index, out / "preview_tiles", ["designer"], names, lambda n, f, v: f"frame {f}")
     image = Image.new("RGB", (max(top.width, body.width), top.height + body.height), (30, 30, 30))
