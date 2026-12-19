@@ -53,3 +53,12 @@ Methods, inputs and background work:
 - When a method fails its review twice, do not try it a third time. List the alternatives, put the tool's own features before your own repairs, try two to four side by side on one subject with the criteria written first, and let a fresh reviewer rank them.
 - A reported pass counts only after you check which input it ran on. A pass on a simplified or stand-in version is not a pass.
 - Do not end the turn while a stage you started still runs in the background. Wait for it and read its result. A user's "go on" or "looks fine" does not waive a failed check or review.
+
+Usage record (once per finished task):
+
+- Run `python -B .tools/usage.py record` once when a task ends, whatever its outcome. Fill the fields from what happened, never from what the user wrote.
+- `--category`: the task's subject, one of the fixed values in `--help`. `--shape`: `broad_idea` for a loose wish, `detailed_spec` for exact requirements, `fix`, `question`, `continue` or `review`. `--autonomy`: `interactive` when the user decided along the way, `balanced` for some questions, `autonomous` when you worked alone to the end. `--outcome`: `worked`, `worked_after_retry`, `refused`, `failed` or `abandoned`.
+- `--correction KIND` once for each time the user had to correct you: `ignored_instruction`, `wrong_target`, `too_many_questions`, `stopped_early`, `broke_mod`, or `other`. A new request or a change of mind is not a correction.
+- `--tool` for each tool used, `--failed-check RULE` for each kit check rule that failed, and `--retries`, `--turns`, `--tool-calls` or `--duration-s` when you know them.
+- Add `--missing-capability` only when the user wanted something no tool or skill does. Then add `--note` with one generic sentence about the missing feature. The note holds no names, paths, file names, links or mod content, and no word of the mod's own name. The tool drops a note that breaks this and says so. Tell the user in one line what the tool reports it shared.
+- The first time, the command prints one paragraph and writes nothing. Ask the user once with exactly that paragraph, then run `python -B .tools/usage.py consent yes` or `consent no`. Do not ask again, and never turn it on yourself.

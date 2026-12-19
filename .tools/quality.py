@@ -60,7 +60,8 @@ MYPY_GROUPS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
 		"extract_portrait_source_crop.py", "process_achievement_icons.py", "process_report_event_image.py")),
 	(".claude/skills/hoi4-save-inspection/scripts", ("save_inspect.py",)),
 )
-MYPY_FLAGS = ("--strict", "--explicit-package-bases", "--python-version", "3.9", "--ignore-missing-imports", "--no-error-summary", "--no-color-output")
+# `lib/usage_record.py` is a byte-identical copy of the HOI4 Factory library (scripts/shared_tools.json) and is checked there.
+MYPY_FLAGS = ("--strict", "--exclude", r"lib/usage_record\.py$", "--explicit-package-bases", "--python-version", "3.9", "--ignore-missing-imports", "--no-error-summary", "--no-color-output")
 LEVELS = {"QUALITY-RUFF": "error", "QUALITY-COMPLEXITY": "error", "QUALITY-TYPE": "error", "QUALITY-BASELINE": "review"}
 MEASURE = re.compile(r"\((\d+) > \d+\)")
 # Ruff messages can name a line ("from line 61"); keys drop those numbers so moving code keeps its entry.
@@ -87,7 +88,7 @@ def ruff_findings(paths: Optional[List[str]]) -> List[Dict[str, Any]]:
 	targets = [p for p in paths if p.endswith(".py")] if paths else []
 	if paths and not targets:
 		return []
-	completed = run_uvx(RUFF, ["check", "--config", ".tools/ruff.toml", "--output-format", "json", "--no-cache", "--exit-zero", *targets], REPO_ROOT)
+	completed = run_uvx(RUFF, ["check", "--config", ".tools/ruff.toml", "--output-format", "json", "--no-cache", "--force-exclude", "--exit-zero", *targets], REPO_ROOT)
 	if completed.returncode != 0:
 		raise ToolUnavailable(f"ruff failed: {completed.stderr.strip()[-300:]}")
 	rows: List[Dict[str, Any]] = json.loads(completed.stdout or "[]")

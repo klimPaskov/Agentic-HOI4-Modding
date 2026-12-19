@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Record one anonymous usage record per finished task, when the user agreed (the improvement loop, usage-record/1).
+
+	python -B .tools/usage.py record --category focus_tree --shape broad_idea --autonomy balanced --outcome worked \
+		--tool hoi4_focus_rewrite --failed-check focus-gameplay-reference --correction too_many_questions --retries 1
+	python -B .tools/usage.py consent yes|no      # after asking the user once with the paragraph `record` prints
+	python -B .tools/usage.py status              # the setting, the pending count and the file of sent records
+
+Nothing is written until the user said yes: the key `share_usage_data` in `~/.hoi4-agent/settings.json` is missing
+(then `record` prints the one paragraph to ask with and writes nothing), false (nothing is written) or true. The record
+holds fixed values, counts, tool names from the published tool lists and rule ids. A free `--note` is one generic
+sentence, filtered against the mod's own names, paths, file names, links and token shapes. A note the filter drops is
+reported and the record is still written. The kept note is shown to the user in one line. The library is
+`lib/usage_record.py`, a byte-identical copy of the one in the HOI4 Factory repository.
+
+Exit codes: 0 done or nothing to do, 2 bad input.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import sys
+from pathlib import Path
+from typing import List, Optional, Sequence
+
+from lib import usage_record
+from lib.kit_identity import kit_version, semver_or_zero
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+TOOL_NAME = re.compile(r"^hoi4[._][a-z_]+$")
+CHECK_NAME = "check.py"
+COUNT_FLAGS = (("retries", "retries"), ("turns", "turns"), ("tool_calls", "tool_calls"), ("duration_s", "duration_s"))
+
+
+def default_agent_client() -> str:
+	"""The client's own environment variable, else `other`."""
+	if os.environ.get("CLAUDECODE"):
+		return "claude_code"
+	if any(name.startswith("CODEX_") for name in os.environ):
+		return "codex"
+	return "other"
+
+
+def tool_names(given: Sequence[str]) -> List[str]:
+	"""Bare tool names: an MCP prefix (`mcp__server__name`) is cut off."""
+	return [name.strip().split("__")[-1] for name in given if name.strip()]
+
+
+def build_parser() -> argparse.ArgumentParser:
+	parser = argparse.ArgumentParser(prog="usage.py", description=(__doc__ or "").split("\n\n")[0])
+	sub = parser.add_subparsers(dest="command", required=True)
+	record = sub.add_parser("record", help="write one usage record when the user agreed")
+	record.add_argument("--category", required=True, choices=usage_record.TASK_CATEGORIES)
+	record.add_argument("--shape", required=True, choices=usage_record.REQUEST_SHAPES)
+	record.add_argument("--autonomy", required=True, choices=usage_record.AUTONOMY)
+	record.add_argument("--outcome", required=True, choices=usage_record.OUTCOMES)
+	record.add_argument("--failed-check", action="append", default=[], metavar="RULE", help="a kit check rule id that failed (repeatable)")
+	record.add_argument("--correction", action="append", default=[], choices=usage_record.CORRECTIONS, metavar="KIND",
+		help="one user correction of this kind (repeatable, counted): " + ", ".join(usage_record.CORRECTIONS))
+	record.add_argument("--tool", action="append", default=[], metavar="NAME", help="a tool used (repeatable)")
+	record.add_argument("--retries", type=int)
+	record.add_argument("--turns", type=int)
+	record.add_argument("--tool-calls", type=int, dest="tool_calls")
+	record.add_argument("--duration-s", type=int, dest="duration_s")
+	record.add_argument("--missing-capability", action="store_true", help="the user wanted something no tool or skill does")
+	record.add_argument("--note", default="", help="one generic sentence, no names, paths or mod content")
+	record.add_argument("--agent-client", choices=usage_record.AGENT_CLIENTS, default=None)
+	record.add_argument("--model-family", choices=usage_record.MODEL_FAMILIES, default="other")
+	consent = sub.add_parser("consent", help="store the user's answer")
+	consent.add_argument("answer", choices=("yes", "no"))
+	sub.add_parser("status", help="show the setting and the pending records")
+	return parser
+
+
+def record_command(arguments: argparse.Namespace, root: Path, home: Optional[Path]) -> int:
+	state = usage_record.consent(home)
+	if state is None:
+		print("usage: the user has not been asked yet, so nothing was written. Ask the user once, with exactly this paragraph:\n")
+		print(usage_record.CONSENT_PARAGRAPH)
+		print("\nusage: after their answer, run `python -B .tools/usage.py consent yes` or `consent no`, then record the task again.")
+		return 0
+	if state is False:
+		print("usage: sharing is off, nothing was written.")
+		return 0
+	names = tool_names(arguments.tool)
+	known = [name for name in names if TOOL_NAME.match(name)] + [CHECK_NAME]
+	fields: dict = {}
+	if names:
+		fields["tools_used"] = names
+	checks = [rule for rule in arguments.failed_check if usage_record.NAME.match(rule)][:10]
+	if checks:
+		fields["failed_checks"] = checks
+	if arguments.correction:
+		fields["corrections"] = {kind: arguments.correction.count(kind) for kind in dict.fromkeys(arguments.correction)}
+	counts = {key: getattr(arguments, attribute) for key, attribute in COUNT_FLAGS if getattr(arguments, attribute) is not None}
+	if counts:
+		fields["counts"] = counts
+	if arguments.missing_capability:
+		fields["missing_capability"] = True
+	note = arguments.note.strip()
+	if note:
+		kept, reasons = usage_record.filter_note(note, root)
+		if not kept:
+			print(f"usage: note dropped: {', '.join(reasons)}")
+			note = ""
+	record = usage_record.make_record("kit", semver_or_zero(kit_version(root)), task_category=arguments.category,
+		request_shape=arguments.shape, autonomy=arguments.autonomy, outcome=arguments.outcome,
+		agent_client=arguments.agent_client or default_agent_client(), model_family=arguments.model_family,
+		note=note or None, workspace=root, home=home, known_tools=known, **fields)
+	problems = usage_record.validate(record)
+	if problems:
+		print("usage: nothing was written, the record is not valid: " + "; ".join(problems))
+		return 2
+	if not usage_record.emit(record, home):
+		print("usage: nothing was written.")
+		return 0
+	print("usage: one anonymous record was queued.")
+	if "note" in record:
+		print(f"usage: tell the user in one line: \"Shared a note: {record['note']}\"")
+	return 0
+
+
+def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, home: Optional[Path] = None) -> int:
+	arguments = build_parser().parse_args(argv)
+	if arguments.command == "consent":
+		usage_record.set_consent(arguments.answer == "yes", home)
+		print("usage: sharing is on." if arguments.answer == "yes" else "usage: sharing is off and the outbox is empty.")
+		return 0
+	if arguments.command == "status":
+		return usage_record.main(["status"])
+	return record_command(arguments, root, home)
+
+
+if __name__ == "__main__":
+	os.environ.setdefault("PYTHONUTF8", "1")
+	sys.exit(main())

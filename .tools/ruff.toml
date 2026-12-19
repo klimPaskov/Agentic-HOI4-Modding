@@ -5,7 +5,8 @@
 # Complexity rules feed the ratchet in .tools/quality_baseline.json instead of failing outright.
 target-version = "py39"
 include = [".tools/**/*.py", ".claude/skills/*/tools/*.py", ".claude/skills/*/scripts/*.py"]
-extend-exclude = [".tmp", "docs", "**/.venv", "**/node_modules", ".tools/3d_pipeline/vendor", ".tools/3d_pipeline/staging"]
+extend-exclude = [".tmp", "docs", "**/.venv", "**/node_modules", ".tools/3d_pipeline/vendor", ".tools/3d_pipeline/staging",
+	".tools/lib/usage_record.py"]  # byte-identical copy of the HOI4 Factory library, checked upstream
 
 [lint]
 select = [
