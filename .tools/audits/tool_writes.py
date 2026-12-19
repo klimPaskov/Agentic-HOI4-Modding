@@ -147,7 +147,7 @@ def refusal_note(tool: str, response: Any) -> str:
 					code = data[key]
 					break
 	name = tool.split("__")[-1]
-	return (f"{name} refused the write (status {status}" + (f", code {code}" if code else "") + "). The file is unchanged."
+	return (f"{name} refused the write (status {status}" + (f", code {code}" if code else "") + "). The file is unchanged, so write nothing that depends on it (its localisation, references to it)."
 		" Fix what the response names and call the tool again. Writing the same file by hand is a bypass, not a fix:"
 		" if the tool cannot express it, list the path in docs/mod/hand-edits.md with the refusal code as the reason.")
 
