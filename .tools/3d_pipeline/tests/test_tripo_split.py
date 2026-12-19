@@ -81,3 +81,17 @@ class FindStrappedTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HaftGapTest(unittest.TestCase):
+    def test_the_gap_in_the_fist_is_found(self):
+        low, _ = tube(0, 0, 0.0, 0.45, 0.01, 46)
+        high, _ = tube(0, 0, 0.5, 1.0, 0.01, 51)
+        gap = S.haft_gap(np.vstack([low, high]), np.array([0, 0, 0.47]), np.array([0, 0, 1.0]), 0.01, 1.0)
+        self.assertIsNotNone(gap)
+        self.assertAlmostEqual(gap[0], -0.02, places=3)
+        self.assertAlmostEqual(gap[1], 0.03, places=3)
+
+    def test_a_whole_haft_has_no_gap(self):
+        whole, _ = tube(0, 0, 0.0, 1.0, 0.01, 30)
+        self.assertIsNone(S.haft_gap(whole, np.array([0, 0, 0.47]), np.array([0, 0, 1.0]), 0.01, 1.0))

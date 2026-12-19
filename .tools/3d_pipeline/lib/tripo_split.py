@@ -154,3 +154,33 @@ def find_strapped(rest: np.ndarray, family_weight: np.ndarray, segment: tuple, t
         if off[members].max() >= STRAP_REACH_SHARE * height:
             keep |= members
     return keep[weld]
+
+
+GAP_SEARCH_SHARE = 0.15
+GAP_MIN_RADII = 2.0
+
+
+def haft_gap(points: np.ndarray, grip: np.ndarray, axis: np.ndarray, radius: float, height: float):
+    """(start, end) along `axis` from `grip` of the gap the fist leaves in the cut haft, or None. Tripo models the fist and the haft as one
+    surface, so the faces where they meet stay in the body and the cut weapon has no haft inside the fist: on the spear levy (2026-12-19) a
+    gap of 4% of the height that read as a spear in two pieces once it was dropped. Only haft points (within 1.5 radii of the axis) count,
+    the gap must lie within `GAP_SEARCH_SHARE` of the height of the grip and be longer than `GAP_MIN_RADII` radii and twice the next longest gap
+    there (the haft's own ring spacing)."""
+
+    axis = np.asarray(axis, float) / max(np.linalg.norm(axis), 1e-12)
+    rel = np.asarray(points, float) - np.asarray(grip, float)
+    along = rel @ axis
+    radial = np.linalg.norm(rel - np.outer(along, axis), axis=1)
+    s = np.sort(along[radial <= 1.5 * radius])
+    if len(s) < 2:
+        return None
+    gaps = np.diff(s)
+    near = (np.abs(s[:-1]) < GAP_SEARCH_SHARE * height) | (np.abs(s[1:]) < GAP_SEARCH_SHARE * height)
+    gaps = np.where(near, gaps, 0.0)
+    order = np.argsort(gaps)
+    i = int(order[-1])
+    second = float(gaps[order[-2]]) if len(gaps) > 1 else 0.0
+    # longer than a few radii and clearly longer than the haft's own ring spacing
+    if gaps[i] <= GAP_MIN_RADII * radius or gaps[i] <= 2.0 * second:
+        return None
+    return float(s[i]), float(s[i + 1])

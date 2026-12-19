@@ -309,13 +309,29 @@ class SplitWeaponTests(unittest.TestCase):
     def test_the_split_stage_runs_on_the_body_alone(self) -> None:
         write_glb(self.files["body"], CLIPS)
         commands = arm_unit.plan(split_spec(), "hob", "blender", self.root)
-        self.assertEqual(len(commands), 1)
-        command = commands[0]
+        self.assertEqual(len(commands), 2)
+        command, drive = commands
         self.assertTrue(command[command.index("--python") + 1].endswith("split_weapon.py"))
         self.assertEqual(command[command.index("--") + 1], str(self.files["body"]))
-        self.assertEqual(command[command.index("--out") + 1], str(self.files["rigged"]))
+        self.assertEqual(command[command.index("--out") + 1], str(self.files["split"]))
         self.assertIn("--release-clips", command)
+        self.assertIn("--no-clearance", command)
         self.assertFalse(self.files["weapon"].exists())
+        # the drive reads the split stage's file and report and writes the body the intake reads
+        self.assertTrue(drive[2].endswith("drive_weapon.py"))
+        self.assertEqual(drive[3], str(self.files["split"]))
+        self.assertEqual(drive[drive.index("--out") + 1], str(self.files["rigged"]))
+        self.assertEqual(drive[drive.index("--split-report") + 1], str(self.files["grip_report"]))
+        self.assertEqual(sorted(part.split("=")[0] for part in drive[drive.index("--clips") + 1].split(",")),
+                         sorted(C.ROLES))
+
+    def test_a_split_job_with_a_separate_shield_is_refused(self) -> None:
+        write_glb(self.files["body"], CLIPS)
+        spec = split_spec()
+        spec["tripo"]["shield"] = {"name": "round shield"}
+        write_glb(self.files["shield"], CLIPS)
+        with self.assertRaises(ValueError):
+            arm_unit.plan(spec, "hob", "blender", self.root)
 
     def test_the_split_weapon_is_a_rigid_part_on_its_bone_let_go_in_the_death(self) -> None:
         from lib.tripo import held_parts

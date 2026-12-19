@@ -13,13 +13,17 @@ under the ground in the death (lib/tripo_split.py has the numbers). The steps:
 1. Find the weapon by its weight on the hand and its fingers (`lib/tripo_split.find_weapon`) and cut its faces out of the body into their
    own mesh, `tripo_part_1`. The fist stays in the body as Tripo modelled it round the haft. A shield on the other forearm or in the
    other hand (`lib/tripo_split.find_strapped`) stays in the body but is bound wholly to that hand, so the wrist no longer bends it
-   (`--keep-other-hand` leaves Tripo's weights).
+   (`--keep-other-hand` leaves Tripo's weights). The gap the fist leaves in the cut haft is closed with a tube of the haft's radius
+   (`lib/tripo_split.haft_gap`), or a dropped spear reads as two pieces.
 2. Drop the holding hand's finger channels from every clip, so the modelled fist keeps its shape (the intake merges the fingers into the
    hand anyway).
 3. The grip stage's steps from the bind on (`tripo/grip_weapon.py`): the weapon bound rigidly to its own `Weapon` bone under the hand, the
    arm hold in the hold clips, the hold fading as the attack starts, the clearance in every clip named, the drop at the death's fall. The
    hold's target is the picture's own grip point and weapon axis (`--hold-hand picture`, `--hold-axis picture`, the defaults), so the
    first frame of each held clip carries the weapon as the picture does.
+
+`tripo/arm_unit.py` runs this stage with `--no-clearance` and then `tripo/drive_weapon.py`, which sets the weapon's bone by a rule per
+role: the clearance search here took 38.6 machine minutes on the levy and still swung the spear with the empty hand.
 
 The result has the grip stage's shape (body `tripo_part_0`, weapon `tripo_part_1` on `Weapon`), so the intake takes it as a separately modelled
 weapon: `--rigid-part tripo_part_1=Weapon` with `release_roles` ["death"]. Exit 0 when written and clean, 3 when a frame could not be cleared
@@ -143,6 +147,52 @@ def split(c) -> None:
                          "body_height_without_weapon": round(c.height, 4)}
 
 
+def fill_haft_gap(c) -> None:
+    """Close the gap the fist leaves in the cut haft (`lib/tripo_split.haft_gap`) with a capped tube of the haft's radius, coloured as the
+    haft beside it. Without it a dropped spear reads as two pieces."""
+
+    weapon = c.weapon
+    gap = SP.haft_gap(c.placed, np.asarray(c.haft_centre, float), np.asarray(c.head_dir, float), float(c.radius), c.height)
+    if gap is None:
+        c.report["haft_gap"] = None
+        return
+    axis = np.asarray(c.head_dir, float) / np.linalg.norm(c.head_dir)
+    start, end = gap[0] - c.radius, gap[1] + c.radius  # overlap the cut ends a little
+    middle = np.asarray(c.haft_centre, float) + axis * (start + end) / 2
+    turn = Matrix(GW_rotation_to(axis)).to_4x4()
+    turn.translation = middle.tolist()
+    bm = bmesh.new()
+    bm.from_mesh(weapon.data)
+    uv = bm.loops.layers.uv.active
+    before = set(bm.faces)
+    nearest = min(bm.faces, key=lambda f: float(np.linalg.norm(np.asarray(f.calc_center_median()) - middle)))
+    near_uv = nearest.loops[0][uv].uv.copy() if uv else None
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=8, radius1=float(c.radius), radius2=float(c.radius),
+                          depth=float(end - start), matrix=turn)
+    for face in set(bm.faces) - before:
+        face.material_index = nearest.material_index
+        face.smooth = nearest.smooth
+        if uv:
+            for loop in face.loops:
+                loop[uv].uv = near_uv
+    bm.to_mesh(weapon.data)
+    bm.free()
+    weapon.data.update()
+    c.placed = GW.mesh_coords(weapon)
+    c.report["haft_gap"] = {"from": round(gap[0], 4), "to": round(gap[1], 4), "share_of_height": round((gap[1] - gap[0]) / c.height, 4)}
+
+
+def GW_rotation_to(axis):
+    """The rotation that takes +z to `axis` (bmesh's cone runs along z)."""
+
+    z = np.array([0.0, 0.0, 1.0])
+    v, cos = np.cross(z, axis), float(z @ axis)
+    if cos < -0.999999:
+        return np.diag([1.0, -1.0, -1.0])
+    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + k + k @ k / (1 + cos)
+
+
 def bind_other_hand_piece(c) -> None:
     """A shield modelled on the other forearm or in the other hand is bound wholly to that hand (`lib/tripo_split.find_strapped`), so the
     wrist no longer bends it. It stays in the body mesh. `--keep-other-hand` leaves Tripo's weights as they are."""
@@ -158,7 +208,7 @@ def bind_other_hand_piece(c) -> None:
         total = sum(g.weight for g in v.groups)
         if total > 0:
             weights[v.index] = sum(g.weight for g in v.groups if g.group in family) / total
-    segment = (GW.rest_head(arm, PREFIX + other.replace("Hand", "ForeArm")), GW.rest_head(arm, PREFIX + other.replace("Hand", "Middle1")))
+    segment = (GW.rest_head(arm, PREFIX + other.replace("Hand", "ForeArm")), GW.rest_head(arm, PREFIX + other + "Middle1"))
     mask = SP.find_strapped(c.rest_coords, weights, segment, GW.body_triangles(body))
     indices = [int(i) for i in np.where(mask)[0]]
     if indices:
@@ -215,6 +265,7 @@ def main():
     GW.load_body(c)
     GW.find_hand_frame(c)
     split(c)
+    fill_haft_gap(c)
     bind_other_hand_piece(c)
     drop_finger_channels(c)
     picture_hold(c)

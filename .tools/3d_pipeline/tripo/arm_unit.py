@@ -66,8 +66,11 @@ def plan(spec: dict, slug: str, blender: str, job_root: Optional[Path] = None) -
     clips = tripo_card.role_clips(spec, clip_names(files["body"]))
     if tripo_card.is_fused(spec):
         return []  # the weapon stays in the body: no stage runs, main() copies the body to the inbox
-    if tripo_card.is_split(spec):  # the weapon was generated in the hand: cut it out, then hold, clear and drop it (tripo/split_weapon.py)
-        commands = [tripo_card.split_command(spec, files, clips, blender, HERE / "split_weapon.py")]
+    if tripo_card.is_split(spec) and tripo_card.has_shield(spec):
+        raise ValueError("a split job's shield is modelled in the body: split_weapon.py binds it to the other hand. Remove tripo.shield")
+    if tripo_card.is_split(spec):  # the weapon was generated in the hand: cut it out and hold and drop it (tripo/split_weapon.py), then drive it (tripo/drive_weapon.py)
+        commands = [tripo_card.split_command(spec, files, clips, blender, HERE / "split_weapon.py"),
+                    tripo_card.drive_command(spec, files, clips, sys.executable, HERE / "drive_weapon.py")]
     else:
         commands = [tripo_card.grip_command(spec, files, clips, blender, HERE / "grip_weapon.py")]
     if tripo_card.has_shield(spec):
@@ -108,7 +111,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     (job_root / "evidence").mkdir(parents=True, exist_ok=True)
     (job_root / "inbox").mkdir(parents=True, exist_ok=True)
     for command in commands:
-        stage = Path(command[command.index("--python") + 1]).stem
+        stage = next(Path(part).stem for part in command if str(part).endswith(".py"))
         print(f"{stage}: {' '.join(shlex.quote(part) for part in command)}")
         if args.dry_run:
             continue

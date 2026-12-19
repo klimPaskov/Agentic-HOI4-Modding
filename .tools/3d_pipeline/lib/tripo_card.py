@@ -291,6 +291,8 @@ def armed_files(job_root: Path, slug: str) -> Dict[str, Path]:
         "weapon": armed / f"{slug}_weapon__model.glb",
         "shield": armed / f"{slug}_shield__model.glb",
         "gripped": armed / f"{slug}__gripped.glb",
+        "split": armed / f"{slug}__split.glb",
+        "drive_report": Path(job_root) / "evidence" / "drive_report.json",
         "rigged": Path(job_root) / "inbox" / f"{slug}__rigged.glb",
         "grip_report": Path(job_root) / "evidence" / "grip_report.json",
         "shield_report": Path(job_root) / "evidence" / "shield_report.json",
@@ -348,15 +350,25 @@ def grip_command(spec: Dict[str, Any], files: Dict[str, Path], clips: Dict[str, 
 
 
 def split_command(spec: Dict[str, Any], files: Dict[str, Path], clips: Dict[str, str], blender: str, stage: Path) -> List[str]:
-    """The split stage's command line (tripo/split_weapon.py): the weapon cut out of the body in the job's hand, then the grip stage's hold in
-    idle, move, defend and retreat, the hold that fades as the attack starts, the drop at the death's fall and the clearance in every role."""
+    """The split stage's command line (tripo/split_weapon.py): the weapon cut out of the body in the job's hand onto its own bone, the arm
+    hold in idle, move, defend and retreat and the drop at the death's fall, with no clearance search (`tripo/drive_weapon.py` drives the
+    weapon next and keeps it clear by its rule)."""
 
-    out = files["gripped"] if has_shield(spec) else files["rigged"]
     return [
         blender, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(stage), "--",
-        str(files["body"]), "--out", str(out), "--report", str(files["grip_report"]), "--hand", weapon_hand(spec),
+        str(files["body"]), "--out", str(files["split"]), "--report", str(files["grip_report"]), "--hand", weapon_hand(spec),
         "--hold-clips", ",".join(clips[role] for role in HOLD_ROLES), "--hold-fade-clips", clips[FADE_ROLE],
-        "--release-clips", clips[DROP_ROLE], "--clearance-clips", ",".join(clips[role] for role in ROLES),
+        "--release-clips", clips[DROP_ROLE], "--no-clearance",
+    ]
+
+
+def drive_command(spec: Dict[str, Any], files: Dict[str, Path], clips: Dict[str, str], python: str, stage: Path) -> List[str]:
+    """The weapon drive's command line (tripo/drive_weapon.py, numpy): the split weapon's bone set per frame by the role's rule."""
+
+    return [
+        python, "-B", str(stage), str(files["split"]), "--out", str(files["rigged"]), "--report", str(files["drive_report"]),
+        "--split-report", str(files["grip_report"]), "--hand", weapon_hand(spec),
+        "--clips", ",".join(f"{role}={clips[role]}" for role in ROLES),
     ]
 
 
