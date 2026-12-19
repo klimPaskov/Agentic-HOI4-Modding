@@ -5,7 +5,7 @@ What this package does not do yet, or has not been tested on. Each line says wha
 ## Tools
 
 - **HOI4 Live Tools 1.4.2** has not been tested on game version 1.20.1. It is experimental, so treat its results as a second opinion and check the error log. In 1.4.2 mod testing needs `HOI4_LIVE_MODE=test`. The 1.5.0-beta.2 pre-release (testing mode by default; on Apple silicon the native runtime for HOI4 1.20.1.0) is not pinned yet; install it by hand from the [provider reference](../.claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md).
-- **Intel Macs.** HOI4 Agent Tools 4.22.3 ships an Intel Mac engine, but the kit's bootstrap still refuses Intel Macs and the engine has not been run on one. Intel Macs stay unsupported.
+- **Intel Macs.** HOI4 Agent Tools ships an Intel Mac engine since 4.22.3, but the kit's bootstrap still refuses Intel Macs and the engine has not been run on one. Intel Macs stay unsupported.
 
 ## 3D
 
