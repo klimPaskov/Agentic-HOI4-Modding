@@ -743,12 +743,19 @@ def loose_parts(mesh: SkinnedMesh, clips: Dict[str, Animation], rigid_props: Seq
         key = ("prop", int(shapes[0])) if len(shapes) == 1 and int(shapes[0]) in props else ("part", int(part))
         groups.setdefault(key, []).append(int(part))
     triangle_count = dict(zip(parts.tolist(), counts.tolist()))
+    # A part that follows a released bone wholly (a weapon or shield the unit lets go of) is no anchor for another part: an arm guard that
+    # rests on the shield would read as drifting off the body when the shield falls in the death (the levy, 19 Dec 2026).
+    released = set(rigid_props)
+    dropped = [int(part) for part in parts if part not in (main, -1) and released
+               and (lambda bone: bone >= 0 and mesh.bones[bone] in released)(rigid_bone(mesh, used[labels[used] == part]))]
     found: List[LoosePart] = []
     anchors = []
     for key, members in groups.items():
         in_group = np.isin(labels[used], members)
         mine = used[in_group]
         others = used[~in_group & (labels[used] != -1)]
+        if dropped and not set(members) <= set(dropped):
+            others = others[~np.isin(labels[others], dropped)]
         if not len(mine) or not len(others):
             continue
         triangles = sum(triangle_count[member] for member in members)

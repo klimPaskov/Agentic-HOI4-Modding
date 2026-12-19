@@ -4019,15 +4019,41 @@ def clear_held_props(mesh: Path, anim: Path, role: str, weapon: Any) -> Dict[str
     return tripo_final_clearance.clear_clip_file(mesh, anim, anim, parts, role) if parts else {}
 
 
+def role_workers(count: int) -> int:
+    """How many processes a per-role stage runs at once: `KIT_ROLE_WORKERS` (1 runs the roles one after another in this process), else one per
+    role up to 3, since each role reads the shared mesh and writes only its own clip, and each worker holds its own copy of the mesh and the
+    clip in memory while other unit runs share the machine."""
+
+    wanted = os.environ.get("KIT_ROLE_WORKERS")
+    limit = int(wanted) if wanted and wanted.isdigit() else min(3, max(1, (os.cpu_count() or 2) // 2))
+    return max(1, min(count, limit))
+
+
+def per_role(function: Any, calls: List[Tuple[Any, ...]]) -> List[Any]:
+    """`function(*call)` for each call, in order, in a process pool when more than one worker is allowed. The function is module level and
+    each call writes only its own file, so the files are the same as one after another (tests/test_per_role.py)."""
+
+    workers = role_workers(len(calls))
+    if workers <= 1:
+        return [function(*call) for call in calls]
+    from concurrent.futures import ProcessPoolExecutor
+
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(function, *call) for call in calls]
+        return [future.result() for future in futures]
+
+
 def clear_staged_props(job: Path, staged: Path, spec: Dict[str, Any], roles: List[str], weapon: Any, records: Dict[str, Any]) -> None:
-    """`clear_held_props` on every staged clip of an armed unit, recorded with the clip's file (`"clear_props": false` in the tripo block: none)."""
+    """`clear_held_props` on every staged clip of an armed unit, recorded with the clip's file (`"clear_props": false` in the tripo block: none).
+    The roles run in a process pool (`per_role`): the clearance costs 0.22 s a frame and the six clips are independent."""
 
     stem = spec["runtime_stem"]
     if not weapon or (spec.get("tripo") or {}).get("clear_props", True) is False:
         return
-    for role in roles:
+    results = per_role(clear_held_props, [(staged / f"{stem}.mesh", staged / f"{stem}_{role}.anim", role, weapon) for role in roles])
+    for role, result in zip(roles, results):
         name = f"{stem}_{role}.anim"
-        records[name]["clear_props"] = clear_held_props(staged / f"{stem}.mesh", staged / name, role, weapon)
+        records[name]["clear_props"] = result
         records[name]["staged"] = file_record(staged / name, relative_to=job)
 
 
@@ -4570,6 +4596,21 @@ def tripo_default_repairs(job: Path, staged: Path, stem: str, unit: Optional[Dic
     return summary
 
 
+def early_geometry_gate(job: Path, mesh: Path, unit: Optional[Dict[str, Any]]) -> None:
+    """Stop the run right after the repair on an error of the rest geometry (a hole, a winding flip, a part inside out). No later stage
+    changes the triangles, so the final check would fail on it 15 minutes later. `KIT_EARLY_GEOMETRY=0` switches the gate off."""
+
+    import check_unit_files
+
+    if os.environ.get("KIT_EARLY_GEOMETRY", "1") == "0" or not mesh.is_file():
+        return
+    errors = check_unit_files.geometry_errors(mesh, unit)
+    write_json(job / "runtime" / "early_geometry.json", {"errors": [error.__dict__ for error in errors], "mesh": mesh.name})
+    if errors:
+        lines = "; ".join(f"{error.rule}: {error.message}" for error in errors)
+        raise RuntimeError(f"the repaired mesh fails its geometry before the weight and clip stages (runtime/early_geometry.json): {lines}")
+
+
 def stage_runtime_files(job: Path, spec: Dict[str, Any], exports: Dict[str, Any]) -> Dict[str, Any]:
     """Copy the selected exports into runtime/files under their final names, check them and write the registration."""
 
@@ -4597,6 +4638,7 @@ def stage_runtime_files(job: Path, spec: Dict[str, Any], exports: Dict[str, Any]
     if repaired:
         records[f"{stem}.mesh"]["staged"] = file_record(staged / f"{stem}.mesh", relative_to=job)
         records[f"{stem}.mesh"]["repairs"] = repaired["repairs"]
+    early_geometry_gate(job, staged / f"{stem}.mesh", unit)
     weapon_cfg = held_parts(spec)  # the weapon and the shield
     weapon_bones = [part["bone"] for part in weapon_cfg if part.get("release_roles") and part.get("bone")]
     if uses_tripo(spec):
@@ -4625,10 +4667,11 @@ def stage_runtime_files(job: Path, spec: Dict[str, Any], exports: Dict[str, Any]
         # Then the mesh the game loads decides where the ground is. A death that burns away (`"death_kind": "burn"`, lib/tripo_burn.py) is grounded
         # as the standing reaction it is, then burnt: its heap, bone and locator join the mesh, and its plan is written beside the files.
         burning = (spec.get("tripo") or {}).get("death_kind") == "burn" and "death" in exports["animations"]
-        for role in sorted(exports["animations"]):
-            records[f"{stem}_{role}.anim"]["runtime_ground"] = ground_exported_clip(staged / f"{stem}.mesh", staged / f"{stem}_{role}.anim",
-                                                                                "burn_stand" if burning and role == "death" else role, weapon_cfg,
-                                                                                humanoid=not tripo_quadruped(spec))
+        grounded_roles = sorted(exports["animations"])
+        grounds = per_role(ground_exported_clip, [(staged / f"{stem}.mesh", staged / f"{stem}_{role}.anim", "burn_stand" if burning and role == "death" else role,
+                                                   weapon_cfg, not tripo_quadruped(spec)) for role in grounded_roles])
+        for role, ground in zip(grounded_roles, grounds):
+            records[f"{stem}_{role}.anim"]["runtime_ground"] = ground
             records[f"{stem}_{role}.anim"]["staged"] = file_record(staged / f"{stem}_{role}.anim", relative_to=job)
         if burning:
             # `tripo.burn_keep` names bones whose skin outlasts the burn: a total conversion mod's devil leaves his skull on the ground (card 46).
