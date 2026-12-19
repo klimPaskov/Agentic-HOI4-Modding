@@ -256,6 +256,13 @@ def clear_part(mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, bone: s
     can_roll = bone in keyed
     can_arm = upper >= 0 and names["upper"] in keyed and names["upper"].endswith("Arm")
     f = _posed_frames(mesh, anim, held, body, {"hand": hand, "part": mesh.bones.index(bone), "elbow": elbow, "upper": upper}, can_arm)
+    # The solve's own first measure, alone: a clip whose part is clear in every frame is left as it is, without the solve's further passes
+    # over every frame (the same test, so the same answer; an idle of 368 frames cost the levy most of its clearance time).
+    free = CL._clip_free_points(f["weapon"], f["pivots"], height, None, None)
+    before = [CL.deep_share(free[i], f["body"][i], triangles, height, CL.CLEAR_MARGIN_SHARE, ground_axis=UP_AXIS) for i in range(len(free))]
+    if max(before, default=0.0) <= CL.TARGET:
+        record.worst_before = record.worst_after = float(max(before, default=0.0))
+        return anim, record, []
     result = CL.clear_clip_staged(f["weapon"], f["pivots"], f["body"], triangles, height, grips=f["grips"] if can_roll else None,
                                   haft_axes=f["hafts"] if can_roll else None, shoulders=f["shoulders"] if can_arm else None,
                                   arm_joints=f["arm_joints"] if can_arm else None, up_axis=UP_AXIS, max_angle=MAX_TURN_DEGREES, ground_axis=UP_AXIS,
