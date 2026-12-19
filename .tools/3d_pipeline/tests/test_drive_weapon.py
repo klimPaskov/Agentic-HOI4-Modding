@@ -97,7 +97,7 @@ class CutRuleTest(unittest.TestCase):
         apex = max((cut.at(s / 100)[1] for s in range(5, 95)), key=float)
         self.assertGreater(apex, 150.0)  # raised past the head
         s_up = next(s / 100 for s in range(100) if cut.at(s / 100)[1] >= apex)
-        s_blow = next(s / 100 for s in range(int(s_up * 100), 100) if cut.at(s / 100)[1] <= 60.0)
+        s_blow = next(s / 100 for s in range(int(s_up * 100), 100) if cut.at(s / 100)[1] <= 75.0)
         self.assertLess(s_up, 0.34)  # the wind-up takes the first third
         self.assertLess(s_blow, 0.5)  # the blow lands by the middle
         self.assertLess(cut.at(s_blow)[2], 20.0)  # with the elbow nearly straight

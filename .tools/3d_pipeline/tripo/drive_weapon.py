@@ -238,7 +238,7 @@ SHIELD_ARM_FORWARD = {"idle": 35.0, "move": 35.0, "attack": 40.0, "defend": 45.0
 # A one-handed cut by rule, over the attack's body: (share of the clip, upper arm's angle from straight down toward the front, elbow bend).
 # Tripo's chop is made for an empty hand and has no wind-up, so the weapon arm is posed here: raised over the shoulder with the forearm
 # folded back in the first third, cut down through the middle, held, and given back to the clip's own arm at the end.
-CUT_KEYS = ((0.0, None, None), (0.1, 120.0, 70.0), (0.25, 165.0, 115.0), (0.42, 55.0, 10.0), (0.65, 45.0, 20.0), (1.0, None, None))
+CUT_KEYS = ((0.0, None, None), (0.12, 130.0, 80.0), (0.3, 175.0, 120.0), (0.45, 70.0, 5.0), (0.65, 50.0, 15.0), (1.0, None, None))
 CUT_LEAD = 25.0
 CUT_OUT = 15.0  # the arm leans out to its own side by this much, so it clears the head on the way up
 
@@ -338,6 +338,10 @@ class Cut:
 _AIM = ((1.0, 0.08, 0.12), (1.0, 0.08, 0.12))
 _DRAW = ((-0.35, 0.05, 1.0), (0.7, 0.1, -0.75))
 _NOCK = ((0.35, -0.4, 0.6), (0.9, 0.5, -0.5))
+_LOW = ((0.35, -1.0, 0.2), (0.8, -0.6, 0.1))
+_REST = ((0.05, -1.0, 0.25), (0.25, -1.0, 0.1))
+# Defend: the bow lowered in front, its arm hanging forward and down, the string hand at rest (the clip's guard raised it to the face).
+LOWER_KEYS = ((0.0, None, None), (0.15, _LOW, _REST), (0.85, _LOW, _REST), (1.0, None, None))
 DRAW_KEYS = ((0.0, None, None), (0.15, _AIM, _NOCK), (0.3, _AIM, _DRAW), (0.65, _AIM, _DRAW), (0.72, _AIM, _NOCK), (0.85, _AIM, _NOCK),
              (1.0, None, None))
 
@@ -345,7 +349,8 @@ DRAW_KEYS = ((0.0, None, None), (0.15, _AIM, _NOCK), (0.3, _AIM, _DRAW), (0.65, 
 class Draw:
     """Poses both arms for a bow's shot by `DRAW_KEYS`, layered on the attack clip's body."""
 
-    def __init__(self, rig, bow_hand, side):
+    def __init__(self, rig, bow_hand, side, keys=None):
+        self.keys = keys or DRAW_KEYS
         names = {n.get("name", "").split(":")[-1]: i for i, n in enumerate(rig.nodes)}
         string_hand = "RightHand" if "Left" in bow_hand else "LeftHand"
         self.ok = "Hips" in names and all(h.replace("Hand", x) in names for h in (bow_hand, string_hand) for x in ("Arm", "ForeArm", "Hand"))
@@ -364,7 +369,8 @@ class Draw:
             self.nodes[key + "_upper"], self.nodes[key + "_fore"] = names[upper], names[fore]
 
     def at(self, s):
-        for (s0, b0, t0), (s1, b1, t1) in zip(DRAW_KEYS, DRAW_KEYS[1:]):
+        keys = getattr(self, "keys", DRAW_KEYS)
+        for (s0, b0, t0), (s1, b1, t1) in zip(keys, keys[1:]):
             if s <= s1:
                 x = smooth((s - s0) / max(s1 - s0, 1e-9))
                 if b0 is None:
@@ -763,7 +769,7 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
     polearm, bow = weapon_class == "polearm", weapon_class == "bow"
     if polearm:
         copy_body_motion(doc, names["attack"], names[thrust_from])
-    if bow:  # a shot stands still: the arms draw over the idle's body (Tripo's chop bows the whole body forward)
+    if not polearm:  # a cut or a shot is posed by rule over the idle's body: Tripo's chop folds the whole body forward and hid the blow
         copy_body_motion(doc, names["attack"], names["idle"])
     G.write_glb(out, doc, blob)  # the rig reads the attack's new body motion
     other = "LeftHand" if "Right" in hand else "RightHand"
@@ -795,7 +801,9 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
         cut = None
         if role == "attack" and end > 0 and weapon_class != "polearm":
             cut = (Draw if bow else Cut)(rig, hand, d.side)
-            cut = cut if cut.ok else None
+        elif role == "defend" and end > 0 and bow:
+            cut = Draw(rig, hand, d.side, LOWER_KEYS)
+        cut = cut if cut is not None and cut.ok else None
         arm_T, arm_Q = {}, {}
         if polearm:
             base = lambda Wt, role=role: d.hold(Wt, ROLE_LEAN.get(role, ROLE_LEAN["idle"]))
