@@ -108,7 +108,11 @@ def longest_vanilla_loop() -> int:
 
 
 def repair(folder: Path, out: Path, repairs: List[str], stem: Optional[str], max_hole_edges: int, unit_type: Optional[dict],
-           locked_bones: Sequence[str] = (), model_kind: Optional[str] = None) -> dict:
+           locked_bones: Sequence[str] = (), model_kind: Optional[str] = None, count_rules: bool = True) -> dict:
+    """Repair the unit in `folder` into `out/files`. `count_rules` False skips the two full rule checks (before and after), which read every
+    frame of every clip and took 40 to 95 s on a Tripo unit (2026-12-19) for counts the unit run only records: its own check of the staged files
+    at the end of `stage_runtime_files` judges the result. The report then holds empty counts and `"rules_counted": false`."""
+
     meshes = sorted(folder.glob("*.mesh"))
     mesh = next((m for m in meshes if m.stem == stem), meshes[0] if meshes else None)
     if mesh is None:
@@ -157,8 +161,9 @@ def repair(folder: Path, out: Path, repairs: List[str], stem: Optional[str], max
         "blender": blender_report,
         "stretch": stretch,
         "ground": grounding,
-        "rules_before": rule_counts(folder, stem, unit_type, model_kind),
-        "rules_after": rule_counts(files, stem, unit_type, model_kind),
+        "rules_counted": count_rules,
+        "rules_before": rule_counts(folder, stem, unit_type, model_kind) if count_rules else {},
+        "rules_after": rule_counts(files, stem, unit_type, model_kind) if count_rules else {},
     }
     (out / "repair_report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
     return report

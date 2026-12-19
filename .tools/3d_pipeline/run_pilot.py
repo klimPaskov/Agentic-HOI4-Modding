@@ -4554,7 +4554,9 @@ def tripo_default_repairs(job: Path, staged: Path, stem: str, unit: Optional[Dic
     import repair_unit
 
     out = job / "validation" / "tripo_repair"
-    report = repair_unit.repair(staged, out, repairs, stem, 16, unit)
+    # The unit run's own check of the staged files (the end of `stage_runtime_files`) judges the repaired unit, so the repair's two full rule
+    # counts (40 to 95 s) are skipped: they were only recorded.
+    report = repair_unit.repair(staged, out, repairs, stem, 16, unit, count_rules=False)
     shutil.copy2(out / "files" / f"{stem}.mesh", staged / f"{stem}.mesh")
     summary = {
         "repairs": report["repairs"],
