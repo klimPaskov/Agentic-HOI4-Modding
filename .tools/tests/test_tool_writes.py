@@ -160,6 +160,13 @@ class HookTest(unittest.TestCase):
 				{"status": "blocked", "code": "FOCUS_GAMEPLAY_REFERENCE_MISSING"})}]}})
 		self.assertIn("status blocked, code FOCUS_GAMEPLAY_REFERENCE_MISSING", self.output)
 
+	def test_a_refusal_names_blocker_codes_and_never_the_echoed_message(self):
+		self.hook({"tool_name": EVENT_TOOL, "tool_input": {"relativePath": "events/a.txt"},
+			"tool_response": {"content": [], "structuredContent": {"status": "blocked", "code": "WRITE_BLOCKED",
+				"message": "the caller asked for SECRET_ECHO", "blockers": [{"code": "EVENT_ID_TAKEN"}, {"code": "WRITE_BLOCKED"}]}}})
+		self.assertIn("code WRITE_BLOCKED, EVENT_ID_TAKEN", self.output)
+		self.assertNotIn("SECRET_ECHO", self.output)
+
 	def test_an_ok_write_says_nothing(self):
 		self.hook({"tool_name": EVENT_TOOL, "tool_input": {"relativePath": "events/a.txt"},
 			"tool_response": json.dumps({"status": "ok"})})

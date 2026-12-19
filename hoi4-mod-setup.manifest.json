@@ -133,6 +133,7 @@
           "README.md",
           "check.py",
           "quality.py",
+          "report_fault.py",
           "quality_baseline.json",
           "requirements.txt",
           "requirements-dev.txt",

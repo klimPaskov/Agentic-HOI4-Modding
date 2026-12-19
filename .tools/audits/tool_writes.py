@@ -140,12 +140,14 @@ def refusal_note(tool: str, response: Any) -> str:
 			data = json.loads(text)
 		except ValueError:
 			continue
-		if isinstance(data, dict):
+		if isinstance(data, dict):  # read only status and codes: message and details echo the caller's input
 			status = str(data.get("status") or status)
-			for key in ("code", "reasonCode", "errorCode"):
-				if isinstance(data.get(key), str):
-					code = data[key]
-					break
+			codes = [data[key] for key in ("code", "reasonCode", "errorCode") if isinstance(data.get(key), str)]
+			blockers = data.get("blockers")
+			if isinstance(blockers, list):
+				codes += [item["code"] for item in blockers if isinstance(item, dict) and isinstance(item.get("code"), str)]
+			if codes:
+				code = ", ".join(dict.fromkeys(codes))
 	name = tool.split("__")[-1]
 	return (f"{name} refused the write (status {status}" + (f", code {code}" if code else "") + "). The file is unchanged, so write nothing that depends on it (its localisation, references to it)."
 		" Fix what the response names and call the tool again. Writing the same file by hand is a bypass, not a fix:"
