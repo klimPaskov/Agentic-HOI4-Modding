@@ -7,7 +7,9 @@ line or a missing screen, none of them seen by any kit check.
 - `LOAD-DESCRIPTOR-VERSION` (error): `supported_version` in `descriptor.mod` is a bare major such as `1.*`. The game logged
   `Invalid supported_version in file: mod/<name>.mod` and treats the mod as unversioned. Write the minor too (`1.20.*`, from
   `rawVersion` in the game's `launcher-settings.json`). `*` and a full version are valid. A descriptor with no
-  `supported_version` is a warning (`LOAD-DESCRIPTOR-VERSION-MISSING`).
+  `supported_version` is a warning (`LOAD-DESCRIPTOR-VERSION-MISSING`). A valid version for another minor than the
+  installed game's, such as `1.19.*` on game 1.20.3, is a warning too (`LOAD-DESCRIPTOR-VERSION-OLD`): the launcher marks the
+  mod out of date (a mod shipped so with every other check green).
 - `LOAD-IDEA-HIDDEN-KEY` (error): an idea sets `hidden = yes`. No idea has that key (`hidden` is a key of an idea category in
   `common/idea_tags/`); the game logged `Unexpected token: hidden` and skipped the idea. Put the idea in the `hidden_ideas`
   block, or write `ledger = hidden` for the intelligence ledger only.
@@ -47,6 +49,7 @@ CHECK = "load-rules"
 LEVELS = {
 	"LOAD-DESCRIPTOR-VERSION": "error",
 	"LOAD-DESCRIPTOR-VERSION-MISSING": "warning",
+	"LOAD-DESCRIPTOR-VERSION-OLD": "warning",
 	"LOAD-IDEA-HIDDEN-KEY": "error",
 	"LOAD-COUNTRY-NAMES": "error",
 	"LOAD-COUNTRY-BOOKMARK": "warning",
@@ -102,6 +105,11 @@ def scan_descriptor(root: Path, game: Optional[Path], selector: PathFilter) -> L
 			f"`supported_version=\"{game_version(game) or '1.20.*'}\"`.")]
 	value = match.group(1).strip()
 	if VERSION_OK.match(value):
+		installed = game_version(game)
+		if installed and value != "*" and not value.startswith(installed[:-1]) and not installed.startswith(value.rstrip("*")):
+			return [Finding(CHECK, "LOAD-DESCRIPTOR-VERSION-OLD", "warning", "descriptor.mod", line,
+				f"`supported_version=\"{value}\"` names another version than the installed game ({installed}), so the launcher "
+				f"marks the mod out of date. Write `supported_version=\"{installed}\"` once the mod is checked on this version.")]
 		return []
 	return [Finding(CHECK, "LOAD-DESCRIPTOR-VERSION", "error", "descriptor.mod", line,
 		f"`supported_version=\"{value}\"` is rejected by the game (`Invalid supported_version in file: mod/<name>.mod`). "

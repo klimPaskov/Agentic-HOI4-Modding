@@ -73,6 +73,14 @@ class CountryRulesTest(unittest.TestCase):
 		message = rules.scan(self.root, (), self.game)[0].message
 		self.assertIn('supported_version="1.20.*"', message)
 
+	def test_a_version_for_another_minor_than_the_installed_game_is_a_warning(self):
+		(self.game / "launcher-settings.json").write_text('{"rawVersion": "1.20.3.0"}', encoding="utf-8")
+		self.write("descriptor.mod", 'name="A"\nsupported_version="1.19.*"\n')
+		self.assertEqual(self.found(), [("LOAD-DESCRIPTOR-VERSION-OLD", "descriptor.mod", 2)])
+		for good in ("1.20.*", "*", "1.20.3", "1.20.3.*"):
+			self.write("descriptor.mod", f'name="A"\nsupported_version="{good}"\n')
+			self.assertEqual(self.found(), [], good)
+
 	def test_a_missing_supported_version_is_a_warning(self):
 		self.write("descriptor.mod", 'name="A"\nversion="1.0"\n')
 		self.assertEqual(self.found(), [("LOAD-DESCRIPTOR-VERSION-MISSING", "descriptor.mod", 1)])
