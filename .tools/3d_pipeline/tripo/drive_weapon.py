@@ -311,7 +311,21 @@ class Cut:
 
         w, a, b = self.at(s)
         f, R_yaw = d.turn(Wt)
-        return w, rot_between(R_yaw @ d.head_up, self.dirn(Wt, a + b - CUT_LEAD)) @ R_yaw
+        return w, self.swing(Wt, R_yaw @ d.head_up, a + b - CUT_LEAD) @ R_yaw
+
+    def swing(self, Wt, head, deg):
+        """The turn that carries the weapon's head from `head` to `dirn(deg)` as a swing about the arm's side axis. The shortest turn from
+        the head to each target swings its axis round fast when the target passes near the head (the head straight up in the wind-up), and
+        the goblin's weapon rolled 67 degrees in one frame (UNIT-ANIM-SPIN, vanilla 37). Up first, then a turn of `deg` - 180 about the axis
+        across the body, then the small lean out: each part changes smoothly with `deg`."""
+
+        upright = self.dirn(Wt, 180.0)
+        f = unit((Wt[self.hips][:3, :3] @ np.linalg.inv(self.W0[self.hips][:3, :3]) @ FRONT) * [1, 0, 1])
+        axis = unit(np.cross(f, UP))
+        r = np.radians(deg - 180.0)
+        k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
+        turn = np.eye(3) + np.sin(r) * k + (1 - np.cos(r)) * (k @ k)
+        return rot_between(turn @ upright, self.dirn(Wt, deg)) @ turn @ rot_between(head, upright)
 
     def pose(self, Wt, s):
         w, a, b = self.at(s)

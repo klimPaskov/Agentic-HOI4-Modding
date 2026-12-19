@@ -103,6 +103,20 @@ class CutRuleTest(unittest.TestCase):
         self.assertLess(cut.at(s_blow)[2], 20.0)  # with the elbow nearly straight
 
 
+    def test_the_swing_never_spins_the_weapon(self):
+        # The goblin's weapon rolled 67 degrees in one frame where the shortest turn's axis swung round near straight up (vanilla: 37).
+        cut = D.Cut.__new__(D.Cut)
+        cut.hips, cut.side = 0, -1.0
+        cut.W0 = np.eye(4)[None]
+        Wt = np.eye(4)[None]
+        head = D.unit(np.array([0.05, 1.0, 0.02]))
+        turns = [cut.swing(Wt, head, deg) for deg in np.linspace(0.0, 300.0, 301)]
+        for before, after in zip(turns, turns[1:]):
+            angle = np.degrees(np.arccos(np.clip((np.trace(after @ before.T) - 1) / 2, -1, 1)))
+            self.assertLess(angle, 3.0)
+        np.testing.assert_allclose(turns[200] @ head, cut.dirn(Wt, 200.0), atol=1e-9)
+
+
 class DrawRuleTest(unittest.TestCase):
     """The bow's shot aims the bow arm ahead and holds a full draw through the middle, and gives both arms back at the ends."""
 
