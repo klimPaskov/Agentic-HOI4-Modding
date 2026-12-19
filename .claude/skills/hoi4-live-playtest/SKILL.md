@@ -54,11 +54,11 @@ The smoke test is the in-game check of a whole build. With a provider that suppo
 
 1. Confirm the mod is enabled in the launcher's playset. The tools never change the playset on their own; if it is not enabled, tell the user the one step to take and record a `blocker` (`needs: user`).
 2. Launch to the main menu (or reuse the running game), and fail on a crash or a fatal dialog.
-3. Mark the logs, start a new game on the mod's start date and run it hands-off (Run form above) to the stop date: 30 in-game days by default, or the date the brief names. Then read the new `error.log` lines. Every new error that points at the mod's files is a defect to fix.
+3. Mark the logs, start a new game on the mod's start date with one of the mod's own countries as the player's country (some faults crash only then), and run it hands-off (Run form above) to the stop date: 30 in-game days by default, or the date the brief names. Then read the new `error.log` lines. Every new error that points at the mod's files is a defect to fix.
 4. Fire each of the mod's event namespaces where the provider has a smoke tool (Live Tools `hoi4_smoke_namespace`, a console command). In the macOS live form only, also sweep the visible screens for raw localisation keys (Live Tools `hoi4_sweep_loc`). On Windows and Linux check localisation offline instead (`check.py`, `hoi4_localisation_inspect`).
 5. Read the last save for what the run should show (the mod's country exists, its flags and variables, focus progress by the AI): `hoi4-save-inspection`.
 6. Write the result to `docs/mod/evidence/smoke-<date>.md`: provider, game version, run form (hands-off or macOS live), stop date reached, console commands used, new errors with their files, raw keys found, and what the run could not check.
-7. Fix every defect, rerun only the affected step, and record the final run. In the ledger set `live_testing.smoke` to `{"passes": true, "evidence": [<the report>], "covers": [<every feature id that has passed>]}`.
+7. Fix every defect, rerun only the affected step, and record the final run. In the ledger set `live_testing.smoke` to `{"passes": true, "evidence": [<the report>], "covers": [<every feature id that has passed>], "played": [<the tag you started as>]}`.
 
 The completion gate requires this record whenever the answer is not "no", and again after a later feature passes, because `covers` must name every passed feature. While the user runs a manual recipe, record the wait with `python -B .tools/check.py gate --wait "<what they are checking>"`.
 

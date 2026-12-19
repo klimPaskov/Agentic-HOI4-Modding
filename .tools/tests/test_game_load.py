@@ -106,7 +106,7 @@ class GateRowTest(ModCase):
 
 	def smoke(self):
 		self.write("docs/mod/evidence/smoke.md", "ran")
-		return {"passes": True, "evidence": ["docs/mod/evidence/smoke.md", game_load.RECORD.as_posix()], "covers": ["country"]}
+		return {"passes": True, "evidence": ["docs/mod/evidence/smoke.md", game_load.RECORD.as_posix()], "covers": ["country"], "played": ["ZRB"]}
 
 	def problems(self):
 		return mod_gate.evaluate(self.root, {}, run_static=False).problems
@@ -121,6 +121,23 @@ class GateRowTest(ModCase):
 		found = [item for item in self.problems() if "in-game load" in item]
 		self.assertTrue(found and "files changed since the last game-load record" in found[0])
 		self.assertIn("check.py game-load record --log <file>", found[0])
+
+	def test_the_smoke_run_must_play_a_mod_country(self):
+		self.install_live_tools()
+		self.record("[10:00:00][x] all quiet\n")
+		for played in (None, [], ["GER"]):
+			smoke = self.smoke()
+			if played is None:
+				del smoke["played"]
+			else:
+				smoke["played"] = played
+			self.ledger({"run": "yes", "smoke": smoke})
+			found = [item for item in self.problems() if "player's country" in item]
+			self.assertTrue(found and "`live_testing.smoke.played`" in found[0] and "ZRB" in found[0], played)
+		smoke = self.smoke()
+		smoke["played"] = ["zrb"]
+		self.ledger({"run": "yes", "smoke": smoke})
+		self.assertEqual(self.problems(), [])
 
 	def test_mod_lines_fail_the_row(self):
 		self.install_live_tools()

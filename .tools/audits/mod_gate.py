@@ -44,7 +44,8 @@ While the ledger's `state` is `building`, the gate fails when:
 - the in-game testing answer is not recorded in `live_testing` (`run`: `yes`, `manual` or `no`), or it is not `no` and
   `live_testing.smoke` has not passed with existing evidence covering every passed feature once all have passed, or,
   with `when: phases`, every feature of the earlier phases once a later phase has a passed feature
-  (`hoi4-live-playtest`, Smoke test), unless `live_testing.blocker` records a true blocker. When HOI4 Live Tools is installed
+  (`hoi4-live-playtest`, Smoke test), unless `live_testing.blocker` records a true blocker. A mod that defines country tags
+  also needs `smoke.played` to name one of them, the country the run started as. When HOI4 Live Tools is installed
   for the mod, the smoke evidence must also list the game-load record (`check.py game-load record`, `audits/game_load.py`),
   whose file hash matches the current mod files and whose mod line count is zero, and `run: no` needs the user's words in
   `live_testing.said`. Without Live Tools the gate does not block on the load but prints that the mod was not loaded in the
@@ -676,7 +677,24 @@ def live_problems(root: Path, ledger: Ledger, final: bool) -> Tuple[List[str], L
 	missing = [name for name in required if name not in covers]
 	if missing:
 		problems.append("in-game smoke test: run it again, since it does not cover " + ", ".join(f"`{name}`" for name in missing))
+	problems.extend(played_problems(root, smoke))
 	return problems, notes
+
+
+def played_problems(root: Path, smoke: Dict[str, Any]) -> List[str]:
+	"""A mod that defines country tags is smoke-tested with one of them as the player's country: some faults (a bad idea
+	or a focus reward of that country) crash only when it is the player's, and a run as another country or as observer passes."""
+	tags = game_load.mod_tags(root)
+	if not tags:
+		return []
+	raw = smoke.get("played")
+	played = {str(item).strip().upper() for item in raw} if isinstance(raw, list) else set()
+	if played & tags:
+		return []
+	example = sorted(tags)[0]
+	return [f"in-game smoke test: start the run with one of the mod's own countries as the player's country and record it "
+		f"as `live_testing.smoke.played` (for example `[\"{example}\"]`); a run as another country or as observer can miss a "
+		"crash that happens only when the mod's country is played"]
 
 
 CHECK_STEP = re.compile(r"^\s*-\s*\[ \]\s+\S.{8,}$")
