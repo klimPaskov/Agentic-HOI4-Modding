@@ -350,7 +350,7 @@ class SplitWeaponTests(unittest.TestCase):
         spec["tripo"]["weapon"]["class"] = "one_handed"
         drive = arm_unit.plan(spec, "hob", "blender", self.root)[1]
         self.assertEqual(drive[drive.index("--class") + 1], "one_handed")
-        spec["tripo"]["weapon"]["class"] = "bow"
+        spec["tripo"]["weapon"]["class"] = "crossbow"
         self.assertTrue(any("class" in item for item in C.problems(spec)))
         import drive_weapon
         self.assertEqual(tuple(drive_weapon.CLASSES), C.WEAPON_CLASSES)
