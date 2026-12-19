@@ -26,6 +26,25 @@
 
 Make focus trees, events, decisions and maps, fix broken script and balance the AI. Works with Claude Code, Codex, Cursor, GitHub Copilot and [many more coding clients](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/runtimes.md).
 
+### 3D units from one picture
+
+<table>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k08-tank-picture.webp" alt="The reference picture of a bronze and blue light tank, made with hoi4-imagegen"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k09-tank-model.webp" alt="The 3D model Tripo built from that picture, rendered in Blender"></td>
+  </tr>
+  <tr>
+    <td>The reference picture, made with hoi4-imagegen</td>
+    <td>The model Tripo built from it, before the kit turns it into game files</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k11-war-brood.webp" width="100%" alt="A large armoured creature unit stands among the armies on the map in the game">
+</p>
+
+In the game: the War-Brood of the Chaos Redux mod, made with the kit's 3D workflow, among the armies on the map. See [3D units](docs/3d-units.md) for the route and what is proven.
+
 ## Get started
 
 1. Download **[HOI4 Agentic Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest)** and create a mod or import an existing one. This is the way to install the kit.
