@@ -13428,8 +13428,8 @@
             "expected_writes": [],
             "privilege": "current_user",
             "rollback_boundary": "The health action performs no writes and starts no tool call.",
-            "package_tree_sha256": "66aad0f6fe2d5874fe2a20ec1ad6c7abf927452c6a672310e406f5921ded6318",
-            "package_file_count": 5749,
+            "package_tree_sha256": "ae4351a72ebe214a9a4af8b29ad278d8002c507b50849a2a4078daa8c46edcc2",
+            "package_file_count": 5965,
             "platform_targets": {
               "windows": "hoi4-agent-tools.cmd",
               "linux": "hoi4-agent-tools",
@@ -13437,8 +13437,8 @@
             },
             "platform_pins": {
               "windows": {
-                "package_tree_sha256": "66aad0f6fe2d5874fe2a20ec1ad6c7abf927452c6a672310e406f5921ded6318",
-                "package_file_count": 5749,
+                "package_tree_sha256": "ae4351a72ebe214a9a4af8b29ad278d8002c507b50849a2a4078daa8c46edcc2",
+                "package_file_count": 5965,
                 "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
                 "runtime_entry_size": 4831,
                 "package_symlinks": {}
