@@ -4033,7 +4033,13 @@ def per_role(function: Any, calls: List[Tuple[Any, ...]]) -> List[Any]:
     """`function(*call)` for each call, in order, in a process pool when more than one worker is allowed. The function is module level and
     each call writes only its own file, so the files are the same as one after another (tests/test_per_role.py)."""
 
+    import pickle
+
     workers = role_workers(len(calls))
+    try:
+        pickle.dumps(function)  # a stand-in a test puts in its place (a lambda) cannot cross to a worker: run it here
+    except (pickle.PicklingError, AttributeError, TypeError):
+        workers = 1
     if workers <= 1:
         return [function(*call) for call in calls]
     from concurrent.futures import ProcessPoolExecutor
