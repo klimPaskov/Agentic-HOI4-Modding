@@ -128,7 +128,7 @@ Before final completion, the parent should check:
 - plan handoffs are either implemented, queued, or rejected with a reason
 - documentation curator handoffs identify promoted, queued, rejected, superseded, and unresolved documents when one was used
 - assets are wired or reported as pending
-- custom-unit sound packages include defensible Internet sources, immutable originals, licensing evidence, checksums, synchronization maps, and parent-owned runtime status, or are explicitly blocked
+- custom-unit animations call sounds (the game's own, or the user's files in `sound_plan`), and the unit uses the game's own counters or the optional bespoke ones
 - validation reflects the final repo state
 - docs, specs, plans, and any explicitly scoped external records agree
 

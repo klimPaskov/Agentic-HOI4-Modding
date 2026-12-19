@@ -185,14 +185,33 @@ class Plan(unittest.TestCase):
         self.assertEqual(steps["weapon_model"]["fetch_to"], "armed/hob_weapon__model.glb")
         self.assertEqual(steps["export_rigged"]["fetch_to"], "armed/hob__body.glb")
 
-    def test_a_static_model_uses_smart_mesh_at_the_preset_polycount(self) -> None:
+    def test_a_tank_is_one_hd_v35_multiview_call_at_the_preset_polycount(self) -> None:
         preset = {"name": "tank", **tripo_presets.get("tank")}
-        plan = tripo_mcp.build_plan("m2a4", spec_for("tank"), preset, polycount=7000)
+        polycount = preset["polycount"]
+        plan = tripo_mcp.build_plan("m2a4", spec_for("tank"), preset, polycount=polycount)
+        steps = [item["step"] for item in plan["steps"]]
+        self.assertLess(steps.index("multiview_images"), steps.index("hd_static"))
+        call = next(item for item in plan["steps"] if item["step"] == "hd_static")["calls"][0]
+        self.assertEqual(call["tool"], "tripo_multiview_to_model")
+        self.assertEqual(call["arguments"]["front"], "<object_key of the picture upload>")
+        self.assertEqual(call["arguments"]["model_version"], "v3.5-20261108")
+        self.assertEqual(call["arguments"]["face_limit"], polycount)
+        self.assertTrue(call["arguments"]["texture"] and call["arguments"]["pbr"])
+        self.assertNotIn("smart_mesh", steps)
+        self.assertEqual(plan["total"], 50)
+        job = tripo_presets.get("tank")["job"]
+        self.assertEqual(job["texture_size"], 1024)
+        # one rigid body by default: a cut leaves flat caps that reviewers read as discs in the death
+        self.assertNotIn("turret_cut", job)
+        # the job's raise keeps the model at the preset's polycount: the kind's 3,948 plus the raise
+        self.assertGreaterEqual(3948 + job["running_gear_triangles"], polycount - 500)
+
+    def test_the_other_static_kinds_still_use_smart_mesh(self) -> None:
+        preset = {"name": "plane", **tripo_presets.get("plane")}
+        plan = tripo_mcp.build_plan("p", spec_for("plane"), preset, polycount=7000)
         mesh = next(item for item in plan["steps"] if item["step"] == "smart_mesh")["calls"][0]
         self.assertEqual(mesh["arguments"]["family"], "smart_mesh")
-        self.assertEqual(mesh["arguments"]["face_limit"], 7000)
         self.assertFalse(mesh["arguments"]["texture"])
-        self.assertEqual(plan["total"], 100 + 15)
 
     def test_every_preset_has_a_plan_and_every_step_a_mapping(self) -> None:
         config = tripo_mcp.load()

@@ -24,7 +24,7 @@ Each `SKILL.md` named below is a router. Open the `references/` files it points 
 - .claude/skills/hoi4-improvement-loop/SKILL.md.
 - .claude/skills/hoi4-subagents/SKILL.md.
 - .claude/skills/hoi4-feature-planning/SKILL.md.
-- .claude/skills/hoi4-3d-model-pipeline/SKILL.md when custom 3D units, skeletal actions, sourced unit-audio packages, or bespoke unit counters are in scope.
+- .claude/skills/hoi4-3d-model-pipeline/SKILL.md when custom 3D units, skeletal actions, or unit counters and sounds are in scope.
 - .claude/skills/hoi4-feature-assets/SKILL.md when visual assets or asset handoffs are in scope.
 - Relevant system skills for surfaces touched by the feature.
 
@@ -33,8 +33,8 @@ Audit for:
 - accepted plans under docs/plans that were not implemented, queued with a reason, rejected with a reason, or promoted into docs/specs
 - feature surfaces, event chains where present, documentation, tracking, optional registry gaps, and explicitly scoped external record gaps
 - decisions, focus trees, country packages, formables, scripted GUI, animated sprites, animated portraits, native advisor cards, complete portrait-worker handoffs, assets, text or audio research packages, achievements, and AI gaps
-- custom-unit 3D packages missing Internet-sourced audio, immutable originals, source URLs, licensing and usage evidence, checksums, action/frame synchronization maps, proposed sound identifiers, or explicit parent-owned runtime status; generated, synthesized, recorded, manually authored, placeholder, test-tone, and unlicensed unit audio is a blocking failure
-- custom-unit packages missing bespoke counters for every used large/map-counter surface, exact installed-vanilla counter definition and DDS inspection, matching skill-local reference-family inspection, sampled vanilla green palette evidence, original counter art, final DDS and comparison evidence, or parent-owned GFX/runtime status; copied vanilla counters, renamed existing counters, generic placeholders, arbitrary green, and unreferenced imitations are blocking failures
+- custom-unit 3D packages whose entity states call no sound events (the `event = { time = ... sound = ... }` lines `wire_unit.py` writes), or explicit parent-owned runtime status. A sourced sound package is not required, and a unit on the game's own sounds passes
+- custom-unit packages whose animations call no sound, or that use neither the game's own counters nor counters made through the optional bespoke route. A unit that uses the game's own counters and sounds passes. Missing bespoke counter art or a sourced sound package is never a failure.
 - character portraits missing a `hoi4_portrait_creator` handoff, required vanilla-reference review, grounded provenance or fictional image-generation evidence, full-size/runtime outputs, DDS evidence, portrait-specific wiring, and final-versus-placeholder state; grounded portraits require an attributed durable source and wired source placeholder until the user supplies the styled final, and a queued provider job or source placeholder is not a final portrait
 - weighted surfaces missing the read-only `hoi4_ai_probability_auditor` baseline and same-scenario post-patch `hoi4.probability_analyze` with `analysis: "compare"` evidence
 - a scripted GUI introduced by a named event missing a `hoi4_event_ui_worker` handoff, proof of event ownership, `hoi4-scripted-gui` reference mapping and visual-review coverage, intermediate MCP preview and correction evidence, or matched final state, resolution, UI-scale, hierarchy, click-region, and comparison evidence; rewrite is optional and transaction success is not visual acceptance; do not demand this worker for shared event logs, event-detail frameworks, settings, super-event frameworks, or unrelated existing UIs

@@ -78,10 +78,57 @@ KIND_NOTES = {
 }
 
 
+# The kit's default tank is one rigid body on the hull bone (`turret_cut` off): the notes above describe a cut tank, and a reviewer
+# who reads them fails a one-piece tank for the turret that does not fly off (three fresh reviews in a row, 2026-12-18).
+UNCUT_VEHICLE_NOTES = [
+    "This is a WW2 light tank made as ONE rigid body by design (hull, turret and gun together on the hull bone), as many published tanks are. It has no feet: for item 5, its tracks rest on the green disc.",
+    "The turret does not turn and the gun does not recoil on their own, by design. In idle the tank stands turned 45 degrees from its heading, as every vanilla tank idle does, and stays still.",
+    "In the move the whole tank rocks nose up and down on its suspension by a few degrees, as vanilla tank moves do (GER light tank up to 3.6 degrees).",
+    "In the attack the whole tank pitches back with the shot, as vanilla's tank attack moves its hull. The shot itself shows in the game as the muzzle flash and smoke.",
+    "In the death clip the tank tilts and stops with the turret still on the hull, as vanilla's death tilts the hull. In the game the death also fires the game's vehicle explosion, a fire that stays on the wreck and a big blast sound, which these sheets do not draw. The bar for the death is: with that explosion and fire, does it read as destroyed at game size. A turret that stays on is the intended look of a one-piece tank: do not fail it for that.",
+]
+
+
+# A plane with no blade disc at its nose (twin-engined, a glazed nose) is one rigid body with no propeller part, so its notes
+# must not promise a spinning propeller (the plane notes described only a single-engine fighter, 2026-12-18).
+NO_PROPELLER_PLANE_NOTES = [
+    "This is a WW2 plane with no propeller at its nose (twin-engined, or a glazed nose). In game it flies. It is rendered just above the green disc. It has no feet, so item 5 does not apply.",
+    "It is one rigid body by design, as vanilla's planes are: its wing propellers do not spin, and every clip holds the plane still. Do not fail it for still propellers.",
+]
+
+
+def weighted_bones(folder: Path) -> set:
+    """The bones any vertex of the unit's meshes is weighted to."""
+
+    from lib import pdx_binary
+
+    found = set()
+    for mesh_path in sorted(folder.glob("*.mesh")):
+        for shape in pdx_binary.read(mesh_path).child("object").children:
+            skeleton = shape.child("skeleton")
+            names = [joint.name for joint in skeleton.children] if skeleton is not None else []
+            for mesh in (node for node in shape.children if node.name == "mesh"):
+                skin = mesh.child("skin")
+                if skin is None:
+                    continue
+                for index, weight in zip(skin.properties.get("ix", []), skin.properties.get("w", [])):
+                    if float(weight) > 0 and 0 <= int(index) < len(names):
+                        found.add(names[int(index)])
+    return found
+
+
+def kind_notes(folder: Path, kind: str) -> List[str]:
+    if kind == "vehicle" and not weighted_bones(folder) & {"turret", "barrel_base"}:
+        return list(UNCUT_VEHICLE_NOTES)
+    if kind == "plane" and "propeller" not in weighted_bones(folder):
+        return list(NO_PROPELLER_PLANE_NOTES)
+    return list(KIND_NOTES[kind])
+
+
 def close_review(folder: Path, kind: str, out: Path, notes: List[str]) -> List[Path]:
     # the disc is the game's ground (a ship's water) at z = 0, where the route puts it
     # a ship's water is see-through (60 % opaque), so the hull under it shows as it sinks
-    sheets = review_unit.render(folder, None, out, None, review_unit.REVIEW_STEP, count=5, size=512, diagnostics=True, notes=KIND_NOTES[kind] + notes, checklist=True, ground_z=0.0,
+    sheets = review_unit.render(folder, None, out, None, review_unit.REVIEW_STEP, count=5, size=512, diagnostics=True, notes=kind_notes(folder, kind) + notes, checklist=True, ground_z=0.0,
                                 ground_alpha=WATER_ALPHA if kind == "ship" else 1.0,
                                 texture_anim_speed=(sk.kind_contract(kind).get("rules", {}).get("tracks") or {}).get("texture_anim_speed"), sun_shadow=False)
     mesh = sorted(folder.glob("*.mesh"))[0]

@@ -122,6 +122,9 @@ Registration rules (with `--mod-root`):
 - UNIT-REG-MESHSETTINGS, UNIT-REG-TEXTURE: a `meshsettings` name that is not an object of the
   mesh, or a texture that is not next to the mesh.
 - UNIT-REG-SPRITE (warning): no sub-unit's sprite resolves to an entity that shows the unit.
+- UNIT-PARTICLE-FOREIGN (with --model-kind and --mod-root): an entity state that shows the model fires a vanilla particle that
+  vanilla's entities of the kind do not fire there (`entity.particles` of config/static_kinds.json), such as the infantry
+  rifle flash on a tank. A particle named with the model's own stem is the unit's own effect and is not judged.
 - UNIT-REG-UNAVAILABLE (warning): the mod's `.tools/audits/audit_asset_wiring_static.py` is missing or an older
   copy without the kit's model API, so registration was not checked. The file rules still run.
 """
@@ -130,6 +133,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -694,6 +698,39 @@ def entity_sound_findings(entity: Any, mod_root: Path) -> List[Finding]:
             for item in unit_sounds.sound_findings(block, entity.name)]
 
 
+def particle_findings(folder: Path, mod_root: Path, kind: str) -> List[Finding]:
+    """UNIT-PARTICLE-FOREIGN for each vanilla particle an entity showing this folder's model fires in a state where
+    vanilla's entities of the kind fire other ones."""
+
+    from lib import static_kinds, unit_sounds
+
+    rule = (static_kinds.kind_contract(kind).get("entity") or {}).get("particles")
+    if not rule:
+        return []
+    audit = _import_registration_audit()
+    if audit is None:
+        return []
+    lookup = audit.ModelLookup([mod_root], audit.game_model_roots())
+    folder_rel = folder.resolve().relative_to(mod_root.resolve()).as_posix().lower()
+    meshes = {m.name for m in lookup.mod.pdxmeshes.values() if m.file.replace("\\", "/").lower().rsplit("/", 1)[0] == folder_rel}
+    findings = []
+    for entity in lookup.mod.entities.values():
+        if entity.pdxmesh not in meshes:
+            continue
+        path = Path(entity.path)
+        path = path if path.is_absolute() else mod_root / path
+        try:
+            block = unit_sounds.entity_block(path.read_text(encoding="utf-8-sig", errors="replace"), entity.name)
+        except OSError:
+            continue
+        stem = entity.name[: -len("_entity")] if entity.name.endswith("_entity") else entity.name
+        for state, particle in static_kinds.foreign_particles(block or "", rule["states"], own_prefix=stem + "_"):
+            wanted = ", ".join(rule["states"][state]) or "none"
+            findings.append(Finding("UNIT-PARTICLE-FOREIGN", "error", entity.path,
+                                    f"entity {entity.name} state {state} fires {particle}; vanilla's {kind} entities fire {wanted} there"))
+    return findings
+
+
 def check_registration(folder: Path, mod_root: Path, unit_type: Optional[dict]) -> List[Finding]:
     audit = _import_registration_audit()
     findings: List[Finding] = []
@@ -759,7 +796,8 @@ def check_registration(folder: Path, mod_root: Path, unit_type: Optional[dict]) 
                     sprite = audit._scalar_node(block, "sprite") if isinstance(block, list) else None
                     if sprite:
                         sprites.add(f"{sprite[0]}_entity")
-    if not sprites & (showing | holders):
+    sprites |= {f"{sprite}_entity" for sprite in _game_sprites(audit)}
+    if not sprite_shows(showing | holders, sprites):
         findings.append(Finding("UNIT-REG-SPRITE", "warning", folder_rel, "no sub-unit sprite resolves to an entity that shows this unit (it is not wired yet)"))
     return findings
 
@@ -859,6 +897,45 @@ def _write_verdict(args, folder: Path, findings: List[Finding], errors: List[Fin
     )
 
 
+def sprite_shows(named: set, sprite_entities: set) -> bool:
+    """True when a sub-unit's `<sprite>_entity` is one of `named`, or `<TAG or graphical culture>_<sprite>_entity`, the name vanilla
+    looks up for a country's model (`FIN_light_armor_entity`, `commonwealth_gfx_light_armor_entity` in gfx/entities/units_tanks.asset)."""
+
+    if sprite_entities & named:
+        return True
+    return any(name.endswith("_" + entity) and re.fullmatch(r"[A-Za-z0-9_]+", name[: -len(entity) - 1]) for name in named for entity in sprite_entities)
+
+
+def _game_sprites(audit: object) -> set:
+    """The sprites of the game's own sub-units and equipment (`common/units`), so a model named for one of them counts as used. Empty without a game folder."""
+
+    try:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("kit_game_locator_cuf", Path(__file__).resolve().parents[1] / "lib" / "game.py")
+        module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
+        spec.loader.exec_module(module)  # type: ignore[union-attr]
+        found = module.game_dir()
+    except Exception:  # noqa: BLE001 - no game folder means only the mod's sprites count
+        return set()
+    if not found or not (Path(found) / "common" / "units").is_dir():
+        return set()
+    sprites = set()
+    # Sub-units and equipment (planes are picked by their equipment's sprite); the game quotes some (`sprite = "artillery"`).
+    for path in sorted((Path(found) / "common" / "units").rglob("*.txt")):
+        sprites.update(re.findall(r'(?m)^\s*sprite\s*=\s*"?([A-Za-z0-9_]+)', path.read_text(encoding="utf-8", errors="replace")))
+    return sprites
+
+
+def registration_findings(folder: Path, mod_root: Path, unit_type: Optional[dict], model_kind: Optional[str]) -> List[Finding]:
+    """The registration rules, and for a static model kind also the particle rule (UNIT-PARTICLE-FOREIGN)."""
+
+    findings = check_unit_registration(folder, mod_root, unit_type)
+    if model_kind:
+        findings.extend(particle_findings(folder, mod_root, model_kind))
+    return findings
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("folder", type=Path, help="the folder that holds the unit's .mesh, .anim and .dds files")
@@ -907,7 +984,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.model_kind:
         findings.extend(model_kind_findings(folder, args.model_kind, args.stem, args.running_gear_triangles, args.size_reference))
     if args.mod_root:
-        findings.extend(check_unit_registration(folder, args.mod_root, unit_type))
+        findings.extend(registration_findings(folder, args.mod_root, unit_type, args.model_kind))
     units_root = args.compare_units or (args.mod_root / "gfx" / "models" / "units" if args.mod_root else None)
     if units_root and units_root.is_dir():
         findings.extend(check_shared_clips(folder, units_root, args.stem, args.reskin_of))

@@ -33,6 +33,9 @@ KIND_PDXMESH = "pdxmesh"
 KIND_ANIMATIONS = "animations"
 KIND_ENTITY = "entity"
 KIND_TEXTICON = "texticon"
+KIND_ALIAS = "entity_alias"
+KIND_SUBUNIT = "subunit"
+KIND_COUNTERS = "counters"
 MARKER_PREFIX = "# wire_unit"
 SOURCE_SUFFIXES = (".gfx", ".asset")
 SOUND_FILE_SUFFIXES = (".wav", ".ogg", ".mp3")
@@ -755,7 +758,7 @@ def counter_tokens(mod_root: Path, game_dir: Optional[Path], sprite: str) -> Lis
         token = f"GFX_unit_{sprite}_icon{suffix}"
         if token in mod_defs:
             texture = mod_defs[token]
-            if texture and not (mod_root / texture).is_file():
+            if texture and not (mod_root / texture).is_file() and not (game_dir and (game_dir / texture).is_file()):
                 rows.append(CounterToken(token, role, "mod texture missing", texture))
             else:
                 rows.append(CounterToken(token, role, "mod", texture))
@@ -958,6 +961,7 @@ def build_plan(
     gfx_file: Optional[str] = None,
     entity_file: Optional[str] = None,
     prefix: Optional[str] = None,
+    alias_block: Optional[str] = None,
 ) -> Plan:
     """Decide every write, without writing. Any entry in `errors` means nothing may be written."""
 
@@ -975,7 +979,10 @@ def build_plan(
     entity_rel = _choose_target(mod_root, stem, KIND_ENTITY, ".asset", entity_file, f"gfx/entities/{prefix}_units.asset", plan)
     _check_animation_markers(mod_root, registration, plan)
     by_path: Dict[str, List[Target]] = {}
-    for target in _targets(registration, entity_block, gfx_rel, entity_rel):
+    targets = _targets(registration, entity_block, gfx_rel, entity_rel)
+    if alias_block:
+        targets.insert(-1, Target(entity_rel, ".asset", stem, KIND_ALIAS, alias_block, ""))
+    for target in targets:
         by_path.setdefault(target.rel, []).append(target)
     for rel, group in by_path.items():
         _plan_block_group(mod_root, rel, group, plan)

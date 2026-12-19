@@ -360,6 +360,18 @@ def wheel_rules(measured: List[dict]) -> dict:
     return rule
 
 
+def entity_particles(definitions: dict, reference: str) -> Optional[dict]:
+    """The particles vanilla's entities of the reference's kind fire in each state (the set most of them fire), which the
+    route writes into the model's entity and UNIT-PARTICLE-FOREIGN holds it to."""
+
+    kin = sk.kin_entities(list(definitions["entity"]), reference)
+    if not kin:
+        return None
+    states = sk.majority_particles([definitions["entity"][n]["text"] for n in kin])
+    return {"states": {k: v for k, v in states.items() if v}, "entities": len(kin),
+            "source": f"the particle set most of vanilla's {len(kin)} entities named like {reference} fire in each state"}
+
+
 def vehicle_rules(game: Path, measured: List[dict]) -> dict:
     """The turret and barrel split thresholds, from vanilla's skinning: which vertices follow the turret, the barrel, the hull."""
 
@@ -925,7 +937,8 @@ def calibrate(game: Path, only: Optional[List[str]] = None) -> dict:
             "entity": {"reference": entity_name, "mesh": reference, "scale": ref_scale["scale"], "file": definitions["entity"][entity_name]["source"],
                        "entity_scale": float(definitions["entity"][entity_name].get("scale", 1.0)),
                        "pdxmesh_scale": float(definitions["pdxmesh"][definitions["entity"][entity_name]["pdxmesh"]].get("scale", 1.0)),
-                       "pdxmesh": definitions["entity"][entity_name]["pdxmesh"]},
+                       "pdxmesh": definitions["entity"][entity_name]["pdxmesh"],
+                       "particles": entity_particles(definitions, entity_name)},
             "triangle_budget": {"value": int(budget["triangles"]), "mesh": budget["rel"], "models": len(budget_set)},
             "shader": max(shaders, key=shaders.get),
             **stats,
