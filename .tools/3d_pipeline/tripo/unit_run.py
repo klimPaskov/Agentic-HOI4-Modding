@@ -338,6 +338,22 @@ def build_steps(args: argparse.Namespace, run: Path, manifest: Dict[str, dict]) 
     return steps
 
 
+def stale_arm(jobs_config: Path, unit: str, rigged: Path) -> Optional[str]:
+    """For an armed unit: what is stale about its rigged file's arm (lib/arm_stamp.py), else None. An unarmed unit is never stale."""
+
+    if str(PIPELINE) not in sys.path:
+        sys.path.insert(0, str(PIPELINE))
+    from lib import arm_stamp, tripo_card
+
+    try:
+        spec = tripo_card.job_entry(jobs_config, unit)
+    except (KeyError, FileNotFoundError, ValueError):
+        return None  # take_inputs and the intake report a missing job
+    if not tripo_card.is_armed(spec) or not rigged.is_file():
+        return None
+    return arm_stamp.problem(spec, rigged.resolve())
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("unit")
@@ -361,6 +377,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         # folder under another checkout failed at the intake after three hours in the gate queue, 2026-11-29)
         print(f"unit run: refused: the run folder {run} is outside the repository {REPO}: the run's jobs file must stay inside it, "
               "so give a --run folder inside the checkout, such as .tmp/<unit>_run (git-ignored)")
+        return 2
+    stale = stale_arm(args.jobs_config, args.unit, args.rigged)
+    if stale:
+        print(f"unit run: refused: {stale}")
         return 2
     run.mkdir(parents=True, exist_ok=True)
     try:
