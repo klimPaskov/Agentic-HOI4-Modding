@@ -1,0 +1,265 @@
+name: Pin HOI4 Agent Tools
+
+# Moves the kit's HOI4 Agent Tools pin to a new published release by itself.
+# Daily it compares the pin with npm's latest release, and it can be started by hand with a version.
+# It checks the npm tarball against the GitHub release's release-identity.json and tarball asset,
+# proves its measuring method by reproducing the current pin on each runner, measures the new release's
+# installed tree for Windows, Linux and macOS, writes the pin and the manifest evidence on a branch,
+# runs the kit's full Validate and the MCP install check on that branch, and moves main to it only when
+# every job is green. It never pins a prerelease, a draft or a version that is not newer than the pin.
+# A push made with GITHUB_TOKEN starts no workflow, so it starts the manifest publish itself.
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact release to pin (X.Y.Z), or latest
+        type: string
+        default: latest
+      dry_run:
+        description: Do not move main. With the pinned version, only measures it again (a proof of the workflow)
+        type: boolean
+        default: false
+      include_macos:
+        description: Also run the macOS jobs of Validate and the MCP check (they wait in the shared macOS queue)
+        type: boolean
+        default: false
+
+concurrency:
+  group: pin-agent-tools
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      skip: ${{ steps.resolve.outputs.skip }}
+      version: ${{ steps.resolve.outputs.version }}
+      integrity: ${{ steps.resolve.outputs.integrity }}
+      previous: ${{ steps.resolve.outputs.previous }}
+      base: ${{ steps.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.version || 'latest' }}
+          ALLOW_CURRENT: ${{ inputs.dry_run && '--allow-current' || '' }}
+        run: python -B scripts/auto_pin_agent_tools.py resolve --version "$REQUESTED" --github-output "$GITHUB_OUTPUT" $ALLOW_CURRENT
+      - if: steps.resolve.outputs.skip == 'true'
+        run: echo "Nothing to pin. The pin is current or newer." >> "$GITHUB_STEP_SUMMARY"
+
+  measure-native:
+    needs: resolve
+    if: needs.resolve.outputs.skip == 'false'
+    name: measure (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: ubuntu-22.04
+            platform: linux
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      INTEGRITY: ${{ needs.resolve.outputs.integrity }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.resolve.outputs.base }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Install the pinned and the new release with the bootstrap, as Setup does, and measure both
+        shell: pwsh
+        run: |
+          function Use-CleanProfile([string]$label) {
+            $root = Join-Path $env:RUNNER_TEMP ("hoi4-pin-$label-" + [Guid]::NewGuid().ToString())
+            New-Item -ItemType Directory -Path $root | Out-Null
+            foreach ($name in @('HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'XDG_DATA_HOME', 'XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'TEMP', 'TMP')) {
+              $path = Join-Path $root $name
+              New-Item -ItemType Directory -Path $path | Out-Null
+              [Environment]::SetEnvironmentVariable($name, $path)
+            }
+          }
+          "npm " + (npm --version)
+          $pinned = python -B -c "import importlib.util as u; s=u.spec_from_file_location('b','.tools/mcp/bootstrap_hoi4_agent_tools.py'); b=u.module_from_spec(s); s.loader.exec_module(b); print(b.PACKAGE_VERSION, b.PACKAGE_INTEGRITY)"
+          $pinVersion, $pinIntegrity = $pinned -split ' '
+          # 1. Calibration: the pinned release must install cleanly and reproduce its recorded tree here.
+          Use-CleanProfile 'pinned'
+          python -I .tools/mcp/bootstrap_hoi4_agent_tools.py --quiet
+          if ($LASTEXITCODE -ne 0) { throw 'The pinned release does not install on this runner' }
+          python -B scripts/auto_pin_agent_tools.py measure --version $pinVersion --integrity $pinIntegrity --platform $env:PLATFORM --calibrate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # 2. The new release through the same bootstrap. Its tree check fails against the old pin, which is expected.
+          Use-CleanProfile 'new'
+          python -B scripts/auto_pin_agent_tools.py target --version $env:VERSION --integrity $env:INTEGRITY
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -I .tools/mcp/bootstrap_hoi4_agent_tools.py --quiet
+          "bootstrap exit (nonzero expected before the new pin): $LASTEXITCODE"
+          $global:LASTEXITCODE = 0
+          git checkout -- .tools/mcp/bootstrap_hoi4_agent_tools.py
+          New-Item -ItemType Directory -Force -Path evidence | Out-Null
+          python -B scripts/auto_pin_agent_tools.py measure --version $env:VERSION --integrity $env:INTEGRITY --platform $env:PLATFORM --routes --out "evidence/$env:PLATFORM.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: pin-evidence-${{ matrix.platform }}
+          path: evidence/${{ matrix.platform }}.json
+          if-no-files-found: error
+
+  # No macOS runner: npm installs the macOS arm64 package tree on Linux, the method that reproduced the recorded macOS pins.
+  measure-macos:
+    needs: resolve
+    if: needs.resolve.outputs.skip == 'false'
+    name: measure (macos, on Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      INTEGRITY: ${{ needs.resolve.outputs.integrity }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.resolve.outputs.base }}
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Install the pinned and the new release for macOS and measure both
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -r PIN_VERSION PIN_INTEGRITY < <(python -B -c "import importlib.util as u; s=u.spec_from_file_location('b','.tools/mcp/bootstrap_hoi4_agent_tools.py'); b=u.module_from_spec(s); s.loader.exec_module(b); print(b.PACKAGE_VERSION, b.PACKAGE_INTEGRITY)")
+          export HOME="$RUNNER_TEMP/pin-home" && mkdir -p "$HOME"
+          python -B scripts/auto_pin_agent_tools.py cross-install --version "$PIN_VERSION" --platform macos --prefix "$RUNNER_TEMP/pinned"
+          python -B scripts/auto_pin_agent_tools.py measure --version "$PIN_VERSION" --integrity "$PIN_INTEGRITY" --platform macos --prefix "$RUNNER_TEMP/pinned" --calibrate
+          python -B scripts/auto_pin_agent_tools.py cross-install --version "$VERSION" --platform macos --prefix "$RUNNER_TEMP/new"
+          mkdir -p evidence
+          python -B scripts/auto_pin_agent_tools.py measure --version "$VERSION" --integrity "$INTEGRITY" --platform macos --prefix "$RUNNER_TEMP/new" --out evidence/macos.json
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: pin-evidence-macos
+          path: evidence/macos.json
+          if-no-files-found: error
+
+  apply:
+    needs: [resolve, measure-native, measure-macos]
+    # A dry run of the pinned version stops after measuring: the calibration and the new measurement are the proof.
+    if: needs.resolve.outputs.version != needs.resolve.outputs.previous
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.push.outputs.sha }}
+      branch: ${{ steps.push.outputs.branch }}
+    env:
+      VERSION: ${{ needs.resolve.outputs.version }}
+      PREVIOUS: ${{ needs.resolve.outputs.previous }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.resolve.outputs.base }}
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --disable-pip-version-check "jsonschema==4.25.1" "Pillow==12.2.0" "openpyxl==3.1.5"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: pin-evidence-*
+          path: evidence
+          merge-multiple: true
+      - name: Write the pin, then the manifest evidence for that exact commit
+        id: push
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B scripts/auto_pin_agent_tools.py apply --evidence-dir evidence --version "$VERSION" --previous "$PREVIOUS"
+          rm -rf ./evidence
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- .tools/mcp/bootstrap_hoi4_agent_tools.py hoi4-mod-setup.manifest.json CHANGELOG.md docs/systems/hoi4_agent_tools_mcp_integration.md
+          git commit -m "Pin HOI4 Agent Tools $VERSION (was $PREVIOUS), measured by the pin workflow"
+          python scripts/generate_manifest_evidence.py --manifest hoi4-mod-setup.manifest.json --source-root . --revision "$(git rev-parse HEAD)"
+          git add -- hoi4-mod-setup.manifest.json
+          git commit -m "Refresh manifest evidence for the HOI4 Agent Tools $VERSION pin"
+          branch="auto-pin/agent-tools-$VERSION-$GITHUB_RUN_ID"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          git show --stat HEAD~1 >> "$GITHUB_STEP_SUMMARY"
+
+  validate:
+    needs: apply
+    uses: ./.github/workflows/validate-hoi4-mod-setup-manifests.yml
+    with:
+      ref: ${{ needs.apply.outputs.sha }}
+      skip_macos: ${{ !inputs.include_macos }}
+
+  install:
+    needs: apply
+    uses: ./.github/workflows/mcp-runtime.yml
+    with:
+      ref: ${{ needs.apply.outputs.sha }}
+      skip_macos: ${{ !inputs.include_macos }}
+
+  merge:
+    needs: [resolve, apply, validate, install]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    env:
+      SHA: ${{ needs.apply.outputs.sha }}
+      BASE: ${{ needs.resolve.outputs.base }}
+      BRANCH: ${{ needs.apply.outputs.branch }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: main
+      - name: Move main to the checked pin commit (fast-forward only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin "refs/heads/$BRANCH"
+          main="$(git rev-parse origin/main)"
+          if [ "$main" != "$BASE" ]; then
+            echo "main moved from $BASE to $main during the run. Nothing merged. Start the workflow again." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          git merge-base --is-ancestor "$BASE" "$SHA"
+          git push origin "$SHA:refs/heads/main"
+          git push origin --delete "$BRANCH"
+          gh workflow run publish-hoi4-mod-setup-manifest.yml --ref main
+          echo "Pinned HOI4 Agent Tools $VERSION on main at $SHA." >> "$GITHUB_STEP_SUMMARY"

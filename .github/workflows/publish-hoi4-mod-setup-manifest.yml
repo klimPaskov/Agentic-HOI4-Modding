@@ -1,6 +1,8 @@
 name: Publish HOI4 Agentic Setup manifest
 
 on:
+  # The pin workflow starts this after it moves main, because a push made with GITHUB_TOKEN starts no workflow.
+  workflow_dispatch:
   push:
     branches: [main]
     paths-ignore:

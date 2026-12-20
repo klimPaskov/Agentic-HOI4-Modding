@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The kit moves its HOI4 Agent Tools pin by itself: the workflow `Pin HOI4 Agent Tools` checks a new release against its `release-identity.json`, measures it on Windows, Linux and macOS after reproducing the current pin on each runner, and moves `main` only when Validate and the install check pass. It never pins a prerelease or an older version. Start it from the Actions tab with a version to pin now.
 - Pin `hoi4-imagegen` v1.0.0 (was v0.4.8). It ends the six-hour hold after a provider rate limit and serves 26 tools.
 - Fix: the doctor's HOI4 Agent Tools version check starts the server with its `.mcp.json` arguments and waits at most 15 s. HOI4 Agentic Setup registers the server as `node <entry script>`, and without the script a bare `node` never answered, so every new install waited 90 s on "Installing selected files".
 - Pin HOI4 Agent Tools 4.23.0 (was 4.22.3), measured on Windows, Linux and macOS. The 47-tool contract is unchanged. Islands that `add_landmass` makes no longer get one-pixel province tails.
