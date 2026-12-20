@@ -105,6 +105,14 @@ class ReportFaultTest(unittest.TestCase):
 		self.assertTrue(searches and '"FOCUS_GAMEPLAY_REFERENCE_MISSING"' in searches[0])
 		self.assertFalse([call for call in gh.calls if call[1:3] in (["issue", "create"], ["issue", "comment"])])
 
+	def test_the_body_carries_the_improvement_loop_signature(self):
+		status, out, _ = self.report()
+		self.assertEqual(status, 0)
+		self.assertIn("loop-signature: fault|hoi4.focus_rewrite|FOCUS_GAMEPLAY_REFERENCE_MISSING", out)
+		self.assertEqual(report_fault.loop_key(report_fault.IMAGEGEN, "mcp__hoi4_imagegen__generate", "it hung, no code", ""), "")
+		self.assertEqual(report_fault.loop_key(report_fault.IMAGEGEN, "mcp__x__generate_image", "IMAGE_TIMEOUT after 60 s", ""),
+			"fault|generate_image|IMAGE_TIMEOUT")
+
 	def test_the_body_has_expected_and_a_fixed_value_environment(self):
 		(self.root / ".hoi4-mod-setup").mkdir()
 		(self.root / ".hoi4-mod-setup" / "state.json").write_text(json.dumps({"source": {

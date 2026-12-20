@@ -246,7 +246,22 @@ def agent_client(given: str) -> str:
 	return "other"
 
 
-def draft(tool: str, version: str, asked: str, happened: str, repro: str, expected: str = "", environment: str = "") -> Tuple[str, str]:
+def loop_key(repo: str, tool: str, happened: str, asked: str) -> str:
+	"""The improvement loop's signature, `fault|<tool>|<code>`, or "" when the fault names no error code.
+
+	The weekly loop job and the fixer find an issue by this line and label it, so a filed report joins the same loop as
+	the counted usage records. Agent Tools names its tools `hoi4.<name>`, which a client shows as `hoi4_<name>`.
+	"""
+	codes = ERROR_CODE.findall(happened + " " + asked)
+	if not codes:
+		return ""
+	short = tool.split("__")[-1]
+	if repo == AGENT_TOOLS and short.startswith("hoi4_"):
+		short = "hoi4." + short[len("hoi4_"):]
+	return f"fault|{short}|{codes[0]}"
+
+
+def draft(tool: str, version: str, asked: str, happened: str, repro: str, expected: str = "", environment: str = "", key: str = "") -> Tuple[str, str]:
 	short = re.sub(r"\s+", " ", happened).strip()
 	short = short if len(short) <= 70 else short[:67].rstrip() + "..."
 	title = f"{tool.split('__')[-1]} {version}: {short}"
@@ -259,6 +274,8 @@ def draft(tool: str, version: str, asked: str, happened: str, repro: str, expect
 		"## Minimal reproduction", "", "```", repro.strip(), "```", "",
 		"The reproduction uses invented names. Reported through the kit's `.tools/report_fault.py`.",
 	])
+	if key:
+		body += f"\n\n<!-- loop-signature: {key} -->\nloop-signature: {key}"
 	return title, body
 
 
@@ -387,7 +404,8 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, run: Opti
 		return 1
 
 	environment = f"OS {os_name()}, agent client {agent_client(arguments.agent_client)}, kit {kit_version(root)}"
-	title, body = draft(arguments.tool, arguments.version, arguments.asked, arguments.happened, repro, arguments.expected, environment)
+	title, body = draft(arguments.tool, arguments.version, arguments.asked, arguments.happened, repro, arguments.expected, environment,
+		loop_key(repo, arguments.tool, arguments.happened, arguments.asked))
 	comment = comment_body(arguments.version, arguments.happened, repro)
 	duplicate = find_duplicate(repo, arguments.tool, search_terms(arguments.happened, arguments.asked), run) if gh_available() else None
 	print(f"report-fault: repository {repo}")

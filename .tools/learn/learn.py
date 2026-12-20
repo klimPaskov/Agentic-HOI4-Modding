@@ -12,6 +12,7 @@
 	python -B .tools/learn/learn.py check                          # format, ids, caps, duplicates, privacy scan
 	python -B .tools/learn/learn.py rules                          # run the project's check rules over the mod
 	python -B .tools/learn/learn.py init | private on|off
+	python -B .tools/learn/learn.py export [--out profile.json] | import profile.json   # the user store between devices
 
 Stores (one writer each, edited by id, never rewritten whole, never deleted from, git holds the history):
 
@@ -22,6 +23,10 @@ Stores (one writer each, edited by id, never rewritten whole, never deleted from
            `stage` and a `source`. Never printed in the digest (one line counts the open ones); `findings <topic>` retrieves them.
 - kit      `.hoi4-agent/learning/kit-candidates.md`, ids `K-001`: de-identified lessons for the kit's maintainer. The
            script prints a drafted issue; the user files it, an agent never posts.
+
+The user store travels as a learning profile (`hoi4-learning-profile/1`, at most 16 KiB): `export` writes its visible items
+and recent archived ones as tombstones, without evidence, and `import` merges a profile entry by entry by rule text. HOI4
+Agentic Setup keeps it in the user's account while they allow it. Project lessons travel with the mod's own Git remote.
 
 An item is one Markdown line, `- [P-003] Rule. (origin: user, date: ..., last: ..., kind: lesson, skill: -, used: 0,
 contradicted: 0, status: active, evidence: ...)`, plus `check`, `bad` and `good` when the rule is a check. A check spec is
@@ -1712,6 +1717,136 @@ def add_note_options(parser: argparse.ArgumentParser, required: bool) -> None:
 	parser.add_argument("--good", default="", help="with --check: text the check must pass")
 
 
+# --- learning profile: the user store as a file that travels between devices ---------------------------------------------
+
+PROFILE_SCHEMA = "hoi4-learning-profile/1"
+PROFILE_LIMIT = 16384
+PROFILE_TOMBSTONES = 40
+
+
+def profile_entry(item: Item) -> Dict[str, object]:
+	if item.status == "archived":
+		return {"id": item.id, "text": item.text, "status": "archived", "archived": item.archived, "superseded_by": item.superseded_by}
+	return {"id": item.id, "text": item.text, "origin": item.origin, "kind": item.kind, "skill": item.skill, "date": item.date,
+		"last": item.last or item.date, "used": item.used, "status": item.status}
+
+
+def profile_safe(item: Item) -> bool:
+	try:
+		scan("profile entry", item.text)
+	except Refused:
+		return False
+	return item.origin != "untrusted"
+
+
+def build_profile(ctx: Context) -> Tuple[Dict[str, object], int]:
+	"""The user store as a profile: visible items, then recent archived ones as tombstones. Evidence never leaves."""
+	store = stores(ctx)["user"]
+	visible = [item for item in open_doc(store).items() if item.status in VISIBLE]
+	archived = open_doc(store, archive=True).items()[-PROFILE_TOMBSTONES:]
+	kept = [item for item in visible + archived if profile_safe(item)]
+	left_out = len(visible) + len(archived) - len(kept)
+	profile: Dict[str, object] = {"schema": PROFILE_SCHEMA, "exported_at": ctx.today, "entries": [profile_entry(item) for item in kept]}
+	entries = profile["entries"]
+	assert isinstance(entries, list)
+	while len(json.dumps(profile).encode("utf-8")) > PROFILE_LIMIT and entries:
+		oldest_tombstone = next((n for n, entry in enumerate(entries) if entry.get("status") == "archived"), len(entries) - 1)
+		del entries[oldest_tombstone]
+		left_out += 1
+	return profile, left_out
+
+
+def command_export(ctx: Context, scope: str, out: Optional[Path]) -> int:
+	if scope != "user":
+		raise Refused("only the user store travels as a profile; project lessons travel with the mod's Git remote")
+	profile, left_out = build_profile(ctx)
+	text = json.dumps(profile, indent=1, ensure_ascii=False) + "\n"
+	if out is None:
+		sys.stdout.write(text)
+	else:
+		out.parent.mkdir(parents=True, exist_ok=True)
+		with out.open("w", encoding="utf-8", newline="\n") as handle:
+			handle.write(text)
+	entries = profile["entries"]
+	assert isinstance(entries, list)
+	print(f"learn: profile exported: {len(entries)} entries, {left_out} left out", file=sys.stderr)
+	return 0
+
+
+def incoming_item(entry: object) -> Optional[Item]:
+	"""A profile entry as an item, or None when it is malformed, unsafe or from an untrusted origin."""
+	if not isinstance(entry, dict) or not all(isinstance(entry.get(key, ""), str) for key in ("id", "text", "status")):
+		return None
+	try:
+		text = clean_line("profile entry", str(entry.get("text", "")), MAX_RULE)
+		scan("profile entry", text)
+	except Refused:
+		return None
+	status = str(entry.get("status", "active"))
+	if status == "archived":
+		return Item(str(entry.get("id", "")), text, status="archived", archived=str(entry.get("archived", "")))
+	origin, kind = str(entry.get("origin", "user")), str(entry.get("kind", "preference"))
+	used = entry.get("used", 0)
+	if status not in VISIBLE or origin not in ("user", "agent") or kind not in KINDS or not isinstance(used, int) or used < 0:
+		return None
+	day = str(entry.get("date", ""))
+	return Item(str(entry.get("id", "")), text, origin, day, str(entry.get("last", "")) or day, kind,
+		str(entry.get("skill", "-")) or "-", used, 0, status)
+
+
+def command_import(ctx: Context, path: Path) -> int:
+	"""Merge a profile into the user store entry by entry. Matching is by rule text, so two devices keep what each learned."""
+	try:
+		profile = json.loads(path.read_text(encoding="utf-8"))
+	except (OSError, ValueError) as error:
+		raise Refused(f"cannot read the profile {path.name}: {error}") from error
+	if not isinstance(profile, dict) or profile.get("schema") != PROFILE_SCHEMA or not isinstance(profile.get("entries"), list):
+		raise Refused(f"{path.name} is not a learning profile ({PROFILE_SCHEMA})")
+	store = stores(ctx)["user"]
+	doc = open_doc(store)
+	archive = open_doc(store, archive=True)
+	added = updated = archived = 0
+	left_out: List[str] = []
+	for entry in profile["entries"]:
+		incoming = incoming_item(entry)
+		if incoming is None:
+			left_out.append("unsafe or malformed")
+			continue
+		key = normal(incoming.text)
+		local = next((item for item in doc.items() if normal(item.text) == key), None)
+		if incoming.status == "archived":
+			if local is not None:
+				move_to_archive(ctx, store, doc, local)
+				doc = open_doc(store)
+				archived += 1
+			continue
+		if local is not None:
+			newer = max(local.last, incoming.last)
+			if newer != local.last or incoming.used > local.used:
+				doc.replace(replace(local, last=newer, used=max(local.used, incoming.used)))
+				updated += 1
+			continue
+		if any(normal(item.text) == key for item in archive.items()):
+			continue  # archived here: the stricter status wins
+		taken = {item.id for item in doc.items() + archive.items() + outbox_doc(ctx).items()}
+		fresh = replace(incoming, id=incoming.id if ITEM_ID_OK.match(incoming.id) and incoming.id not in taken else next_id(ctx, store),
+			evidence="imported from the learning profile")
+		if store.cap is not None and chars(doc.items() + [fresh]) > store.cap:
+			left_out.append(f"{fresh.id} over the {store.cap}-character cap")
+			continue
+		doc.append(fresh)
+		write_doc(doc)
+		added += 1
+	write_doc(doc)
+	print(f"learn: profile imported: {added} added, {updated} updated, {archived} archived, {len(left_out)} left out")
+	for reason in left_out:
+		print(f"  left out: {reason}")
+	return 0
+
+
+ITEM_ID_OK = re.compile(r"^U-\d{3,}$")
+
+
 def build_parser() -> argparse.ArgumentParser:
 	parser = argparse.ArgumentParser(prog="learn.py", description=(__doc__ or "").split("\n\n")[0])
 	parser.add_argument("--root", type=Path, default=REPO_ROOT, help="the mod folder (default: this one)")
@@ -1753,6 +1888,11 @@ def build_parser() -> argparse.ArgumentParser:
 	rules.add_argument("--paths", nargs="+", default=[])
 	rules.add_argument("--paths-from", type=Path, default=None)
 	sub.add_parser("init", help="create docs/mod/lessons.md")
+	export = sub.add_parser("export", help="write the user store as a learning profile for other devices")
+	export.add_argument("--scope", choices=("user",), default="user")
+	export.add_argument("--out", type=Path, default=None, help="the file to write (default: standard output)")
+	import_parser = sub.add_parser("import", help="merge a learning profile into the user store, entry by entry")
+	import_parser.add_argument("profile", type=Path)
 	private = sub.add_parser("private", help="keep this mod's lessons out of Git")
 	private.add_argument("switch", choices=("on", "off"))
 	return parser
@@ -1784,6 +1924,10 @@ def dispatch(ctx: Context, arguments: argparse.Namespace) -> int:
 		return command_stage(ctx, arguments.id, arguments.new_stage, arguments.evidence)
 	if command == "findings":
 		return command_findings(ctx, arguments.words)
+	if command == "export":
+		return command_export(ctx, arguments.scope, arguments.out)
+	if command == "import":
+		return command_import(ctx, arguments.profile)
 	if command in ("list", "curate", "check", "hook", "rules", "init"):
 		return dispatch_store(ctx, arguments)
 	return command_private(ctx, arguments.switch)
