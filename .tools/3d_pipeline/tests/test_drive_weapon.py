@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tripo"))
 
 import drive_weapon as D
+from lib import tripo_body_rule as B
 
 
 class RuleMathsTest(unittest.TestCase):
@@ -143,18 +144,42 @@ class CutRuleTest(unittest.TestCase):
 
 
 class ThrustRuleTest(unittest.TestCase):
-    def test_the_thrust_draws_back_then_drives_level(self):
-        # The polearm's attack: braced with the forearm level, drawn back with the elbow behind, driven out with the arm nearly straight.
-        cut = D.Cut.__new__(D.Cut)
-        cut.keys = D.THRUST_KEYS
-        _w, brace_upper, brace_bend = cut.at(0.15)
-        _w, back_upper, _b = cut.at(0.35)
-        w, out_upper, out_bend = cut.at(0.5)
+    """The polearm's thrust and guard are places on the body (lib/tripo_body_rule.py): a fresh review of the levy (run g15) read the
+    arm-angle thrust as a lowered spear, with the hand moving 0.08 of the height and the body still."""
+
+    def test_the_thrust_draws_back_then_drives_far_forward(self):
+        _w, drawn = B.ease_plan(B.THRUST_PLAN, 0.34)
+        w, struck = B.ease_plan(B.THRUST_PLAN, 0.55)
         self.assertEqual(w, 1.0)
-        self.assertLess(back_upper, 0.0)  # the elbow goes behind the body
-        self.assertAlmostEqual(brace_upper + brace_bend, 90.0, delta=5.0)  # forearm level
-        self.assertAlmostEqual(out_upper + out_bend, 90.0, delta=5.0)
-        self.assertLess(out_bend, 20.0)  # arm nearly straight at the blow
+        self.assertLess(drawn[0][0], 0.0)  # the hand goes behind the shoulder
+        self.assertGreater(struck[0][0] - drawn[0][0], 0.3)  # and drives out a third of the height
+        self.assertGreater(struck[1], 10.0)  # the torso leans into it
+        self.assertGreater(struck[5], 0.05)  # with a step
+        self.assertEqual(B.ease_plan(B.THRUST_PLAN, 0.0)[0], 0.0)  # the clip's own pose at both ends: the loop does not pop
+        self.assertEqual(B.ease_plan(B.THRUST_PLAN, 1.0)[0], 0.0)
+        self.assertLess(B.ATTACK_SECONDS, 2.5)
+
+    def test_two_bones_reach_a_target_in_reach(self):
+        # A straight arm along x from the origin: shoulder 0, elbow 1, wrist 2, one joint per bone.
+        W = np.stack([np.eye(4) for _ in range(3)])
+        for k in range(3):
+            W[k][:3, 3] = [k * 1.0, 0.0, 0.0]
+        target = np.array([1.2, 0.9, 0.3])
+        down = np.array([0.0, -1.0, 0.0])
+        out = B.two_bone(W, np.array([0, 1, 2]), np.array([1, 2]), 0, 1, 2, target, down, W.copy(), down)
+        np.testing.assert_allclose(out[2][:3, 3], target, atol=1e-6)
+        self.assertAlmostEqual(float(np.linalg.norm(out[1][:3, 3] - out[0][:3, 3])), 1.0, places=6)  # bones keep their length
+        self.assertLess(float(out[1][1, 3]), float(target[1]) / 2)  # the elbow bends toward the pole
+
+    def test_a_fallen_prop_lies_clear_of_the_body(self):
+        # A body lying along z, 0.3 wide; a spear along z starting on top of it steps out to the side until it clears it.
+        body = np.array([[x, 0.0, z] for x in np.linspace(-0.15, 0.15, 7) for z in np.linspace(-0.5, 0.5, 21)])
+        spear = np.array([[0.0, 0.0, z] for z in np.linspace(-0.6, 0.6, 25)])
+        at = B.lie_beside(body, spear, np.zeros(3), np.array([-1.0, 0.0, 0.0]), 1.0)
+        self.assertLess(at[0], -0.15 - B.LIE_MARGIN_SHARE + 1e-9)
+        self.assertGreater(at[0], -0.15 - B.LIE_MARGIN_SHARE - 2 * B.LIE_STEP_SHARE)
+        centre, long_, _across = B.footprint_axes(body)
+        self.assertAlmostEqual(abs(float(long_[2])), 1.0, places=6)
 
     def test_a_retreating_spear_trails(self):
         self.assertLess(D.ROLE_LEAN["retreat"], 0.0)
@@ -177,6 +202,18 @@ class DeathDropTest(unittest.TestCase):
         self.assertLess(np.linalg.norm(start - P), 0.02)
         np.testing.assert_allclose(end, P_lie)
         np.testing.assert_allclose(r_end, R_lie, atol=1e-9)
+
+
+class LyingLiftTest(unittest.TestCase):
+    def test_a_weapon_let_go_is_lifted_straight_up(self):
+        # A haft lying flat 0.05 under its floor: moved along itself it stayed in the ground (the export then lifted the whole fallen
+        # body 0.1 of the height, run g15); let go, it rises straight up onto the floor it is given.
+        d = D.Driver.__new__(D.Driver)
+        d.weap0 = np.array([[0.0, y, 0.0] for y in np.linspace(-0.5, 0.5, 11)])
+        d.g0, d.head_up, d.ground, d.H = np.zeros(3), np.array([0.0, 1.0, 0.0]), 0.0, 1.0
+        R = D.axis_turn(np.array([1.0, 0.0, 0.0]), 90.0)
+        P = d.above_ground(R, np.array([0.0, -0.15, 0.0]), vertical=True, floor=-0.1)
+        np.testing.assert_allclose(P, [0.0, -0.1 + D.GROUND_MARGIN_SHARE, 0.0], atol=1e-9)
 
 
 class DrawRuleTest(unittest.TestCase):

@@ -12,11 +12,13 @@ frame-by-frame clearance search fixed the body hits but took 38.6 machine minute
 - Held roles (idle, move, defend, retreat): the grip point stays on the hand (carried rigidly by the hand from rest), the haft keeps a
   fixed lean from upright toward the unit's facing (`ROLE_LEAN`: a carried spear tips forward in a gait so its butt clears the ground),
   and its roll turns with the hips. Where the butt would go under the ground the haft slides up through the fist.
-- Attack: the attack clip takes the body motion of another role's clip (`--thrust-from`, the defend clip by default: a braced stance,
-  where Tripo's chop bends the body over the hand) and the spear is levelled along the facing in the fist, head a little down and inward,
-  blended in over the first 15% of the clip and out over the last 15%.
-- Death: the grip rule up to the split stage's release frame, keeping the haft `DEATH_LANE_SHARE` of the height beside the torso as the
-  body folds, blended over `BLEND_FRAMES` into the split stage's own drop, which is kept unchanged after the release.
+- Attack: a polearm's attack is the idle's body cut to `lib/tripo_body_rule.ATTACK_SECONDS`, posed by targets on the body
+  (`tripo_body_rule.Thrust`): drawn back, then driven forward with a step, the torso leaning and turning into it and the spear level
+  along the facing, held near its butt. A one-handed weapon's cut and a bow's shot are arm rules over the idle's body.
+- Defend: a polearm's guard by targets (`tripo_body_rule.Guard`): the weapon hand braced low with the spear leaning forward over the
+  shield, the shield hand up before the chest, on bent knees.
+- Death: the grip rule while the body stands, the weapon let go as the hips come down `FALL_SHARE` of their fall, and laid on the
+  ground beside the body's own footprint at the end (`tripo_body_rule.lie_beside`), the shield on its own side, clear of both.
 
 On the levy against the clearance route (same file, same clips, fresh Sonnet review: clearly better): the spear rigid, upright within
 6 degrees in idle, no far point in the body in any role (the clearance route: 10% in defend, the chop flat through the belly), a level
@@ -40,6 +42,7 @@ sys.path.insert(0, str(PIPELINE_ROOT / "tripo"))
 
 import clip_check as cc
 from lib import tripo_arm_seat as G
+from lib import tripo_body_rule as B
 
 UP = np.array([0.0, 1.0, 0.0])  # GLB is y-up; Tripo models face +z at rest
 FRONT = np.array([0.0, 0.0, 1.0])
@@ -159,13 +162,15 @@ def find_clip(doc, prefix):
     return names[0]
 
 
-def copy_body_motion(doc, target, source, blob=None):
+def copy_body_motion(doc, target, source, blob=None, seconds=None):
     """The `target` clip takes the `source` clip's samplers and channels under its own name, cut to the target's own length (with
-    `blob`): the levy's 368-frame idle made its attack a 15-second thrust."""
+    `blob`), or to `seconds` when that is shorter: the levy's 368-frame idle made its attack a 15-second thrust."""
 
     src = next(a for a in doc["animations"] if a["name"] == source)
     dst = next(a for a in doc["animations"] if a["name"] == target)
     end = max((float(np.max(G.get(doc, blob, s["input"]))) for s in dst["samplers"]), default=0.0) if blob is not None else None
+    if end is not None and seconds:
+        end = min(end, float(seconds))
     dst["samplers"] = [dict(s) for s in src["samplers"]]
     dst["channels"] = copy.deepcopy(src["channels"])
     if end is None or end <= 0:
@@ -186,7 +191,7 @@ def copy_body_motion(doc, target, source, blob=None):
 
 class Driver:
     def __init__(self, rig, hand):
-        self.rig = rig
+        self.rig, self.hand = rig, hand
         names = {n.get("name", "").split(":")[-1]: i for i, n in enumerate(rig.nodes)}
         for need in (hand, "Hips", "Weapon"):
             if need not in names:
@@ -247,11 +252,11 @@ class Driver:
         ft = unit(Wt[self.hi][:3, 3] - Wt[self.fi][:3, 3])
         return rot_between(f0, ft)
 
-    def level(self, Wt):
+    def level(self, Wt, inward=THRUST_INWARD, down=THRUST_DOWN):
         f, R_yaw = self.turn(Wt)
         out = unit(np.cross(UP, f)) * (np.sign(self.side) or 1.0)
-        fy = unit(f * np.cos(np.radians(THRUST_INWARD)) - out * np.sin(np.radians(THRUST_INWARD)))
-        dirn = unit(fy * np.cos(np.radians(THRUST_DOWN)) - UP * np.sin(np.radians(THRUST_DOWN)))
+        fy = unit(f * np.cos(np.radians(inward)) - out * np.sin(np.radians(inward)))
+        dirn = unit(fy * np.cos(np.radians(down)) - UP * np.sin(np.radians(down)))
         return rot_between(R_yaw @ self.head_up, dirn) @ R_yaw
 
     def lane(self, Wt, P, share):
@@ -259,12 +264,24 @@ class Driver:
         gap = (P - Wt[self.hips][:3, 3]) @ out
         return P + out * (share * self.H - gap) if gap < share * self.H else P
 
-    def above_ground(self, R, P):
+    def above_ground(self, R, P, vertical=False, floor=None):
+        """P moved so the weapon's lowest point is on the ground: along the haft (the fist slides up it) for a held weapon, straight up
+        for one let go. Along a haft lying flat the move was five times the gap and left the weapon in the ground: the export then lifted
+        the whole fallen body 0.1 of the height (the levy, run g15)."""
+
         low = (P + (self.weap0 - self.g0) @ R.T)[:, 1].min()
-        floor = self.ground + GROUND_MARGIN_SHARE * self.H
+        floor = (self.ground if floor is None else floor) + GROUND_MARGIN_SHARE * self.H
         if low < floor:
+            if vertical:
+                return P + UP * (floor - low)
             P = P + (R @ self.head_up) * (floor - low) / max(float((R @ self.head_up)[1]), 0.2)
         return P
+
+    def grip_shift(self, share):
+        """How far along the haft (butt to head, from the picture's grip) the point `share` of its length from the butt lies."""
+
+        proj = (self.weap0 - self.g0) @ self.head_up
+        return float(proj.min() + share * np.ptp(proj))
 
     def local(self, Wt, R, P):
         M = np.eye(4)
@@ -285,11 +302,6 @@ SHIELD_ARM_FORWARD = {"idle": 35.0, "move": 35.0, "attack": 40.0, "defend": 45.0
 # Tripo's chop is made for an empty hand and has no wind-up, so the weapon arm is posed here: raised over the shoulder with the forearm
 # folded back in the first third, cut down through the middle, held, and given back to the clip's own arm at the end.
 CUT_KEYS = ((0.0, None, None), (0.12, 130.0, 80.0), (0.3, 175.0, 120.0), (0.45, 70.0, 5.0), (0.65, 50.0, 15.0), (1.0, None, None))
-# A polearm's thrust by the same arm rule, over the idle's body: braced with the forearm level, drawn back, driven forward with the arm
-# almost straight, held, and back to the brace. The defend clip's body under a level spear (the old rule) raised the spear over the head
-# with the shaft across it and made the attack the same clip as the defend (UNIT-ANIM-SAME, the levy, 2026-12-19).
-THRUST_KEYS = ((0.0, None, None), (0.15, 30.0, 60.0), (0.35, -10.0, 85.0), (0.5, 75.0, 12.0), (0.62, 72.0, 15.0), (0.85, 30.0, 60.0),
-               (1.0, None, None))
 CUT_LEAD = 25.0
 CUT_OUT = 15.0  # the arm leans out to its own side by this much, so it clears the head on the way up
 
@@ -539,19 +551,45 @@ class ShieldDriver:
     def facing(self, Wt):
         return unit((Wt[self.hips][:3, :3] @ np.linalg.inv(self.W0[self.hips][:3, :3]) @ FRONT) * [1, 0, 1])
 
-    def lying(self, W_first, W_end):
-        """Face up on the ground on the shield's own side, clear of the fallen body: the side is taken from the clip's first frame (a body
-        lying face down turns the hips' forward axis to the ground), and the shield's edge lies `SHIELD_LIE_SHARE` of the height past
-        the body's furthest point on that side."""
+    def guard_arm(self, Wt, w):
+        """`Wt` with the upper arm swung (share `w`) so the shield, faced as in the defend, has its centre at
+        `tripo_body_rule.GUARD_SHIELD` from the shoulder: the strap carries the shield from the forearm, so the elbow is aimed at the
+        centre less the shield's offset from it. Swinging the arm forward a fixed angle left the levy's shield at its chest in the
+        defend (run g15)."""
 
-        f = self.facing(W_first)
-        out = unit(np.cross(UP, f)) * self.side
+        if w <= 0:
+            return Wt
+        f = self.facing(Wt)
+        inward = -unit(np.cross(UP, f)) * self.side
+        S = Wt[self.ai][:3, 3]
+        ahead, up, in_ = B.GUARD_SHIELD
+        C = S + self.H * (f * ahead + UP * up + inward * in_)
+        R = self.hold(Wt, "defend")[0]
+        offset = R @ (self.c0 - self.W0[self.fi][:3, 3])  # the shield's centre from the elbow, as the strap carries it
+        aim, out = C - offset, Wt
+        for _ in range(3):  # the upper arm is short of most aims: aim again where the centre fell short
+            out = rotate_about(Wt, self.subtree, rot_between(Wt[self.fi][:3, 3] - S, aim - S), S)
+            aim = aim + (C - (out[self.fi][:3, 3] + offset))
+        return rotate_about(Wt, self.subtree, slerp(np.eye(3), rot_between(Wt[self.fi][:3, 3] - S, out[self.fi][:3, 3] - S), w), S)
+
+    def lying(self, W_release, W_end, avoid=None, floor=None):
+        """(rotation, centre) face up on the ground beside the fallen body, on the side the shield was when let go: parallel to the
+        body's long axis seen from above and stepped out until it clears the body and `avoid` (the weapon lying there) by
+        `tripo_body_rule.LIE_MARGIN_SHARE` of the height. Laid a fixed share to the side of the first frame's facing it landed over
+        the levy's legs (run g15): the body turns as it falls."""
+
         body = self.rig.skin(self.rig.body, self.rig.skin_mats(W_end))
-        hips = W_end[self.hips][:3, 3]
-        reach = float(((body - hips) @ out).max())
-        P = hips + out * (reach + SHIELD_LIE_SHARE * self.H * 0.5 + self.radius)
-        P[1] = self.ground + self.thick / 2 + GROUND_MARGIN_SHARE * self.H
-        return self.orient(UP, f), P
+        centre, long_, across = B.footprint_axes(body)
+        R = self.orient(UP, long_)
+        rel = (self.s0 - self.c0) @ R.T
+        held = W_release[self.hi][:3, 3] - centre
+        half = 0.5 * float(np.ptp(body[:, [0, 2]] @ long_[[0, 2]]))
+        start = centre + long_ * float(np.clip(held @ long_, -half, half))
+        away = across * (float(np.sign(held @ across)) or 1.0)
+        obstacles = body if avoid is None else np.concatenate([body, avoid])
+        P = B.lie_beside(obstacles, rel, start, away, self.H)
+        P[1] = (self.ground if floor is None else floor) + self.thick / 2 + GROUND_MARGIN_SHARE * self.H
+        return R, P
 
     def orient(self, n, u):
         u = unit(u - (u @ n) * n)
@@ -613,7 +651,7 @@ SHIELD_TURN_STEP = 10.0
 SHIELD_INSIDE_LIMIT = 0.01
 
 
-def shield_clearance(sd, rig, poses, role):
+def shield_clearance(sd, rig, poses, role, arm_set=False):
     """Per frame, the extra turn of the shield's face toward its own side (in steps of `SHIELD_TURN_STEP` degrees, up to side-on) at which
     no more than `SHIELD_INSIDE_LIMIT` of its points further than 0.06 of the height from the strapped forearm are in the body. A braced clip brings the forearm
     across the chest, where a shield faced to the front cut the torso (17 to 20% of its points in attack and defend on a spear levy).
@@ -631,7 +669,7 @@ def shield_clearance(sd, rig, poses, role):
     to_shield = hand_rel @ np.linalg.inv(W0[sd.hi]) @ W0[sd.sj] @ np.linalg.inv(sd.J0)  # the shield's world move from the forearm's
     need = []
     for Wt in poses:
-        Wt = sd.arm_forward(Wt, role)
+        Wt = Wt if arm_set else sd.arm_forward(Wt, role)
         body = rig.skin(rig.body, rig.skin_mats(Wt))[:, :3]
         extra = 0.0
         while True:
@@ -651,18 +689,21 @@ def shield_clearance(sd, rig, poses, role):
     return np.maximum(np.convolve(padded, kernel, mode="valid"), need * 0)
 
 
-def shield_track(sd, rig, tracks, times, role, release_frame):
+def shield_track(sd, rig, tracks, times, role, release_frame, worlds=None, guard=None, avoid=None, floor=None):
     """The shield is strapped to the forearm, so the forearm and hand turn with it: the upper arm keeps the clip's pose, the forearm takes
     the shield's turn about the elbow (the picture's forearm-to-shield relation kept), the hand keeps its rest bend, and the shield bone
     its rest place on the hand. Turning the shield alone cut it through the forearm strapped behind it. In the death the arm blends back
     to the clip's own pose at the weapon's release, and the shield, let go, lies on the ground."""
 
-    clip = [rig.joint_worlds(rig.pose_for(tracks, float(t))) for t in times]
+    clip = worlds if worlds is not None else [rig.joint_worlds(rig.pose_for(tracks, float(t))) for t in times]
     fade = [1.0 - (smooth((k - release_frame) / SHIELD_DROP_FRAMES) if role == "death" and k >= release_frame else 0.0)
             for k in range(len(clip))]
-    poses = [sd.arm_forward(Wt, role, fade[k]) for k, Wt in enumerate(clip)]
+    if guard is not None:
+        poses = [sd.guard_arm(Wt, guard[k]) for k, Wt in enumerate(clip)]
+    else:
+        poses = [sd.arm_forward(Wt, role, fade[k]) for k, Wt in enumerate(clip)]
     W0 = sd.W0
-    turn = shield_clearance(sd, rig, clip, role)
+    turn = shield_clearance(sd, rig, poses if guard is not None else clip, role, guard is not None)
     hand_rel = np.linalg.inv(W0[sd.fi]) @ W0[sd.hi]
     shield_rel = np.linalg.inv(W0[sd.hi]) @ W0[sd.sj]
     # A strapped shield stays on the arm in the death: let go, the part of it Tripo modelled round the forearm (in the body mesh,
@@ -673,7 +714,7 @@ def shield_track(sd, rig, tracks, times, role, release_frame):
         out[key][0].append(L[:3, 3])
         out[key][1].append(quat(L[:3, :3]))
 
-    lie = sd.lying(poses[0], poses[-1]) if role == "death" else None
+    lie = sd.lying(poses[min(release_frame, len(poses) - 1)], poses[-1], avoid, floor) if role == "death" else None
     for k, Wt in enumerate(poses):
         R = sd.hold(Wt, role, turn[k])[0]
         Wf = np.eye(4)
@@ -710,7 +751,7 @@ def held_clear(points, body, triangles):
     return float(cc.points_inside_mesh(points, body[triangles]).mean()) <= INSIDE_LIMIT
 
 
-def weapon_clearance(d, rig, tracks, times, base):
+def weapon_clearance(d, rig, tracks, times, base, worlds=None, upto=None):
     """Per frame of a held role, how far (steps of `TIP_STEP` degrees, up to `TIP_MAX`) the weapon tips out to its own side about the
     grip before no more than `INSIDE_LIMIT` of its points further than 0.12 of the height from the grip are in the body. A clip that brings the holding
     hand across the chest otherwise drove the rule's weapon through the torso (a goblin's axe in a braced defend: 41% of it inside).
@@ -721,10 +762,14 @@ def weapon_clearance(d, rig, tracks, times, base):
     rel = (d.weap0 - d.g0)[far]
     rel = rel[:: max(1, len(rel) // 200)]
     need = []
-    for t in times:
-        Wt = rig.joint_worlds(rig.pose_for(tracks, float(t)))
+    end = float(times[-1]) if len(times) else 0.0
+    for k, t in enumerate(times):
+        if upto is not None and k >= upto:
+            need.append(0.0)
+            continue
+        Wt = worlds[k] if worlds is not None else rig.joint_worlds(rig.pose_for(tracks, float(t)))
         body = rig.skin(rig.body, rig.skin_mats(Wt))
-        R, P = base(Wt)
+        R, P = base(Wt, float(t) / end if end else 0.0)
         tip = 0.0
         while tip < TIP_MAX and not held_clear(P + rel @ d.tip_out(Wt, R, tip).T, body, tri):
             tip += TIP_STEP
@@ -857,12 +902,200 @@ def fill_shield_bite(doc, blob, path, other):
     return int(mask.sum())
 
 
+def pick_rule(role, end, rig, hand, side, weapon_class, body, has_shield):
+    """The arm or body rule over a role's clip, or None: a polearm's thrust and guard by targets on the body, a one-handed cut and a
+    bow's shot and lowered defend by arm rules."""
+
+    if end <= 0:
+        return None
+    polearm, bow = weapon_class == "polearm", weapon_class == "bow"
+    rule = None
+    if role == "attack":
+        rule = Draw(rig, hand, side) if bow else (B.Thrust(body) if polearm else Cut(rig, hand, side))
+    elif role == "defend" and bow:
+        rule = Draw(rig, hand, side, LOWER_KEYS)
+    elif role == "defend" and polearm:
+        rule = B.Guard(body, has_shield)
+    return rule if rule is not None and rule.ok else None
+
+
+def make_base(d, role, weapon_class, rule):
+    """The held weapon's rule per frame as (Wt, share) -> (R, P): a polearm leans by the role's `ROLE_LEAN` (the guard's
+    `GUARD_LEAN` as it comes in), a bow stands upright, a one-handed weapon keeps the picture's angle to the body."""
+
+    if weapon_class == "polearm":
+        lean = ROLE_LEAN.get(role, ROLE_LEAN["idle"])
+        if isinstance(rule, B.Guard):
+            return lambda Wt, s=0.0: d.hold(Wt, lean + (B.GUARD_LEAN - lean) * rule.at(s)[0])
+        return lambda Wt, s=0.0: d.hold(Wt, lean)
+    if weapon_class == "bow":
+        return lambda Wt, s=0.0: d.hold(Wt, BOW_LEAN.get(role, 0.0))
+    return lambda Wt, s=0.0: d.picture(Wt)
+
+
+def death_lie(d, rig, worlds, k, held, floor):
+    """(R, P, R_lie, P_lie, points lying) for a weapon let go at frame `k` from pose `held`: parallel to the fallen body's long axis
+    seen from above, on the side the hand was, stepped out until it clears the body (`tripo_body_rule.lie_beside`) and resting on
+    the ground. A fixed share to the side of the hips put the levy's spear across its torso (run g15)."""
+
+    R0, P0 = held
+    body = rig.skin(rig.body, rig.skin_mats(worlds[-1]))
+    centre, long_, across = B.footprint_axes(body)
+    a = R0 @ d.head_up
+    R_lie = rot_between(a, long_ if a @ long_ >= 0 else -long_) @ R0
+    rel = (d.weap0 - d.g0) @ R_lie.T
+    grip = d.grip(worlds[k]) - centre
+    half = 0.5 * float(np.ptp(body[:, [0, 2]] @ long_[[0, 2]]))
+    start = centre + long_ * float(np.clip(grip @ long_, -half, half))
+    away = across * (float(np.sign(grip @ across)) or float(np.sign(d.side)) or 1.0)
+    P = B.lie_beside(body, rel, start, away, d.H)
+    P[1] = floor + GROUND_MARGIN_SHARE * d.H - float(rel[:, 1].min())
+    return R0, P0, R_lie, P, rel + P
+
+
+def death_plan(d, rig, worlds, release_frame):
+    """The frame the weapon is let go in the death: as the hips come down `FALL_SHARE` of their fall, when that is later than the
+    split stage's release (the levy let its spear go at 1.5 s while it still stood). None keeps the split stage's drop."""
+
+    later = fall_frame([W[d.hips][1, 3] for W in worlds])
+    return later if later > release_frame else None
+
+
+def release_blend(d, base, worlds, release_frame):
+    """Frames of the blend into the split stage's own drop: as long as the turn it makes needs (a hold half a turn from the drop over 6
+    frames turned the goblin's weapon 47 degrees a frame, vanilla's fastest joint 37). Smoothstep's steepest step is 1.5 times the mean."""
+
+    from scipy.spatial.transform import Rotation
+
+    Wr = worlds[release_frame]
+    gap = np.degrees(np.linalg.norm(Rotation.from_matrix((Wr[d.wj] @ np.linalg.inv(d.J0))[:3, :3] @ base(Wr)[0].T).as_rotvec()))
+    return int(min(max(BLEND_FRAMES, np.ceil(1.5 * gap / RELEASE_TURN_PER_FRAME)), release_frame))
+
+
+def attack_weapon(d, rule, Wt, s, R, P, weapon_class):
+    """The weapon in the attack over its held pose: a polearm levelled along the facing (`tripo_body_rule.THRUST_DOWN`, no inward
+    angle: inward it crossed the shield) and held `THRUST_GRIP_SHARE` from its butt, a one-handed weapon carried by the cut, otherwise
+    the old level or swing blended in at the ends."""
+
+    polearm = weapon_class == "polearm"
+    if rule is not None and polearm:
+        w, A = rule.at(s)[0], d.level(Wt, 0.0, B.THRUST_DOWN)
+    elif rule is not None:
+        w, A = rule.weapon(d, Wt, s)
+    else:
+        w = smooth(s / BLEND_SHARE) * (1 - smooth((s - (1 - BLEND_SHARE)) / BLEND_SHARE))
+        A = d.level(Wt) if polearm else d.swing(Wt)
+    R = slerp(R, A, w) if 0 < w < 1 else (A if w >= 1 else R)
+    if rule is not None and polearm and w > 0:
+        P = P - (R @ d.head_up) * d.grip_shift(B.THRUST_GRIP_SHARE) * w
+    return R, P
+
+
+def flip_steady(Q):
+    Q = np.array(Q)
+    for i in range(1, len(Q)):
+        if Q[i] @ Q[i - 1] < 0:
+            Q[i] = -Q[i]
+    return Q
+
+
+def write_clip(doc, blob, anim, dense, d, rig, sd, rule, role, tracks, times, posed, keys, release, lying, floors):
+    """Write the weapon's bone, the rule's bones and the shield arm on the clip's densest time input."""
+
+    T, Q, arm_T, arm_Q = keys
+    write_track(doc, blob, anim, dense, d.weapon_node, np.array(T), flip_steady(Q))
+    for key in arm_Q:
+        write_track(doc, blob, anim, dense, rule.nodes[key], np.array(arm_T[key]), flip_steady(arm_Q[key]))
+    if sd is None:
+        return
+    end = float(times[-1]) if len(times) else 0.0
+    guard = [rule.at(float(t) / end)[0] for t in times] if isinstance(rule, B.Guard) else None
+    arm = shield_track(sd, rig, tracks, times, role, release, posed, guard, lying, floors[-1] if floors else None)
+    for key, node in (("upper", sd.nodes["upper"]), ("fore", sd.nodes["fore"]), ("hand", sd.nodes["hand"]), ("shield", sd.node)):
+        write_track(doc, blob, anim, dense, node, *arm[key])
+
+
+def clip_needs(d, rig, role, tracks, times, base, clip, posed, drop_from, release_frame):
+    """(the held weapon's tip-out per frame, the frames of the death's blend into the split stage's drop, the floor per frame for a
+    weapon let go). The export grounds every frame of a clip on its lowest point, and the levy's fallen thighs go 0.1 of the height
+    under the ground in Tripo's death: props laid on the rest ground then floated that far over it (run g15). They lie on the body's
+    own floor."""
+
+    if role in HELD_ROLES or drop_from is not None:
+        tip = weapon_clearance(d, rig, tracks, times, base, posed, drop_from)
+    else:
+        tip = np.zeros(len(times))
+    blend = BLEND_FRAMES
+    if role == "death" and drop_from is None and 0 < release_frame < len(times):
+        blend = release_blend(d, base, clip, release_frame)
+    floors = [min(d.ground, float(rig.skin(rig.body, rig.skin_mats(W))[:, 1].min())) for W in clip] if drop_from is not None else None
+    return tip, blend, floors
+
+
+def drive_clip(doc, blob, anim, role, d, rig, sd, tracks, weapon_class, release_frame, body):
+    """Write one role's clip: the rule's bones, the weapon's bone and the shield arm. Returns the clip's report."""
+
+    bow = weapon_class == "bow"
+    dense = max(anim["samplers"], key=lambda s: doc["accessors"][s["input"]]["count"])["input"]
+    times = G.get(doc, blob, dense).ravel()
+    end = float(times[-1]) if len(times) else 0.0
+    rule = pick_rule(role, end, rig, d.hand, d.side, weapon_class, body, sd is not None)
+    clip = [rig.joint_worlds(rig.pose_for(tracks, float(t))) for t in times]
+    posed = [rule.pose(W, float(t) / end) for W, t in zip(clip, times)] if rule is not None else clip
+    base = make_base(d, role, weapon_class, rule)
+    drop_from = death_plan(d, rig, clip, release_frame) if role == "death" and len(times) else None
+    tip, blend, floors = clip_needs(d, rig, role, tracks, times, base, clip, posed, drop_from, release_frame)
+    T, Q, arm_T, arm_Q = [], [], {}, {}
+    release_turn, let_go, held, lying = None, None, None, None
+    for k, t in enumerate(times):
+        Wt, s = posed[k], (float(t) / end if end else 0.0)
+        if rule is not None:
+            for key, L in rule.tracks(clip[k], Wt).items():
+                arm_T.setdefault(key, []).append(L[:3, 3])
+                arm_Q.setdefault(key, []).append(quat(L[:3, :3]))
+        if drop_from is not None and k >= drop_from:
+            if let_go is None:
+                *let_go, lying = death_lie(d, rig, clip, drop_from, held, floors[-1])
+            R, P = lying_drop(*let_go, min(1.0, (k - drop_from + 1) / WEAPON_DROP_FRAMES))
+            tr, q = d.local(Wt, R, d.above_ground(R, P, vertical=True, floor=floors[k]))
+            T.append(tr)
+            Q.append(q)
+            continue
+        if role == "death" and drop_from is None and k >= release_frame:
+            L = np.linalg.inv(Wt[d.hi]) @ Wt[d.wj]  # the split stage's drop, unchanged
+            T.append(L[:3, 3])
+            Q.append(quat(L[:3, :3]))
+            continue
+        R, P = base(Wt, s)
+        R = d.tip_out(Wt, R, tip[k])
+        if role == "attack" and end > 0 and not bow:
+            R, P = attack_weapon(d, rule, Wt, s, R, P, weapon_class)
+        if role == "death" and drop_from is None:
+            P = d.lane(Wt, P, DEATH_LANE_SHARE)
+            if k > release_frame - blend:
+                w = smooth((k - (release_frame - blend)) / blend)
+                S = Wt[d.wj] @ np.linalg.inv(d.J0)
+                P = d.above_ground(R, P)
+                R, release_turn = steady_blend(R, S[:3, :3], w, release_turn)
+                P = (1 - w) * P + w * (S[:3, :3] @ d.g0 + S[:3, 3])
+        if weapon_class in ("polearm", "bow"):
+            P = d.above_ground(R, P)
+        held = (R, P)
+        tr, q = d.local(Wt, R, P)
+        T.append(tr)
+        Q.append(q)
+    write_clip(doc, blob, anim, dense, d, rig, sd, rule, role, tracks, times, posed, (T, Q, arm_T, arm_Q),
+               drop_from if drop_from is not None else release_frame, lying, floors)
+    return {"role": role, "frames": len(times), "shield": sd is not None, "tip_out_max": round(float(tip.max()) if len(tip) else 0.0, 1),
+            "cut_by_rule": rule is not None, "rule": type(rule).__name__ if rule is not None else None, "let_go_frame": drop_from}
+
+
 def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, release_frame: int, weapon_class: str = "polearm") -> dict:
     doc, blob = G.read_glb(src)
     names = {role: find_clip(doc, clip) for role, clip in clips.items()}
-    polearm, bow = weapon_class == "polearm", weapon_class == "bow"
-    # A thrust, a cut or a shot is posed by rule over the idle's body: Tripo's chop folds the whole body forward and hid the blow
-    copy_body_motion(doc, names["attack"], names["idle"], blob)
+    polearm = weapon_class == "polearm"
+    # A thrust, a cut or a shot is posed by rule over the idle's body: Tripo's chop folds the whole body forward and hid the blow.
+    copy_body_motion(doc, names["attack"], names["idle"], blob, B.ATTACK_SECONDS if polearm else None)
     G.write_glb(out, doc, blob)  # the rig reads the attack's new body motion
     other = "LeftHand" if "Right" in hand else "RightHand"
     bite = fill_shield_bite(doc, blob, out, other) if any(n.get("name") == "tripo_part_2" for n in doc["nodes"]) else 0
@@ -872,125 +1105,20 @@ def drive(src: Path, out: Path, clips: dict, hand: str, thrust_from: str, releas
     if rig.weapon is None:
         raise SystemExit(2)
     d = Driver(rig, hand)
-    other = "LeftHand" if "Right" in hand else "RightHand"
     has_shield = any(n.get("name") == "tripo_part_2" and "mesh" in n for n in doc["nodes"]) and \
         any(n.get("name", "").split(":")[-1] == "Shield" for n in rig.nodes)
     sd = ShieldDriver(cc.Rig(str(out), "tripo_part_0", "tripo_part_2"), other) if has_shield else None
+    body = B.BodyRule(rig, hand) if polearm else None
     tracks_by = {n: t for n, t, e in rig.clips()}
     report = {"height": d.H, "release_frame": release_frame, "class": weapon_class, "shield_bite_vertices": bite,
               "thrust_from": None, "clips": {}}
     role_of = {name: role for role, name in names.items()}
     for anim in doc["animations"]:
-        name = anim["name"]
-        role = role_of.get(name)
+        role = role_of.get(anim["name"])
         if role is None:
             continue  # a clip no role uses keeps the split stage's weapon
-        dense = max(anim["samplers"], key=lambda s: doc["accessors"][s["input"]]["count"])["input"]
-        times = G.get(doc, blob, dense).ravel()
-        end = float(times[-1]) if len(times) else 0.0
-        tracks = tracks_by[name]
-        T, Q = [], []
-        cut = None
-        if role == "attack" and end > 0:
-            cut = Draw(rig, hand, d.side) if bow else Cut(rig, hand, d.side, THRUST_KEYS if polearm else None)
-        elif role == "defend" and end > 0 and bow:
-            cut = Draw(rig, hand, d.side, LOWER_KEYS)
-        cut = cut if cut is not None and cut.ok else None
-        arm_T, arm_Q = {}, {}
-        if polearm:
-            base = lambda Wt, role=role: d.hold(Wt, ROLE_LEAN.get(role, ROLE_LEAN["idle"]))
-        elif bow:  # upright in the hand, the attack's draw too (the arms carry it to the aim)
-            base = lambda Wt, role=role: d.hold(Wt, BOW_LEAN.get(role, 0.0))
-        else:
-            base = d.picture
-        tip = weapon_clearance(d, rig, tracks, times, base) if role in HELD_ROLES else np.zeros(len(times))
-        report_tip = float(tip.max()) if len(tip) else 0.0
-        release_turn, blend, drop_from, let_go = None, BLEND_FRAMES, None, None
-        if role == "death" and len(times):
-            hips_heights = [rig.joint_worlds(rig.pose_for(tracks, float(t)))[d.hips][1, 3] for t in times]
-            later = fall_frame(hips_heights)
-            if later > release_frame:  # let go as the body falls, and lie beside where it lies (not the split stage's early drop)
-                drop_from = later
-                W_end = rig.joint_worlds(rig.pose_for(tracks, float(times[-1])))
-                f0 = d.facing(rig.joint_worlds(rig.pose_for(tracks, float(times[0]))))
-                aside = unit(np.cross(UP, f0)) * (np.sign(d.side) or 1.0)
-                lie_at = W_end[d.hips][:3, 3] + aside * DEATH_LANE_SHARE * d.H
-                lie_at[1] = d.ground
-        if role == "death" and drop_from is None and 0 < release_frame < len(times):
-            # The blend into the drop is as long as the turn it makes needs: a hold half a turn from the drop over 6 frames turned the
-            # goblin's weapon 47 degrees a frame (vanilla's fastest joint: 37). Smoothstep's steepest step is 1.5 times the mean.
-            from scipy.spatial.transform import Rotation
-
-            Wr = rig.joint_worlds(rig.pose_for(tracks, float(times[release_frame])))
-            gap = np.degrees(np.linalg.norm(Rotation.from_matrix((Wr[d.wj] @ np.linalg.inv(d.J0))[:3, :3] @ base(Wr)[0].T).as_rotvec()))
-            blend = int(min(max(BLEND_FRAMES, np.ceil(1.5 * gap / RELEASE_TURN_PER_FRAME)), release_frame))
-        for k, t in enumerate(times):
-            Wt = rig.joint_worlds(rig.pose_for(tracks, float(t)))
-            if cut is not None:
-                W2 = cut.pose(Wt, float(t) / end)
-                for key, L in cut.tracks(Wt, W2).items():
-                    arm_T.setdefault(key, []).append(L[:3, 3])
-                    arm_Q.setdefault(key, []).append(quat(L[:3, :3]))
-                Wt = W2
-            if drop_from is not None and k >= drop_from:
-                if let_go is None:
-                    R0, P0 = held
-                    R_lie = rot_between(R0 @ d.head_up, unit(f0 + 0.15 * aside)) @ R0
-                    let_go = (R0, P0, R_lie, d.above_ground(R_lie, lie_at))
-                R, P = lying_drop(*let_go, min(1.0, (k - drop_from + 1) / WEAPON_DROP_FRAMES))
-                tr, q = d.local(Wt, R, d.above_ground(R, P))
-                T.append(tr)
-                Q.append(q)
-                continue
-            if role == "death" and drop_from is None and k >= release_frame:
-                L = np.linalg.inv(Wt[d.hi]) @ Wt[d.wj]  # the split stage's drop, unchanged
-                T.append(L[:3, 3])
-                Q.append(quat(L[:3, :3]))
-                continue
-            R, P = base(Wt)
-            R = d.tip_out(Wt, R, tip[k])
-            if role == "attack" and end > 0 and not bow:
-                s = float(t) / end
-                w = smooth(s / BLEND_SHARE) * (1 - smooth((s - (1 - BLEND_SHARE)) / BLEND_SHARE))
-                if cut is not None and polearm:
-                    w, A = cut.at(s)[0], d.level(Wt)
-                elif cut is not None:
-                    w, A = cut.weapon(d, Wt, s)
-                else:
-                    A = d.level(Wt) if polearm else d.swing(Wt)
-                R = slerp(R, A, w) if 0 < w < 1 else (A if w >= 1 else R)
-            if role == "death":
-                P = d.lane(Wt, P, DEATH_LANE_SHARE)
-                if drop_from is None and k > release_frame - blend:
-                    w = smooth((k - (release_frame - blend)) / blend)
-                    S = Wt[d.wj] @ np.linalg.inv(d.J0)
-                    P = d.above_ground(R, P)
-                    R, release_turn = steady_blend(R, S[:3, :3], w, release_turn)
-                    P = (1 - w) * P + w * (S[:3, :3] @ d.g0 + S[:3, 3])
-            if polearm or bow:
-                P = d.above_ground(R, P)
-            held = (R, P)
-            tr, q = d.local(Wt, R, P)
-            T.append(tr)
-            Q.append(q)
-        Q = np.array(Q)
-        for i in range(1, len(Q)):
-            if Q[i] @ Q[i - 1] < 0:
-                Q[i] = -Q[i]
-        write_track(doc, blob, anim, dense, d.weapon_node, np.array(T), Q)
-        if cut is not None:
-            for key in arm_Q:
-                AQ = np.array(arm_Q[key])
-                for i in range(1, len(AQ)):
-                    if AQ[i] @ AQ[i - 1] < 0:
-                        AQ[i] = -AQ[i]
-                write_track(doc, blob, anim, dense, cut.nodes[key], np.array(arm_T[key]), AQ)
-        if sd is not None:
-            arm = shield_track(sd, rig, tracks, times, role, drop_from if drop_from is not None else release_frame)
-            for key, node in (("upper", sd.nodes["upper"]), ("fore", sd.nodes["fore"]), ("hand", sd.nodes["hand"]), ("shield", sd.node)):
-                write_track(doc, blob, anim, dense, node, *arm[key])
-        report["clips"][name] = {"role": role, "frames": len(times), "shield": sd is not None, "tip_out_max": round(report_tip, 1),
-                                 "cut_by_rule": cut is not None}
+        report["clips"][anim["name"]] = drive_clip(doc, blob, anim, role, d, rig, sd, tracks_by[anim["name"]], weapon_class,
+                                                   release_frame, body)
     G.write_glb(out, doc, blob)
     return report
 
