@@ -43,6 +43,10 @@ Replace `codex` with the runtime's key (`cursor`, `qoder`, `opencode`, `gemini`,
 
 For optional workflows, copy the complete tools, references, and runtime assets declared in the manifest. Follow the [manual setup guide](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md) and [runtime reference](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/runtimes.md).
 
+## How the workflow works
+
+The [workflow guide](https://docs.hoi4factory.app/agentic-workflow/) explains how HOI4 Agentic Setup, the kit, the HOI4 tools and ChaosX Bot work together: what the agent learns on its own, which memory is shared with the mod and which stays personal, how preferences shape a run, how knowledge lasts, how the agents coordinate and how feedback improves the tools.
+
 ## Skills and specialist agents
 
 The [catalog](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/catalog.md) covers focus trees, decisions, events, game systems, interfaces, assets, portraits, 3D models, live testing and Super Events. Describe the task; your agent chooses the skills and specialists it needs.
