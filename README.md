@@ -59,6 +59,8 @@ Prefer to do it by hand? Follow the [manual setup](https://github.com/klimPaskov
 
 Something missing or untested? See the [known limits](docs/known-limits.md). The agent also [learns your preferences](docs/learning.md), so you correct it once.
 
+For how the setup app, the kit, the tools and ChaosX Bot fit together, see [How the agentic workflow works](https://docs.hoi4factory.app/agentic-workflow/).
+
 ## What you get
 
 - **Project instructions** (`CLAUDE.md`, or `AGENTS.md` for other clients) with your mod name, prefix and game folder.

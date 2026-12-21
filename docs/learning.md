@@ -1,5 +1,7 @@
 # Learning
 
+This page covers the learning store inside the kit. For how it fits the whole workflow, including HOI4 Agentic Setup, the tools and ChaosX Bot, see [How the agentic workflow works](https://docs.hoi4factory.app/agentic-workflow/).
+
 The agent remembers what you teach it, so you correct it once. Each correction becomes a short rule in a small plain file that every later session reads at its start. Nothing runs in the background. Nothing leaves your computer, except two small model calls when you choose the `extract` method below.
 
 ## What it remembers
