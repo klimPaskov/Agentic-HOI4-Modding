@@ -84,7 +84,7 @@ class LinuxSourceContractTests(unittest.TestCase):
         completed = mock.Mock(returncode=0, stdout=b"synthetic-only\n")
         with mock.patch.object(images.subprocess, "run", return_value=completed) as run:
             self.assertEqual(images._linux_credential(reference), "synthetic-only")
-        self.assertEqual(run.call_args.args[0], ["/usr/bin/secret-tool", "lookup", "target", "default", "service", "com.klimpaskov.hoi4-mod-setup", "username", reference])
+        self.assertEqual(run.call_args.args[0], ["/usr/bin/secret-tool", "lookup", "target", "default", "service", "com.hoops-mccann-dev.hoi4-mod-setup", "username", reference])
         self.assertEqual(run.call_args.kwargs["stderr"], images.subprocess.DEVNULL)
         with mock.patch.object(images.subprocess, "run", side_effect=OSError("unavailable")):
             self.assertIsNone(images._linux_credential(reference))

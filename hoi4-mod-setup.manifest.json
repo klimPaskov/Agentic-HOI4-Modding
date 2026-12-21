@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "cd05cf6e399a27776fd16e763c7ece9ebe1a9fc7",
+  "generated_for_revision": "8e3a322678ff273f44fd12597fbb15df988ab337",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -436,8 +436,8 @@
         },
         {
           "path": ".tools/report_fault.py",
-          "sha256": "a5f1a10658cd7fd4b4717b73f7f66086bd2d024fb3ffbe37ffe5d419e5f0e1d6",
-          "size": 21208
+          "sha256": "ae2848f4f65a82fa40e9465c65e1125312bbc04a9686e1f35a1c1fd0bbae5d79",
+          "size": 21178
         },
         {
           "path": ".tools/requirements-dev.txt",
@@ -791,8 +791,8 @@
         },
         {
           "path": ".tools/tests/test_report_fault.py",
-          "sha256": "00311fe68948169fd87cbc34b132ee04fea781a4c38beb2b2adf56b24d944060",
-          "size": 11269
+          "sha256": "e505e0d1d17aab1b63501ba840509b196632951d1977d4d13acac84d77851407",
+          "size": 11239
         },
         {
           "path": ".tools/tests/test_report_provenance.py",
@@ -13233,8 +13233,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "80eef6cd72320d3f700b894ca0912df88a8bc5371ea482950a08c0473b5ad0a7",
-          "size": 20277
+          "sha256": "2aedc18b134317010a88a1ea82c1336aea3dbec2d7d0ce9a423c86584aa57035",
+          "size": 20253
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -13545,8 +13545,8 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_live_tools.py",
-          "sha256": "b6fa925202e60223c59fce245d412d0d0827a880a6339ee9ddff905c83aaf48a",
-          "size": 10394
+          "sha256": "32414bd8924475470b4188c330fb8a01c4bc377b76c85aca688d2acc62dce254",
+          "size": 10388
         }
       ]
     },
@@ -13645,8 +13645,8 @@
       "expected_files": [
         {
           "path": "README.md",
-          "sha256": "6c73d0b9907824896dd3e6b7e54d5f5e5e7c14abac415e0d4889983e01f55047",
-          "size": 9291
+          "sha256": "a288343ae010940293192fee4506a7214ad9a489fa98aa7d63c7f78dcb136178",
+          "size": 9140
         }
       ]
     },
@@ -13770,8 +13770,8 @@
       "expected_files": [
         {
           "path": "docs/runtimes.md",
-          "sha256": "fa41d71bef8ab6243a50517189a2c8d398d03fcfc0fdec93c79b1ef3bd3fae57",
-          "size": 26508
+          "sha256": "033365065edd3e3c38c124de1dbe81b63420bce6fcf4c966e190d9585d11a01c",
+          "size": 26502
         }
       ]
     },
@@ -13827,8 +13827,8 @@
       "expected_files": [
         {
           "path": "hoi4_wiki/LICENSE.txt",
-          "sha256": "28b44ac4707594046a68c3c692242b634af2148cf8599d434eb0b0a7e98d0646",
-          "size": 2701
+          "sha256": "75d813f7981af94e3d81595ea7df8a2edf7a1c0ad49963a7665d707a5aca6912",
+          "size": 2695
         },
         {
           "path": "hoi4_wiki/SOURCES.json",
@@ -15158,8 +15158,8 @@
       "expected_files": [
         {
           "path": ".codex/portrait_pipeline.toml",
-          "sha256": "08f0e1ecbdd6b8ca50f67e3877bc91aad18b954ea28851fa6e46d074970f09ce",
-          "size": 466
+          "sha256": "a0f21ddba443e4ba23c0da6e6087049df37bd8b9ea4a41bdd10044f727e2a8dd",
+          "size": 460
         }
       ]
     },
@@ -15502,8 +15502,8 @@
         },
         {
           "path": ".tools/3d_pipeline/assets/motion/humanoid.json",
-          "sha256": "9474229997929f92dfadeba3f17a7991c53e8c0117930da6b4ff220f28685d33",
-          "size": 279
+          "sha256": "0a66e3684dbafe12fa27500f5e4d87cfe7919fdb7709ad30c13ff2cbcf5a0f7e",
+          "size": 273
         },
         {
           "path": ".tools/3d_pipeline/assets/particles/CREDITS.md",
@@ -18187,8 +18187,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "80eef6cd72320d3f700b894ca0912df88a8bc5371ea482950a08c0473b5ad0a7",
-          "size": 20277
+          "sha256": "2aedc18b134317010a88a1ea82c1336aea3dbec2d7d0ce9a423c86584aa57035",
+          "size": 20253
         }
       ],
       "required_tools": [
@@ -18793,8 +18793,8 @@
       "expected_files": [
         {
           "path": ".tools/image_generation/runtime/provider_catalog.json",
-          "sha256": "7f93d97aa48f36b9215038918c8debf5d52ff0e4adb48cfc9e60d2fb8588958d",
-          "size": 109093
+          "sha256": "462266fd9c1c5d6851f5c4f8c1e44be250d9f48313d565805663ab7c5f7eb6be",
+          "size": 109057
         },
         {
           "path": ".tools/image_generation/runtime/server.py",
@@ -26631,8 +26631,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "80eef6cd72320d3f700b894ca0912df88a8bc5371ea482950a08c0473b5ad0a7",
-          "size": 20277
+          "sha256": "2aedc18b134317010a88a1ea82c1336aea3dbec2d7d0ce9a423c86584aa57035",
+          "size": 20253
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -32163,8 +32163,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "80eef6cd72320d3f700b894ca0912df88a8bc5371ea482950a08c0473b5ad0a7",
-          "size": 20277
+          "sha256": "2aedc18b134317010a88a1ea82c1336aea3dbec2d7d0ce9a423c86584aa57035",
+          "size": 20253
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -37695,8 +37695,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "80eef6cd72320d3f700b894ca0912df88a8bc5371ea482950a08c0473b5ad0a7",
-          "size": 20277
+          "sha256": "2aedc18b134317010a88a1ea82c1336aea3dbec2d7d0ce9a423c86584aa57035",
+          "size": 20253
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",

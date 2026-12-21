@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 MCP_VERSION = "2025-11-25"
-KEYRING_SERVICE = "com.klimpaskov.hoi4-mod-setup"
+KEYRING_SERVICE = "com.hoops-mccann-dev.hoi4-mod-setup"
 CONFIG_PATH = Path(".hoi4-setup") / "image_generation.json"
 OPENROUTER_ASPECT_RATIOS = ("1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "21:9", "auto")
 MAX_MESSAGE_BYTES = 8 * 1024 * 1024
