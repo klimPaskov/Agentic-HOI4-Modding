@@ -21,33 +21,30 @@
   <a href="https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/catalog.md">Skills and agents</a> ·
   <a href="https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md">Manual setup</a> ·
   <a href="https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/runtimes.md">Coding clients</a> ·
-  <a href="https://klimpaskov.github.io/Agentic-HOI4-Modding/">Guide</a>
+  <a href="https://klimpaskov.github.io/Agentic-HOI4-Modding/">Guide</a> ·
+  <a href="https://hoi4factory.app">Website</a>
 </p>
 
-Make focus trees, events, decisions and maps, fix broken script and balance the AI. Works with Claude Code, Codex, Cursor, GitHub Copilot and [many more coding clients](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/runtimes.md).
+Make focus trees, events, decisions, maps, characters, ideas, technologies and whole countries, fix broken script, balance the AI, make the art and test the mod in the running game. Works with Claude Code, Codex, Cursor, GitHub Copilot and [many more coding clients](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/runtimes.md).
 
-### 3D units from one picture
+**Website:** [hoi4factory.app](https://hoi4factory.app): downloads, docs and the HOI4 Agentic Setup web edition.
 
-<table>
-  <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k08-tank-picture.webp" alt="The reference picture of a bronze and blue light tank, made with hoi4-imagegen"></td>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k09-tank-model.webp" alt="The 3D model Tripo built from that picture, rendered in Blender"></td>
-  </tr>
-  <tr>
-    <td>The reference picture, made with hoi4-imagegen</td>
-    <td>The model Tripo built from it, before the kit turns it into game files</td>
-  </tr>
-</table>
+## What your agent can do
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k11-war-brood.webp" width="100%" alt="A large armoured creature unit stands among the armies on the map in the game">
-</p>
+- **Content:** focus trees, events and event chains, decisions and missions, ideas and national spirits, characters and leaders, ideologies, technologies and doctrines, equipment and divisions, diplomacy and wars, on-actions, scripted triggers and effects, and localisation.
+- **Maps:** states, provinces, strategic regions and new land, built and previewed with HOI4 Agent Tools.
+- **Interfaces:** scripted GUIs, super events and frame animations, previewed as the game draws them.
+- **Art:** focus icons, event pictures, portraits, flags and the rest at the game's sizes with hoi4-imagegen, plus ComfyUI portrait workflows.
+- **Fixing and checking:** finds and fixes broken script, checks compatibility with other mods, audits AI behaviour, focus trees, decisions and localisation, and inspects save games.
+- **Live testing:** plays and checks the mod in the running game through HOI4 Live Tools (optional).
+- **3D units:** from one picture to a unit on the map (optional, [below](#3d-units-from-one-picture)).
+- **Learns your preferences,** so you correct it once.
 
-In the game: the War-Brood of the Chaos Redux mod, made with the kit's 3D workflow, among the armies on the map. See [3D units](docs/3d-units.md) for the route and what is proven.
+Every skill and specialist agent is in the [catalog](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/catalog.md).
 
 ## Get started
 
-1. Download **[HOI4 Agentic Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest)** and create a mod or import an existing one. This is the way to install the kit.
+1. Download **[HOI4 Agentic Setup](https://hoi4factory.app)** from the website and create a mod or import an existing one. This is the way to install the kit.
 2. Pick your coding client and the workflows you want. The app installs the kit, the HOI4 tools and the MCP registrations, and can update, repair or remove them later.
 3. Open the mod in your coding client and describe what you want to build or fix.
 
@@ -75,6 +72,25 @@ Something missing or untested? See the [known limits](docs/known-limits.md). The
 - **[hoi4-imagegen](https://github.com/klimPaskov/hoi4-imagegen-mcp)** makes focus icons, event pictures, portraits, flags and the rest at the game's sizes. Sign in with ChatGPT or use an API key.
 - **Live testing** (optional, Windows and macOS) drives the running game through HOI4 Live Tools. See the [live-testing setup](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/.claude/skills/hoi4-live-playtest/references/setup.md).
 - **3D models** (optional; Windows, Apple silicon Macs and Linux from HOI4 Agentic Setup 1.0.0 on, not Intel Macs; see [3D setup](docs/3d-setup.md)) made with the Tripo Studio MCP (first choice) or in Tripo's website in your own browser (the cheaper route) or with Meshy, then Blender and `io_pdx_mesh`. See [3D units](docs/3d-units.md), or [3D resources](docs/3d-resources.md) for every 3D page, tool and link in one list.
+
+## 3D units from one picture
+
+<table>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k08-tank-picture.webp" alt="The reference picture of a bronze and blue light tank, made with hoi4-imagegen"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k09-tank-model.webp" alt="The 3D model Tripo built from that picture, rendered in Blender"></td>
+  </tr>
+  <tr>
+    <td>The reference picture, made with hoi4-imagegen</td>
+    <td>The model Tripo built from it, before the kit turns it into game files</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k11-war-brood.webp" width="100%" alt="A large armoured creature unit stands among the armies on the map in the game">
+</p>
+
+In the game: the War-Brood of the Chaos Redux mod, made with the kit's 3D workflow, among the armies on the map. See [3D units](docs/3d-units.md) for the route and what is proven.
 
 ## Repository layout
 
