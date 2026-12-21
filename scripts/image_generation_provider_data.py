@@ -11,7 +11,7 @@ from coding_environment_data import MCP_ROUTE_CLIENTS  # noqa: E402
 
 ALL_CLIENTS = list(MCP_ROUTE_CLIENTS)
 
-IMAGEGEN_REPOSITORY = "klimPaskov/hoi4-imagegen-mcp"
+IMAGEGEN_REPOSITORY = "hoops-mccann-dev/hoi4-imagegen-mcp"
 IMAGEGEN_VERSION = "1.0.0"
 IMAGEGEN_INSTALL_ROOT = ".tools/image_generation/hoi4-imagegen"
 IMAGEGEN_COMPONENT_ID = "imagegen.hoi4_imagegen"
@@ -334,7 +334,7 @@ def build_image_generation_table(source_root: Path | None = None) -> dict:
                 alpha_notes="The tool proves transparency from the saved pixels and refuses an opaque result for a transparent family.",
                 edit_fallback="Use hoi4.image_edit with a precise instruction, then process, validate and review again."),
             route=_route("hoi4_imagegen", "chatgpt_login", kind="release_binary", component=IMAGEGEN_COMPONENT_ID, server_id="hoi4_imagegen",
-                source_repository="https://github.com/klimPaskov/hoi4-imagegen-mcp",
+                source_repository="https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp",
                 package_name="hoi4-imagegen", package_version=IMAGEGEN_VERSION,
                 credential_fields=IMAGEGEN_CREDENTIAL_FIELDS, release_binary=build_imagegen_release_binary(),
                 backends=build_imagegen_backends(),
@@ -346,7 +346,7 @@ def build_image_generation_table(source_root: Path | None = None) -> dict:
                        "install": "hoi4.image_install", "audit": "hoi4.image_audit", "ledger": "hoi4.image_ledger", "cancel": "hoi4.image_cancel"},
                 tool_arguments={"family": "family", "prompt": "brief", "output_path": None, "reference_images": "refs",
                                 "quality": "quality", "size": None, "transparent_background": None}),
-            reference_mcp=_reference("hoi4-imagegen", "https://github.com/klimPaskov/hoi4-imagegen-mcp", "official", "ChatGPT login or API keys read from the environment",
+            reference_mcp=_reference("hoi4-imagegen", "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp", "official", "ChatGPT login or API keys read from the environment",
                 ["hoi4.image_icon", "hoi4.image_picture", "hoi4.image_portrait", "hoi4.image_flag", "hoi4.image_unit", "hoi4.image_interface"],
                 "Release binary installed by HOI4 Agentic Setup; the archives, sizes and hashes are declared in the provider route.", version=IMAGEGEN_VERSION)),
         _provider("openai_api", "OpenAI Images API", "Use OpenAI image models with a key saved on this computer.",

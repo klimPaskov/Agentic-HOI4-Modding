@@ -772,7 +772,7 @@
         "server_id": "hoi4_imagegen",
         "url": null,
         "component_id": "imagegen.hoi4_imagegen",
-        "source_repository": "https://github.com/klimPaskov/hoi4-imagegen-mcp",
+        "source_repository": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp",
         "source_revision": null,
         "package_name": "hoi4-imagegen",
         "package_version": "1.0.0",
@@ -900,7 +900,7 @@
           "install_root": ".tools/image_generation/hoi4-imagegen",
           "targets": {
             "x86_64-pc-windows-msvc": {
-              "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-pc-windows-msvc.zip",
+              "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-pc-windows-msvc.zip",
               "sha256": "afa626a3ee9d05de2f2f4a07b2970935d5a778af02c5b99c2a9a6072f10f970b",
               "size": 21640138,
               "archive": "zip",
@@ -910,7 +910,7 @@
               }
             },
             "aarch64-apple-darwin": {
-              "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-aarch64-apple-darwin.tar.gz",
+              "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-aarch64-apple-darwin.tar.gz",
               "sha256": "6ac34b3153e3c597d0c1ea40adda727bf142e9180757aeebe282cfd356076dc7",
               "size": 21650765,
               "archive": "tar.gz",
@@ -920,7 +920,7 @@
               }
             },
             "x86_64-apple-darwin": {
-              "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-apple-darwin.tar.gz",
+              "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-apple-darwin.tar.gz",
               "sha256": "2dc0b3cf874f4cc7ebcccbea5133235d017f3f21ccb488728c821ea0be7fcce2",
               "size": 23702108,
               "archive": "tar.gz",
@@ -930,7 +930,7 @@
               }
             },
             "x86_64-unknown-linux-gnu": {
-              "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-unknown-linux-gnu.tar.gz",
+              "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-unknown-linux-gnu.tar.gz",
               "sha256": "528f1185c5ae01065170dd98b15c03790edfba1f5c6c39b11acfd0081a01c4bb",
               "size": 26063059,
               "archive": "tar.gz",
@@ -940,7 +940,7 @@
               }
             },
             "aarch64-unknown-linux-gnu": {
-              "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-aarch64-unknown-linux-gnu.tar.gz",
+              "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-aarch64-unknown-linux-gnu.tar.gz",
               "sha256": "fa01bd7b4a35e16912d52f3efd5f56fb7d6a0b40cf29740e99fca45b3f40522c",
               "size": 25091165,
               "archive": "tar.gz",

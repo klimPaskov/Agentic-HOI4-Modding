@@ -36,7 +36,7 @@ import zipfile
 
 
 RELEASE_VERSION = "1.5.0"
-RELEASE_URL = "https://github.com/klimPaskov/HOI4-Live-Tools/releases/download/v1.5.0/hoi4-live-tools-1.5.0.zip"
+RELEASE_URL = "https://github.com/hoops-mccann-dev/HOI4-Live-Tools/releases/download/v1.5.0/hoi4-live-tools-1.5.0.zip"
 RELEASE_SHA256 = "838f12008569b3f1776b34ac11269bc3d0b0929936ee9652e57670405387922e"
 RELEASE_SIZE = 8928920
 ARCHIVE_TOP = f"hoi4-live-tools-{RELEASE_VERSION}"

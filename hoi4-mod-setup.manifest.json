@@ -4,10 +4,10 @@
   "generated_for_revision": "8e3a322678ff273f44fd12597fbb15df988ab337",
   "repository": {
     "provider": "github",
-    "owner": "klimPaskov",
+    "owner": "hoops-mccann-dev",
     "name": "Agentic-HOI4-Modding",
     "default_branch": "main",
-    "web_url": "https://github.com/klimPaskov/Agentic-HOI4-Modding",
+    "web_url": "https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding",
     "api_base": "https://api.github.com",
     "license_evidence": "verified"
   },
@@ -18149,7 +18149,7 @@
               "none"
             ],
             "release_version": "1.5.0",
-            "release_url": "https://github.com/klimPaskov/HOI4-Live-Tools/releases/download/v1.5.0/hoi4-live-tools-1.5.0.zip",
+            "release_url": "https://github.com/hoops-mccann-dev/HOI4-Live-Tools/releases/download/v1.5.0/hoi4-live-tools-1.5.0.zip",
             "release_sha256": "838f12008569b3f1776b34ac11269bc3d0b0929936ee9652e57670405387922e",
             "release_size": 8928920,
             "network_access": "Required to download the pinned HOI4 Live Tools release archive from https://github.com (checked against the pinned SHA-256 and size) and its Python dependencies (numpy, Pillow, opencv-python-headless) from https://pypi.org.",
@@ -38403,7 +38403,7 @@
           "server_id": "hoi4_imagegen",
           "url": null,
           "component_id": "imagegen.hoi4_imagegen",
-          "source_repository": "https://github.com/klimPaskov/hoi4-imagegen-mcp",
+          "source_repository": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp",
           "source_revision": null,
           "package_name": "hoi4-imagegen",
           "package_version": "1.0.0",
@@ -38531,7 +38531,7 @@
             "install_root": ".tools/image_generation/hoi4-imagegen",
             "targets": {
               "x86_64-pc-windows-msvc": {
-                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-pc-windows-msvc.zip",
+                "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-pc-windows-msvc.zip",
                 "sha256": "afa626a3ee9d05de2f2f4a07b2970935d5a778af02c5b99c2a9a6072f10f970b",
                 "size": 21640138,
                 "archive": "zip",
@@ -38541,7 +38541,7 @@
                 }
               },
               "aarch64-apple-darwin": {
-                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-aarch64-apple-darwin.tar.gz",
+                "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-aarch64-apple-darwin.tar.gz",
                 "sha256": "6ac34b3153e3c597d0c1ea40adda727bf142e9180757aeebe282cfd356076dc7",
                 "size": 21650765,
                 "archive": "tar.gz",
@@ -38551,7 +38551,7 @@
                 }
               },
               "x86_64-apple-darwin": {
-                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-apple-darwin.tar.gz",
+                "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-apple-darwin.tar.gz",
                 "sha256": "2dc0b3cf874f4cc7ebcccbea5133235d017f3f21ccb488728c821ea0be7fcce2",
                 "size": 23702108,
                 "archive": "tar.gz",
@@ -38561,7 +38561,7 @@
                 }
               },
               "x86_64-unknown-linux-gnu": {
-                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-unknown-linux-gnu.tar.gz",
+                "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-x86_64-unknown-linux-gnu.tar.gz",
                 "sha256": "528f1185c5ae01065170dd98b15c03790edfba1f5c6c39b11acfd0081a01c4bb",
                 "size": 26063059,
                 "archive": "tar.gz",
@@ -38571,7 +38571,7 @@
                 }
               },
               "aarch64-unknown-linux-gnu": {
-                "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-aarch64-unknown-linux-gnu.tar.gz",
+                "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/hoi4-imagegen-v1.0.0-aarch64-unknown-linux-gnu.tar.gz",
                 "sha256": "fa01bd7b4a35e16912d52f3efd5f56fb7d6a0b40cf29740e99fca45b3f40522c",
                 "size": 25091165,
                 "archive": "tar.gz",
@@ -38844,7 +38844,7 @@
         },
         "reference_mcp": {
           "name": "hoi4-imagegen",
-          "url": "https://github.com/klimPaskov/hoi4-imagegen-mcp",
+          "url": "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp",
           "maintenance": "official",
           "authentication": "ChatGPT login or API keys read from the environment",
           "notes": "Release binary installed by HOI4 Agentic Setup; the archives, sizes and hashes are declared in the provider route.",

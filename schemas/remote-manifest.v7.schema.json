@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://klimpaskov.github.io/hoi4-mod-setup/schemas/remote-manifest.v7.schema.json",
+  "$id": "https://hoops-mccann-dev.github.io/hoi4-mod-setup/schemas/remote-manifest.v7.schema.json",
   "title": "HOI4 Mod Setup Remote Manifest v7",
   "type": "object",
   "additionalProperties": false,
@@ -1566,7 +1566,7 @@
         "url": {
           "type": "string",
           "maxLength": 300,
-          "pattern": "^https://github\\.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/hoi4-imagegen-v[0-9]+\\.[0-9]+\\.[0-9]+-[a-z0-9_-]+\\.(zip|tar\\.gz)$"
+          "pattern": "^https://github\\.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/hoi4-imagegen-v[0-9]+\\.[0-9]+\\.[0-9]+-[a-z0-9_-]+\\.(zip|tar\\.gz)$"
         },
         "sha256": {
           "type": "string",

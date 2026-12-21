@@ -16,7 +16,7 @@ Setup also needs these on your computer, and cannot install them for you:
 
 ## Install
 
-1. Download [HOI4 Agentic Setup](https://github.com/klimPaskov/HOI4-Mod-Setup/releases/latest). On Linux run `sudo apt install ./HOI4-Mod-Setup-linux-x64.deb` from the folder you downloaded it to. If the system warns about an unknown publisher, follow the [Run anyway guide](https://github.com/klimPaskov/HOI4-Mod-Setup/blob/main/docs/RUN_ANYWAY.md).
+1. Download [HOI4 Agentic Setup](https://github.com/hoops-mccann-dev/HOI4-Mod-Setup/releases/latest). On Linux run `sudo apt install ./HOI4-Mod-Setup-linux-x64.deb` from the folder you downloaded it to. If the system warns about an unknown publisher, follow the [Run anyway guide](https://github.com/hoops-mccann-dev/HOI4-Mod-Setup/blob/main/docs/RUN_ANYWAY.md).
 2. On "Start a mod project", choose **Create new mod** (or **Import existing mod** for a mod you already have). Pick the assistant that helps you fill in the next screens.
 3. Enter the mod name and a one-line description, then approve the project folder and descriptor path the assistant suggests.
 4. Choose your coding client under "Coding environments". Leave "Install hoi4-imagegen" checked if you want generated images.
@@ -31,4 +31,4 @@ Setup also needs these on your computer, and cannot install them for you:
 3. Ask: "Use hoi4_mod_index on this mod." The agent should return an index of your mod without errors.
 4. Then describe what you want to build, for example "Add a focus tree for my country", or a whole mod in one line, such as "Make a mod where the Hanseatic League comes back as a Baltic power". For a whole mod the agent drafts a short brief, asks one batch of questions with a suggested answer for each (reply "use your suggestions" to accept them all), then builds the mod feature by feature, a playable core first, and keeps going until its completion check passes. Its plan and progress stay in `docs/mod/`, so a new session picks up where the last one stopped.
 
-If a step fails, open the app, choose **Manage an existing project** on the start screen (or **Manage installation** on the Ready screen), then **Update and repair**, and reconnect the client. Problems and ideas go to the [issue tracker](https://github.com/klimPaskov/Agentic-HOI4-Modding/issues).
+If a step fails, open the app, choose **Manage an existing project** on the start screen (or **Manage installation** on the Ready screen), then **Update and repair**, and reconnect the client. Problems and ideas go to the [issue tracker](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/issues).

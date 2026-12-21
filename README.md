@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/images/logo.png" width="96" height="96" alt="Agentic HOI4 Modding">
+  <img src="https://raw.githubusercontent.com/hoops-mccann-dev/Agentic-HOI4-Modding/main/docs/images/logo.png" width="96" height="96" alt="Agentic HOI4 Modding">
 </p>
 
 <h1 align="center">Agentic HOI4 Modding</h1>
@@ -9,23 +9,23 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/klimPaskov/Agentic-HOI4-Modding/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/klimPaskov/Agentic-HOI4-Modding?label=Download&logo=github&color=2ea44f"></a>
+  <a href="https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/hoops-mccann-dev/Agentic-HOI4-Modding?label=Download&logo=github&color=2ea44f"></a>
   <a href="https://discord.gg/rAXesGcT2t"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join%20Community-7289da?logo=discord&logoColor=white"></a>
   <a href="https://www.youtube.com/@ChaosRedux"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-Chaos%20Redux-ff0000?logo=youtube&logoColor=white"></a>
   <a href="https://ko-fi.com/klimpaskov"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support%20the%20Project-ff5e5b?logo=kofi&logoColor=white"></a>
-  <a href="https://github.com/klimPaskov/Agentic-HOI4-Modding/issues"><img alt="Issues" src="https://img.shields.io/badge/Bugs%20%26%20Ideas-Issues-24292f?logo=github&logoColor=white"></a>
+  <a href="https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/issues"><img alt="Issues" src="https://img.shields.io/badge/Bugs%20%26%20Ideas-Issues-24292f?logo=github&logoColor=white"></a>
 </p>
 
 <p align="center">
   <a href="#get-started">Get started</a> ·
-  <a href="https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/catalog.md">Skills and agents</a> ·
-  <a href="https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md">Manual setup</a> ·
-  <a href="https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/runtimes.md">Coding clients</a> ·
-  <a href="https://klimpaskov.github.io/Agentic-HOI4-Modding/">Guide</a> ·
+  <a href="https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/catalog.md">Skills and agents</a> ·
+  <a href="https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md">Manual setup</a> ·
+  <a href="https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/runtimes.md">Coding clients</a> ·
+  <a href="https://hoops-mccann-dev.github.io/Agentic-HOI4-Modding/">Guide</a> ·
   <a href="https://hoi4factory.app">Website</a>
 </p>
 
-Make focus trees, events, decisions, maps, characters, ideas, technologies and whole countries, fix broken script, balance the AI, make the art and test the mod in the running game. Works with Claude Code, Codex, Cursor, GitHub Copilot and [many more coding clients](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/runtimes.md).
+Make focus trees, events, decisions, maps, characters, ideas, technologies and whole countries, fix broken script, balance the AI, make the art and test the mod in the running game. Works with Claude Code, Codex, Cursor, GitHub Copilot and [many more coding clients](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/runtimes.md).
 
 **Website:** [hoi4factory.app](https://hoi4factory.app): downloads, docs and the HOI4 Agentic Setup web edition.
 
@@ -40,7 +40,7 @@ Make focus trees, events, decisions, maps, characters, ideas, technologies and w
 - **3D units:** from one picture to a unit on the map (optional, [below](#3d-units-from-one-picture)).
 - **Learns your preferences,** so you correct it once.
 
-Every skill and specialist agent is in the [catalog](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/catalog.md).
+Every skill and specialist agent is in the [catalog](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/catalog.md).
 
 ## Get started
 
@@ -48,14 +48,14 @@ Every skill and specialist agent is in the [catalog](https://github.com/klimPask
 2. Pick your coding client and the workflows you want. The app installs the kit, the HOI4 tools and the MCP registrations, and can update, repair or remove them later.
 3. Open the mod in your coding client and describe what you want to build or fix.
 
-New to this? The [first-run guide](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/first-run.md) lists what you need first (Hearts of Iron IV, Git and a coding client, then Python and Node.js for your system) and how to check that your agent works.
+New to this? The [first-run guide](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/first-run.md) lists what you need first (Hearts of Iron IV, Git and a coding client, then Python and Node.js for your system) and how to check that your agent works.
 
 > [!NOTE]
-> HOI4 Agentic Setup installs a pinned kit version. The Download badge and the [releases](https://github.com/klimPaskov/Agentic-HOI4-Modding/releases/latest) are kit packages for a manual install.
+> HOI4 Agentic Setup installs a pinned kit version. The Download badge and the [releases](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/releases/latest) are kit packages for a manual install.
 
-Windows or macOS warns about an unknown publisher the first time? That is expected for the free builds. Follow the [Run anyway and Open Anyway guide](https://github.com/klimPaskov/HOI4-Mod-Setup/blob/main/docs/RUN_ANYWAY.md).
+Windows or macOS warns about an unknown publisher the first time? That is expected for the free builds. Follow the [Run anyway and Open Anyway guide](https://github.com/hoops-mccann-dev/HOI4-Mod-Setup/blob/main/docs/RUN_ANYWAY.md).
 
-Prefer to do it by hand? Follow the [manual setup](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md).
+Prefer to do it by hand? Follow the [manual setup](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md).
 
 Something missing or untested? See the [known limits](docs/known-limits.md). The agent also [learns your preferences](docs/learning.md), so you correct it once.
 
@@ -64,23 +64,23 @@ For how the setup app, the kit, the tools and ChaosX Bot fit together, see [How 
 ## What you get
 
 - **Project instructions** (`CLAUDE.md`, or `AGENTS.md` for other clients) with your mod name, prefix and game folder.
-- **Skills and specialist agents** for focus trees, events, decisions, country content, interfaces and assets. See the [catalog](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/catalog.md).
+- **Skills and specialist agents** for focus trees, events, decisions, country content, interfaces and assets. See the [catalog](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/catalog.md).
 - **An offline HOI4 wiki** (`hoi4_wiki/`) the agent can read and search.
 - **HOI4 tools** that build, preview and check the mod (below).
 
 ## Tools
 
-- **[HOI4 Agent Tools](https://github.com/klimPaskov/hoi4-agent-tools)** builds focus trees, events, decisions and maps, previews them, finds modding rules and fixes script.
-- **[hoi4-imagegen](https://github.com/klimPaskov/hoi4-imagegen-mcp)** makes focus icons, event pictures, portraits, flags and the rest at the game's sizes. Sign in with ChatGPT or use an API key.
-- **Live testing** (optional, Windows and macOS) drives the running game through HOI4 Live Tools. See the [live-testing setup](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/.claude/skills/hoi4-live-playtest/references/setup.md).
+- **[HOI4 Agent Tools](https://github.com/hoops-mccann-dev/hoi4-agent-tools)** builds focus trees, events, decisions and maps, previews them, finds modding rules and fixes script.
+- **[hoi4-imagegen](https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp)** makes focus icons, event pictures, portraits, flags and the rest at the game's sizes. Sign in with ChatGPT or use an API key.
+- **Live testing** (optional, Windows and macOS) drives the running game through HOI4 Live Tools. See the [live-testing setup](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/.claude/skills/hoi4-live-playtest/references/setup.md).
 - **3D models** (optional; Windows, Apple silicon Macs and Linux from HOI4 Agentic Setup 1.0.0 on, not Intel Macs; see [3D setup](docs/3d-setup.md)) made with the Tripo Studio MCP (first choice) or in Tripo's website in your own browser (the cheaper route) or with Meshy, then Blender and `io_pdx_mesh`. See [3D units](docs/3d-units.md), or [3D resources](docs/3d-resources.md) for every 3D page, tool and link in one list.
 
 ## 3D units from one picture
 
 <table>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k08-tank-picture.webp" alt="The reference picture of a bronze and blue light tank, made with hoi4-imagegen"></td>
-    <td width="50%"><img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k09-tank-model.webp" alt="The 3D model Tripo built from that picture, rendered in Blender"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/hoops-mccann-dev/Agentic-HOI4-Modding/main/docs/media/3d/k08-tank-picture.webp" alt="The reference picture of a bronze and blue light tank, made with hoi4-imagegen"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/hoops-mccann-dev/Agentic-HOI4-Modding/main/docs/media/3d/k09-tank-model.webp" alt="The 3D model Tripo built from that picture, rendered in Blender"></td>
   </tr>
   <tr>
     <td>The reference picture, made with hoi4-imagegen</td>
@@ -89,7 +89,7 @@ For how the setup app, the kit, the tools and ChaosX Bot fit together, see [How 
 </table>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/klimPaskov/Agentic-HOI4-Modding/main/docs/media/3d/k11-war-brood.webp" width="100%" alt="A large armoured creature unit stands among the armies on the map in the game">
+  <img src="https://raw.githubusercontent.com/hoops-mccann-dev/Agentic-HOI4-Modding/main/docs/media/3d/k11-war-brood.webp" width="100%" alt="A large armoured creature unit stands among the armies on the map in the game">
 </p>
 
 In the game: the War-Brood of the Chaos Redux mod, made with the kit's 3D workflow, among the armies on the map. See [3D units](docs/3d-units.md) for the route and what is proven.
@@ -105,8 +105,8 @@ In the game: the War-Brood of the Chaos Redux mod, made with the kit's 3D workfl
 | `hoi4_wiki/` | The offline HOI4 wiki |
 | `docs/` | Guides and references |
 
-Skills, agents and instructions are written once, for Claude Code. `sh .tools/py.sh .tools/sync/generators.py` regenerates every other client's copy ([details](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/.tools/sync/README.md)).
+Skills, agents and instructions are written once, for Claude Code. `sh .tools/py.sh .tools/sync/generators.py` regenerates every other client's copy ([details](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/.tools/sync/README.md)).
 
 ## License
 
-[Apache License 2.0](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/LICENSE), the same as HOI4 Agentic Setup. Third-party material keeps its own terms (see [NOTICE](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/NOTICE) and the [Super Events asset lineage](https://github.com/klimPaskov/Agentic-HOI4-Modding/blob/main/docs/super_events/README.md)). Most `hoi4_wiki/` pages are adapted from the [Hearts of Iron IV Wiki](https://hoi4.paradoxwikis.com/Category:Modding) and its editors under CC BY-SA 3.0, and the kit's additions use the same license. `hoi4_wiki/SOURCES.json` lists each page's source page, revision and capture date, and `hoi4_wiki/LICENSE.txt` has the terms.
+[Apache License 2.0](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/LICENSE), the same as HOI4 Agentic Setup. Third-party material keeps its own terms (see [NOTICE](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/NOTICE) and the [Super Events asset lineage](https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/super_events/README.md)). Most `hoi4_wiki/` pages are adapted from the [Hearts of Iron IV Wiki](https://hoi4.paradoxwikis.com/Category:Modding) and its editors under CC BY-SA 3.0, and the kit's additions use the same license. `hoi4_wiki/SOURCES.json` lists each page's source page, revision and capture date, and `hoi4_wiki/LICENSE.txt` has the terms.

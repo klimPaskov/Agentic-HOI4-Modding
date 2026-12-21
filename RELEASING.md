@@ -47,14 +47,14 @@ Release from the Claude-first source repository. Keep package code, generated ru
 
 These are maintainer actions after local preparation is reviewed:
 
-1. Push a feature branch (for example `claude/package-2026-11-20`) to origin and open a pull request with `gh pr create --repo klimPaskov/Agentic-HOI4-Modding --base main`. Review the complete branch diff and require the manifest, bootstrap, runtime, size, and release-link checks to pass.
+1. Push a feature branch (for example `claude/package-2026-11-20`) to origin and open a pull request with `gh pr create --repo hoops-mccann-dev/Agentic-HOI4-Modding --base main`. Review the complete branch diff and require the manifest, bootstrap, runtime, size, and release-link checks to pass.
 2. Merge the pull request. The **Publish HOI4 Agentic Setup manifest** workflow runs on source changes to `main`, computes exact Git blob evidence for the merged revision, and commits only `hoi4-mod-setup.manifest.json`. It guards against an advancing `main` and avoids a loop for manifest-only commits.
 3. Confirm the bot manifest commit landed and the **Validate HOI4 Agentic Setup manifests** workflow passed. If branch protection blocks the bot push, permit the intended workflow through the repository's reviewed protection policy or generate and merge the manifest through a separate reviewed PR. Do not disable protections indiscriminately.
 4. Test HOI4 Agentic Setup against the new remote manifest: select Claude Code and each compatibility runtime, inspect the install preview, install into a disposable mod, then check update/repair and both MCP registrations. No setup-app changes are assumed by this package release.
 
 ## GitHub Pages
 
-In repository Settings ? Pages, choose **GitHub Actions** as the build source. The **Deploy documentation to GitHub Pages** workflow builds `docs/site/` with Jekyll and deploys on matching pushes to `main`; use its manual dispatch if needed. Confirm the environment URL, mobile layout, install instructions, catalog links, and screenshot links. The intended URL is `https://klimpaskov.github.io/Agentic-HOI4-Modding/`.
+In repository Settings ? Pages, choose **GitHub Actions** as the build source. The **Deploy documentation to GitHub Pages** workflow builds `docs/site/` with Jekyll and deploys on matching pushes to `main`; use its manual dispatch if needed. Confirm the environment URL, mobile layout, install instructions, catalog links, and screenshot links. The intended URL is `https://hoops-mccann-dev.github.io/Agentic-HOI4-Modding/`.
 
 ## Release archive and media
 

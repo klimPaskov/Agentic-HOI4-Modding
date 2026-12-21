@@ -68,7 +68,7 @@ class ImageGenerationProviderDataTests(unittest.TestCase):
         self.assertEqual(route["auth_method"], "chatgpt_login")
         self.assertEqual(route["server_id"], "hoi4_imagegen")
         self.assertEqual(route["component_id"], "imagegen.hoi4_imagegen")
-        self.assertEqual(route["source_repository"], "https://github.com/klimPaskov/hoi4-imagegen-mcp")
+        self.assertEqual(route["source_repository"], "https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp")
         for group in ("icon", "picture", "portrait", "flag", "unit", "interface"):
             self.assertEqual(route["tool_names"][group], f"hoi4.image_{group}")
         self.assertEqual(route["tool_names"]["families"], "hoi4.image_families")
@@ -143,7 +143,7 @@ class ImageGenerationProviderDataTests(unittest.TestCase):
                 self.assertEqual(target["archive"], archive)
                 self.assertEqual(
                     target["url"],
-                    f"https://github.com/klimPaskov/hoi4-imagegen-mcp/releases/download/v1.0.0/{folder}.{archive}")
+                    f"https://github.com/hoops-mccann-dev/hoi4-imagegen-mcp/releases/download/v1.0.0/{folder}.{archive}")
                 self.assertRegex(target["sha256"], r"^[0-9a-f]{64}$")
                 self.assertGreater(target["size"], 0)
                 suffix = ".exe" if "windows" in triple else ""
