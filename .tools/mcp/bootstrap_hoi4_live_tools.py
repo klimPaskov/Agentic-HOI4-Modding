@@ -10,7 +10,8 @@ the user configuration of every coding client it finds. When the pinned version 
 copy's ``install.py`` runs again instead (it repairs the environment and the registrations without a download).
 
 The exit code is the installer's: 0 done, 1 failed, 2 unsupported platform or Python, 3 installed but not verified,
-4 installed and verified but a client registration failed or conflicts.
+4 installed and verified but a client registration failed or conflicts, 5 the Python server is installed but the
+native runtime could not be downloaded, checked or started (1.5.0 and newer).
 
 The pinned values move with each HOI4 Live Tools release together with the matching parameters of the
 ``mcp.hoi4_live.bootstrap`` component in ``hoi4-mod-setup.manifest.json`` (``scripts/test_live_bootstrap_contract.py``
@@ -34,10 +35,10 @@ import urllib.request
 import zipfile
 
 
-RELEASE_VERSION = "1.4.2"
-RELEASE_URL = "https://github.com/klimPaskov/HOI4-Live-Tools/releases/download/v1.4.2/hoi4-live-tools-1.4.2.zip"
-RELEASE_SHA256 = "a4592cd524e771404e1319137a16e0b323e912766b7514d3155e9cb5e3f698d6"
-RELEASE_SIZE = 2985023
+RELEASE_VERSION = "1.5.0"
+RELEASE_URL = "https://github.com/klimPaskov/HOI4-Live-Tools/releases/download/v1.5.0/hoi4-live-tools-1.5.0.zip"
+RELEASE_SHA256 = "838f12008569b3f1776b34ac11269bc3d0b0929936ee9652e57670405387922e"
+RELEASE_SIZE = 8928920
 ARCHIVE_TOP = f"hoi4-live-tools-{RELEASE_VERSION}"
 ALLOWED_HOSTS = ("github.com",)
 ALLOWED_HOST_SUFFIXES = (".githubusercontent.com",)

@@ -38,4 +38,4 @@ Select HOI4 Live Tools as the live-testing provider. Setup runs the pinned boots
 
 The app that starts the server (the terminal or coding client) needs Screen Recording and Accessibility permission in System Settings. A tool that lacks one returns an error that names it. See [the provider reference](../.claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md) for manual installation, registration and troubleshooting.
 
-The pinned release is HOI4 Live Tools 1.4.2, the Python server. The 1.5.0-beta.2 pre-release adds the native runtime for HOI4 1.20.1.0 on Apple silicon and starts every session in testing mode; install it by hand as the provider reference shows, then run `hoi4-live doctor` for the one-time permission steps.
+The pinned release is HOI4 Live Tools 1.5.0: the native runtime for HOI4 1.20.3.0 (build A7252CC4) on Apple silicon and the Python server. Every session starts in testing mode. Install it with HOI4 Agentic Setup or by hand as the provider reference shows, then run `hoi4-live doctor` for the one-time permission steps.

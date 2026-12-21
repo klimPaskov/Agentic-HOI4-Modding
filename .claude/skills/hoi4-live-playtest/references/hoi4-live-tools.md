@@ -116,16 +116,16 @@ It is separate from HOI4 Agent Tools (`hoi4_agent_tools`), which works on source
 
 **With HOI4 Agentic Setup.** Select **HOI4 Live Tools** under the optional workflows. The app installs the common skill and this provider reference, then runs the pinned bootstrap with `--register none`, verifies the release SHA-256 and installs the runtime for the current user. The app manages project registrations for the selected clients. The project readiness page shows **ready**, or **incomplete** with the reason.
 
-HOI4 Agentic Setup installs the release this package pins, 1.4.2: the Python server on Windows and macOS. In 1.4.2 the server starts in campaign mode; mod testing (console, events, effects) needs `HOI4_LIVE_MODE=test` in the server's environment.
+HOI4 Agentic Setup installs the release this package pins, 1.5.0: on macOS the native runtime (over 200 tools, for HOI4 1.20.3.0, build A7252CC4) and the Python server; on Windows the Python server, which reads HOI4 1.20.3.0 from the screen (unit-tested, not yet confirmed in a live check). Every session starts in testing mode; a campaign is started by its own tools.
 
-**By hand.** The latest pre-release, 1.5.0-beta.2, is the one to use for mod testing: every session starts in testing mode with no setting, and on a Mac with Apple silicon it adds the native runtime (over 200 tools, for HOI4 1.20.1.0). Windows still gets the Python server. One line installs it:
+**By hand.** One line installs 1.5.0:
 
 ```bash
-curl -fsSL https://github.com/klimPaskov/HOI4-Live-Tools/releases/download/v1.5.0-beta.2/install.sh | sh
+curl -fsSL https://github.com/klimPaskov/HOI4-Live-Tools/releases/download/v1.5.0/install.sh | sh
 ```
 
 ```powershell
-irm https://github.com/klimPaskov/HOI4-Live-Tools/releases/download/v1.5.0-beta.2/install.ps1 | iex
+irm https://github.com/klimPaskov/HOI4-Live-Tools/releases/download/v1.5.0/install.ps1 | iex
 ```
 
 Or download `hoi4-live-tools-<version>.zip` from <https://github.com/klimPaskov/HOI4-Live-Tools/releases>, unpack it anywhere and run `python install.py` on Windows or `python3 install.py` on macOS. The release's [Install guide](https://github.com/klimPaskov/HOI4-Live-Tools/blob/master/docs/INSTALL.md) lists the one-time macOS steps (memory access, Accessibility, Screen Recording).
