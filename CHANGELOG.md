@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A window of its own has a worked example: one small complete council window from target picture to working files, and four places in the installed game to learn from. The main page of the window skill is half as long.
+- A focus branch has a worked example too: six focuses with two roads that play differently, and three focuses of the installed game to learn from. A test checks that every such place still exists in the installed game.
 - New rule `GUI-NO-ELEMENT` in `gui-rules`: a click, trigger or property of a scripted GUI that names no element of a window. The game ignores such a line without a word in the log.
 - An agreed plan is built side by side: the main agent makes the map, the tag and a shared list of names and ids first, then a new worker, `hoi4-feature-builder`, builds each independent feature in its own files at the same time. `gate --next` lists every feature that can start, and two features may not own the same file.
 - A whole new mod starts with one question: how thorough should it be? A quick try, a solid mod or a very thorough one, each with what it holds and a rough time.
