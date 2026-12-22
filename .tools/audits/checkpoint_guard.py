@@ -41,7 +41,7 @@ def read_payload() -> Dict[str, Any]:
 	return payload if isinstance(payload, dict) else {}
 
 
-def open_checkpoint(root: Path) -> Optional[Dict[str, str]]:
+def open_checkpoint(root: Path, chat: str = "") -> Optional[Dict[str, str]]:
 	"""The checkpoint whose stop is recorded and whose reply is not, with whether the user has answered since the stop."""
 	ledger = mod_plan.load_json(root / mod_plan.LEDGER)
 	if not isinstance(ledger, dict):
@@ -56,7 +56,8 @@ def open_checkpoint(root: Path) -> Optional[Dict[str, str]]:
 			since = str(stop.get("at", ""))
 			state = mod_plan.load_json(root / mod_plan.STATE) or {}
 			prompts = state.get("prompts") if isinstance(state.get("prompts"), list) else []
-			answered = [p for p in prompts if isinstance(p, dict) and str(p.get("at", "")) >= since]
+			answered = [p for p in prompts if isinstance(p, dict) and str(p.get("at", "")) >= since
+				and (not chat or p.get("session", chat) == chat)]
 			return {"name": name, "answered": "yes" if answered else "no", "reply": str(answered[0].get("text", ""))[:200] if answered else ""}
 	return None
 
@@ -76,8 +77,15 @@ def hook_pre_tool(payload: Dict[str, Any], root: Optional[Path] = None) -> int:
 	if not WRITER.search(str(payload.get("tool_name") or "")):
 		return 0
 	base = root or Path(os.environ.get("CLAUDE_PROJECT_DIR") or str(payload.get("cwd") or ".")).resolve()
-	found = open_checkpoint(base)
+	chat = str(payload.get("session_id") or "")
+	mod_plan.mark_turn(base, chat, "open")
+	found = open_checkpoint(base, chat)
 	if found is None:
+		return 0
+	if mod_plan.other_chat(mod_plan.load_json(base / mod_plan.STATE), chat):
+		print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason":
+			f"Write refused: another chat builds this mod and waits for the user's reply to its `{found['name']}` checkpoint. Tell the "
+			"user that this change waits for that reply. If their message is that reply, run `python -B .tools/check.py gate --take-over` first."}}))
 		return 0
 	print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
 		"permissionDecisionReason": reason(found)}}))

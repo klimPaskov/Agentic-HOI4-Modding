@@ -29,6 +29,12 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
+if __package__ in (None, ""):
+	sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+	from audits import mod_plan
+else:
+	from . import mod_plan
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATE = Path(".tmp/model-ceiling/state.json")
 AGENTS = Path(".claude/agents")
@@ -159,7 +165,8 @@ def started_models(root: Path, payload: Dict[str, Any]) -> List[str]:
 
 
 def hook_pre_tool(root: Path, payload: Dict[str, Any]) -> int:
-	"""Refuse a start above the session's ceiling."""
+	"""Refuse a start above the session's ceiling. It sees every command, so it also notes that the building chat is working."""
+	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "open")
 	if off():
 		return 0
 	started = [model for model in started_models(root, payload) if rank(model) is not None]

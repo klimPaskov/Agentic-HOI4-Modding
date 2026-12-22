@@ -1206,6 +1206,7 @@ def agent_tools_down_line(failure: str) -> str:
 
 def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	"""Claude Code `Stop` hook: block with a reason while the gate fails, within the caps."""
+	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "ended")  # after a block the next tool call opens it again
 	rows = transcript_rows(payload)
 	failure = agent_tools_failure(rows)
 	if failure and not payload.get("stop_hook_active") and not TOOLS_NAMED.search(last_assistant_text(rows)):
@@ -1522,7 +1523,7 @@ def hook_session_start(root: Path, payload: Optional[Dict[str, Any]] = None) -> 
 	if error:
 		print(f"Mod ledger: {error}. Fix it before building.")
 	elif ledger is not None and builds_elsewhere(root, ledger, payload):
-		print(mod_plan.other_chat_line(load_state(root), ledger))
+		print(mod_plan.other_chat_line(root, ledger))
 	elif ledger is not None:
 		print(summary(ledger))
 		level, origin = mod_plan.resolve_level(ledger, load_state(root))
@@ -1568,15 +1569,12 @@ def builds_elsewhere(root: Path, ledger: Optional[Ledger], payload: Optional[Dic
 
 
 def record_prompt(root: Path, text: str, chat: str) -> None:
-	"""Keep a user message: checkpoints, choices and amendments quote it. The building chat is marked as seen."""
+	"""Keep a user message: checkpoints, choices and amendments quote it."""
 	state = load_state(root)
 	older = state.get("prompts")
 	prompts = [item for item in older if isinstance(item, dict)] if isinstance(older, list) else []
 	entry = {"at": now(), "text": text[:2000], **({"session": chat} if chat else {})}
 	state["prompts"] = (prompts + [entry])[-PROMPT_LIMIT:]
-	builder = mod_plan.builder_of(state)
-	if builder and builder["session"] == chat:
-		builder["seen"] = now()
 	save_state(root, state)
 
 
@@ -1620,8 +1618,9 @@ def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 	if ledger is not None and not error and builds_elsewhere(root, ledger, payload):
 		if text and not gate_off():
 			record_prompt(root, text, chat)
-			print(mod_plan.other_chat_line(load_state(root), ledger))
+			print(mod_plan.other_chat_line(root, ledger))
 		return 0
+	mod_plan.mark_turn(root, chat, "open")
 	if routing_wanted(ledger) and not error and not gate_off():
 		print(ROUTING_HINT)
 	if text and ledger is not None and not error and ledger.get("state") in ("building", "complete", "paused") and not gate_off():

@@ -8,12 +8,14 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "audits"))
 
+import checkpoint_guard
 import mod_gate
 import mod_plan
 
@@ -380,6 +382,32 @@ class PlanTest(unittest.TestCase):
 		self.assertIn("block", self.hook("stop", "B"))
 		self.assertIn("Another chat is building", self.hook("prompt", "A", "Hello again"), "the first chat is told")
 		self.assertEqual([p.split("`")[1] for p in self.open_checkpoints()], ["ledger"], "the reply stays valid")
+
+	def test_only_a_chat_in_the_middle_of_a_turn_is_asked_about_first(self):
+		self.two_chats()
+		self.hook("prompt", "A", "Concept approved")
+		self.assertIn("working right now", self.hook("prompt", "B", "continue"))
+		stale = time.time() - 40 * 60
+		os.utime(self.root / mod_plan.TURN, (stale, stale))
+		self.assertNotIn("working right now", self.hook("prompt", "B", "continue"), "a turn that never ended, after a crash")
+		self.hook("prompt", "A", "Go on")
+		self.hook("stop", "A")
+		self.assertNotIn("working right now", self.hook("prompt", "B", "continue"), "the turn has ended")
+		self.assertIn("gate --take-over", self.hook("prompt", "B", "continue"))
+
+	def test_the_write_guard_reads_only_its_own_chats_messages(self):
+		self.two_chats()
+		self.hook("prompt", "B", "What is the capital of this mod?")
+		def guard(chat):
+			out = io.StringIO()
+			with contextlib.redirect_stdout(out):
+				checkpoint_guard.hook_pre_tool({"tool_name": "Write", "session_id": chat}, self.root)
+			return out.getvalue()
+		self.assertIn("has not answered yet", guard("A"))
+		self.assertNotIn("capital", guard("A"))
+		self.assertIn("another chat builds this mod", guard("B"))
+		self.hook("prompt", "A", "Concept approved")
+		self.assertIn("Concept approved", guard("A"))
 
 	def test_a_message_from_another_session_is_not_the_users_reply(self):
 		self.two_chats()

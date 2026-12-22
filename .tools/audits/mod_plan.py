@@ -299,6 +299,9 @@ def direction_problems(root: Path, tier: str) -> List[str]:
 # Two chats on one mod (22 Dec 2026): a second chat's unrelated message cleared the first chat's waiting question and was
 # accepted as its answer. One chat builds a mod; the machine-local gate state names it. A client that gives no session id,
 # and state without one, work as if there were a single chat.
+# Whether the building chat is in the middle of a turn: the prompt hook and each write or command mark it open, the Stop hook
+# marks it ended. An open turn nothing was seen from for ACTIVE_MINUTES (a crash) counts as ended.
+TURN = Path(".tmp/mod-gate/turn")
 ACTIVE_MINUTES = 30
 MACHINE_BLOCK = re.compile(r"(?is)^\s*<(system-reminder|task-notification|local-command[\w-]*)\b[^>]*>.*?</\1>")
 
@@ -326,8 +329,30 @@ def set_builder(root: Path, chat: str) -> None:
 	before = builder_of(state)
 	if before.get("session") == chat:
 		return
-	state["builder"] = {"session": chat, "started": now(), "seen": now()}
+	state["builder"] = {"session": chat, "started": now()}
 	save_json(root / STATE, state)
+	mark_turn(root, chat, "open")
+
+
+def mark_turn(root: Path, chat: str, word: str) -> None:
+	"""Note that the building chat works (`open`) or ended its turn (`ended`); another chat changes nothing."""
+	if not chat or builder_of(load_json(root / STATE)).get("session") != chat:
+		return
+	try:
+		(root / TURN).write_text(word, encoding="utf-8")
+	except OSError:
+		pass  # a missed mark only means the other chat is not asked first
+
+
+def builder_turn(root: Path) -> Tuple[bool, str]:
+	"""Whether the building chat is in the middle of a turn, and when it was last seen."""
+	try:
+		seen = datetime.fromtimestamp((root / TURN).stat().st_mtime, timezone.utc)
+		working = (root / TURN).read_text(encoding="utf-8").strip() == "open"
+	except (OSError, ValueError):
+		return False, "unknown"
+	recent = (datetime.now(timezone.utc) - seen).total_seconds() < ACTIVE_MINUTES * 60
+	return working and recent, seen.replace(microsecond=0).isoformat()
 
 
 def user_text(text: str) -> str:
@@ -341,18 +366,14 @@ def user_text(text: str) -> str:
 		text = rest
 
 
-def other_chat_line(state: Dict[str, Any], ledger: Dict[str, Any]) -> str:
-	builder = builder_of(state)
-	seen = str(builder.get("seen") or builder.get("started") or "")
+def other_chat_line(root: Path, ledger: Dict[str, Any]) -> str:
+	working, seen = builder_turn(root)
 	waiting = ledger.get("awaiting_user")
 	question = f" It waits for the user's answer to: {waiting.get('question', '')}" if isinstance(waiting, dict) else ""
-	try:
-		recent = (datetime.fromisoformat(now()) - datetime.fromisoformat(seen)).total_seconds() < ACTIVE_MINUTES * 60
-	except (TypeError, ValueError):
-		recent = False
-	ask = " That chat was active a short while ago, so ask the user first whether to move the build here." if recent else ""
+	ask = (" That chat is working right now, so first ask the user whether to move the build here, or two chats build at once."
+		if working else "")
 	return (f"Another chat is building this mod (last active {seen}).{question} Answer this chat's own request and do not continue "
-		"that build here. Only if the user's message continues the build or answers that question, run "
+		"that build here. Only if the user's message clearly continues the build or answers that question, run "
 		f"`python -B .tools/check.py gate --take-over` first.{ask}")
 
 
