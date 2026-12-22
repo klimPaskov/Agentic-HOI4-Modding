@@ -1,0 +1,39 @@
+name: Install HOI4 Live Tools
+
+# A real install of the pinned HOI4 Live Tools release on Windows and macOS, then a start of the installed server.
+# It runs on a branch that changes the pin or the install script, before that branch reaches main.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - ".tools/mcp/bootstrap_hoi4_live_tools.py"
+      - "scripts/probe_live_tools.py"
+      - ".github/workflows/live-tools-install.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-tools-install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Install as HOI4 Agentic Setup does
+        run: python .tools/mcp/bootstrap_hoi4_live_tools.py --quiet --register none
+      - name: Start the installed server and list its tools
+        run: python scripts/probe_live_tools.py
