@@ -58,22 +58,25 @@ COMPARISON = re.compile(r"<=|>=")
 UNARY_MINUS = re.compile(r"=\s*-(?!constant:)([A-Za-z_][A-Za-z0-9_.:@^]*)")
 FORMAT_CHARACTER = re.compile("[§£]")
 TIMED_FLAG = re.compile(r"\bset_\w+_flag\s*=\s*\{([^{}]*)\}")
+DAYS = re.compile(r"\bdays\s*=\s*[^\s{}]+")
 COMMENT = re.compile(r"#[^\n]*")
 QUOTED = re.compile(r'"[^"\n]*"')
 
 
-def timed_flags(text: str) -> List[re.Match]:
+def timed_flags(text: str) -> List[re.Match[str]]:
 	"""Every timed flag without a value. Comments are blanked, so that places in the text stay the same."""
 	code = COMMENT.sub(lambda m: " " * len(m.group(0)), text)
 	return [m for m in TIMED_FLAG.finditer(code)
-		if re.search(r"\bdays\s*=", m.group(1)) and not re.search(r"\bvalue\s*=", m.group(1))]
+		if DAYS.search(m.group(1)) and not re.search(r"\bvalue\s*=", m.group(1))]
 
 
 def add_flag_values(text: str) -> str:
 	"""Add `value = 1` behind the days of every timed flag that has no value."""
 	for match in reversed(timed_flags(text)):
-		end = match.start(1) + re.search(r"\bdays\s*=\s*[^\s{}]+", match.group(1)).end()
-		text = text[:end] + " value = 1" + text[end:]
+		days = DAYS.search(match.group(1))
+		if days:
+			end = match.start(1) + days.end()
+			text = text[:end] + " value = 1" + text[end:]
 	return text
 
 
