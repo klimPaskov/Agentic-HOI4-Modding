@@ -55,17 +55,22 @@ def kind_contract(kind: str, path: Optional[Path] = None) -> dict:
 
 def with_running_gear(contract: dict, extra: int) -> dict:
     """The contract with its triangle budget raised by `extra` for a tracked vehicle's running gear (tracks, bogies and
-    wheels), which a detailed model made in parts cannot fit into vanilla's budget without crumpling. The raise stays
+    wheels), which a detailed model made in parts cannot fit into vanilla's budget without crumpling, or for a living
+    flyer on the plane kind (`creature_triangles`: a dragon or a griffin has wings, claws and a neck that vanilla's
+    2,252 triangles for an aircraft wear away). The raise stays
     visible: STATIC-TRIANGLES-RAISED warns on every check, because the model then has more triangles than any vanilla
     model of its kind and the user decides whether to accept that."""
 
     if not extra:
         return contract
-    if extra < 0 or not (contract.get("rules", {}).get("tracks")):
-        raise ValueError(f"running_gear_triangles is a positive raise for a tracked vehicle kind, not {extra!r} for a {contract['kind']}")
+    if extra < 0 or not (contract.get("rules", {}).get("tracks") or contract["kind"] == "plane"):
+        raise ValueError(f"running_gear_triangles is a positive raise for a tracked vehicle kind (creature_triangles for a plane), "
+                         f"not {extra!r} for a {contract['kind']}")
     raised = dict(contract)
     raised["triangle_budget"] = {**contract["triangle_budget"], "value": contract["triangle_budget"]["value"] + int(extra),
                                  "running_gear": int(extra), "vanilla": contract["triangle_budget"]["value"]}
+    if contract["kind"] == "plane":
+        raised["rules"] = {**contract["rules"], "propeller": None}
     return raised
 
 
@@ -711,6 +716,8 @@ def try_propeller_cut(points: np.ndarray, rule: dict) -> Optional[dict]:
     jet or a glazed nose has none. Vanilla's planes have no propeller part at all (their only bone is `root`), so such a plane stays
     one rigid body, and the propeller bone the contract asks for sits at the nose with no vertices."""
 
+    if not rule:  # a living flyer (`with_running_gear` on the plane kind): its head is no blade disc
+        return None
     try:
         return propeller_cut(points, rule)
     except ValueError:
@@ -2221,7 +2228,7 @@ def kind_findings(mesh_path: Path, contract: dict, anims: Sequence[Path] = ()) -
     if contract["triangle_budget"].get("running_gear"):
         vanilla = contract["triangle_budget"]["vanilla"]
         findings.append(("STATIC-TRIANGLES-RAISED", "warning",
-                         f"{triangles} triangles against a budget raised by {contract['triangle_budget']['running_gear']} for the running gear; "
+                         f"{triangles} triangles against a budget raised by {contract['triangle_budget']['running_gear']} for the {'creature' if kind == 'plane' else 'running gear'}; "
                          f"the most detailed vanilla {kind} has {vanilla}. Ask the user before shipping a model over vanilla's budget"))
     findings += _structure(summary, contract)
     findings += _surface_findings(mesh_path, mesh, visible, kind)

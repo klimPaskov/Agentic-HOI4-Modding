@@ -973,7 +973,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--size-reference", metavar="MODEL",
                         help="with --model-kind: the vanilla model the job is sized to (its size.per_model path or file stem), instead of the median")
     parser.add_argument("--running-gear-triangles", type=int, default=0, metavar="N",
-                        help="with --model-kind vehicle: the job's raise of the triangle budget for the running gear (warns STATIC-TRIANGLES-RAISED)")
+                        help="with --model-kind vehicle or plane: the job's raise of the triangle budget for the running gear or a living flyer (warns STATIC-TRIANGLES-RAISED)")
     parser.add_argument("--mod-root", type=Path, help="also check the mod's registration of the unit, and compare its clips with the mod's other units")
     parser.add_argument("--compare-units", type=Path, help="compare the unit's clips with every unit under this folder (default with --mod-root: <mod-root>/gfx/models/units)")
     parser.add_argument("--reskin-of", action="append", default=[], metavar="UNIT", help="a unit folder or mesh stem this unit reskins; it may share that unit's clips (repeatable)")

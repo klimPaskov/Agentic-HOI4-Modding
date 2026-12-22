@@ -276,6 +276,20 @@ class RunningGear(unittest.TestCase):
         with self.assertRaises(ValueError):
             sk.with_running_gear(vehicle, -5)
 
+    def test_a_living_flyer_may_raise_the_plane_budget_and_a_tank_field_does_not(self) -> None:
+        from lib import static_kinds as sk
+        from tripo import static_model
+
+        plane = sk.kind_contract("plane")["triangle_budget"]["value"]
+        contract, extra = static_model.job_contract({"model_kind": "plane", "creature_triangles": 8600})
+        self.assertEqual((contract["triangle_budget"]["value"], extra), (plane + 8600, 8600))
+        self.assertEqual(static_model.check_args("plane", {}, extra), ["--model-kind", "plane", "--running-gear-triangles", "8600"])
+        self.assertIsNone(contract["rules"]["propeller"])
+        self.assertIsNone(sk.try_propeller_cut(None, contract["rules"]["propeller"]))
+        self.assertIsNotNone(sk.kind_contract("plane")["rules"]["propeller"])
+        contract, extra = static_model.job_contract({"model_kind": "plane", "running_gear_triangles": 8600})
+        self.assertEqual((contract["triangle_budget"]["value"], extra), (plane, 0))
+
 
 if __name__ == "__main__":
     unittest.main()

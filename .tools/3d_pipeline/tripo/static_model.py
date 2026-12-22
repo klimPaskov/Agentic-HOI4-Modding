@@ -466,10 +466,11 @@ def open_rim_limit(kind: str) -> Optional[int]:
 
 
 def job_contract(job: dict) -> tuple:
-    """The kind's contract for this job and the job's raise for a tank's running gear (`running_gear_triangles`), sized
+    """The kind's contract for this job and the job's raise for a tank's running gear
+    (`running_gear_triangles`) or a living flyer (`creature_triangles`, plane kind), sized
     to the vanilla model the job names (`size_reference`, sk.with_size_reference) when it names one."""
 
-    running_gear = int(job.get("running_gear_triangles") or 0)
+    running_gear = int(job.get("creature_triangles" if job["model_kind"] == "plane" else "running_gear_triangles") or 0)
     contract = sk.with_size_reference(sk.kind_contract(job["model_kind"]), job.get("size_reference"))
     if job.get("texture_size"):
         # a job may ask for larger maps than the kind's vanilla models (a close-up unit); the game takes any power of two
