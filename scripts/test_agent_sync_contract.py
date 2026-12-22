@@ -234,7 +234,7 @@ def main():
     for event, mode in (("SessionStart", "session-start"), ("PreToolUse", "pre-tool")):
         commands = [hook["command"] for group in settings["hooks"][event] for hook in group["hooks"]]
         assert any(".tools/check.py\" model-ceiling --hook " + mode in command for command in commands), (event, commands)
-    assert settings["hooks"]["PreToolUse"][0]["matcher"] == "Agent|Task|Bash"
+    assert settings["hooks"]["PreToolUse"][0]["matcher"] == "Agent|Task|Bash|PowerShell"
     for denied in ("Edit(/AGENTS.md)", "Edit(/.agents/skills/**)", "Edit(/.codex/agents/**)", "Edit(/.claude/agent-map.md)"):
         assert denied in settings["permissions"]["deny"], denied
     assert mcp["mcpServers"]["hoi4_agent_tools"]["command"] == "hoi4-agent-tools.cmd"
