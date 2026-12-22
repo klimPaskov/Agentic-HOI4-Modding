@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Usage records, only with the user's yes: `.tools/usage.py` asks once with a fixed paragraph, and until the user agrees it writes and sends nothing. An agreed record holds fixed values, counts, tool names and rule ids, never mod content or conversations. `usage.py off` stops it and empties the outbox, `usage.py reset` asks the store to delete the old records.
+- Usage records, only with the user's yes: `.tools/usage.py` asks once with a fixed paragraph, and until the user agrees it writes and sends nothing. An agreed record holds fixed values, counts, tool names and rule ids, never mod content or conversations. `usage.py off` stops it and empties the outbox, `usage.py reset` asks the store to delete the old records. No address is set yet, so for now nothing is sent and the records stay on the computer.
 - `learn.py` exports and imports the learned preferences and lessons as a profile, so HOI4 Agentic Setup can carry them between a user's devices.
 - Fault reports carry a signature line, so the same fault reported twice is recognized.
 - `validate_published_manifests.py --release` fails when installed files changed after the evidence revision.

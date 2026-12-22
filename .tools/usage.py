@@ -198,6 +198,9 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, home: Opt
 		return usage_record.main(["status"])
 	if arguments.command == "send":
 		result = usage_record.send(home, http=SEND_HTTP or usage_record._http)
+		if result["status"] == "no address":
+			print(f"usage: nothing was sent, no address is set yet. {result['kept']} record(s) stay on this computer.")
+			return 0
 		print(f"usage: sent {result['sent']}, refused {result['refused']}")
 		return 0
 	if arguments.command == "off":

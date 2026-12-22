@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -12,6 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+os.environ["HOI4_USAGE_ENDPOINT"] = "http://store/v1/records"  # the library has no default address
 import usage
 from lib import usage_record
 
@@ -139,6 +141,17 @@ class UsageTest(unittest.TestCase):
 		self.assertEqual(status, 0)
 		self.assertEqual(out.strip(), "usage: sent 1, refused 0")
 		self.assertEqual(self.outbox(), [])
+
+	def test_without_an_address_the_records_stay_on_this_computer(self):
+		self.run_usage("consent", "yes")
+		send = usage.usage_record.send
+		with patch.object(usage.usage_record, "send", lambda home, http: send(home, endpoint="", http=http)):
+			self.run_usage(*BASE)
+			status, out = self.run_usage("send")
+		self.assertEqual(status, 0)
+		self.assertIn("nothing was sent", out)
+		self.assertEqual(self.posts, [])
+		self.assertEqual(len(self.outbox()), 1)
 
 	def test_off_empties_the_outbox(self):
 		self.run_usage("consent", "yes")

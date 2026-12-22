@@ -24,7 +24,8 @@ from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 SCHEMA = "usage-record/1"
 VERSION = "1.0.0"
-ENDPOINT = os.environ.get("HOI4_USAGE_ENDPOINT", "https://hoi4-improvement-loop.klimpaskov1-3892.workers.dev/v1/records")
+# Where reports go. While it is empty nothing is sent, and the records stay in the outbox on this computer.
+ENDPOINT = os.environ.get("HOI4_USAGE_ENDPOINT", "")
 SETTING = "share_usage_data"
 MAX_BYTES = 4096
 NOTE_MAX = 160
@@ -400,6 +401,10 @@ def send(home: Optional[Path] = None, endpoint: str = ENDPOINT, http: Poster = _
 		_outbox(home).unlink(missing_ok=True)
 		return result
 	rows = _trim(_read_lines(_outbox(home)))
+	if not endpoint:
+		_write_lines(_outbox(home), rows)
+		result.update(kept=len(rows), status="no address")
+		return result
 	result["status"] = "ok"
 	kept: List[dict] = []
 	sent: List[dict] = []
@@ -433,7 +438,7 @@ def reset(home: Optional[Path] = None, endpoint: str = ENDPOINT, http: Poster = 
 	old = install_id(home)
 	_outbox(home).unlink(missing_ok=True)
 	deleted: object = None
-	if old:
+	if old and endpoint:
 		status, answer = http("DELETE", endpoint + "?install_id=" + old, b"")
 		deleted = answer.get("deleted") if status == 200 else f"not confirmed ({status})"
 	settings = read_settings(home)
