@@ -66,6 +66,29 @@ class Step(unittest.TestCase):
             with self.assertRaises(ValueError):
                 tripo_intake.refuse_travelling_clips(spec, path)  # over its cap it is refused
 
+    def test_a_split_polearm_keeps_its_thrust_step_without_the_job_saying_so(self) -> None:
+        from lib.tripo import POLEARM_LUNGE, kept_lunge
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "u.glb"
+            write_glb(path, {"lunge forward": stepping(0.13), "walk": stepping(0.0)})
+            spec = {"tripo": {"roles": {"attack": "lunge", "move": "walk"}, "weapon": {"source": "split", "hand": "RightHand"}}}
+            tripo_intake.refuse_travelling_clips(spec, path)
+            write_glb(path, {"lunge forward": stepping(0.5), "walk": stepping(0.0)})
+            with self.assertRaises(ValueError):
+                tripo_intake.refuse_travelling_clips(spec, path)  # a clip that walks away is still refused
+        self.assertEqual(kept_lunge(spec), {"attack": POLEARM_LUNGE})
+        spec["tripo"]["weapon"]["class"] = "one_handed"
+        self.assertEqual(kept_lunge(spec), {})  # a cut stands where it is
+        self.assertEqual(kept_lunge({"tripo": {"lunge": {"attack": 0.6}}}), {"attack": 0.6})
+
+    def test_the_thrust_rule_stays_under_its_cap(self) -> None:
+        from lib import tripo_body_rule as B
+        from lib.tripo import POLEARM_LUNGE
+
+        lunges = [key[3] for _s, key in B.THRUST_PLAN if key is not None]
+        self.assertLess((max(lunges) - min(lunges)) / 0.5, POLEARM_LUNGE)
+
 
 class RestoreStep(unittest.TestCase):
     def test_the_provider_step_is_read_forward_and_eased_back_before_the_loop(self) -> None:

@@ -1782,12 +1782,14 @@ def advisory_rules(args) -> set:
 
 
 def job_lunges(args) -> bool:
-    """Whether the job keeps its attack's lunge step (`tripo.lunge` names `attack`, tripo/lunge_clip.py): TRIPO-ATTACK-NO-STRIKE then measures
+    """Whether the job keeps its attack's lunge step (`lib.tripo.kept_lunge`): TRIPO-ATTACK-NO-STRIKE then measures
     an unarmed unit's hands against the ground (lib/tripo_strike.strike_numbers). False without a job."""
 
     if getattr(args, "jobs_config", None) and getattr(args, "slug", None):
         job = json.loads(args.jobs_config.read_text(encoding="utf-8"))["jobs"][args.slug]
-        return "attack" in ((job.get("tripo") or {}).get("lunge") or {})
+        from lib.tripo import kept_lunge
+
+        return "attack" in kept_lunge(job)
     return False
 
 

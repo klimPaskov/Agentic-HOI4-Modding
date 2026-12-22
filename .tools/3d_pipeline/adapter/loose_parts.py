@@ -68,6 +68,35 @@ def _inside(bounds: Dict[str, List[float]], box: Dict[str, List[float]]) -> bool
     )
 
 
+def _body_tree(bm, body):
+    tree = kdtree.KDTree(len(body))
+    for index in body:
+        tree.insert(bm.verts[index].co, index)
+    tree.balance()
+    return tree
+
+
+def _follow_body(obj, bm, part, body_tree) -> None:
+    """Give every vertex of `part` the weights of the nearest vertex of the body."""
+
+    names = {group.index: group for group in obj.vertex_groups}
+    for index in part:
+        _, nearest, _ = body_tree.find(bm.verts[index].co)
+        source = {item.group: item.weight for item in obj.data.vertices[nearest].groups if item.weight > 0}
+        for group in obj.vertex_groups:
+            group.remove([index])
+        for group_index, weight in source.items():
+            names[group_index].add([index], weight, "REPLACE")
+
+
+def _bind_to_bone(obj, part, bone: str) -> None:
+    group = obj.vertex_groups.get(bone) or obj.vertex_groups.new(name=bone)
+    for other in obj.vertex_groups:
+        if other != group:
+            other.remove(part)
+    group.add(part, 1.0, "REPLACE")
+
+
 def edit_loose_parts(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
     job = Path(req["job_root"]).resolve()
     payload = req["payload"]
@@ -107,25 +136,10 @@ def edit_loose_parts(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
             if rule["action"] == "drop":
                 drop.extend(part)
             elif rule["action"] == "follow":
-                if body_tree is None:
-                    body_tree = kdtree.KDTree(len(parts[0]))
-                    for index in parts[0]:
-                        body_tree.insert(bm.verts[index].co, index)
-                    body_tree.balance()
-                names = {group.index: group for group in obj.vertex_groups}
-                for index in part:
-                    _, nearest, _ = body_tree.find(bm.verts[index].co)
-                    source = {item.group: item.weight for item in obj.data.vertices[nearest].groups if item.weight > 0}
-                    for group in obj.vertex_groups:
-                        group.remove([index])
-                    for group_index, weight in source.items():
-                        names[group_index].add([index], weight, "REPLACE")
+                body_tree = body_tree or _body_tree(bm, parts[0])
+                _follow_body(obj, bm, part, body_tree)
             else:
-                group = obj.vertex_groups.get(rule["bone"]) or obj.vertex_groups.new(name=rule["bone"])
-                for other in obj.vertex_groups:
-                    if other != group:
-                        other.remove(part)
-                group.add(part, 1.0, "REPLACE")
+                _bind_to_bone(obj, part, rule["bone"])
         if drop:
             bmesh.ops.delete(bm, geom=[bm.verts[index] for index in drop], context="VERTS")
             bm.to_mesh(obj.data)

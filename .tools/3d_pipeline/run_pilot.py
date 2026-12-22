@@ -70,7 +70,7 @@ from lib.texture_lineage import (
     provider_texture_rels,
     verify_texture_lineage,
 )
-from lib.tripo import animation_source_kind, held_bones, held_parts, provider_name, released_bones, uses_tripo
+from lib.tripo import animation_source_kind, held_bones, held_parts, kept_lunge, provider_name, released_bones, uses_tripo
 from lib.reuse import (
     block_message,
     copy_artifacts,
@@ -4064,12 +4064,12 @@ def clear_staged_props(job: Path, staged: Path, spec: Dict[str, Any], roles: Lis
 
 
 def restore_staged_lunges(job: Path, staged: Path, stem: str, spec: Dict[str, Any], roles: Any, records: Dict[str, Any]) -> None:
-    """Each role the job's `tripo.lunge` names gets its kept step back on the staged clip, read from the role's provider file
+    """Each role that keeps a step (`lib.tripo.kept_lunge`) gets its kept step back on the staged clip, read from the role's provider file
     (lib/tripo_lunge.py), recorded."""
 
     from lib import tripo_lunge
 
-    for role in (spec.get("tripo") or {}).get("lunge") or {}:
+    for role in kept_lunge(spec):
         provider = job / "provider" / "downloads" / f"animation_{role}_provider.glb"
         if role in roles and provider.is_file():
             records[f"{stem}_{role}.anim"]["lunge"] = tripo_lunge.restore_step(staged / f"{stem}.mesh", staged / f"{stem}_{role}.anim", provider)

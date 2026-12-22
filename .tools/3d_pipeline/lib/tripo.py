@@ -51,6 +51,22 @@ def held_parts(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
     return parts
 
 
+# The thrust's hip step in hip heights: 0.07 of the height, drawn back to driven out (lib/tripo_body_rule.py), over hips near half the height.
+POLEARM_LUNGE = 0.16
+
+
+def kept_lunge(spec: Dict[str, Any]) -> Dict[str, float]:
+    """{role: cap in hip heights} of the steps the unit keeps. A polearm cut from the body (`tripo.weapon.source` "split") steps into its
+    thrust by the drive's rule, so its attack is on the list without the job saying so: the intake refused that step as a clip that walks
+    away, and the Blender stage retargets in place, which would leave the feet sliding under a still body. The job's own `tripo.lunge`
+    (a step taken from a travelling export, tripo/lunge_clip.py) comes on top and wins."""
+
+    block = spec.get("tripo") or {}
+    weapon = block.get("weapon") or {}
+    ruled = weapon.get("source") == "split" and weapon.get("class", "polearm") == "polearm"
+    return {**({"attack": POLEARM_LUNGE} if ruled else {}), **(block.get("lunge") or {})}
+
+
 def released_bones(parts: List[Dict[str, Any]], role: str) -> List[str]:
     """The bones of the held parts the unit lets go of in `role` (each part's `release_roles`)."""
 
