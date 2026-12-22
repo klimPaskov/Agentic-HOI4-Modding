@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "f4e1efd30041743f0d27c0118fac035d7be6dde6",
+  "generated_for_revision": "0da81056a7bdbae0b56ac281479367e2ba538a16",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -712,8 +712,8 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "b5372cbfbd99e48460fcc36d9505100f15539e72cf8eb46af73a3c47738cde29",
-          "size": 51255
+          "sha256": "e905021e8c046a0dc51a58a3324ebb39d05d91f0d5accffdd975695b8e8ef3ac",
+          "size": 51948
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
@@ -1156,8 +1156,8 @@
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-feature-builder.md",
-          "sha256": "18efcb01326f053b722a988bd189c99e5df5a8cfb24c7ee32389f59d4e511745",
-          "size": 2088
+          "sha256": "ae106746e8e96507f5eb989e091ab7aacba4af5958af6e32688aeb039d8b4e27",
+          "size": 2191
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-feature-completion-auditor.md",
@@ -1328,8 +1328,8 @@
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-feature-builder.md",
-          "sha256": "065c095a13e563aa84ca34f7b26d196c25f07a803c7763b21a7189a9fd449eb5",
-          "size": 2144
+          "sha256": "cb4ef9a6860601a8853ba3b955e989391ef68cf16214716f1e25a11d276dfe40",
+          "size": 2247
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-feature-completion-auditor.md",
@@ -1500,8 +1500,8 @@
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-feature-builder.md",
-          "sha256": "ba62d0962c797d29b20195dba2c362494c9edbb46d3fd74e3e0ff9f0cf53f315",
-          "size": 2061
+          "sha256": "e3533534319c2219a33c743d9655d67cd7670e220f632918a0ac6a3e79dff878",
+          "size": 2164
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-feature-completion-auditor.md",
@@ -7373,8 +7373,8 @@
         },
         {
           "path": ".claude/agents/hoi4-feature-builder.md",
-          "sha256": "b1e7e8f144d35da43024a89f6d046cb9318bc5615af9359414da2775647f9a19",
-          "size": 1983
+          "sha256": "3ddb95b1642d0c89cd200be76b9c37adab3f07f55268341c156dd492cc002533",
+          "size": 2086
         },
         {
           "path": ".claude/agents/hoi4-feature-completion-auditor.md",
@@ -7578,8 +7578,8 @@
         },
         {
           "path": ".codex/agents/hoi4_feature_builder.toml",
-          "sha256": "1e154b97b4828db62c1ead72971796806aea60c9f47ec2f68709ad4854a03702",
-          "size": 2209
+          "sha256": "d345969a3842867f8402839387477106d24000b26352640e5a77b78ff6e2ffe7",
+          "size": 2352
         },
         {
           "path": ".codex/agents/hoi4_feature_completion_auditor.toml",
@@ -19139,8 +19139,8 @@
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-feature-builder.md",
-          "sha256": "fa7623a6f662601e48d55faaac3b0e714528a1b8204789613096ba58e0424d09",
-          "size": 2073
+          "sha256": "f5981ff70f85237fdfcec13d9070191fd6049518e5743bae90a1cbee3eb809b1",
+          "size": 2176
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-feature-completion-auditor.md",
@@ -19414,8 +19414,8 @@
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-feature-builder.md",
-          "sha256": "fa7623a6f662601e48d55faaac3b0e714528a1b8204789613096ba58e0424d09",
-          "size": 2073
+          "sha256": "f5981ff70f85237fdfcec13d9070191fd6049518e5743bae90a1cbee3eb809b1",
+          "size": 2176
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-feature-completion-auditor.md",
@@ -19689,8 +19689,8 @@
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-feature-builder.md",
-          "sha256": "ba62d0962c797d29b20195dba2c362494c9edbb46d3fd74e3e0ff9f0cf53f315",
-          "size": 2061
+          "sha256": "e3533534319c2219a33c743d9655d67cd7670e220f632918a0ac6a3e79dff878",
+          "size": 2164
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-feature-completion-auditor.md",
@@ -19963,8 +19963,8 @@
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-feature-builder.md",
-          "sha256": "fa7623a6f662601e48d55faaac3b0e714528a1b8204789613096ba58e0424d09",
-          "size": 2073
+          "sha256": "f5981ff70f85237fdfcec13d9070191fd6049518e5743bae90a1cbee3eb809b1",
+          "size": 2176
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-feature-completion-auditor.md",
@@ -20237,8 +20237,8 @@
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-feature-builder.md",
-          "sha256": "fa7623a6f662601e48d55faaac3b0e714528a1b8204789613096ba58e0424d09",
-          "size": 2073
+          "sha256": "f5981ff70f85237fdfcec13d9070191fd6049518e5743bae90a1cbee3eb809b1",
+          "size": 2176
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-feature-completion-auditor.md",
@@ -20512,8 +20512,8 @@
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-feature-builder.md",
-          "sha256": "fa7623a6f662601e48d55faaac3b0e714528a1b8204789613096ba58e0424d09",
-          "size": 2073
+          "sha256": "f5981ff70f85237fdfcec13d9070191fd6049518e5743bae90a1cbee3eb809b1",
+          "size": 2176
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-feature-completion-auditor.md",
@@ -20787,8 +20787,8 @@
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-feature-builder.md",
-          "sha256": "fa7623a6f662601e48d55faaac3b0e714528a1b8204789613096ba58e0424d09",
-          "size": 2073
+          "sha256": "f5981ff70f85237fdfcec13d9070191fd6049518e5743bae90a1cbee3eb809b1",
+          "size": 2176
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-feature-completion-auditor.md",
