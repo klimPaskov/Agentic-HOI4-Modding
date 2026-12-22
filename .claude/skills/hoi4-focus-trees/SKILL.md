@@ -19,7 +19,7 @@ Use this skill together with:
 
 This file is a router: it keeps the rules every focus-tree task needs and points to the references that hold the rest of the standard. References are as binding as this file, and no rule was dropped.
 
-Write first with `hoi4.focus_rewrite`, the default for every new or changed file under `common/national_focus/`: it validates the file as it writes. A hand edit (a script or shell heredoc included) goes in `docs/mod/hand-edits.md` as `- <path>: <reason>`, and `python -B .tools/check.py quick` reports a file that is neither tool-written nor listed (`WRITE-BYPASS`).
+Write first with `hoi4.focus_rewrite`, the default for every new or changed file under `common/national_focus/`: it validates the file as it writes. After `INTERNAL_ERROR` with `ZodError`, look at the file and render the tree before you call it again: the layout can be written already (`hoi4-project-rules/references/mcp-usage.md`). A hand edit (a script or shell heredoc included) goes in `docs/mod/hand-edits.md` as `- <path>: <reason>`, and `python -B .tools/check.py quick` reports a file that is neither tool-written nor listed (`WRITE-BYPASS`).
 
 How to work:
 

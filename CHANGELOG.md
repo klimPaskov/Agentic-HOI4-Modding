@@ -13,6 +13,7 @@
 - `research.md` keeps the user's request in full from their first message on, not only the start of the last message. `gate --archive` moves the planning files with the finished ledger, so the next build starts with its own request and research.
 - Fix: a fault in the kit's own files is reported and no longer stops a finished mod.
 - Fix: the learning hook named a command that does not exist, so a wrong lesson was never counted as wrong. An old archive in an imported profile no longer undoes a newer restore, also within one day.
+- The way round for the false internal error of HOI4 Agent Tools 4.23.1 names every tool that writes, the focus tree and the supply hub included.
 - Map guidance for a fault in HOI4 Agent Tools 4.23.1: a map preview goes without `baselineFingerprint`, and after an internal error the agent looks at the files before it repeats a write.
 - New load rule `LOAD-AI-ROLE-TOKEN`: an AI `unit_ratio` that names a role such as `naval_screen`, which the game refuses and drops.
 - The planner, the completion auditor and the explorer return their plan or report in full for the main agent to save. They are read-only, and their text asked for a file.
