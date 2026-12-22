@@ -555,7 +555,7 @@ def run_intake(
     if spec["asset_kind"] == "humanoid":
         report = job / "provider" / "tripo_prepare_report.json"
         command = prepare_command(find_blender(blender), spec, files, downloads, report)
-        completed = heavy_job.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
+        completed = heavy_job.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=heavy_job.limit_seconds())
         if completed.returncode != 0:
             raise RuntimeError(f"Blender failed ({completed.returncode}): {(completed.stdout + completed.stderr)[-2500:]}")
         prepared = parse_report(completed.stdout)

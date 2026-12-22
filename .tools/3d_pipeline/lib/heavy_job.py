@@ -35,9 +35,11 @@ SKIP_ENV = "HOI4_KIT_SKIP_HEAVY_CHECK"
 HELD_ENV = "HOI4_KIT_HEAVY_JOB_HELD"
 FLOOR_ENV = "HOI4_KIT_MIN_FREE_RAM_GB"
 WAIT_ENV = "HOI4_KIT_HEAVY_WAIT_MINUTES"
+LIMIT_ENV = "HOI4_KIT_BLENDER_LIMIT_MINUTES"
 LOCK_DIR_ENV = "HOI4_KIT_HEAVY_LOCK_DIR"
 DEFAULT_FLOOR_GB = 4.0
 DEFAULT_WAIT_MINUTES = 360.0
+DEFAULT_LIMIT_MINUTES = 30.0
 POLL_SECONDS = 15.0
 GIB = 1024 ** 3
 
@@ -96,6 +98,17 @@ def max_wait_seconds() -> float:
         return float(os.environ.get(WAIT_ENV, DEFAULT_WAIT_MINUTES)) * 60.0
     except ValueError:
         return DEFAULT_WAIT_MINUTES * 60.0
+
+
+def limit_seconds() -> float:
+    """How long one Blender step may run before it counts as hung. The clock also runs while other programs hold the processor, so a
+    busy machine needs a longer limit (`LIMIT_ENV`, in minutes) for a step that takes a minute on a quiet one."""
+
+    try:
+        minutes = float(os.environ.get(LIMIT_ENV, DEFAULT_LIMIT_MINUTES))
+    except ValueError:
+        minutes = DEFAULT_LIMIT_MINUTES
+    return (minutes if minutes > 0 else DEFAULT_LIMIT_MINUTES) * 60.0
 
 
 # ---------------------------------------------------------------------------------------------

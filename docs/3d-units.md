@@ -487,6 +487,7 @@ The intake records each file's name, size and SHA-256, then prepares it for the 
 
 - It takes a lock file, `hoi4-kit-heavy-job.lock` in the temporary folder, so only one kit Blender runs at a time.
 - It waits while the free RAM is under 4 GB (`HOI4_KIT_MIN_FREE_RAM_GB` sets another floor).
+- The intake's Blender step stops after 30 minutes as hung. That clock also runs while other programs hold the processor, so on a busy machine set `HOI4_KIT_BLENDER_LIMIT_MINUTES` higher. A humanoid's step takes under a minute on a quiet one.
 - It prints one line saying why it waits, and gives up with an error after six hours (`HOI4_KIT_HEAVY_WAIT_MINUTES`).
 - `--skip-heavy-check`, or `HOI4_KIT_SKIP_HEAVY_CHECK=1`, starts at once.
 

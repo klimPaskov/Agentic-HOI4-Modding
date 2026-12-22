@@ -192,6 +192,19 @@ class RealLock(unittest.TestCase):
         self.assertTrue(free is None or free > 0)
 
 
+class StepLimit(unittest.TestCase):
+    def test_the_limit_is_thirty_minutes_unless_the_variable_sets_a_usable_number(self) -> None:
+        for value, seconds in ((None, 1800.0), ("240", 14400.0), ("soon", 1800.0), ("0", 1800.0), ("-5", 1800.0)):
+            with self.subTest(value=value), mock.patch.dict(heavy_job.os.environ):
+                heavy_job.os.environ.pop(heavy_job.LIMIT_ENV, None)
+                if value is not None:
+                    heavy_job.os.environ[heavy_job.LIMIT_ENV] = value
+                self.assertEqual(heavy_job.limit_seconds(), seconds)
+
+    def test_the_intake_reads_the_limit(self) -> None:
+        self.assertIn("timeout=heavy_job.limit_seconds()", (PIPELINE / "tripo_intake.py").read_text(encoding="utf-8"))
+
+
 class RunWrapper(unittest.TestCase):
     def test_a_program_that_does_not_exist_fails_at_once_without_waiting(self) -> None:
         with mock.patch.object(heavy_job, "hold", side_effect=AssertionError("must not wait")), \
