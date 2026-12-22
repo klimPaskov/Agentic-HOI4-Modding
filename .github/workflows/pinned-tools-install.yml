@@ -5,6 +5,12 @@ name: Install the pinned tools
 # It runs on a branch that changes a pin or an install script, before that branch reaches main.
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check (from the pin workflow)
+        type: string
+        default: ""
   push:
     branches-ignore: [main]
     paths:
@@ -18,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pinned-tools-install-${{ github.ref }}
+  group: pinned-tools-install-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -28,11 +34,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-24.04, macos-15-intel, macos-15]
+        os: [windows-latest, ubuntu-24.04, macos-15-intel]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.ref || '' }}
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: "22"

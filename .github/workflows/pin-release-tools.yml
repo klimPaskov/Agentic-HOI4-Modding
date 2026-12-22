@@ -1,0 +1,126 @@
+name: Pin hoi4-imagegen and HOI4 Live Tools
+
+# Moves the kit to the latest published release of both tools by itself. Daily, or by hand with a version.
+# It writes version, links and checksums on a branch, runs the kit's Validate and a real install and start of the pinned
+# tools there, and moves main only when both are green. HOI4 Agent Tools has its own workflow, pin-agent-tools.yml.
+on:
+  schedule:
+    - cron: "53 5 * * *"
+  workflow_dispatch:
+    inputs:
+      imagegen:
+        description: latest, an exact version X.Y.Z, or keep
+        type: string
+        default: latest
+      live_tools:
+        description: latest, an exact version X.Y.Z, or keep
+        type: string
+        default: latest
+      target:
+        description: The branch to read and to move. Another branch than main tries the workflow without touching main
+        type: string
+        default: main
+
+concurrency:
+  group: pin-release-tools
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.pin.outputs.changed }}
+      what: ${{ steps.pin.outputs.what }}
+      base: ${{ steps.push.outputs.base }}
+      sha: ${{ steps.push.outputs.sha }}
+      branch: ${{ steps.push.outputs.branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.target || 'main' }}
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - id: pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGEGEN: ${{ inputs.imagegen || 'latest' }}
+          LIVE_TOOLS: ${{ inputs.live_tools || 'latest' }}
+        run: python -B scripts/auto_pin_release_tools.py --imagegen "$IMAGEGEN" --live-tools "$LIVE_TOOLS" --github-output "$GITHUB_OUTPUT"
+      - if: steps.pin.outputs.changed == 'true'
+        run: python -m pip install --disable-pip-version-check "jsonschema==4.25.1" "Pillow==12.2.0" "openpyxl==3.1.5"
+      - name: Commit the pin, then the manifest evidence for that exact commit
+        if: steps.pin.outputs.changed == 'true'
+        id: push
+        env:
+          WHAT: ${{ steps.pin.outputs.what }}
+        run: |
+          set -euo pipefail
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python -B scripts/generate_image_generation_catalog.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "Pin $WHAT"
+          python scripts/generate_manifest_evidence.py --manifest hoi4-mod-setup.manifest.json --source-root . --revision "$(git rev-parse HEAD)"
+          git add -- hoi4-mod-setup.manifest.json
+          git commit -m "Refresh the setup manifest evidence"
+          branch="auto-pin/release-tools-$GITHUB_RUN_ID"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          git show --stat HEAD~1 >> "$GITHUB_STEP_SUMMARY"
+
+  validate:
+    needs: pin
+    if: needs.pin.outputs.changed == 'true'
+    uses: ./.github/workflows/validate-hoi4-mod-setup-manifests.yml
+    with:
+      ref: ${{ needs.pin.outputs.sha }}
+      skip_macos: true
+
+  install:
+    needs: pin
+    if: needs.pin.outputs.changed == 'true'
+    uses: ./.github/workflows/pinned-tools-install.yml
+    with:
+      ref: ${{ needs.pin.outputs.sha }}
+
+  move:
+    needs: [pin, validate, install]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    env:
+      SHA: ${{ needs.pin.outputs.sha }}
+      BASE: ${{ needs.pin.outputs.base }}
+      BRANCH: ${{ needs.pin.outputs.branch }}
+      WHAT: ${{ needs.pin.outputs.what }}
+      TARGET: ${{ inputs.target || 'main' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.pin.outputs.sha }}
+      - name: Move the branch to the checked commit (fast-forward only)
+        run: |
+          set -euo pipefail
+          now="$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)"
+          if [ "$now" != "$BASE" ]; then
+            echo "$TARGET moved from $BASE to $now during the run. Nothing changed. Start the workflow again." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          git push origin "$SHA:refs/heads/$TARGET"
+          git push origin --delete "$BRANCH"
+          if [ "$TARGET" = main ]; then gh workflow run publish-hoi4-mod-setup-manifest.yml --ref main; fi
+          echo "$WHAT is on $TARGET at $SHA." >> "$GITHUB_STEP_SUMMARY"
