@@ -57,7 +57,33 @@ ENUMS = {"client": CLIENTS, "os": OS_VALUES, "agent_client": AGENT_CLIENTS, "mod
 	"task_category": TASK_CATEGORIES, "request_shape": REQUEST_SHAPES, "autonomy": AUTONOMY, "outcome": OUTCOMES}
 REQUIRED = ("schema", "record_id", "install_id", "client", "client_version", "os", "agent_client", "model_family",
 	"task_category", "request_shape", "autonomy", "outcome")
-OPTIONAL = ("tools_used", "faults", "failed_checks", "corrections", "counts", "missing_capability", "note")
+OPTIONAL = ("tools_used", "faults", "failed_checks", "corrections", "counts", "missing_capability", "note", "enhancement")
+
+# The repository of each client: where its faults and enhancement requests are filed.
+REPOSITORIES = {
+	"kit": "hoops-mccann-dev/Agentic-HOI4-Modding",
+	"agent_tools": "hoops-mccann-dev/hoi4-agent-tools",
+	"imagegen": "hoops-mccann-dev/hoi4-imagegen-mcp",
+	"live_tools": "hoops-mccann-dev/HOI4-Live-Tools",
+	"setup": "hoops-mccann-dev/HOI4-Mod-Setup",
+	"chaosx": "hoops-mccann-dev/chaosx-discord-bot",
+}
+
+# An enhancement request is grouped by its ask: one to six lower-case words joined by underscores, letters only, so it
+# cannot carry a path, a number, a link or a token. ask_key makes it from a sentence the same way on every client and in
+# the loop, so the same wish written twice lands in the same group.
+ASK = re.compile(r"^[a-z]{2,24}(?:_[a-z]{2,24}){0,5}$")
+ASK_MAX = 64
+ASK_WORDS = 6
+ASK_STOP_WORDS = frozenset((
+	"a", "an", "the", "user", "users", "wanted", "wants", "want", "would", "like", "needs", "need", "needed", "to", "be",
+	"able", "from", "of", "for", "with", "and", "or", "in", "on", "at", "by", "that", "this", "these", "those", "it", "its",
+	"their", "there", "is", "are", "was", "were", "can", "could", "should", "will", "may", "might", "some", "any", "more",
+	"way", "his", "her", "them", "they", "we", "you", "me", "my", "our", "your", "so", "as", "into", "also", "please",
+	"feature", "features", "support", "supports", "add", "adds", "adding", "added", "option", "options", "ability",
+	"allow", "allows", "let", "lets", "new", "tool", "tools", "skill", "skills", "agent", "agents", "mod", "mods", "hoi",
+	"thing", "things", "something", "get", "gets", "make", "makes", "making", "made", "have", "has", "had", "do", "does",
+	"did", "asked", "asks", "ask", "request", "requested", "wish", "wished", "one", "own", "which", "what", "when"))
 
 NAME = re.compile(r"^[A-Za-z0-9_:.-]{1,64}$")
 UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
@@ -200,6 +226,15 @@ def validate(record: object) -> List[str]:
 			problems.append(f"note must be text of 1 to {NOTE_MAX} characters")
 		else:
 			problems += [f"note holds {reason}" for reason in note_pattern_problems(note)]
+	if "enhancement" in record:
+		wish = record["enhancement"]
+		if not (isinstance(wish, dict) and set(wish) == {"client", "ask"}):
+			problems.append("enhancement must hold only a client and an ask")
+		else:
+			if wish["client"] not in CLIENTS:
+				problems.append("enhancement.client is not one of the fixed values")
+			if not (isinstance(wish["ask"], str) and len(wish["ask"]) <= ASK_MAX and ASK.match(wish["ask"])):
+				problems.append("enhancement.ask must be one to six lower-case words joined by underscores")
 	if len(json.dumps(record, ensure_ascii=False).encode("utf-8")) > MAX_BYTES:
 		problems.append(f"the record is over {MAX_BYTES} bytes")
 	return problems
@@ -298,12 +333,98 @@ def filter_report(text: str, workspace: Optional[Path] = None, extra_words: Sequ
 	return not problems, list(dict.fromkeys(problems))
 
 
+def _stem(word: str) -> str:
+	if len(word) > 4 and word.endswith("ies"):
+		return word[:-3] + "y"
+	if len(word) > 5 and word.endswith("ing"):
+		return word[:-3]
+	if len(word) > 4 and word.endswith("ed") and not word.endswith("eed"):
+		return word[:-2]
+	if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+		return word[:-1]
+	return word
+
+
+def ask_key(text: Optional[str]) -> Optional[str]:
+	"""The group key of an enhancement request: its first six content words, lower case, stemmed, in alphabetical
+	order, joined by underscores. "The user wanted rivers drawn from a reference picture" and "Draw rivers from a
+	reference picture" give the same key. None when the text holds no content word."""
+	if not isinstance(text, str):
+		return None
+	words: List[str] = []
+	for raw in re.findall(r"[A-Za-z]+", text):
+		word = raw.lower()
+		if word in ASK_STOP_WORDS or not 2 <= len(word) <= 24:
+			continue
+		word = _stem(word)
+		if word not in words and word not in ASK_STOP_WORDS:
+			words.append(word)
+		if len(words) == ASK_WORDS:
+			break
+	key = "_".join(sorted(words))
+	while len(key) > ASK_MAX:
+		key = key.rsplit("_", 1)[0]
+	return key if key and ASK.match(key) else None
+
+
+def ask_words(key: str) -> str:
+	return key.replace("_", " ")
+
+
+def enhancement_signature(client: str, key: str) -> str:
+	"""The loop-signature of an enhancement: the same line the weekly loop writes, so a user's request and the counts
+	from usage records meet in one issue."""
+	return f"enhancement|{client}|{key}"
+
+
+def enhancement_request(client: str, ask: str, detail: str = "", workspace: Optional[Path] = None,
+		extra_words: Sequence[str] = ()) -> Tuple[Optional[dict], List[str]]:
+	"""A user-written enhancement request as an issue draft for the client's repository, or None and the reasons it is
+	refused. The ask is one generic sentence and passes the note filter. The optional detail passes the report filter,
+	so it may name relative mod paths. Neither may hold a name from the workspace. The draft carries the label
+	`enhancement`, never `bug`, and the loop-signature line that the weekly loop joins its counts to."""
+	problems: List[str] = []
+	if client not in REPOSITORIES:
+		problems.append("the client is not one of the tools with a repository")
+	_, reasons = filter_note(ask, workspace, extra_words)
+	problems += [f"the ask: {r}" for r in reasons]
+	if detail.strip():
+		_, reasons = filter_report(detail, workspace, extra_words)
+		problems += [f"the detail: {r}" for r in reasons]
+	key = ask_key(ask) if not problems else None
+	if not problems and key is None:
+		problems.append("the ask has no words that say what is wanted")
+	if problems:
+		return None, problems
+	signature = enhancement_signature(client, key)
+	sentence = " ".join(ask.split())
+	title = "Enhancement: " + (sentence if len(sentence) <= 90 else sentence[:87].rstrip() + "...")
+	body = "\n".join(["## What is asked", "", sentence, ""]
+		+ (["## Why", "", detail.strip(), ""] if detail.strip() else [])
+		+ ["This is an enhancement request, not a fault. It waits for the maintainer, and the improvement loop's fixer never",
+			"starts work on it by itself. The weekly loop adds how many users asked for the same thing.", "",
+			"loop-request: user", f"<!-- loop-signature: {signature} -->", f"loop-signature: {signature}"])
+	return {"repo": REPOSITORIES[client], "title": title, "body": body + "\n", "labels": ["enhancement"],
+		"signature": signature}, []
+
+
+def also_asked_comment(signature: str) -> str:
+	"""The comment a client adds to an open enhancement issue with the same signature instead of filing a second one.
+	The weekly loop counts these lines."""
+	return f"Another user asks for this too.\n\nloop-also-asked: {signature}\n"
+
+
 def make_record(client: str, client_version: str, *, task_category: str = "other", request_shape: str = "question",
 		autonomy: str = "interactive", outcome: str = "worked", agent_client: str = "none", model_family: str = "none",
 		note: Optional[str] = None, workspace: Optional[Path] = None, extra_words: Sequence[str] = (),
-		home: Optional[Path] = None, known_tools: Optional[Iterable[str]] = None, **fields) -> dict:
+		home: Optional[Path] = None, known_tools: Optional[Iterable[str]] = None, enhancement_for: Optional[str] = None,
+		ask: Optional[str] = None, **fields) -> dict:
 	"""Build a record. A note that fails filter_note is dropped. A tool name outside known_tools becomes `other`, so
-	the name of a user's own tool never leaves."""
+	the name of a user's own tool never leaves.
+
+	enhancement_for names the tool (one of CLIENTS) a missed feature belongs to. The record then carries
+	`enhancement` with the ask key made from `ask`, or from the note when no ask is given, and `missing_capability`.
+	An ask whose words fail the note filter is dropped like a note, and the record still says a capability was missed."""
 	record = {"schema": SCHEMA, "record_id": str(uuid.uuid4()), "install_id": install_id(home) or str(uuid.uuid4()),
 		"client": client, "client_version": client_version, "os": current_os(), "agent_client": agent_client,
 		"model_family": model_family, "task_category": task_category, "request_shape": request_shape,
@@ -324,6 +445,14 @@ def make_record(client: str, client_version: str, *, task_category: str = "other
 		ok, _ = filter_note(note, workspace, extra_words)
 		if ok:
 			record["note"] = note
+	if enhancement_for is not None:
+		if enhancement_for not in CLIENTS:
+			raise ValueError(f"enhancement_for must be one of {', '.join(CLIENTS)}")
+		record["missing_capability"] = True
+		source = ask if ask else record.get("note")
+		key = ask_key(source) if source and filter_note(source, workspace, extra_words)[0] else None
+		if key and filter_note(ask_words(key), workspace, extra_words)[0]:
+			record["enhancement"] = {"client": enhancement_for, "ask": key}
 	return record
 
 
