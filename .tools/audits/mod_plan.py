@@ -71,6 +71,17 @@ TIERS: Dict[str, Dict[str, Any]] = {
 	"full": {"sources": 6, "kinds": 3, "directions": 3, "pillars": (3, 6), "not_this": True},
 	"light": {"sources": 3, "kinds": 1, "directions": 2, "pillars": (1, 4), "not_this": False},
 }
+# How much mod the user wants, asked before anything else (`references/how-thorough.md` of the hoi4-new-mod skill).
+DEPTHS = ("quick", "solid", "thorough")
+DEPTH_QUESTION = """How thorough should this mod be?
+1. Quick try (about an hour): the country on the map, a leader, a small focus tree, one or two events. Mostly icons of the base game. It can grow later.
+2. Solid mod (an afternoon to a day): a complete small mod with history, a full focus tree, events, decisions, characters, AI and its own art for the main things.
+3. Very thorough (several days, in stages you can play): depth in every part, such as varied land with cities, parties and leaders in every direction, 60 or more focuses with different endings, its own mechanic with a window, its own army, fleet and equipment, advisors, reactions of other countries.
+The times are estimates. My suggestion is 2, unless you want something small to try or something big to grow into."""
+# The rows a very thorough country covers: a feature names them in `covers`, or the user dropped them in their own words.
+PACKAGE = ("land", "cities", "history", "politics", "focus-tree", "mechanic", "events", "decisions", "forces", "manpower", "equipment",
+	"companies", "characters", "ideas", "ai", "world", "achievements", "sound-text", "units-3d")
+PLAN_PICTURES = (("map", Path("docs/mod/plan/land.png")), ("focus_tree", Path("docs/mod/plan/tree.png")))
 SOURCE_KINDS = ("vanilla", "mod", "docs", "history", "myth", "fiction", "art", "game")
 SOURCE_LINE = re.compile(r"^\s*-\s*\[(" + "|".join(SOURCE_KINDS) + r")\]\s+(.{12,})$", re.IGNORECASE)
 DIRECTION_HEAD = re.compile(r"^##\s+Direction\s+([A-Z0-9]+)\s*:\s*(\S.*)$")
@@ -217,10 +228,102 @@ def planning_of(ledger: Optional[Dict[str, Any]]) -> Dict[str, Any]:
 	return value if isinstance(value, dict) else {}
 
 
+def depth_of(ledger: Optional[Dict[str, Any]]) -> str:
+	"""The recorded answer to "how thorough", or an empty string."""
+	value = planning_of(ledger).get("depth")
+	return str(value.get("choice", "")) if isinstance(value, dict) else ""
+
+
+def depth_problems(ledger: Dict[str, Any]) -> List[str]:
+	"""A whole mod started with this question in the kit needs its answer. An older ledger goes on without it."""
+	if not isinstance(planning_of(ledger).get("depth"), dict) or depth_of(ledger) in DEPTHS:
+		return []
+	return ["planning: ask first how thorough the mod should be: run `check.py plan --depth ask`, send the question it prints and end the turn, "
+		"then record the answer with `check.py plan --depth quick|solid|thorough --user-said \"<words>\"` (skip the question when the request "
+		"already says it, and give `--reason` at the autonomous level)"]
+
+
+def package_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
+	"""The rows of the very thorough country package that no feature covers and the user did not drop."""
+	scope = ledger.get("scope")
+	surfaces = scope.get("surfaces") if isinstance(scope, dict) else None
+	if depth_of(ledger) != "thorough" or not isinstance(surfaces, list) or "country" not in surfaces:
+		return []
+	features = ledger.get("features")
+	covered = {str(row) for item in (features if isinstance(features, list) else []) if isinstance(item, dict) and isinstance(item.get("covers"), list)
+		for row in item["covers"]}
+	dropped = planning_of(ledger).get("without")
+	without = {name for name, words in (dropped if isinstance(dropped, dict) else {}).items() if said_by_user(root, str(words))}
+	missing = [row for row in PACKAGE if row not in covered | without]
+	unknown = sorted(covered - set(PACKAGE))
+	problems = [f"ledger: `covers` names unknown rows: {', '.join(unknown)}; the rows are {', '.join(PACKAGE)}"] if unknown else []
+	if missing:
+		problems.append(f"ledger: a very thorough country also covers {', '.join(missing)}; give each a feature that names it in `covers` "
+			"(`hoi4-new-mod/references/how-thorough.md`), or record that the user does not want it: `check.py plan --without <row> --user-said \"<words>\"`")
+	return problems
+
+
+def picture_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
+	"""The pictures the user sees at the `ledger` checkpoint of a very thorough mod."""
+	scope = ledger.get("scope")
+	surfaces = scope.get("surfaces") if isinstance(scope, dict) else None
+	if depth_of(ledger) != "thorough" or not isinstance(surfaces, list):
+		return []
+	return [f"plan: show the user the plan as a picture: save it as {path.as_posix()} (`hoi4-new-mod/references/how-thorough.md`)"
+		for surface, path in PLAN_PICTURES if surface in surfaces and not (root / path).is_file()]
+
+
+def depth(root: Path, choice: str, said: str, reason: str) -> int:
+	path = root / LEDGER
+	ledger = load_json(path)
+	if ledger is None:
+		print(f"{LEDGER.as_posix()} does not exist; run `plan --start` first")
+		return 2
+	planning = ledger.setdefault("planning", {})
+	if choice == "ask":
+		claim_build(root)
+		planning["depth"] = {"asked": now()}
+		ledger["awaiting_user"] = {"question": "depth: how thorough should this mod be?", "since": now()}
+		save_json(path, ledger)
+		print(f"The stop is recorded. Send this in the user's language, ask nothing else, and end the turn:\n\n{DEPTH_QUESTION}")
+		return 0
+	level, _ = resolve_level(ledger, load_json(root / STATE))
+	before = planning.get("depth")
+	asked = str(before.get("asked", "")) if isinstance(before, dict) else ""
+	if said and not said_here(root, said, asked):
+		print("plan: the --user-said words are not in a message the user sent; quote a whole sentence of it")
+		return 1
+	if not said and not (level == "autonomous" and reason):
+		print("plan: --depth needs --user-said with the user's words (or --reason at the autonomous level)")
+		return 1
+	planning["depth"] = {"choice": choice, "at": now(), **({"user_said": said} if said else {"reason": reason}), **({"asked": asked} if asked else {})}
+	save_json(path, ledger)
+	print(f"How thorough: {choice}. " + ("Read `references/how-thorough.md` of hoi4-new-mod again before you write the ledger: every row of the package needs a feature."
+		if choice == "thorough" else "`python -B .tools/check.py plan` names the next step."))
+	return 0
+
+
+def leave_out(root: Path, row: str, said: str) -> int:
+	path = root / LEDGER
+	ledger = load_json(path)
+	if ledger is None or row not in PACKAGE:
+		print(f"plan: the rows are {', '.join(PACKAGE)}" if ledger else f"{LEDGER.as_posix()} does not exist")
+		return 2
+	if not said_here(root, said):
+		print("plan: the --user-said words are not in a message the user sent; quote a whole sentence of it")
+		return 1
+	ledger.setdefault("planning", {}).setdefault("without", {})[row] = said
+	save_json(path, ledger)
+	print(f"`{row}` is left out, as the user said.")
+	return 0
+
+
 def tier_of(ledger: Dict[str, Any]) -> str:
 	"""The tier follows the scope: a whole mod gets the full round. A recorded tier can raise it, never lower it."""
 	scope = ledger.get("scope")
 	kind = scope.get("kind", "mod") if isinstance(scope, dict) else "mod"
+	if depth_of(ledger) == "quick":
+		return "light"
 	tier = "light" if kind == "addition" else "full"
 	if planning_of(ledger).get("tier") == "full":
 		tier = "full"
@@ -705,6 +808,10 @@ def checkpoint(root: Path, name: str, shown: str, said: str) -> int:
 		return 2
 	entries = ledger.setdefault("planning", {}).setdefault("checkpoints", {})
 	if shown:
+		missing = package_problems(root, ledger) + picture_problems(root, ledger) if name == "ledger" else []
+		if missing:
+			print("The plan is not ready to show:\n- " + "\n- ".join(missing))
+			return 1
 		claim_build(root)
 		entries[name] = {"stop": {"shown": shown[:600], "at": now()}}
 		ledger["awaiting_user"] = {"question": f"checkpoint {name}: {shown[:200]}", "since": now()}
@@ -829,7 +936,10 @@ def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[st
 		return []
 	tier = tier_of(ledger)
 	level, _ = resolve_level(ledger, load_json(root / STATE))
-	problems = research_problems(root, tier)
+	problems = depth_problems(ledger)
+	if problems and not building:
+		return problems
+	problems += research_problems(root, tier)
 	if problems and not building:
 		return problems
 	steps = direction_problems(root, tier)
@@ -842,7 +952,7 @@ def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[st
 	problems += steps + vision_problems(root, tier)
 	if building:
 		problems += (feature_vision_problems(root, ledger) + review_problems(root, ledger, level) + setup_problems(root)
-			+ audit_problems(root, ledger) + checkpoint_problems(root, ledger, level))
+			+ audit_problems(root, ledger) + checkpoint_problems(root, ledger, level) + package_problems(root, ledger))
 	elif not problems:
 		problems.append("planning: research, directions, the choice and the vision are done; write the feature ledger "
 			"(each feature names its `vision` pillars), agree it as the level requires (at the default level that is the `concept` "
@@ -923,6 +1033,8 @@ def start(root: Path, kind: str, name: str, request: str) -> int:
 		scope["request"] = request
 	planning = ledger.setdefault("planning", {})
 	planning.setdefault("tier", "light" if kind == "addition" else "full")
+	if kind == "mod":
+		planning.setdefault("depth", {})
 	pending = state.get("autonomy")
 	if isinstance(pending, dict) and "autonomy" not in planning:
 		planning["autonomy"] = pending
@@ -934,6 +1046,8 @@ def start(root: Path, kind: str, name: str, request: str) -> int:
 	print(f"Planning started ({tier_of(ledger)} round). Wrote: {', '.join(made) or 'nothing new'}.")
 	print(level_line(level, origin))
 	for line in facts_lines(root):
+		print(line)
+	for line in depth_problems(ledger):
 		print(line)
 	print("Next: research (`docs/mod/research.md`), then the directions, then the choice, then the vision. "
 		"`python -B .tools/check.py plan` names the next missing step.")
@@ -1046,6 +1160,8 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 	group.add_argument("--start", choices=("mod", "addition"), help="write the planning files and a ledger in `planning`")
 	group.add_argument("--level", action="store_true", help="print the autonomy level in force")
 	group.add_argument("--autonomy", choices=LEVELS, help="record the level the user stated (needs --user-said)")
+	group.add_argument("--depth", choices=("ask", *DEPTHS), help="the first question of a whole mod: ask, then the answer (with --user-said)")
+	group.add_argument("--without", metavar="ROW", help="a row of the very thorough package the user does not want (with --user-said)")
 	group.add_argument("--choose", metavar="CHOICE", help="record the chosen direction or blend")
 	group.add_argument("--review", metavar="PHASE", help="record that the user looked at a finished phase")
 	group.add_argument("--checkpoint", metavar="NAME", help="the default level's stop: concept, ledger, playable or release (with --shown, then with --user-said)")
@@ -1059,7 +1175,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 	parser.add_argument("--root", type=Path, default=root, help=argparse.SUPPRESS)
 	args = parser.parse_args(argv)
 	base = args.root
-	if (args.start or args.autonomy or args.choose or args.checkpoint or args.review) and refuse_other_chat(base, "plan"):
+	if (args.start or args.autonomy or args.depth or args.without or args.choose or args.checkpoint or args.review) and refuse_other_chat(base, "plan"):
 		return 1
 	if args.start:
 		if args.start == "addition" and not re.match(r"^[a-z0-9][a-z0-9_-]*$", args.request):
@@ -1073,6 +1189,8 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 		if not args.user_said:
 			parser.error("--autonomy needs --user-said")
 		return record_level(base, args.autonomy, args.user_said, args.everywhere)
+	if args.depth or args.without:
+		return depth(base, args.depth, args.user_said, args.reason) if args.depth else leave_out(base, args.without, args.user_said)
 	if args.choose:
 		return choose(base, args.choose, args.user_said, args.reason)
 	if args.check_skill:

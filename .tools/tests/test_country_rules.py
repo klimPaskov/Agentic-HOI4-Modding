@@ -117,10 +117,9 @@ class CountryRulesTest(unittest.TestCase):
 		self.write("common/ideas/a.txt", "ideas = {\n\thidden_ideas = {\n\t\tKSM_x = {\n\t\t\tledger = hidden\n\t\t\tremoval_cost = -1\n\t\t}\n\t}\n}\n")
 		self.assertEqual(self.found(), [])
 
-	def test_a_new_country_without_names_or_a_bookmark_is_two_errors(self):
+	def test_a_new_country_needs_names_and_no_scenario_of_its_own(self):
 		self.country(names=False, bookmark=False)
 		self.assertEqual(self.found(), [
-			("LOAD-COUNTRY-BOOKMARK", "common/country_tags/KSM_tags.txt", 1),
 			("LOAD-COUNTRY-NAMES", "common/country_tags/KSM_tags.txt", 1),
 		])
 
@@ -150,11 +149,7 @@ class CountryRulesTest(unittest.TestCase):
 	def test_without_the_games_tags_country_findings_are_only_review_candidates(self):
 		self.country(names=False, bookmark=False)
 		for game in (None, self.root / "no-game"):
-			self.assertEqual([item.level for item in rules.scan(self.root, (), game)], ["review", "review"])
-
-	def test_a_missing_bookmark_entry_is_a_warning(self):
-		self.country(bookmark=False)
-		self.assertEqual([item.level for item in rules.scan(self.root, (), self.game)], ["warning"])
+			self.assertEqual([item.level for item in rules.scan(self.root, (), game)], ["review"])
 
 	def test_a_run_scoped_to_the_names_or_bookmark_file_keeps_the_country_findings(self):
 		self.country(names=False)
@@ -163,7 +158,7 @@ class CountryRulesTest(unittest.TestCase):
 		self.assertEqual(self.found(["events/x.txt"]), [])
 
 	def industry(self):
-		return [(rule, path) for rule, path, _l in self.found() if rule.startswith("LOAD-COUNTRY-") and rule not in ("LOAD-COUNTRY-NAMES", "LOAD-COUNTRY-BOOKMARK")]
+		return [(rule, path) for rule, path, _l in self.found() if rule.startswith("LOAD-COUNTRY-") and rule != "LOAD-COUNTRY-NAMES"]
 
 	def test_a_new_country_without_factories_is_an_error(self):
 		self.country(states=False)

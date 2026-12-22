@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Write the name list and the bookmark entry a new country needs to load (`country_rules.py` reports a mod without them).
+"""Write the name list a new country needs to load (`country_rules.py` reports a mod without it), and a start scenario on request.
 
 Add the tag and the history file first, then run once per tag from the mod root:
 
-	python -B .tools/audits/new_country.py KSM --male "Brannoc,Hale" --female "Ilsa" --surnames "Karrowick,Halloran" \\
-		--title "The Secession" --desc "Kessmark declares itself." --country-desc "A highland republic that left its old union."
+	python -B .tools/audits/new_country.py KSM --male "Brannoc,Hale" --female "Ilsa" --surnames "Karrowick,Halloran"
 
-It writes `common/names/<TAG>_names.txt`, `common/bookmarks/<TAG>_bookmark.txt` and the bookmark's English localisation, in
-the shapes of the base game's `common/names/00_names.txt` and `common/bookmarks/*.txt`. A part the mod already has is
+It writes `common/names/<TAG>_names.txt`. The country then stands in the normal 1936 start, where the player picks it on the map.
+Only when the user asked for a scenario of its own, add `--scenario --title "..." --desc "..." --country-desc "..."`: that also
+writes `common/bookmarks/<TAG>_bookmark.txt` and its English localisation, in the shapes of the base game's `common/names/00_names.txt` and `common/bookmarks/*.txt`. A part the mod already has is
 kept, and no existing file is overwritten. Exit 2, with nothing written, when a part cannot be written.
 """
 
@@ -84,7 +84,7 @@ def planned(args: argparse.Namespace) -> Dict[str, str]:
 		files[f"common/names/{args.tag}_names.txt"] = names_file(args)
 	elif not country_rules.has_names(block):
 		raise ValueError(f"`common/names/` already has a {args.tag} block without male names or surnames: complete it by hand")
-	if args.tag not in country_rules.bookmark_tags(args.root):
+	if args.scenario and args.tag not in country_rules.bookmark_tags(args.root):
 		files[f"common/bookmarks/{args.tag}_bookmark.txt"] = bookmark_file(args, args.ideology or ruling_party(args.root, args.tag))
 		files[f"localisation/english/{args.tag}_bookmark_l_english.yml"] = localisation_file(args)
 	return files
@@ -95,9 +95,10 @@ def parse(argv: Optional[List[str]]) -> argparse.Namespace:
 	parser.add_argument("tag")
 	for flag in ("--male", "--female", "--surnames"):
 		parser.add_argument(flag, type=words, required=True, help="comma-separated, from the mod's setting")
-	parser.add_argument("--title", type=text, required=True, help="bookmark name the player reads")
-	parser.add_argument("--desc", type=text, required=True, help="bookmark description")
-	parser.add_argument("--country-desc", type=text, required=True, help="the country's text on the selection screen")
+	parser.add_argument("--scenario", action="store_true", help="also write a start scenario of its own, only when the user asked for one")
+	parser.add_argument("--title", type=text, help="with --scenario: its name")
+	parser.add_argument("--desc", type=text, help="with --scenario: its description")
+	parser.add_argument("--country-desc", type=text, help="the country's text on the selection screen")
 	parser.add_argument("--ideas", type=words, default=[], help="up to 3 idea ids shown on the country card")
 	parser.add_argument("--focuses", type=words, default=[], help="up to 4 focus ids shown on the country card")
 	parser.add_argument("--ideology", help="default: the history file's ruling_party, else neutrality")
@@ -105,7 +106,10 @@ def parse(argv: Optional[List[str]]) -> argparse.Namespace:
 	parser.add_argument("--date", default="1936.1.1.12", help="the start the mod plays from")
 	parser.add_argument("--root", type=Path, default=REPO_ROOT, help=argparse.SUPPRESS)
 	parser.add_argument("--game", type=Path, help="base game folder (default: found like the checks)")
-	return parser.parse_args(argv)
+	args = parser.parse_args(argv)
+	if args.scenario and not (args.title and args.desc and args.country_desc):
+		parser.error("--scenario needs --title, --desc and --country-desc")
+	return args
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -130,7 +134,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 		path.write_bytes(content.encode("utf-8"))
 		print(f"wrote {name}")
 	if not files:
-		print(f"{args.tag} already has a name list and a bookmark entry")
+		print(f"{args.tag} already has what it needs")
 	return 0
 
 

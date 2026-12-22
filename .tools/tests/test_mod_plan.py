@@ -111,9 +111,73 @@ class PlanTest(unittest.TestCase):
 		self.assertTrue((self.root / "docs/mod/directions.md").is_file())
 		self.assertTrue((self.root / "docs/mod/vision.md").is_file())
 
+	def answer_depth(self, choice, words="As I said."):
+		self.assertEqual(self.plan("--depth", "ask")[0], 0)
+		self.say(words)
+		code, out = self.plan("--depth", choice, "--user-said", words)
+		self.assertEqual(code, 0, out)
+
+	def test_the_first_question_is_how_thorough(self):
+		self.say("Make me a highland league mod.")
+		code, out = self.plan("--start", "mod", "--name", "Kessmark")
+		self.assertIn("how thorough", out)
+		self.assertEqual(self.plan("--depth", "thorough")[0], 1, "never chosen without the user")
+		code, out = self.plan("--depth", "ask")
+		self.assertIn("1. Quick try", out)
+		self.assertIn("depth:", self.ledger()["awaiting_user"]["question"])
+		ledger = self.ledger()
+		ledger["planning"]["depth"]["asked"] = "2999-01-01T00:00:00"
+		self.write("docs/mod/ledger.json", json.dumps(ledger))
+		self.assertEqual(self.plan("--depth", "thorough", "--user-said", "Make me a highland league mod.")[0], 1, "an older message is no answer")
+		self.plan("--depth", "ask")
+		self.say("Very thorough please.")
+		self.assertEqual(self.plan("--depth", "thorough", "--user-said", "Very thorough please.")[0], 0)
+		self.assertIn("research.md", self.gate_problems()[0])
+
+	def test_a_request_that_says_it_needs_no_question_and_a_quick_try_plans_lightly(self):
+		self.say("Make me a quick try of a highland league.")
+		self.plan("--start", "mod", "--name", "Kessmark")
+		self.assertEqual(self.plan("--depth", "quick", "--user-said", "a quick try of a highland league")[0], 0)
+		self.assertEqual(mod_plan.tier_of(self.ledger()), "light")
+
+	def test_a_very_thorough_country_covers_the_whole_package(self):
+		self.say("Make me a highland league mod.")
+		self.plan("--start", "mod", "--name", "Kessmark")
+		self.answer_depth("thorough", "Very thorough please.")
+		ledger = self.ledger()
+		ledger["scope"]["surfaces"] = ["country", "map", "focus_tree"]
+		ledger["features"] = [{"id": "all", "covers": [row for row in mod_plan.PACKAGE if row not in ("equipment", "units-3d")]}]
+		self.write("docs/mod/ledger.json", json.dumps(ledger))
+		code, out = self.plan("--checkpoint", "ledger", "--shown", "the plan")
+		self.assertEqual(code, 1)
+		for text in ("equipment, units-3d", "docs/mod/plan/land.png", "docs/mod/plan/tree.png"):
+			self.assertIn(text, out)
+		self.assertEqual(self.plan("--without", "units-3d", "--user-said", "no models")[0], 1, "only in the user's words")
+		self.say("I want no 3D models.")
+		self.assertEqual(self.plan("--without", "units-3d", "--user-said", "I want no 3D models.")[0], 0)
+		problems = mod_plan.package_problems(self.root, self.ledger())
+		self.assertTrue(len(problems) == 1 and "covers equipment;" in problems[0], problems)
+		ledger = self.ledger()
+		ledger["features"].append({"id": "arms", "covers": ["equipment"]})
+		self.write("docs/mod/ledger.json", json.dumps(ledger))
+		for name in ("land", "tree"):
+			self.write(f"docs/mod/plan/{name}.png", "x")
+		self.assertEqual(self.plan("--checkpoint", "ledger", "--shown", "the plan")[0], 0)
+
+	def test_the_guide_describes_every_row_of_the_package(self):
+		guide = (Path(mod_plan.__file__).resolve().parents[2] / ".claude/skills/hoi4-new-mod/references/how-thorough.md").read_text(encoding="utf-8")
+		for row in mod_plan.PACKAGE:
+			self.assertIn(f"| `{row}` |", guide)
+
+	def test_an_older_ledger_goes_on_without_the_question(self):
+		self.assertEqual(mod_plan.depth_problems({"planning": {"tier": "full"}}), [])
+
 	def test_planning_steps_come_in_order_and_block_the_stop(self):
 		self.say("Make me a highland league mod.")
 		self.plan("--start", "mod", "--name", "Kessmark")
+		problems = self.gate_problems()
+		self.assertTrue(len(problems) == 1 and "how thorough" in problems[0], problems)
+		self.answer_depth("solid")
 		problems = self.gate_problems()
 		self.assertTrue(problems and all("research.md" in item for item in problems), problems)
 		self.write("docs/mod/research.md", RESEARCH)
@@ -145,6 +209,7 @@ class PlanTest(unittest.TestCase):
 	def test_interactive_choice_needs_the_users_own_words(self):
 		self.say("Make me a highland league mod.")
 		self.plan("--start", "mod", "--name", "Kessmark")
+		self.answer_depth("solid")
 		self.write("docs/mod/research.md", RESEARCH)
 		self.write("docs/mod/directions.md", directions_text())
 		code, out = self.plan("--choose", "Way 0", "--user-said", "Take way zero")

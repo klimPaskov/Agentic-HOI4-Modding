@@ -27,7 +27,7 @@ Rules, under the `.tools/lib/report.py` contract:
   `Unexpected token: id` and drops the character (found by loading a benchmark proof mod, 5 Dec: an admiral and a field
   marshal copied the `id = -1` of the country leader). Delete the line (`hoi4-characters-leaders`).
 
-- `LOAD-DESCRIPTOR-VERSION`, `LOAD-IDEA-HIDDEN-KEY`, `LOAD-COUNTRY-NAMES` and `LOAD-COUNTRY-BOOKMARK`: see `country_rules.py`
+- `LOAD-DESCRIPTOR-VERSION`, `LOAD-IDEA-HIDDEN-KEY` and `LOAD-COUNTRY-NAMES`: see `country_rules.py`
   (found by loading a benchmark proof mod in game 1.20.1: `supported_version="1.*"`, `hidden = yes` in an idea, a new
   country without a name list and without a bookmark entry).
 

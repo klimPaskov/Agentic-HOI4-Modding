@@ -16,10 +16,6 @@ line or a missing screen, none of them seen by any kit check.
 - `LOAD-COUNTRY-NAMES` (error): a country the mod adds (a tag in its `common/country_tags/` with a `history/countries/` file)
   has no block in `common/names/` with male names and surnames (surnames at the block's top or inside `male`). The game logged `Failed to generate a name for a character of
   origins <country>` each time it made an officer or a leader for it (three times in one month of play).
-- `LOAD-COUNTRY-BOOKMARK` (warning): such a country is listed in no `common/bookmarks/` file of the mod. The base game's two
-  bookmarks name only the countries they know, so the new tag had no entry in the country selection. A releasable, civil-war
-  or formable country needs none (the base game's bookmarks list a minority of its tags). For a country picked at the start,
-  add a bookmark file of the mod (`hoi4-new-mod/references/new-country-load-package.md`).
 - `LOAD-STATE-BUILDING-CAP` (error): a mod state file sets a state building above its `state_max` (`level_cap` in
   `common/buildings/`, the mod's own file first, then the base game's), such as `infrastructure = 6` where the cap is 5.
   The game logged `Trying to set invalid state building "infrastructure" to state #<id>` for a proof mod's capital.
@@ -58,7 +54,6 @@ LEVELS = {
 	"LOAD-DESCRIPTOR-VERSION-OLD": "warning",
 	"LOAD-IDEA-HIDDEN-KEY": "error",
 	"LOAD-COUNTRY-NAMES": "error",
-	"LOAD-COUNTRY-BOOKMARK": "warning",
 	"LOAD-STATE-BUILDING-CAP": "error",
 	"LOAD-AI-ROLE-TOKEN": "error",
 	"LOAD-COUNTRY-INDUSTRY": "error",
@@ -338,7 +333,6 @@ def scan_countries(root: Path, game: Optional[Path], selector: PathFilter) -> Li
 	if not tags:
 		return []
 	names = name_blocks(root)
-	bookmarked = bookmark_tags(root)
 	known = bool(vanilla_tags(game))
 	note = "" if known else "(base game not found, so this may be a base-game tag: set HOI4_GAME_DIR) "
 	related = touches_country_files(selector)
@@ -356,11 +350,6 @@ def scan_countries(root: Path, game: Optional[Path], selector: PathFilter) -> Li
 				f"for a character of origins {tag}` whenever it makes an officer or leader for it. Add `{tag} = {{ male = {{ names = "
 				"{ ... } } female = { names = { ... } } surnames = { ... } callsigns = { } }` "
 				"(`hoi4-new-mod/references/new-country-load-package.md`)."))
-		if tag not in bookmarked:
-			findings.append(Finding(CHECK, "LOAD-COUNTRY-BOOKMARK", "warning" if known else "review", where, 1, note +
-				f"{tag} is listed in no bookmark of the mod, so the country selection has no entry for it. A releasable, civil-war "
-				f"or formable country needs none. For a country picked at the start, add a `common/bookmarks/` file of the mod with "
-				f"`\"{tag}\" = {{ ... }}` (`hoi4-new-mod/references/new-country-load-package.md`)."))
 	return findings
 
 

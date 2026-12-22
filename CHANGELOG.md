@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A whole new mod starts with one question: how thorough should it be? A quick try, a solid mod or a very thorough one, each with what it holds and a rough time.
+- A very thorough country covers a package of 19 parts, from varied land with cities to its own equipment line and its own window. The plan is refused while a part is missing, unless the user drops it. The user sees the plan as pictures of the land and the focus tree before anything is built.
+- A new country stands in the normal 1936 start. The kit no longer makes a separate scenario for it, or warns when there is none, unless the user asks for one.
+- The main routes of a new country come from its two real conflicts, and the player sees exact numbers for what they control and only words for what others hide.
 - Pin `hoi4-imagegen` v1.0.1 (was v1.0.0). It repairs the sign-in, which opened many pages.
 - Fix: HOI4 Live Tools was not installed since 21 December 2026. The install script refused the package of version 1.5.0, because it holds more files than the script allowed. The kit now checks the real package before each release.
 - Usage records, only while sharing is switched on: without an answer `.tools/usage.py` asks once with a fixed paragraph, and until then it writes and sends nothing. An agreed record holds fixed values, counts, tool names and rule ids, never mod content or conversations. `usage.py off` stops it and empties the outbox, `usage.py reset` asks the store to delete the old records. The box "Help improve these tools" in HOI4 Agentic Setup is the same switch. A note is written only after the user has seen it.

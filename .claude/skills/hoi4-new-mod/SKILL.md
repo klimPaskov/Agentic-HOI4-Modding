@@ -7,7 +7,7 @@ description: Use for a whole new mod or any big request, such as a new nation, a
 
 This is the mod-level entry point. It turns a short request such as "Create a highland league mod.", "Make a mod about a second American civil war." or, in an existing mod, "Add a Hanseatic nation with its own focus tree." into four files, agreed with the user, and then builds it one feature at a time until the deterministic completion gate passes.
 
-The skill works the same for any idea and any model. It never assumes a setting or a nation, and a short request always aims at the complete mod, never a reduced one: every answer comes from the user, the established material, or a suggested default recorded as one.
+The skill works the same for any idea and any model. It never assumes a setting or a nation, and how much mod it aims at is the user's first answer, never yours: every answer comes from the user, the established material, or a suggested default recorded as one.
 
 ## When to use it
 
@@ -64,7 +64,7 @@ All of them live in `docs/mod/`, so every session and every client finds them in
 ## Workflow
 
 1. **Inspect.** Read `CLAUDE.md`, the mod's files and any existing `docs/` material. An empty mod is quick. Never ask what the files answer.
-2. **Planning round.** Run `python -B .tools/check.py plan --start mod --name "<name>"` (or `--start addition --request <slug>`) and follow `references/planning-round.md`: research, creative directions, the choice the autonomy level gives to the user or to you, and the vision. A broad prompt runs at the `checkpoints` level unless the user said otherwise: the run stops with the user at exactly four checkpoints, `concept`, `ledger`, `playable` and `release` (`references/planning-round.md`), and everything reversible in between is yours to decide. `python -B .tools/check.py plan` names the next missing step, and the gate blocks a stop until it is done or you wait for the user.
+2. **Planning round.** Run `python -B .tools/check.py plan --start mod --name "<name>"` (or `--start addition --request <slug>`) and, for a whole mod, ask how thorough it should be before anything else (`references/how-thorough.md`: quick try, solid mod, very thorough). Then follow `references/planning-round.md`: research, creative directions, the choice the autonomy level gives to the user or to you, and the vision. A broad prompt runs at the `checkpoints` level unless the user said otherwise: the run stops with the user at exactly four checkpoints, `concept`, `ledger`, `playable` and `release` (`references/planning-round.md`), and everything reversible in between is yours to decide. `python -B .tools/check.py plan` names the next missing step, and the gate blocks a stop until it is done or you wait for the user.
 3. **Draft the brief.** Fill `references/creative-brief.md` from the request and the chosen direction, with a suggested answer for every field the request leaves open. Say which fields are suggestions.
 4. **Consult once.** Ask the questions of `references/mod-consultation.md` that the chosen direction did not settle and the autonomy level leaves to the user (`planning-round.md`), in one grouped message, each with its suggested answer and a one-line reason, then list what you will decide yourself. The user can answer "use your suggestions". Before you end the turn to wait, run `python -B .tools/check.py gate --wait "<one-line summary of the questions>"`. At the autonomous level, apply the suggestions and record them as `agent default`. At the `checkpoints` level the consultation is the `concept` and `ledger` checkpoints, recorded with `plan --checkpoint`, and every reversible detail you decide alone goes under `## Decided alone` in `decisions.md`.
 5. **Record.** Write the answers to `docs/mod/decisions.md` (origin `user`, `established` or `agent default`), finish `brief.md`, and write `canon.md` from `references/canon-policy.md`. Run `python -B .tools/learn/learn.py init` to create the empty `docs/mod/lessons.md`.
@@ -110,9 +110,10 @@ A blocker is only a true blocker: a decision, asset or approval only the user ca
 
 ## References
 
+- `references/how-thorough.md`: the first question, the package a very thorough country covers, and the plan as pictures.
 - `references/planning-round.md`: research, creative directions, the choice, the vision, how effort scales, and the three autonomy levels (checkpoints, the default, interactive and autonomous).
 - `references/creative-brief.md`: the brief template and the build plan in phases.
 - `references/mod-consultation.md`: the mod-defining questions with suggested answers, and how to record them.
 - `references/canon-policy.md`: established and proposed material, and how a proposal is promoted.
-- `references/new-country-load-package.md`: the name list, bookmark, descriptor version and idea rules a new country needs to load and show in the game. `.tools/audits/new_country.py` writes the name list and bookmark.
+- `references/new-country-load-package.md`: the name list, the normal 1936 start, the descriptor version and the idea rules a new country needs to load. `.tools/audits/new_country.py` writes the name list.
 - `references/feature-ledger.md`: the ledger format (including `scope.kind` and `scope.request` for a big request in an existing mod), the feature catalogue by surface, machine checks and blockers.
