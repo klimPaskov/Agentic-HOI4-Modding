@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "0e51df6e6722b0149e31f8619f3feb80ddaff98f",
+  "generated_for_revision": "2a9c2bb3d893f811e9bdd0950046ffae1e41ad6d",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -202,8 +202,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "b4f017fe3f9c3bc23a7416e390362041cc912c9ca8ee63ddda6ac0610c04d531",
-          "size": 34255
+          "sha256": "199931d16177885db473405224671888c6bfb119eccb22177aad64f6eaad5001",
+          "size": 34306
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -247,8 +247,8 @@
         },
         {
           "path": ".tools/audits/country_rules.py",
-          "sha256": "47a6b064cc152b1cf2f0553cd6d2ce6d53db5cc95fb9f8c4bb723cb4369f032d",
-          "size": 18213
+          "sha256": "80a1e65a4798c1ff31c1f5cf7db1926ec477a9818ea5adee22bfe55ff6329f3e",
+          "size": 20226
         },
         {
           "path": ".tools/audits/game_load.py",
@@ -267,13 +267,13 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "f13e4025b1431728111b6ed536d4714e96fc0b97286ae311f0a7b79dbbd40628",
-          "size": 94454
+          "sha256": "f5e4c9660fdd9013acd131d23cb39dd0ecfdf56d4b4d0294401140bbe5ceb52d",
+          "size": 95740
         },
         {
           "path": ".tools/audits/mod_plan.py",
-          "sha256": "81436410a4a3a50e7fc1bf24f1c723859e1db4409a0ce12f27b691c767e75bf1",
-          "size": 50625
+          "sha256": "4f8bc7d93a69ac2a2ed18943bdb41bf16c23105d35c7dbe60d9c8e5674f347c7",
+          "size": 52668
         },
         {
           "path": ".tools/audits/model_ceiling.py",
@@ -347,8 +347,8 @@
         },
         {
           "path": ".tools/learn/learn.py",
-          "sha256": "010e0c39192f39a9c66d06b1cc1eb2cf847b8a12423907d9ae637f7bdae1d39b",
-          "size": 92525
+          "sha256": "9ed75b9923006f417f9e2f1c91674a483fc2b4494367d4612c776176083ab4c4",
+          "size": 93644
         },
         {
           "path": ".tools/lib/__init__.py",
@@ -657,8 +657,8 @@
         },
         {
           "path": ".tools/tests/test_country_rules.py",
-          "sha256": "4235eea5ed3fe3d66b0f5705fe49c29e38569da143de1aaf889b1f5fa4894499",
-          "size": 11822
+          "sha256": "77fc2ee7365af58e0e271738b2825ff8295bf75b9b7c349b22600bec9b315f1d",
+          "size": 12771
         },
         {
           "path": ".tools/tests/test_game_dir.py",
@@ -692,8 +692,8 @@
         },
         {
           "path": ".tools/tests/test_learn.py",
-          "sha256": "f178e2c46fd86daede58e3f1cf994fa690ed40b55c8d9e59970baa309ed621ce",
-          "size": 64233
+          "sha256": "3d52b295e93757cb37a7890fe6cc405d20a7af34f1f24fe9edfaa7abdcf59c9d",
+          "size": 65847
         },
         {
           "path": ".tools/tests/test_load_rules.py",
@@ -712,13 +712,13 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "ec59d787d924687a0721b49a22af4d254f028812037f6a51ca2cb82308bb4d3b",
-          "size": 50208
+          "sha256": "b5372cbfbd99e48460fcc36d9505100f15539e72cf8eb46af73a3c47738cde29",
+          "size": 51255
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
-          "sha256": "c9aec1d3e1dc633f2ba4d0e5fe620d3723ed53d40a559d447945d040a8db8cf7",
-          "size": 33168
+          "sha256": "d5d80749115864cd71670b8e3ae542f10b229ccd0028cf03cc82af8c1839d18a",
+          "size": 36546
         },
         {
           "path": ".tools/tests/test_model_ceiling.py",
@@ -1156,8 +1156,8 @@
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "4f022b2043d9d2e9aa4e5b392531ead2fa5750fa9b3db90700eda5a38e9038fd",
-          "size": 6440
+          "sha256": "42ad095fb5eb9c474a6039ed5ddf4db14bd76d2683d891d7808c2b8cc7fa2b1d",
+          "size": 6546
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-focus-tree-auditor.md",
@@ -1176,8 +1176,8 @@
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "6071beeb7eb3eb37ffbac7befd7a270fcf27c2cb208ae292b547c18f5610cfc5",
-          "size": 7705
+          "sha256": "e4c5fd6d9ea0947b70cc675c82088c4be8fc2b7894b2cb72e36f2898951875f0",
+          "size": 7842
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-localisation-auditor.md",
@@ -1191,8 +1191,8 @@
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-repo-explorer.md",
-          "sha256": "b15472296df01c0e03fdd12ac0b7476f17fc9d7353eebca2d0ccaa2af63b9ab3",
-          "size": 12634
+          "sha256": "56893ff4ea1a1d9afd6274c7472a6074a00c90c771d19f6dbdd35953a97bec2a",
+          "size": 12540
         },
         {
           "path": ".tools/clients/.cursor/agents/hoi4-scripted-system-architect.md",
@@ -1323,8 +1323,8 @@
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "6bb0585c0fb68743aef6d3dbb232c0dba1ada377a8b7489a071111279c2f95e6",
-          "size": 6483
+          "sha256": "72be52941ecf04c9db69b38402b56702c06bbec203b161f84502646dbbe92fcd",
+          "size": 6589
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-focus-tree-auditor.md",
@@ -1343,8 +1343,8 @@
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "fb7bcfc735f9b145aea5f51a11a6b5f8a6a9c7fa68cdcd06f54fdddaed2f6033",
-          "size": 7748
+          "sha256": "d937bbf3c060b0275e083214bad01baeda4063cb8698244177a8db15de63f931",
+          "size": 7885
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-localisation-auditor.md",
@@ -1358,8 +1358,8 @@
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-repo-explorer.md",
-          "sha256": "f29fbc70d8b68cc7aea4af048cc0a5d289f06cec0a57ada6bbc45ffe7e24039e",
-          "size": 12677
+          "sha256": "74fe095a7bb2d1bb4683b1aec3f8aefaf37bb90660ea4faf78ccc35c90dad5b2",
+          "size": 12583
         },
         {
           "path": ".tools/clients/.qoder/agents/hoi4-scripted-system-architect.md",
@@ -1490,8 +1490,8 @@
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-feature-completion-auditor.md",
-          "sha256": "1c562eaf6eee5de296768b709efb3d3bd533ec5df438c83d5218ef951278de29",
-          "size": 6402
+          "sha256": "e74555cfdce48e128d0bfe638bfdbda1e6ccbf2736ce5abaa9718f36261ab524",
+          "size": 6508
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-focus-tree-auditor.md",
@@ -1510,8 +1510,8 @@
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-improvement-loop-planner.md",
-          "sha256": "a0440ad9f43d23bc04104db51c97864698d68d73a3cd91b3da64a1ef42d84b73",
-          "size": 7669
+          "sha256": "235c32e8ffe13dfad902965a164f128c1d167690b3e4745dae0a30bd1be4ed7a",
+          "size": 7806
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-localisation-auditor.md",
@@ -1525,8 +1525,8 @@
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-repo-explorer.md",
-          "sha256": "c4b04f356293abac7fa1939f1302827203cac4e30181bd99c47bd6cc4ffd2739",
-          "size": 12609
+          "sha256": "13ab6458ec16e1e02318431c667c37526417b19a14143d7391c44ac7320a8119",
+          "size": 12515
         },
         {
           "path": ".tools/clients/.opencode/agent/hoi4-scripted-system-architect.md",
@@ -6862,8 +6862,8 @@
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/references/planner-subagent.md",
-          "sha256": "d9db2ca17f6fbded373a2d97951b5e31f90f037ea470b6d0d55235a27199c51a",
-          "size": 2029
+          "sha256": "ef35147c82107f6a2cd64a4560945cddadc722bb2dbbde588647326a33e6b073",
+          "size": 2077
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/references/presentation-improvement.md",
@@ -6952,8 +6952,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "d396cf0efe4b13a76fee19d83d9be20d9b7bebf6319a1ed12bc457d02ff4ebad",
-          "size": 18192
+          "sha256": "86969d6017b2dd2c22e4e32a7834a91625c9642ea56760e741d3357b98aff514",
+          "size": 18212
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -7132,8 +7132,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/agent-roster.md",
-          "sha256": "7f0809ef3eb48ca5feddb562a2374396bbfc86e9cab92e1051f4aad0746e7be0",
-          "size": 6993
+          "sha256": "d54c87234c882b215a10584b6a92e665ada8ab4111369f699c7b1faa852c7314",
+          "size": 7017
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/asset-research-routing.md",
@@ -7152,8 +7152,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/read-only-plan-and-docs-agents.md",
-          "sha256": "cdcc7d62bdbce0be6fc631b1b231d8015c79d54a9280c135ab170154c8e30ba7",
-          "size": 3183
+          "sha256": "9bcfe216c51f9864addd26f1826373665ca6e34c13ce1d0c576c50891634ab18",
+          "size": 3333
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/spawn-gates.md",
@@ -7348,8 +7348,8 @@
         },
         {
           "path": ".claude/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "44da9cb0075c3cfd850c9cbb7452b11856de9a0a75c497ed627d290341d1b5a7",
-          "size": 6367
+          "sha256": "8d0148be0616780b5cec40a55bfc58ad5d56c052f9cfa39a82fb53f380ac3f71",
+          "size": 6473
         },
         {
           "path": ".claude/agents/hoi4-focus-tree-auditor.md",
@@ -7368,8 +7368,8 @@
         },
         {
           "path": ".claude/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "ab5e67d4aa310625efa3635d9532bf0d6ca038c73ec82d60bed9b048d758c8da",
-          "size": 7622
+          "sha256": "7c8da24725319aa75412a689d5d05c040863258d03cbf37471f24c57b7f9916d",
+          "size": 7759
         },
         {
           "path": ".claude/agents/hoi4-localisation-auditor.md",
@@ -7383,8 +7383,8 @@
         },
         {
           "path": ".claude/agents/hoi4-repo-explorer.md",
-          "sha256": "bac7859e46838f00041ea681e2401bfb4463ab37a333e6d1207bb78c4be156c0",
-          "size": 12575
+          "sha256": "c82293b2e9a1cd1b510ac99453a7025e876431f7e0437da5b6dac6ee1884b322",
+          "size": 12481
         },
         {
           "path": ".claude/agents/hoi4-scripted-system-architect.md",
@@ -7548,8 +7548,8 @@
         },
         {
           "path": ".codex/agents/hoi4_feature_completion_auditor.toml",
-          "sha256": "5f3bb11c36735ab44cd6a8443956fb562c9093fcc781d59e0ad4ce04c4d80d3f",
-          "size": 6606
+          "sha256": "aa270389c97fa8dc10470337d5750d7d3eac522bf236828a8b7ab3191d3308da",
+          "size": 6712
         },
         {
           "path": ".codex/agents/hoi4_focus_tree_auditor.toml",
@@ -7568,8 +7568,8 @@
         },
         {
           "path": ".codex/agents/hoi4_improvement_loop_planner.toml",
-          "sha256": "8f6530dc355923cddf608b96fb6ba06f6a73eb4953452b5c5ac7b238e3b9e4f7",
-          "size": 7837
+          "sha256": "c7da6ed3b2a04e1279aa045c665311743632ba5edf2e297d2ce152d4fe732d94",
+          "size": 7974
         },
         {
           "path": ".codex/agents/hoi4_localisation_auditor.toml",
@@ -7583,8 +7583,8 @@
         },
         {
           "path": ".codex/agents/hoi4_repo_explorer.toml",
-          "sha256": "640ac5caab89088452df5bed93ee0c40a3904556f030e5679f9bd0fd157fdffa",
-          "size": 12789
+          "sha256": "085da0e96e69b215b5a07c899591360d20dfebf08af7d791a0aa24beb1cab864",
+          "size": 12695
         },
         {
           "path": ".codex/agents/hoi4_scripted_system_architect.toml",
@@ -12396,8 +12396,8 @@
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/references/planner-subagent.md",
-          "sha256": "d9db2ca17f6fbded373a2d97951b5e31f90f037ea470b6d0d55235a27199c51a",
-          "size": 2029
+          "sha256": "ef35147c82107f6a2cd64a4560945cddadc722bb2dbbde588647326a33e6b073",
+          "size": 2077
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/references/presentation-improvement.md",
@@ -12486,8 +12486,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "d396cf0efe4b13a76fee19d83d9be20d9b7bebf6319a1ed12bc457d02ff4ebad",
-          "size": 18192
+          "sha256": "86969d6017b2dd2c22e4e32a7834a91625c9642ea56760e741d3357b98aff514",
+          "size": 18212
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -12666,8 +12666,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/agent-roster.md",
-          "sha256": "7f0809ef3eb48ca5feddb562a2374396bbfc86e9cab92e1051f4aad0746e7be0",
-          "size": 6993
+          "sha256": "d54c87234c882b215a10584b6a92e665ada8ab4111369f699c7b1faa852c7314",
+          "size": 7017
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/asset-research-routing.md",
@@ -12686,8 +12686,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/read-only-plan-and-docs-agents.md",
-          "sha256": "cdcc7d62bdbce0be6fc631b1b231d8015c79d54a9280c135ab170154c8e30ba7",
-          "size": 3183
+          "sha256": "9bcfe216c51f9864addd26f1826373665ca6e34c13ce1d0c576c50891634ab18",
+          "size": 3333
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/spawn-gates.md",
@@ -19094,8 +19094,8 @@
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "b777434edae40952a9e728d64308b4dcc51e14e997e213be9aa1a698d2750621",
-          "size": 6425
+          "sha256": "9a5ec023fc9ca07e7dc3218bad801f2d906ed51187c1b93caad96bd0a4c9b440",
+          "size": 6531
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-focus-tree-auditor.md",
@@ -19114,8 +19114,8 @@
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "39001f309f5f28f8368136eac94e689fecf39ccea8df8eebc398ff096bb65d61",
-          "size": 7690
+          "sha256": "a0b5b8cc19170d3cac919de28491829240ae688af590d522f40827b89b74f9cf",
+          "size": 7827
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-localisation-auditor.md",
@@ -19129,8 +19129,8 @@
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-repo-explorer.md",
-          "sha256": "844ec4629c34320a6b62bb2476a382c2432e7d1b3f0fdb1cd87412ad2ea71db4",
-          "size": 12619
+          "sha256": "929cd7fb0201d55524b986b9f33cacf6b1246d3b5d862522f61673237b0ff057",
+          "size": 12525
         },
         {
           "path": ".tools/clients/.gemini/agents/hoi4-scripted-system-architect.md",
@@ -19364,8 +19364,8 @@
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "b777434edae40952a9e728d64308b4dcc51e14e997e213be9aa1a698d2750621",
-          "size": 6425
+          "sha256": "9a5ec023fc9ca07e7dc3218bad801f2d906ed51187c1b93caad96bd0a4c9b440",
+          "size": 6531
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-focus-tree-auditor.md",
@@ -19384,8 +19384,8 @@
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "39001f309f5f28f8368136eac94e689fecf39ccea8df8eebc398ff096bb65d61",
-          "size": 7690
+          "sha256": "a0b5b8cc19170d3cac919de28491829240ae688af590d522f40827b89b74f9cf",
+          "size": 7827
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-localisation-auditor.md",
@@ -19399,8 +19399,8 @@
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-repo-explorer.md",
-          "sha256": "844ec4629c34320a6b62bb2476a382c2432e7d1b3f0fdb1cd87412ad2ea71db4",
-          "size": 12619
+          "sha256": "929cd7fb0201d55524b986b9f33cacf6b1246d3b5d862522f61673237b0ff057",
+          "size": 12525
         },
         {
           "path": ".tools/clients/.agents/agents/hoi4-scripted-system-architect.md",
@@ -19634,8 +19634,8 @@
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "1c562eaf6eee5de296768b709efb3d3bd533ec5df438c83d5218ef951278de29",
-          "size": 6402
+          "sha256": "e74555cfdce48e128d0bfe638bfdbda1e6ccbf2736ce5abaa9718f36261ab524",
+          "size": 6508
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-focus-tree-auditor.md",
@@ -19654,8 +19654,8 @@
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "a0440ad9f43d23bc04104db51c97864698d68d73a3cd91b3da64a1ef42d84b73",
-          "size": 7669
+          "sha256": "235c32e8ffe13dfad902965a164f128c1d167690b3e4745dae0a30bd1be4ed7a",
+          "size": 7806
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-localisation-auditor.md",
@@ -19669,8 +19669,8 @@
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-repo-explorer.md",
-          "sha256": "c4b04f356293abac7fa1939f1302827203cac4e30181bd99c47bd6cc4ffd2739",
-          "size": 12609
+          "sha256": "13ab6458ec16e1e02318431c667c37526417b19a14143d7391c44ac7320a8119",
+          "size": 12515
         },
         {
           "path": ".tools/clients/.kilo/agents/hoi4-scripted-system-architect.md",
@@ -19903,8 +19903,8 @@
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "b777434edae40952a9e728d64308b4dcc51e14e997e213be9aa1a698d2750621",
-          "size": 6425
+          "sha256": "9a5ec023fc9ca07e7dc3218bad801f2d906ed51187c1b93caad96bd0a4c9b440",
+          "size": 6531
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-focus-tree-auditor.md",
@@ -19923,8 +19923,8 @@
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "39001f309f5f28f8368136eac94e689fecf39ccea8df8eebc398ff096bb65d61",
-          "size": 7690
+          "sha256": "a0b5b8cc19170d3cac919de28491829240ae688af590d522f40827b89b74f9cf",
+          "size": 7827
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-localisation-auditor.md",
@@ -19938,8 +19938,8 @@
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-repo-explorer.md",
-          "sha256": "844ec4629c34320a6b62bb2476a382c2432e7d1b3f0fdb1cd87412ad2ea71db4",
-          "size": 12619
+          "sha256": "929cd7fb0201d55524b986b9f33cacf6b1246d3b5d862522f61673237b0ff057",
+          "size": 12525
         },
         {
           "path": ".tools/clients/.kiro/agents/hoi4-scripted-system-architect.md",
@@ -20172,8 +20172,8 @@
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "b777434edae40952a9e728d64308b4dcc51e14e997e213be9aa1a698d2750621",
-          "size": 6425
+          "sha256": "9a5ec023fc9ca07e7dc3218bad801f2d906ed51187c1b93caad96bd0a4c9b440",
+          "size": 6531
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-focus-tree-auditor.md",
@@ -20192,8 +20192,8 @@
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "39001f309f5f28f8368136eac94e689fecf39ccea8df8eebc398ff096bb65d61",
-          "size": 7690
+          "sha256": "a0b5b8cc19170d3cac919de28491829240ae688af590d522f40827b89b74f9cf",
+          "size": 7827
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-localisation-auditor.md",
@@ -20207,8 +20207,8 @@
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-repo-explorer.md",
-          "sha256": "844ec4629c34320a6b62bb2476a382c2432e7d1b3f0fdb1cd87412ad2ea71db4",
-          "size": 12619
+          "sha256": "929cd7fb0201d55524b986b9f33cacf6b1246d3b5d862522f61673237b0ff057",
+          "size": 12525
         },
         {
           "path": ".tools/clients/.qwen/agents/hoi4-scripted-system-architect.md",
@@ -20442,8 +20442,8 @@
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "b777434edae40952a9e728d64308b4dcc51e14e997e213be9aa1a698d2750621",
-          "size": 6425
+          "sha256": "9a5ec023fc9ca07e7dc3218bad801f2d906ed51187c1b93caad96bd0a4c9b440",
+          "size": 6531
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-focus-tree-auditor.md",
@@ -20462,8 +20462,8 @@
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "39001f309f5f28f8368136eac94e689fecf39ccea8df8eebc398ff096bb65d61",
-          "size": 7690
+          "sha256": "a0b5b8cc19170d3cac919de28491829240ae688af590d522f40827b89b74f9cf",
+          "size": 7827
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-localisation-auditor.md",
@@ -20477,8 +20477,8 @@
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-repo-explorer.md",
-          "sha256": "844ec4629c34320a6b62bb2476a382c2432e7d1b3f0fdb1cd87412ad2ea71db4",
-          "size": 12619
+          "sha256": "929cd7fb0201d55524b986b9f33cacf6b1246d3b5d862522f61673237b0ff057",
+          "size": 12525
         },
         {
           "path": ".tools/clients/.devin/agents/hoi4-scripted-system-architect.md",
@@ -20712,8 +20712,8 @@
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-feature-completion-auditor.md",
-          "sha256": "b777434edae40952a9e728d64308b4dcc51e14e997e213be9aa1a698d2750621",
-          "size": 6425
+          "sha256": "9a5ec023fc9ca07e7dc3218bad801f2d906ed51187c1b93caad96bd0a4c9b440",
+          "size": 6531
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-focus-tree-auditor.md",
@@ -20732,8 +20732,8 @@
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-improvement-loop-planner.md",
-          "sha256": "39001f309f5f28f8368136eac94e689fecf39ccea8df8eebc398ff096bb65d61",
-          "size": 7690
+          "sha256": "a0b5b8cc19170d3cac919de28491829240ae688af590d522f40827b89b74f9cf",
+          "size": 7827
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-localisation-auditor.md",
@@ -20747,8 +20747,8 @@
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-repo-explorer.md",
-          "sha256": "844ec4629c34320a6b62bb2476a382c2432e7d1b3f0fdb1cd87412ad2ea71db4",
-          "size": 12619
+          "sha256": "929cd7fb0201d55524b986b9f33cacf6b1246d3b5d862522f61673237b0ff057",
+          "size": 12525
         },
         {
           "path": ".tools/clients/.augment/agents/hoi4-scripted-system-architect.md",
@@ -25928,8 +25928,8 @@
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/references/planner-subagent.md",
-          "sha256": "d9db2ca17f6fbded373a2d97951b5e31f90f037ea470b6d0d55235a27199c51a",
-          "size": 2029
+          "sha256": "ef35147c82107f6a2cd64a4560945cddadc722bb2dbbde588647326a33e6b073",
+          "size": 2077
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/references/presentation-improvement.md",
@@ -26018,8 +26018,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "d396cf0efe4b13a76fee19d83d9be20d9b7bebf6319a1ed12bc457d02ff4ebad",
-          "size": 18192
+          "sha256": "86969d6017b2dd2c22e4e32a7834a91625c9642ea56760e741d3357b98aff514",
+          "size": 18212
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -26198,8 +26198,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/agent-roster.md",
-          "sha256": "7f0809ef3eb48ca5feddb562a2374396bbfc86e9cab92e1051f4aad0746e7be0",
-          "size": 6993
+          "sha256": "d54c87234c882b215a10584b6a92e665ada8ab4111369f699c7b1faa852c7314",
+          "size": 7017
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/asset-research-routing.md",
@@ -26218,8 +26218,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/read-only-plan-and-docs-agents.md",
-          "sha256": "cdcc7d62bdbce0be6fc631b1b231d8015c79d54a9280c135ab170154c8e30ba7",
-          "size": 3183
+          "sha256": "9bcfe216c51f9864addd26f1826373665ca6e34c13ce1d0c576c50891634ab18",
+          "size": 3333
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/spawn-gates.md",
@@ -31460,8 +31460,8 @@
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/references/planner-subagent.md",
-          "sha256": "d9db2ca17f6fbded373a2d97951b5e31f90f037ea470b6d0d55235a27199c51a",
-          "size": 2029
+          "sha256": "ef35147c82107f6a2cd64a4560945cddadc722bb2dbbde588647326a33e6b073",
+          "size": 2077
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/references/presentation-improvement.md",
@@ -31550,8 +31550,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "d396cf0efe4b13a76fee19d83d9be20d9b7bebf6319a1ed12bc457d02ff4ebad",
-          "size": 18192
+          "sha256": "86969d6017b2dd2c22e4e32a7834a91625c9642ea56760e741d3357b98aff514",
+          "size": 18212
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -31730,8 +31730,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/agent-roster.md",
-          "sha256": "7f0809ef3eb48ca5feddb562a2374396bbfc86e9cab92e1051f4aad0746e7be0",
-          "size": 6993
+          "sha256": "d54c87234c882b215a10584b6a92e665ada8ab4111369f699c7b1faa852c7314",
+          "size": 7017
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/asset-research-routing.md",
@@ -31750,8 +31750,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/read-only-plan-and-docs-agents.md",
-          "sha256": "cdcc7d62bdbce0be6fc631b1b231d8015c79d54a9280c135ab170154c8e30ba7",
-          "size": 3183
+          "sha256": "9bcfe216c51f9864addd26f1826373665ca6e34c13ce1d0c576c50891634ab18",
+          "size": 3333
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/spawn-gates.md",
@@ -36992,8 +36992,8 @@
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/references/planner-subagent.md",
-          "sha256": "d9db2ca17f6fbded373a2d97951b5e31f90f037ea470b6d0d55235a27199c51a",
-          "size": 2029
+          "sha256": "ef35147c82107f6a2cd64a4560945cddadc722bb2dbbde588647326a33e6b073",
+          "size": 2077
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/references/presentation-improvement.md",
@@ -37082,8 +37082,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/SKILL.md",
-          "sha256": "d396cf0efe4b13a76fee19d83d9be20d9b7bebf6319a1ed12bc457d02ff4ebad",
-          "size": 18192
+          "sha256": "86969d6017b2dd2c22e4e32a7834a91625c9642ea56760e741d3357b98aff514",
+          "size": 18212
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/canon-policy.md",
@@ -37262,8 +37262,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/agent-roster.md",
-          "sha256": "7f0809ef3eb48ca5feddb562a2374396bbfc86e9cab92e1051f4aad0746e7be0",
-          "size": 6993
+          "sha256": "d54c87234c882b215a10584b6a92e665ada8ab4111369f699c7b1faa852c7314",
+          "size": 7017
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/asset-research-routing.md",
@@ -37282,8 +37282,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/read-only-plan-and-docs-agents.md",
-          "sha256": "cdcc7d62bdbce0be6fc631b1b231d8015c79d54a9280c135ab170154c8e30ba7",
-          "size": 3183
+          "sha256": "9bcfe216c51f9864addd26f1826373665ca6e34c13ce1d0c576c50891634ab18",
+          "size": 3333
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/spawn-gates.md",
