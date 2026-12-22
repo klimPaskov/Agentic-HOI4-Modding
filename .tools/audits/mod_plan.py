@@ -48,6 +48,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -96,7 +97,9 @@ RULES: Dict[str, Dict[str, Any]] = {
 
 RESEARCH_TEMPLATE = """# Research
 
-Request: "{request}"
+Request, in the user's own words, oldest first:
+
+{request}
 
 Sources first, then the design. One line per source: `- [kind] what it shows and how this mod uses it (where: path, id or title)`.
 Kinds: vanilla (a precedent in the installed game, through the HOI4 MCP), mod (an approved reference mod), docs, history,
@@ -347,6 +350,7 @@ TURN = Path(".tmp/mod-gate/turn")
 # The building chat and the user's messages have their own file: a slow Stop hook that saves the gate state must not undo them.
 CHATS = Path(".tmp/mod-gate/chats.json")
 PROMPT_LIMIT = 40
+MESSAGE_LIMIT = 8000
 ACTIVE_MINUTES = 30
 MACHINE_BLOCK = re.compile(r"(?is)^\s*<(system-reminder|task-notification|local-command[\w-]*)\b[^>]*>.*?</\1>")
 
@@ -427,10 +431,14 @@ def claim_build(root: Path) -> None:
 		set_builder(root, chat_id())
 
 
-def record_prompt(root: Path, text: str, chat: str) -> None:
+def record_prompt(root: Path, text: str, chat: str, finished: bool = False) -> None:
 	"""Keep a user message: checkpoints, choices and amendments quote it. Each chat has its own limit, and a quoted message stays."""
 	def change(chats: Dict[str, Any]) -> None:
-		entry: Dict[str, Any] = {"at": now(), "text": text[:2000]}
+		entry: Dict[str, Any] = {"at": now(), "text": text[:MESSAGE_LIMIT]}
+		if finished:  # the next build's request starts with the first message after this build was finished
+			chats.setdefault("finished", entry["at"])
+		else:
+			chats.pop("finished", None)
 		if chat:
 			entry["session"] = chat
 			if builder_of(chats).get("session") == chat:
@@ -503,23 +511,46 @@ def own_prompts(rows: List[Dict[str, Any]], chat: str = "") -> List[Dict[str, An
 	return [row for row in rows if not chat or row.get("build") or row.get("session", chat) == chat]
 
 
+def clauses(text: str) -> List[str]:
+	"""The text's sentences and clauses in lower case: runs of letters, digits, spaces and apostrophes, in any script."""
+	kept = "".join(char if char.isalnum() or char.isspace() or char in "'\u2019" or unicodedata.category(char).startswith("M") else "\n"
+		for char in text.lower())
+	return [part for part in (" ".join(line.split()) for line in kept.split("\n")) if part]
+
+
+def quotes(words: str, text: str) -> bool:
+	"""Whether the words quote the message: all of it, one of its sentences or clauses, or at least three words in a row. A
+	single word out of the middle ("time" from "what time is it?") is no answer. A reply without letters, such as an emoji,
+	is quoted whole."""
+	wanted, said = clauses(words), clauses(text)
+	if not wanted:
+		return bool(words.strip()) and words.strip() == text.strip()
+	flat, message = " ".join(wanted), " ".join(said)
+	if len(flat.split()) >= 3:
+		return f" {flat} " in f" {message} "
+	return any(said[start:start + len(wanted)] == wanted for start in range(len(said)))
+
+
+def holds(words: str, text: str) -> bool:
+	"""Whether a recorded answer is still in the message. It is the looser check, so records of an older kit stay valid."""
+	wanted = normal(words)
+	return wanted in normal(text) if wanted else bool(words.strip()) and words.strip() == text.strip()
+
+
 def recorded_prompts(root: Path) -> List[str]:
 	return [str(row.get("text", "")) for row in rows_of(read_chats(root))]
 
 
 def said_by_user(root: Path, words: str) -> bool:
-	wanted = normal(words)
-	return bool(wanted) and any(wanted in normal(text) for text in recorded_prompts(root))
+	return any(holds(words, text) for text in recorded_prompts(root))
 
 
 def said_here(root: Path, words: str, since: str = "") -> bool:
 	"""Check the words of a new record against the messages that can answer the build, and keep the quoted message for good."""
-	wanted = normal(words)
-
 	def matches(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-		return [row for row in own_prompts(rows) if wanted in normal(str(row.get("text", ""))) and str(row.get("at", "")) >= since]
+		return [row for row in own_prompts(rows) if quotes(words, str(row.get("text", ""))) and str(row.get("at", "")) >= since]
 
-	if not wanted or not matches(rows_of(read_chats(root))):
+	if not matches(rows_of(read_chats(root))):
 		return False
 
 	def change(chats: Dict[str, Any]) -> None:
@@ -600,8 +631,7 @@ def checkpoint_entry(ledger: Dict[str, Any], name: str) -> Dict[str, Any]:
 
 
 def said_after(root: Path, words: str, since: str) -> bool:
-	wanted = normal(words)
-	return bool(wanted) and any(wanted in normal(str(row.get("text", ""))) and str(row.get("at", "")) >= since
+	return any(holds(words, str(row.get("text", ""))) and str(row.get("at", "")) >= since
 		for row in rows_of(read_chats(root)))
 
 
@@ -686,7 +716,7 @@ def checkpoint(root: Path, name: str, shown: str, said: str) -> int:
 		print(f"plan: checkpoint `{name}` has no recorded stop; run `plan --checkpoint {name} --shown \"<what you showed>\"` and end the turn first")
 		return 1
 	if not said_here(root, said, str(stop.get("at", ""))):
-		print("plan: the --user-said words are not in a message the user sent after the stop; quote their reply exactly")
+		print("plan: the --user-said words are not in a message the user sent after the stop; quote their reply exactly, a whole sentence of it")
 		return 1
 	entries[name]["reply"] = {"user_said": said, "at": now()}
 	save_json(path, ledger)
@@ -866,6 +896,16 @@ def write_if_missing(path: Path, text: str) -> bool:
 	return True
 
 
+def request_text(root: Path) -> str:
+	"""What the user asked for since the last build was finished, as quoted lines: the first message in full, because the last
+	one may be only "use your suggestions", then the newest ones."""
+	chats = read_chats(root)
+	rows = [row for row in own_prompts(rows_of(chats)) if str(row.get("at", "")) >= str(chats.get("request_from", ""))]
+	rows = rows if len(rows) <= 9 else [rows[0], *rows[-8:]]
+	texts = [str(row.get("text", "")).strip() for row in rows]
+	return "\n\n".join("\n".join(f"> {line}".rstrip() for line in text.splitlines()) for text in texts if text) or "> the user's request"
+
+
 def start(root: Path, kind: str, name: str, request: str) -> int:
 	path = root / LEDGER
 	ledger = load_json(path)
@@ -876,7 +916,6 @@ def start(root: Path, kind: str, name: str, request: str) -> int:
 		print(f"{LEDGER.as_posix()} is `{ledger.get('state')}`; archive a finished ledger first (`check.py gate --archive`)")
 		return 1
 	state = load_json(root / STATE) or {}
-	prompts = recorded_prompts(root)
 	ledger = ledger or {"schema": "hoi4-mod-ledger/1", "mod": name, "state": "planning", "features": []}
 	scope = ledger.setdefault("scope", {})
 	scope["kind"] = kind
@@ -889,8 +928,7 @@ def start(root: Path, kind: str, name: str, request: str) -> int:
 		planning["autonomy"] = pending
 	save_json(path, ledger)
 	set_builder(root, chat_id())
-	quoted = prompts[-1] if prompts else "the user's request"
-	made = [str(item.as_posix()) for item, text in ((RESEARCH, RESEARCH_TEMPLATE.format(request=quoted.replace('"', "'")[:300])),
+	made = [str(item.as_posix()) for item, text in ((RESEARCH, RESEARCH_TEMPLATE.format(request=request_text(root))),
 		(DIRECTIONS, DIRECTIONS_TEMPLATE), (VISION, VISION_TEMPLATE)) if write_if_missing(root / item, text)]
 	level, origin = resolve_level(ledger, state)
 	print(f"Planning started ({tier_of(ledger)} round). Wrote: {', '.join(made) or 'nothing new'}.")

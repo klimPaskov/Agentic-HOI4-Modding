@@ -585,8 +585,8 @@ def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int
 	verified = False
 	if prompts:
 		later = [item for item in mod_plan.own_prompts(prompts) if str(item.get("at", "")) >= str(proposal.get("at", ""))]
-		if not any(norm_text(said) in norm_text(item.get("text", "")) for item in later):
-			print("gate: the quoted words are not in any user message sent after the question; quote the user's actual answer, "
+		if not any(mod_plan.quotes(said, str(item.get("text", ""))) for item in later):
+			print("gate: the quoted words are not in any user message sent after the question; quote a whole sentence of the user's actual answer, "
 				"and ask the question first if they have not answered it")
 			return 1
 		verified = True
@@ -832,6 +832,12 @@ def mod_script_list(root: Path) -> Optional[Path]:
 	return target
 
 
+# The kit's own folders (`.tools`, `.claude`, the other clients' folders, the wiki snapshot). A fault there is reported and never
+# stops a mod, because the mod's agent did not make it and must not patch the kit to get past the gate.
+KIT_FILE = re.compile(r"^(?:\./|\.\\)?(?:\.[A-Za-z][\w-]*|hoi4_wiki)[/\\]")
+KIT_FAULT = 1000  # no program ends with this code
+
+
 def run_check_py(root: Path, arguments: Sequence[str], timeout: int, tool: str = "check.py") -> Tuple[int, List[str]]:
 	"""Run `check.py` (or another `.tools` script) and return its exit code and its last error lines (2 also when it times out)."""
 	command = [sys.executable, "-B", str(root / ".tools" / tool), *arguments]
@@ -842,7 +848,10 @@ def run_check_py(root: Path, arguments: Sequence[str], timeout: int, tool: str =
 		return 2, [f"timed out after {timeout} s"]
 	lines = [line for line in (completed.stdout + completed.stderr).splitlines() if line.strip()]
 	if completed.returncode == 1:
-		lines = [line for line in lines if ": error " in line] or lines
+		errors = [line for line in lines if ": error " in line]
+		if errors and all(KIT_FILE.match(line) for line in errors):
+			return KIT_FAULT, errors[-20:]
+		lines = [line for line in errors if not KIT_FILE.match(line)] or lines
 	return completed.returncode, lines[-20:]
 
 
@@ -868,6 +877,9 @@ def static_checks(root: Path, final: bool, state: Dict[str, Any], mark: str) -> 
 		label = ("check.py " if tool == "check.py" else f".tools/{tool} ") + " ".join(arguments)
 		if code == 1:
 			problems.append(f"{label} found errors:\n  " + "\n  ".join(lines))
+		elif code == KIT_FAULT:
+			notes.append(f"{label} found errors only in the kit's own files. They do not stop this mod; tell the user, or report them with "
+				"`.tools/report_fault.py`:\n  " + "\n  ".join(lines))
 		elif code != 0:
 			notes.append(f"{label} could not run here, which limits what was verified: {' | '.join(lines[-3:])}")
 	return problems, notes
@@ -1547,7 +1559,7 @@ def hook_session_start(root: Path, payload: Optional[Dict[str, Any]] = None) -> 
 
 
 def archive(root: Path) -> int:
-	"""Move a finished ledger and its progress log to `docs/mod/history/<date>-<slug>/`, so the next big request starts clean."""
+	"""Move a finished ledger, its progress log and its planning files to `docs/mod/history/<date>-<slug>/`, so the next big request starts clean."""
 	ledger, error = load_ledger(root)
 	if error or ledger is None:
 		print(error or f"{LEDGER.as_posix()} does not exist; nothing to archive")
@@ -1565,7 +1577,13 @@ def archive(root: Path) -> int:
 		target = root / HISTORY / f"{datetime.now(timezone.utc):%Y%m%d}-{slug}-{count}"
 	target.mkdir(parents=True)
 	mod_plan.set_builder(root, "")
-	for source in (root / LEDGER, root / PROGRESS, root / LOCK):
+
+	def next_request(chats: Dict[str, Any]) -> None:
+		chats["request_from"] = chats.pop("finished", None) or now()
+
+	mod_plan.change_chats(root, next_request)
+	planned = (mod_plan.RESEARCH, mod_plan.DIRECTIONS, mod_plan.VISION) if isinstance(ledger.get("planning"), dict) else ()
+	for source in (root / name for name in (LEDGER, PROGRESS, LOCK, *planned)):
 		if source.is_file():
 			source.replace(target / source.name)
 	print(f"gate: archived the finished ledger to {target.relative_to(root).as_posix()}/")
@@ -1650,8 +1668,8 @@ def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 			mod_plan.record_prompt(root, text, chat)
 	if ledger is None:
 		return 0
-	if text and ledger.get("state") == "building":
-		mod_plan.record_prompt(root, text, chat)  # before the question is cleared, so a failed write never loses the answer
+	if text and ledger.get("state") in ("building", "complete"):
+		mod_plan.record_prompt(root, text, chat, finished=ledger.get("state") == "complete")  # before the question is cleared, so a failed write never loses the answer
 	if ledger.pop("awaiting_user", None) is not None:
 		save_ledger(root, ledger)
 	state = load_state(root)
@@ -1750,6 +1768,8 @@ def report(root: Path) -> int:
 	clean = "the checks are clean"
 	if any("could not run" in note for note in gate.notes):
 		clean = "the checks that ran found no errors; the ones noted above did not run"
+	elif any("own files" in note for note in gate.notes):
+		clean = "the checks found no errors in the mod; the errors in the kit's own files are noted above"
 	print(f"gate: {len(gate.problems)} problem(s)" if gate.problems else f"gate: every feature passed with evidence and {clean}")
 	return 1 if gate.problems else 0
 

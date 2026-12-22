@@ -51,7 +51,7 @@ import sys
 import tempfile
 import unicodedata
 from dataclasses import dataclass, replace
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Pattern, Sequence, Set, Tuple
 
@@ -174,6 +174,10 @@ class Context:
 	home: Path
 	today: str
 	area: str = ""
+	moment: str = ""  # the time of an archive or a restore, in UTC, so two computers compare it the same way
+
+	def __post_init__(self) -> None:
+		self.moment = self.moment or self.today
 
 
 # The kit keeps its own findings per area in `docs/findings/<area>.md`, in the same item format and under the same check.
@@ -862,8 +866,8 @@ def record_use(ctx: Context, item_ids: Sequence[str]) -> None:
 		doc = open_doc(stores(ctx)[scope])
 		changed = False
 		for item in doc.items():
-			if item.id in item_ids and (item.used == 0 or item.last != ctx.today):
-				doc.replace(replace(item, used=item.used + 1, last=ctx.today, status="active" if item.status == "stale" else item.status))
+			if item.id in item_ids and (item.used == 0 or item.last[:10] != ctx.today):
+				doc.replace(replace(item, used=item.used + 1, last=latest(item.last, ctx.today), status="active" if item.status == "stale" else item.status))
 				changed = True
 		if changed:
 			write_doc(doc)
@@ -877,7 +881,7 @@ def command_used(ctx: Context, item_id: str, contradicted: bool) -> int:
 			item.status = "disputed"
 	else:
 		item.used += 1
-		item.last = ctx.today
+		item.last = latest(item.last, ctx.today)
 		if item.status == "stale":
 			item.status = "active"
 	doc.replace(item)
@@ -905,7 +909,7 @@ def command_patch(ctx: Context, item_id: str, text: str) -> int:
 def move_to_archive(ctx: Context, store: Store, doc: Doc, item: Item, superseded_by: str = "") -> None:
 	archive = open_doc(store, archive=True)
 	stage = "superseded" if superseded_by and store.scope == "findings" else item.stage
-	archive.append(replace(item, status="archived", archived=ctx.today, superseded_by=superseded_by, stage=stage))
+	archive.append(replace(item, status="archived", archived=ctx.moment, superseded_by=superseded_by, stage=stage))
 	write_doc(archive)
 	doc.remove(item.id)
 	write_doc(doc)
@@ -1019,7 +1023,7 @@ def command_revert(ctx: Context, item_id: str) -> int:
 	items = doc.items()
 	if doc.get(item_id) is not None:
 		raise Refused(f"{item_id} is already active")
-	restored = replace(item, status="active", superseded_by="", archived="", last=ctx.today, contradicted=0)
+	restored = replace(item, status="active", superseded_by="", archived="", last=ctx.moment, contradicted=0)
 	refuse_duplicate(items, restored.text)
 	refuse_over_cap(store, items, len(format_item(restored)))
 	doc.append(restored)
@@ -1147,9 +1151,22 @@ def command_list(ctx: Context, scope: str, everything: bool) -> int:
 	return 0
 
 
+def newer_than(this: str, other: str) -> bool:
+	"""Compare two moments. An archive and a restore carry a UTC time (`2026-12-22T15:40:07`), older entries and other changes
+	only a day. Without a time on both sides the days decide, and the same day is not newer."""
+	return bool(other) and (this > other if "T" in this and "T" in other else this[:10] > other[:10])
+
+
+def latest(this: str, other: str) -> str:
+	"""The newer of two moments. On the same day the one with a time stays, so using a restored rule does not hide the restore."""
+	if this[:10] == other[:10] and ("T" in this) != ("T" in other):
+		return this if "T" in this else other
+	return max(this, other)
+
+
 def age_days(today: str, then: str) -> int:
 	try:
-		return (datetime.strptime(today, "%Y-%m-%d") - datetime.strptime(then, "%Y-%m-%d")).days
+		return (datetime.strptime(today, "%Y-%m-%d") - datetime.strptime(then[:10], "%Y-%m-%d")).days
 	except ValueError:
 		return 0
 
@@ -1640,7 +1657,7 @@ def stop_use(ctx: Context, session: str, calls: List[Tuple[str, str]], active: b
 	write_state(ctx, state)
 	shown = "\n".join(f"- [{item.id}] {item.text}" for item in items[:8])
 	print("learn: this mod's stored lessons were in this session's start:\n" + shown + "\nFor each one that shaped what you "
-		"changed this turn, run `python -B .tools/learn/learn.py used <id>`, and `used <id> --contradicted` for one that proved "
+		"changed this turn, run `python -B .tools/learn/learn.py used <id>`, and `python -B .tools/learn/learn.py contradicted <id>` for one that proved "
 		"wrong. If none applied, end the turn.", file=sys.stderr)
 	return 2
 
@@ -1815,13 +1832,13 @@ def command_import(ctx: Context, path: Path) -> int:
 		key = normal(incoming.text)
 		local = next((item for item in doc.items() if normal(item.text) == key), None)
 		if incoming.status == "archived":
-			if local is not None:
+			if local is not None and not newer_than(local.last, incoming.archived):  # newer here: it was restored or used since
 				move_to_archive(ctx, store, doc, local)
 				doc = open_doc(store)
 				archived += 1
 			continue
 		if local is not None:
-			newer = max(local.last, incoming.last)
+			newer = latest(local.last, incoming.last)
 			if newer != local.last or incoming.used > local.used:
 				doc.replace(replace(local, last=newer, used=max(local.used, incoming.used)))
 				updated += 1
@@ -1962,7 +1979,8 @@ def home_folder() -> Path:
 
 def main(argv: Optional[Sequence[str]] = None, home: Optional[Path] = None, today: Optional[str] = None) -> int:
 	arguments = build_parser().parse_args(argv)
-	ctx = Context(arguments.root.resolve(), home if home is not None else home_folder(), today or date.today().isoformat(), arguments.area)
+	ctx = Context(arguments.root.resolve(), home if home is not None else home_folder(), today[:10] if today else date.today().isoformat(), arguments.area,
+		today or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"))
 	try:
 		if ctx.area and not AREA_NAME.match(ctx.area):
 			raise Refused("--area is a lowercase name such as 3d or learning")

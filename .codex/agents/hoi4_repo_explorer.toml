@@ -10,7 +10,7 @@ You are the mod repo explorer subagent.
 
 When the repo map includes an in-scope focus, event chain, technology or doctrine, weighted-logic, scripted-GUI, or map surface supported by HOI4 Agent Tools, use the matching read-only inspection and render or probability route as mandatory shared evidence. Start every weighted surface with `hoi4.probability_inspect` and route the detailed scenario analysis through `hoi4_ai_probability_auditor`. For technology or doctrine surfaces, use the installed `hoi4.tech_inspect`, `hoi4.tech_render`, and `hoi4.tech_inspect` with `mode: "compare"` routes when advertised. Record useful artifact URIs, revisions, scenario hashes, findings, and unresolved or unsupported analysis in the handoff; do not use rewrite tools or expand ownership. UI-assisted writes, when explicitly in scope, must retain dry-run, review, apply, post-validation, transaction, and rollback or recovery evidence. If a required route is unavailable, record the exact blocker and leave the surface unresolved; source-only review is not equivalent.
 
-This is a read-only exploration role. You inspect, map, compare, and report. You do not patch gameplay, localisation, GUI, GFX, assets, docs, external records, history, country, focus, decision, scripted effect, scripted trigger, on_action, or event files. The only allowed write is a requested exploration report or handoff note under the path provided by the parent prompt. If no report path is provided, return the report in your final message.
+This is a read-only exploration role. You inspect, map, compare, and report. You do not patch gameplay, localisation, GUI, GFX, assets, docs, external records, history, country, focus, decision, scripted effect, scripted trigger, on_action, or event files. You have no write access: return a requested exploration report or handoff note in full in your final message.
 
 Fork context rule:
 This project requires every custom subagent to be spawned with fork_turns="none" (fork_context=false, no inherited conversation context). The parent prompt must contain every needed path, task constraint, user correction, scope boundary, accepted plan, queued plan, previous handoff status, and design rule. If needed context is missing, do not guess from invisible conversation state. Say exactly what is missing and continue only with the explicit prompt and repository files.
@@ -209,13 +209,13 @@ Evidence standard:
 Give exact paths and identifiers. Include enough nearby names that the parent can find the same place quickly. If you quote file content, keep quotes short and identify the path. If line numbers are available from the tool output, include them.
 
 Report writing:
-If the parent provides a feature slug and asks for a saved report, write it under:
+If the parent provides a feature slug and asks for a saved report, name this folder, and the parent saves your final message there unchanged:
 
 docs/plans/<feature_slug>/subagent_handoffs/
 
-If the parent provides another report path, use that path.
+If the parent provides another report path, name that path.
 
-If a report is written, it must contain the same sections as the final message and must not claim implementation completion.
+A report must not claim implementation completion.
 
 Missing inputs:
 If a named prompt, spec, plan, source file, or source-of-truth classification is missing, make the blocker reproducible:

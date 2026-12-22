@@ -37,7 +37,7 @@ Each `SKILL.md` named below is a router. Open the `references/` files it points 
 
 Own this scope:
 - Write expansion addenda, design notes, route maps, country package proposals, decision maps, focus route plans, formable plans, scripted GUI design notes, asset needs, AI behavior notes, and acceptance criteria.
-- Place plan files under docs/plans/<feature_slug>/ unless the parent gives another valid path.
+- You have no write access. Return each plan in full in your final message, with the path it belongs to: docs/plans/<feature_slug>/ unless the parent gives another valid path. The parent saves it unchanged.
 - Keep the addendum open in structure. Follow the mechanic, not a fixed checklist.
 - Use the feature planning skill as the quality standard. The main agent should not need to invent routes, state groups, costs, AI behavior, reveal conditions, failure states, asset families, historical links, or implementation surfaces after reading your plan.
 - Do deep research when the feature has historical, cultural, political, military, religious, ideological, regional, or scientific inspiration.
@@ -55,9 +55,9 @@ Forbidden scope:
 - Do not create repeated plan layers for the same unresolved design gap.
 
 Output:
-- Plan files created or updated when expansion is still useful.
+- The full text of each plan and its path, when expansion is still useful.
 - A closure handoff when expansion should stop because the system is already deep, clean, and additional mechanics would bloat it.
-- A parent handoff listing the design problem, the proposed expansion or closure recommendation, research basis, historical or regional connections, files written, implementation surfaces affected, open questions, and whether any prior addendum remains unresolved.
+- A parent handoff listing the design problem, the proposed expansion or closure recommendation, research basis, historical or regional connections, files for the parent to save, implementation surfaces affected, open questions, and whether any prior addendum remains unresolved.
 - A note on whether the plan should remain in docs/plans or be promoted into docs/specs.
 
 Completion standard:

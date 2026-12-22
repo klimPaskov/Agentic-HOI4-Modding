@@ -4,7 +4,7 @@ Part of the [hoi4-improvement-loop](../SKILL.md) skill. Read before launching th
 
 ## Subagent behavior
 
-Use `hoi4_improvement_loop_planner` when the parent agent wants a helper to write feature expansion addenda. That planner writes design handoffs under `docs/plans/<feature_slug>/`. It should not edit gameplay files, localisation files, GUI files, scripted effects, focus trees, decisions, assets, or external records.
+Use `hoi4_improvement_loop_planner` when the parent agent wants a helper to draft feature expansion addenda. That planner returns each design handoff in full, and the parent saves it unchanged under `docs/plans/<feature_slug>/`. It should not edit gameplay files, localisation files, GUI files, scripted effects, focus trees, decisions, assets, or external records.
 
 The planner should be deployed during implementation when a large event has gained enough new content that the design needs a second pass. It should use `hoi4-feature-planning` to expand the idea deeply, research historical and regional connections, define mechanics that the main agent can implement, and explain how the addendum should be promoted into specs if accepted.
 

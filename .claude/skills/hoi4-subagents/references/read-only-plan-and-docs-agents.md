@@ -10,16 +10,16 @@ These agents do not patch gameplay files:
 - `hoi4_feature_completion_auditor`
 - `hoi4_ai_probability_auditor`
 
-They may write reports only when a report path is provided or obvious from the task.
+They have no write access. They return a report in full in their final message, and the parent saves it unchanged when a report path is provided or obvious from the task.
 
 Some runtimes refuse report-file writes from subagents. Ask every read-only or audit subagent to return its complete findings inline as well, and allow scratch helper files only for intermediate data such as scan outputs or range lists that the parent can read afterwards.
 Audit and patch-capable roles run `python -B .tools/check.py quick --paths <their changed or audited files>` before reporting, list its errors and warnings by rule id, and state that a passing run covers only the properties its checks name (`AGENTS.md` section 4a); delegation prompts name this step.
 
 ### Plan-only agents
 
-`hoi4_improvement_loop_planner` writes feature expansion specs, improvement addenda, deep research notes, historical connection notes, and implementation handoffs. It does not edit gameplay, localisation, GUI, scripted effects, focus trees, decisions, assets, external tabular data files, workbooks, or country files.
+`hoi4_improvement_loop_planner` drafts feature expansion specs, improvement addenda, deep research notes, historical connection notes, and implementation handoffs. It does not edit gameplay, localisation, GUI, scripted effects, focus trees, decisions, assets, external tabular data files, workbooks, or country files.
 
-When an event mechanic needs more depth, new branches, new countries, a new formable suite, a new scripted GUI system, deeper regional logic, historical anchors, or a larger route redesign, the planner writes a plan under `docs/plans/<feature_slug>/`. The main agent decides what to implement.
+When an event mechanic needs more depth, new branches, new countries, a new formable suite, a new scripted GUI system, deeper regional logic, historical anchors, or a larger route redesign, the planner returns the full plan in its final message, and the parent saves it unchanged under `docs/plans/<feature_slug>/`. The main agent decides what to implement.
 
 The parent should use this planner after a meaningful implementation tranche, not after every small patch. Do not spawn it again for the same feature until its previous addendum has been implemented, folded into specs, queued with a reason, or rejected with a reason.
 

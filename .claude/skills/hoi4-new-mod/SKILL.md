@@ -42,7 +42,7 @@ The workflow is the same; each step takes only what the request needs:
 - **Material.** The mod's files, `canon.md` and earlier `docs/mod/` files are established material: read them first and never ask what they answer (setting, era, tone, art style, naming). Without a `canon.md`, write one from the mod's own files, marking what exists as established.
 - **Brief.** A half-page request brief in `docs/mod/requests/<slug>.md`: what is added, where it fits in the existing mod, the build plan. The mod's `brief.md` stays as it is.
 - **Consultation.** Ask only the questions of `references/mod-consultation.md` that the request leaves open and the files do not answer, in one message with suggestions.
-- **Ledger.** `scope.kind` is `addition` and `scope.request` is the slug; `scope.surfaces` lists only the surfaces the request touches, and one phase (the part that works on its own) is enough unless the request is large. If a finished ledger is still in `docs/mod/`, run `python -B .tools/check.py gate --archive` first: it moves the finished ledger and its progress log to `docs/mod/history/`.
+- **Ledger.** `scope.kind` is `addition` and `scope.request` is the slug; `scope.surfaces` lists only the surfaces the request touches, and one phase (the part that works on its own) is enough unless the request is large. If a finished ledger is still in `docs/mod/`, run `python -B .tools/check.py gate --archive` first: it moves the finished ledger, its progress log and its planning files to `docs/mod/history/`.
 - **Art.** Run the style round only when the addition needs a style the mod does not have; otherwise match the existing art.
 - **Gate.** The same gate decides when the request is done. Everything else in the mod stays untouched.
 

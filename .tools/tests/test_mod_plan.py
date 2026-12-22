@@ -497,6 +497,62 @@ class PlanTest(unittest.TestCase):
 		with self.in_chat("C"):
 			self.assertFalse(mod_plan.said_here(self.root, "never said this"))
 
+	def test_a_word_out_of_a_message_is_no_answer(self):
+		self.two_chats()
+		self.hook("prompt", "A", "what time is it?")
+		with self.in_chat("A"):
+			self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", "time")[0], 1)
+			self.hook("prompt", "A", "Yes, but call it Kessmark and keep the oath.")
+			for words, code in (("mark", 1), ("oath", 1), ("Yes", 0), ("keep the oath", 0)):
+				self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", words)[0], code, words)
+
+	def test_short_answers_in_any_script_count(self):
+		for message, words in (("\U0001F44D", "\U0001F44D"), ("+", "+"), ("ok", "OK"), ("1) option b", "option b"), ("**Go ahead**!", "Go ahead"),
+				("Yes \u2014 go ahead", "go ahead"), ("yes (go ahead)", "go ahead"), ("_ok_", "ok"), ("\u597d\u7684\uff0c\u8bf7\u7ee7\u7eed", "\u597d\u7684"),
+				("\u0434\u0430, \u0441\u0442\u0440\u043e\u0439", "\u0434\u0430"), ("Yes, go.\nThanks", "yes, go"), ("don't stop", "don't stop")):
+			self.assertTrue(mod_plan.quotes(words, message), message)
+			self.assertTrue(mod_plan.holds(words, message), message)
+		for message, words in (("what time is it?", "time"), ("not approved", "approved"), ("\U0001F44D", "\U0001F44E"), ("go on", ""), ("notable", "no")):
+			self.assertFalse(mod_plan.quotes(words, message), message)
+
+	def test_an_emoji_passes_a_checkpoint(self):
+		self.two_chats()
+		self.hook("prompt", "A", "\U0001F44D")
+		with self.in_chat("A"):
+			self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", "\U0001F44D")[0], 0)
+		self.assertTrue(mod_plan.checkpoint_done(self.root, self.ledger(), "concept"))
+
+	def test_the_next_build_gets_its_own_request_and_planning_files(self):
+		self.two_chats()
+		self.hook("prompt", "A", "Concept approved")
+		self.write("docs/mod/research.md", "# Research\n\nold research\n")
+		ledger = self.ledger()
+		ledger["state"] = "complete"
+		(self.root / mod_plan.LEDGER).write_text(json.dumps(ledger), encoding="utf-8")
+		self.hook("prompt", "A", "Now add a naval treaty system with three tiers.")
+		self.hook("prompt", "A", "use your suggestions")
+		with self.in_chat("A"):
+			self.assertEqual(self.gate("--archive")[0], 0)
+			self.assertFalse((self.root / "docs/mod/vision.md").exists(), "the next build writes its own pillars")
+			self.assertEqual(self.plan("--start", "addition", "--request", "naval-treaty")[0], 0)
+		text = (self.root / mod_plan.RESEARCH).read_text(encoding="utf-8")
+		self.assertIn("naval treaty system with three tiers.", text)
+		self.assertNotIn("Concept approved", text)
+		self.assertNotIn("old research", text)
+		self.assertEqual(len(list((self.root / "docs/mod/history").glob("*/research.md"))), 1)
+
+	def test_research_keeps_the_first_wish_and_starts_again_after_an_archive(self):
+		wish = "Make me a mountain league.\nIt has an oath mechanic, " + "and a long history, " * 40 + "and no monarchy."
+		self.hook("prompt", "A", wish)
+		self.hook("prompt", "A", "use your suggestions")
+		with self.in_chat("A"):
+			self.assertEqual(self.plan("--start", "mod")[0], 0)
+		text = (self.root / mod_plan.RESEARCH).read_text(encoding="utf-8")
+		self.assertIn("and no monarchy.", text)
+		self.assertLess(text.index("mountain league"), text.index("use your suggestions"))
+		mod_plan.change_chats(self.root, lambda chats: chats.update(request_from="2999-01-01"))
+		self.assertNotIn("mountain league", mod_plan.request_text(self.root))
+
 	def test_resume_and_pause_belong_to_the_building_chat(self):
 		self.two_chats()
 		with self.in_chat("B"):

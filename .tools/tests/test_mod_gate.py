@@ -469,6 +469,25 @@ class GateTest(unittest.TestCase):
 		calls = (self.root / ".tmp" / "check_calls.txt").read_text(encoding="utf-8")
 		self.assertIn("full --only localisation asset-wiring script-rules load-rules gui-rules", calls)
 
+	def test_a_fault_in_the_kits_own_files_is_reported_and_stops_nothing(self):
+		self.write("docs/evidence.md", "ok")
+		self.ledger([feature("country", passes=True, evidence=["docs/evidence.md"])])
+		kit, mod = ".tools/audits/x.py:3: error QUALITY broken", "events/t.txt:1: error LOAD broken"
+		for lines, stops in (((kit,), False), ((kit, mod), True)):
+			done = mod_gate.subprocess.CompletedProcess([], 1, "\n".join(lines) + "\n", "")
+			with unittest.mock.patch.object(mod_gate.subprocess, "run", return_value=done):
+				problems, notes = mod_gate.static_checks(self.root, False, {}, "m")
+			self.assertEqual(bool(problems), stops)
+			self.assertEqual(any("own files" in note for note in notes), not stops)
+			self.assertNotIn("x.py", " ".join(problems))
+		self.write(".tools/check.py", FAKE_CHECK.replace("events/x.txt:3", ".tools/x.py:3"))
+		self.set_check_exit(1)
+		self.run_main("--ready")
+		code, out = self.run_main()[:2]
+		self.assertEqual(code, 0, out)
+		self.assertIn("noted above", out)
+		self.assertNotIn("the checks are clean", out)
+
 	def test_the_offline_load_check_validates_every_mod_script(self):
 		self.write("docs/evidence.md", "ok")
 		self.write("common/national_focus/t.txt", "focus_tree = { }")
