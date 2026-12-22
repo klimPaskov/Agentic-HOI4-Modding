@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -56,6 +57,26 @@ class LiveBootstrapContractTests(unittest.TestCase):
         self.assertTrue(bootstrap.RELEASE_URL.endswith(f"hoi4-live-tools-{bootstrap.RELEASE_VERSION}.zip"))
         self.assertTrue(bootstrap.host_allowed(bootstrap.RELEASE_URL))
         self.assertGreater(bootstrap.RELEASE_SIZE, 0)
+
+    def test_the_pinned_release_passes_this_scripts_own_limits(self) -> None:
+        """Opens the real archive. Comparing the pinned numbers alone let 1.5.0 through, which the script then refused."""
+        with tempfile.TemporaryDirectory() as folder:
+            archive = Path(folder) / "release.zip"
+            try:
+                bootstrap.download(archive)
+            except bootstrap.BootstrapError as exc:
+                if os.environ.get("CI"):
+                    raise
+                self.skipTest(f"the pinned release cannot be downloaded here: {exc}")
+            bootstrap.verify_archive(archive)
+            with zipfile.ZipFile(archive) as bundle:
+                members = bundle.infolist()
+            installer = bootstrap.safe_extract(archive, Path(folder) / "release")
+            self.assertTrue(installer.is_file())
+            # Half of each limit stays free, so the next releases fit too.
+            self.assertLess(len(members), bootstrap.MAX_MEMBERS // 2)
+            self.assertLess(max(member.file_size for member in members), bootstrap.MAX_MEMBER_BYTES // 2)
+            self.assertLess(sum(member.file_size for member in members), bootstrap.MAX_TOTAL_BYTES * 3 // 4)
 
     def test_workflow_component_depends_on_the_bootstrap_and_the_skill_exists(self) -> None:
         data = manifest()
