@@ -45,7 +45,8 @@ Checks (rule ids and levels are defined by each tool; see `.tools/lib/report.py`
                    base-game file, a tag or state ID named without need, a vanilla ideology outside an adapter, a fixed grant
 - gui-rules        `audits/audit_gui_rules.py`             interface engine rules a render does not show: a text box
                    with an extended scrollbar, quoted lower-case words, the event window's Description and
-                   picture places, negative sizes read as the parent's size (hoi4-scripted-gui)
+                   picture places, negative sizes read as the parent's size, a script name no
+                   window element has (hoi4-scripted-gui)
 - previews         `preview/preview.py`                    a window file that is not committed has a render that passed
                    its quality review after the change (the Claude Code Stop hook also covers this session's commits)
 - tool-writes      `audits/tool_writes.py`                 a new or changed events, ideas, characters, decisions, technologies, focus,
@@ -369,7 +370,7 @@ CHECKS = (
 		run_report_tool("load-rules", "audits/audit_load_rules.py")),
 	Check("compat-rules", ("common/", "events/", "history/", "interface/", "map/"), True,
 		run_report_tool("compat-rules", "audits/audit_compat_rules.py")),
-	Check("gui-rules", ("interface/",), True,
+	Check("gui-rules", ("interface/", "common/scripted_guis/"), True,
 		run_report_tool("gui-rules", "audits/audit_gui_rules.py")),
 	Check("previews", ("interface/",), True, run_previews),
 	Check("mcp-paths", (".mcp.json",), True, run_mcp_paths),

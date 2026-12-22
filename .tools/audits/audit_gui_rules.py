@@ -51,10 +51,13 @@ LEVELS = {
 	"GUI-QUOTED-WORD": "error",
 	"GUI-EVENT-PLACEMENT": "error",
 	"GUI-NEGATIVE-SIZE": "review",
+	"GUI-NO-ELEMENT": "error",
 }
 TEXT_BOXES = {"instanttextboxtype", "textboxtype"}
 GREYING_EFFECTS = {"gfx/fx/buttonstate.lua", "gfx/fx/buttonstate_nodowneffect.lua", "gfx/fx/buttonstate_onlydisable.lua"}
 SPRITE_KEYS = {"spritetype", "quadtexturesprite"}
+ELEMENT_NAME = re.compile(r"\bname\s*=\s*\"?([\w.-]+)", re.IGNORECASE)
+SCRIPT_NAME = re.compile(r"^(\w+?)(?:_(?:right_|alt_|control_|shift_)*click(?:_enabled)?|_visible)$")
 POSITION = re.compile(r"(-?\d+)")
 
 
@@ -204,6 +207,39 @@ def event_placement(path: str, nodes: List[Node]) -> List[Finding]:
 	return findings
 
 
+def element_names(folders: Iterable[Path]) -> Set[str]:
+	"""Every name in the .gui files of these folders, comments left out."""
+	names: Set[str] = set()
+	for folder in folders:
+		for path in folder.rglob("*.gui") if folder.is_dir() else ():
+			names.update(ELEMENT_NAME.findall(re.sub(r"#.*", "", path.read_bytes().decode("utf-8-sig", errors="replace"))))
+	return names
+
+
+def scan_script(path: str, text: str, elements: Set[str]) -> List[Finding]:
+	"""A click, trigger or property for a name no window element has: the game ignores it and logs nothing."""
+	findings: List[Finding] = []
+	for key, _, value, _ in _blocks(parse(text)):
+		if (key or "").lower() != "scripted_gui":
+			continue
+		for gui, _, body, _ in _blocks(value):
+			window = unquote(_scalar(body, "window_name") or "")
+			if window not in elements:  # a base-game window while the game is not installed here
+				continue
+			for part in ("effects", "triggers", "properties"):
+				for name, _, _, line in _blocks(_block(body, part) or []):
+					match = SCRIPT_NAME.match(name or "")
+					element = name if part == "properties" else match.group(1) if match else None
+					if element and element not in elements:
+						findings.append(Finding(CHECK, "GUI-NO-ELEMENT", "error", path, line,
+							f"`{name}` in `{gui}` belongs to an element `{element}`, and no window has one; the game ignores it without a log line, so use the element's exact name"))
+	return findings
+
+
+def script_files() -> List[Path]:
+	return sorted((REPO_ROOT / "common" / "scripted_guis").glob("*.txt"))
+
+
 def gui_files(paths: Iterable[str] = ()) -> List[Path]:
 	selector = PathFilter(list(paths))
 	base = REPO_ROOT / "interface"
@@ -231,6 +267,13 @@ def main() -> int:
 	for path in gui_files(paths or ()):
 		text = path.read_bytes().decode("utf-8-sig", errors="replace")
 		findings += scan_text(relative(path.resolve()), text, known)
+	# a renamed element breaks its script and the other way round, so any path reads all of them
+	scripts = script_files()
+	if scripts:
+		folders = [REPO_ROOT / "interface"] + ([game_dir() / "interface"] if missing_game_dir() is None else [])
+		elements = element_names(folders)
+		for path in scripts:
+			findings += scan_script(relative(path.resolve()), path.read_bytes().decode("utf-8-sig", errors="replace"), elements)
 	findings.sort(key=lambda f: (f.path, f.line, f.rule, f.message))
 	print_findings(CHECK, findings)
 	if arguments.json:

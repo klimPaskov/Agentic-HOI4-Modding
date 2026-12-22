@@ -107,5 +107,24 @@ class GuiRules(unittest.TestCase):
 		self.assertEqual(found(EVENT, "interface/other.gui"), [])
 
 
+
+class ScriptNames(unittest.TestCase):
+	def test_only_a_name_without_an_element_is_found(self):
+		script = """scripted_gui = {
+	council = {
+		window_name = "council_window"
+		effects = { support_click = { } suport_click = { } }
+		triggers = { support_visible = { always = yes } support_click_enabled = { always = yes } }
+		properties = { bar = { frame = x } bar_frame = { frame = x } }
+	}
+	of_the_game = { window_name = "not_read_here" effects = { any_click = { } } }
+}
+"""
+		found = rules.scan_script("common/scripted_guis/x.txt", script, {"council_window", "support", "bar"})
+		self.assertEqual([f.rule for f in found], ["GUI-NO-ELEMENT"] * 2)
+		self.assertIn("suport", found[0].message)
+		self.assertIn("bar_frame", found[1].message)
+
+
 if __name__ == "__main__":
 	unittest.main()

@@ -213,7 +213,7 @@ A focus of the first clan's branch then has `available = { check_variable = { KS
 
 ## Typical mistakes
 
-- A click name that does not match: the button `support_1` needs the effect `support_1_click` and the triggers `support_1_visible` or `support_1_click_enabled`. With a wrong name nothing happens, and no log says so.
+- A click name that does not match: the button `support_1` needs the effect `support_1_click` and the triggers `support_1_visible` or `support_1_click_enabled`. A property needs the exact name of its element too. With a wrong name nothing happens and no log says so, but `python -B .tools/check.py quick` finds it (`GUI-NO-ELEMENT`).
 - A `progressbartype` as the bar: the preview cannot show how full it is, so nobody sees a fault before the game. Use a strip.
 
 ## Check it
