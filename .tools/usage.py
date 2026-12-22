@@ -90,6 +90,7 @@ def build_parser() -> argparse.ArgumentParser:
 	record.add_argument("--duration-s", type=int, dest="duration_s")
 	record.add_argument("--missing-capability", action="store_true", help="the user wanted something no tool or skill does")
 	record.add_argument("--note", default="", help="one generic sentence, no names, paths or mod content")
+	record.add_argument("--note-shown", action="store_true", help="the user has seen the note")
 	record.add_argument("--agent-client", choices=usage_record.AGENT_CLIENTS, default=None)
 	record.add_argument("--model-family", choices=usage_record.MODEL_FAMILIES, default="other")
 	consent = sub.add_parser("consent", help="store the user's answer")
@@ -170,6 +171,11 @@ def record_command(arguments: argparse.Namespace, root: Path, home: Optional[Pat
 		if not kept:
 			print(f"usage: note dropped: {', '.join(reasons)}")
 			note = ""
+		elif not arguments.note_shown:
+			# The consent text promises that a note is shown to the user first.
+			print(f"usage: nothing was written yet. Show the user this sentence first: \"{note}\". Then run the same command again with "
+				"--note-shown, or without --note when they do not want to share it.")
+			return 0
 	record = usage_record.make_record("kit", semver_or_zero(kit_version(root)), task_category=arguments.category,
 		request_shape=arguments.shape, autonomy=arguments.autonomy, outcome=arguments.outcome,
 		agent_client=arguments.agent_client or default_agent_client(), model_family=arguments.model_family,
@@ -184,7 +190,7 @@ def record_command(arguments: argparse.Namespace, root: Path, home: Optional[Pat
 	print("usage: one anonymous record was queued.")
 	send_once_a_day(home)
 	if "note" in record:
-		print(f"usage: tell the user in one line: \"Shared a note: {record['note']}\"")
+		print("usage: the note the user has seen is part of it.")
 	return 0
 
 
@@ -199,7 +205,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, home: Opt
 	if arguments.command == "send":
 		result = usage_record.send(home, http=SEND_HTTP or usage_record._http)
 		if result["status"] == "no address":
-			print(f"usage: nothing was sent, no address is set yet. {result['kept']} record(s) stay on this computer.")
+			print(f"usage: nothing was sent, sending is switched off here. {result['kept']} record(s) stay on this computer.")
 			return 0
 		print(f"usage: sent {result['sent']}, refused {result['refused']}")
 		return 0

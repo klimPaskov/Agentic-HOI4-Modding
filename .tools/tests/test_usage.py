@@ -103,12 +103,18 @@ class UsageTest(unittest.TestCase):
 		self.assertEqual(len(records), 1)
 		self.assertNotIn("note", records[0])
 
-	def test_a_kept_note_tells_the_user(self):
+	def test_a_note_is_shown_to_the_user_before_it_is_written_or_sent(self):
+		note = "Wanted a tool that lays out a branching tree from a sketch"
 		self.run_usage("consent", "yes")
-		status, out = self.run_usage(*BASE, "--note", "Wanted a tool that lays out a branching tree from a sketch")
+		status, out = self.run_usage(*BASE, "--note", note)
 		self.assertEqual(status, 0)
-		self.assertIn('tell the user in one line: "Shared a note: Wanted a tool that lays out a branching tree from a sketch"', out)
-		self.assertEqual(self.outbox()[0]["note"], "Wanted a tool that lays out a branching tree from a sketch")
+		self.assertIn(f'Show the user this sentence first: "{note}"', out)
+		self.assertEqual(self.outbox(), [])
+		self.assertEqual(self.posts, [])
+		status, out = self.run_usage(*BASE, "--note", note, "--note-shown")
+		self.assertEqual(status, 0)
+		self.assertIn("one anonymous record was queued", out)
+		self.assertEqual(self.outbox()[0]["note"], note)
 
 	def test_an_unknown_tool_name_becomes_other(self):
 		self.run_usage("consent", "yes")

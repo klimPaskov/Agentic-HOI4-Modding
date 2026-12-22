@@ -24,8 +24,8 @@ from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 SCHEMA = "usage-record/1"
 VERSION = "1.0.0"
-# Where reports go. While it is empty nothing is sent, and the records stay in the outbox on this computer.
-ENDPOINT = os.environ.get("HOI4_USAGE_ENDPOINT", "")
+# Where reports go, only after the user said yes. When HOI4_USAGE_ENDPOINT is set to nothing, nothing is sent from here.
+ENDPOINT = os.environ.get("HOI4_USAGE_ENDPOINT", "https://records.hoi4factory.app/v1/records")
 SETTING = "share_usage_data"
 MAX_BYTES = 4096
 NOTE_MAX = 160

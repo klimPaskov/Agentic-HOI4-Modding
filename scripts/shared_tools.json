@@ -79,7 +79,7 @@
   },
   ".tools/lib/usage_record.py": {
    "repository": "hoops-mccann-dev/hoi4-factory",
-   "sha256": "1166b664f37326e449f26d04105070c840e4227e8c002ffb3fc98c1c64296c44",
+   "sha256": "937d194064c6f577ece6d00aba87f4776b6dcccff3cf4db3dbfba9a163b028b6",
    "upstream": "improvement/lib/usage_record.py"
   },
   ".tools/requirements-dev.txt": {
