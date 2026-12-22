@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "cd05cf6e399a27776fd16e763c7ece9ebe1a9fc7",
+  "generated_for_revision": "6cc4dccb9f67e7c7077c1764416de9940f54d27a",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -58,8 +58,8 @@
       "expected_files": [
         {
           "path": "AGENTS_template.md",
-          "sha256": "027434a8c2a24bc94cd06723552abe3b8430923879be1b8790d027103cdce751",
-          "size": 15984
+          "sha256": "c32395bcbb82992dcba8e25d164727241920bf668673c1ff5d00333dc5ded1cb",
+          "size": 16000
         }
       ]
     },
@@ -108,8 +108,8 @@
       "expected_files": [
         {
           "path": "CLAUDE_template.md",
-          "sha256": "e7ba092e2564f30c0d407f5cd43a04911a582c7fde9e3cb42305191cbd90e8cf",
-          "size": 15984
+          "sha256": "e1d9d9290a1e9eb24d594131c740534d5dd667dca1dff1ed7f1c20844eb643ee",
+          "size": 16000
         }
       ]
     },
@@ -202,8 +202,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "c9ae6bd472d30f965562c1b8fd0e2255607a2230a494f4a3d0b491e97a1653a6",
-          "size": 32449
+          "sha256": "5e08835fdc0599ae0663db635f54ed93a8dbfb23d94554ac1b21c684770542bc",
+          "size": 33711
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -347,8 +347,8 @@
         },
         {
           "path": ".tools/learn/learn.py",
-          "sha256": "c5e21142308ff92bcaa71236168eaeb98e4e44de40861c8e22aea1a45834ec7b",
-          "size": 85797
+          "sha256": "010e0c39192f39a9c66d06b1cc1eb2cf847b8a12423907d9ae637f7bdae1d39b",
+          "size": 92525
         },
         {
           "path": ".tools/lib/__init__.py",
@@ -371,6 +371,11 @@
           "size": 5214
         },
         {
+          "path": ".tools/lib/kit_identity.py",
+          "sha256": "53c522c2b29499b22abde6b49d7e95c78c32507bfe3d7dc1155778163970f875",
+          "size": 1837
+        },
+        {
           "path": ".tools/lib/localisation.py",
           "sha256": "01d5d72e2fcf08f0ecf3f632d7f2485b1d4aee8d76631f476436f13cb1fbfaca",
           "size": 1412
@@ -389,6 +394,11 @@
           "path": ".tools/lib/setup.py",
           "sha256": "e67033af1a8fe50126e581c5bddfc4612a65ddc6fceb097ab8b4f21d17330505",
           "size": 7572
+        },
+        {
+          "path": ".tools/lib/usage_record.py",
+          "sha256": "b62dacb2fa567d2b9b0f523da0975364a3d10f91bbd500a4c18d67a2d11fb064",
+          "size": 21028
         },
         {
           "path": ".tools/preview/frame.py",
@@ -427,8 +437,8 @@
         },
         {
           "path": ".tools/quality.py",
-          "sha256": "18113bb389fb6f601f42d4c18c9cc7c09045ab7ef39f59f01a9ceddf0646f753",
-          "size": 13855
+          "sha256": "cb4a1d48762b9abfc2230ad1c3cf5f0a5ec036f32dba49facc660cf68d53ba1f",
+          "size": 14040
         },
         {
           "path": ".tools/quality_baseline.json",
@@ -437,8 +447,8 @@
         },
         {
           "path": ".tools/report_fault.py",
-          "sha256": "a5f1a10658cd7fd4b4717b73f7f66086bd2d024fb3ffbe37ffe5d419e5f0e1d6",
-          "size": 21208
+          "sha256": "7cb1f57078d640d2414c6f8b57c1fa05949af888e59c6ae1d12cc4e44a6f608f",
+          "size": 21988
         },
         {
           "path": ".tools/requirements-dev.txt",
@@ -452,8 +462,8 @@
         },
         {
           "path": ".tools/ruff.toml",
-          "sha256": "5a251090d2567404261b10f411a6250fc48848d732cf53496fbabc4c58a15a9c",
-          "size": 1155
+          "sha256": "1449dfc4e5dad1c1d2663eed49e96cd8a446a8919f3503dc874ad29f1cbb63bb",
+          "size": 1255
         },
         {
           "path": ".tools/sync/README.md",
@@ -682,8 +692,8 @@
         },
         {
           "path": ".tools/tests/test_learn.py",
-          "sha256": "8f252a38c8b24b3ac623ce90438775e36842345af9340b18c829c0c3f51d714c",
-          "size": 60114
+          "sha256": "f178e2c46fd86daede58e3f1cf994fa690ed40b55c8d9e59970baa309ed621ce",
+          "size": 64233
         },
         {
           "path": ".tools/tests/test_load_rules.py",
@@ -792,8 +802,8 @@
         },
         {
           "path": ".tools/tests/test_report_fault.py",
-          "sha256": "00311fe68948169fd87cbc34b132ee04fea781a4c38beb2b2adf56b24d944060",
-          "size": 11269
+          "sha256": "bfdd2e624dac09376c25e8c7807d946f3596ec3ad6e90480bfcddf9d3a677a56",
+          "size": 11785
         },
         {
           "path": ".tools/tests/test_report_provenance.py",
@@ -841,9 +851,19 @@
           "size": 9200
         },
         {
+          "path": ".tools/tests/test_usage.py",
+          "sha256": "682df0b7f3817f6a255c79c22f018a661fcfedaf8202d5489f8c8d0027e42cb2",
+          "size": 8107
+        },
+        {
           "path": ".tools/tests/test_validate_scripts_mcp.py",
           "sha256": "6aab773a5457915b00e54c1a30d9b77501d27134393a4294fbdab02680a32f5f",
           "size": 1985
+        },
+        {
+          "path": ".tools/usage.py",
+          "sha256": "cb1de51ce8affbd731d00aea01e685d8676f24cdedecd12a49a7eead399e34cb",
+          "size": 10258
         }
       ]
     },
@@ -6992,8 +7012,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/completion-proof.md",
-          "sha256": "6b550ff25995ca1bc101a658dc4fac0a6445e1f76873365d0fd844166d666b30",
-          "size": 6620
+          "sha256": "5a6577f7d19072a71921e4029b7ebe9a559d8e87f6849ed01ba1711bf5d1a042",
+          "size": 8380
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/content-integration.md",
@@ -7012,8 +7032,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "711ff8f5975caae065352ae0201666e1e224870fc676695f91d213f9d0fbe59a",
-          "size": 11582
+          "sha256": "db875acff29a574abd5daa07ae38d6c3cc6af4f051b0a996882eb58b497bac88",
+          "size": 11719
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -12526,8 +12546,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/completion-proof.md",
-          "sha256": "6b550ff25995ca1bc101a658dc4fac0a6445e1f76873365d0fd844166d666b30",
-          "size": 6620
+          "sha256": "5a6577f7d19072a71921e4029b7ebe9a559d8e87f6849ed01ba1711bf5d1a042",
+          "size": 8380
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/content-integration.md",
@@ -12546,8 +12566,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "711ff8f5975caae065352ae0201666e1e224870fc676695f91d213f9d0fbe59a",
-          "size": 11582
+          "sha256": "db875acff29a574abd5daa07ae38d6c3cc6af4f051b0a996882eb58b497bac88",
+          "size": 11719
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -26058,8 +26078,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/completion-proof.md",
-          "sha256": "6b550ff25995ca1bc101a658dc4fac0a6445e1f76873365d0fd844166d666b30",
-          "size": 6620
+          "sha256": "5a6577f7d19072a71921e4029b7ebe9a559d8e87f6849ed01ba1711bf5d1a042",
+          "size": 8380
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/content-integration.md",
@@ -26078,8 +26098,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "711ff8f5975caae065352ae0201666e1e224870fc676695f91d213f9d0fbe59a",
-          "size": 11582
+          "sha256": "db875acff29a574abd5daa07ae38d6c3cc6af4f051b0a996882eb58b497bac88",
+          "size": 11719
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -31590,8 +31610,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/completion-proof.md",
-          "sha256": "6b550ff25995ca1bc101a658dc4fac0a6445e1f76873365d0fd844166d666b30",
-          "size": 6620
+          "sha256": "5a6577f7d19072a71921e4029b7ebe9a559d8e87f6849ed01ba1711bf5d1a042",
+          "size": 8380
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/content-integration.md",
@@ -31610,8 +31630,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "711ff8f5975caae065352ae0201666e1e224870fc676695f91d213f9d0fbe59a",
-          "size": 11582
+          "sha256": "db875acff29a574abd5daa07ae38d6c3cc6af4f051b0a996882eb58b497bac88",
+          "size": 11719
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -37122,8 +37142,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/completion-proof.md",
-          "sha256": "6b550ff25995ca1bc101a658dc4fac0a6445e1f76873365d0fd844166d666b30",
-          "size": 6620
+          "sha256": "5a6577f7d19072a71921e4029b7ebe9a559d8e87f6849ed01ba1711bf5d1a042",
+          "size": 8380
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/content-integration.md",
@@ -37142,8 +37162,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "711ff8f5975caae065352ae0201666e1e224870fc676695f91d213f9d0fbe59a",
-          "size": 11582
+          "sha256": "db875acff29a574abd5daa07ae38d6c3cc6af4f051b0a996882eb58b497bac88",
+          "size": 11719
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
