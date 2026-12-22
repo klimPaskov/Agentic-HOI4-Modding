@@ -212,6 +212,8 @@ l_english:
 ## Typical mistakes
 
 - `prerequisite = { focus = A focus = B }` means one of them, two `prerequisite` blocks mean both. After two roads that exclude each other, two blocks make the last focus impossible.
+- `add_idea` alone does nothing. Outside `swap_ideas` the effect is `add_ideas = X`. When the second step of a road improves a spirit, swap it again, so that spirits do not pile up.
+- A last focus that only takes something. Each road ends better than it began, in its own way, and opens something the player can do.
 - Two roads with the same reward under different names. If you can exchange the rewards and nobody notices, it is no choice.
 
 ## Check it
