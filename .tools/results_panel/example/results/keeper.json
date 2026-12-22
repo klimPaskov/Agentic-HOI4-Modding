@@ -1,0 +1,28 @@
+{
+ "group": "Portraits",
+ "name": "The lighthouse keeper",
+ "text": "Leader of the harbour town, from an old photograph.",
+ "finished": "2026-03-02",
+ "reviewed": {
+  "by": "fresh reviewer",
+  "on": "2026-03-02"
+ },
+ "state": "in use",
+ "views": [
+  {
+   "role": "reference",
+   "label": "Original",
+   "src": "keeper-original.svg"
+  },
+  {
+   "role": "step",
+   "label": "Restored",
+   "src": "keeper-restored.svg"
+  },
+  {
+   "role": "result",
+   "label": "Final",
+   "src": "keeper-final.svg"
+  }
+ ]
+}

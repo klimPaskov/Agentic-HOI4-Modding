@@ -4,6 +4,8 @@ Part of the [hoi4-project-rules](../SKILL.md) skill. Read before planning or bui
 
 A preview is a picture of what the player will see. Make previews without being asked, at the moments below, check each one against what it should show, and only then show it to the user. Every preview goes through `.tools/preview/preview.py`, which labels it, keeps it in the project gallery and refuses to show a preview that was not checked.
 
+Previews check work while it is built. When it is finished and has passed its review, `hoi4-results-panel` shows it beside its reference on one page.
+
 ## The four kinds
 
 Every preview has exactly one kind. The tool prints the kind on the picture and in the caption. Never call one kind by another kind's name.

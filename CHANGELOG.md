@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New skill `hoi4-results-panel` with `.tools/results_panel/`: finished 3D units, portraits, icon sets, windows and pictures on one page of your mod, each beside its reference, with a 3D model you can turn and play. It says when something has not been seen in the game yet.
 - Fix: HOI4 Live Tools was not installed since 21 December 2026. The install script refused the package of version 1.5.0, because it holds more files than the script allowed. The kit now checks the real package before each release.
 - Usage records, only with the user's yes: `.tools/usage.py` asks once with a fixed paragraph, and until the user agrees it writes and sends nothing. An agreed record holds fixed values, counts, tool names and rule ids, never mod content or conversations. `usage.py off` stops it and empties the outbox, `usage.py reset` asks the store to delete the old records. No address is set yet, so for now nothing is sent and the records stay on the computer.
 - `learn.py` exports and imports the learned preferences and lessons as a profile, so HOI4 Agentic Setup can carry them between a user's devices.

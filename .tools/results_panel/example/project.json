@@ -1,0 +1,8 @@
+{
+ "title": "Harbour town, finished work",
+ "text": "An invented example.",
+ "states": {
+  "passed": "Passed review, not in use yet.",
+  "in use": "In use."
+ }
+}

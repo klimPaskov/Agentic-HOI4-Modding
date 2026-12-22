@@ -1,0 +1,17 @@
+{
+ "group": "Pictures",
+ "name": "Lighthouse at night",
+ "text": "The picture on the cover.",
+ "finished": "2026-03-06",
+ "reviewed": {
+  "by": "fresh reviewer",
+  "on": "2026-03-06"
+ },
+ "state": "passed",
+ "views": [
+  {
+   "role": "result",
+   "src": "lighthouse-c.svg"
+  }
+ ]
+}

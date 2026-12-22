@@ -143,6 +143,8 @@
           "learn/*.py",
           "learn/*.sh",
           "preview/*.py",
+          "results_panel/*",
+          "results_panel/example/**",
           "audits/*.py",
           "gfx/*.py",
           "gfx/*.json",

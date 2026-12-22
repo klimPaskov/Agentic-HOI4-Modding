@@ -1,0 +1,34 @@
+{
+ "group": "Icons",
+ "name": "Harbour laws",
+ "text": "The first four icons of the laws.",
+ "finished": "2026-03-03",
+ "reviewed": {
+  "by": "fresh reviewer",
+  "on": "2026-03-03"
+ },
+ "state": "in use",
+ "views": [
+  {
+   "role": "icon",
+   "label": "Anchor",
+   "src": "icon-anchor.svg"
+  },
+  {
+   "role": "icon",
+   "label": "Sail",
+   "src": "icon-sail.svg"
+  },
+  {
+   "role": "icon",
+   "label": "Lamp",
+   "src": "icon-lamp.svg"
+  },
+  {
+   "role": "icon",
+   "label": "Rope",
+   "src": "icon-rope.svg"
+  }
+ ],
+ "count": 24
+}

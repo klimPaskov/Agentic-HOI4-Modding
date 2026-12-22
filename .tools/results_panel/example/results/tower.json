@@ -1,0 +1,23 @@
+{
+ "group": "Pictures",
+ "name": "Lighthouse",
+ "text": "The building people see first, now in stone.",
+ "finished": "2026-03-05",
+ "reviewed": {
+  "by": "fresh reviewer",
+  "on": "2026-03-05"
+ },
+ "state": "in use",
+ "views": [
+  {
+   "role": "before",
+   "src": "lighthouse-a.svg"
+  },
+  {
+   "role": "result",
+   "label": "After",
+   "src": "lighthouse-b.svg"
+  }
+ ],
+ "link": "https://example.org/"
+}

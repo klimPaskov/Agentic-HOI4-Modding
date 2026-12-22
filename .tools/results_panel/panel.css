@@ -1,0 +1,82 @@
+header,main{max-width:1200px}
+header{padding-bottom:0}
+[hidden]{display:none!important}
+button,.sp-link{font:inherit;font-size:15px;color:inherit;background:transparent;border:1px solid var(--border-strong);border-radius:8px;padding:8px 16px;min-height:44px;cursor:pointer;line-height:1.35;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.sp-link:hover{background:var(--fill-ghost-hover)}
+:focus-visible{outline:2px solid var(--text-accent);outline-offset:2px}
+.sp-main{background:var(--fill-primary);border-color:var(--fill-primary);color:var(--on-primary);font-weight:500}
+.sp-main:hover{background:var(--fill-primary-hover)}
+[aria-pressed=true]{background:var(--bg-accent);border-color:var(--text-accent);color:var(--text-accent);font-weight:500}
+.sp-row{display:flex;flex-wrap:wrap;gap:8px}
+.sp-filter{padding-top:20px}
+.sp-item{padding:44px 0 36px;border-bottom:1px solid var(--border)}
+.sp-item:last-child{border:0}
+.sp-item h2{font-size:clamp(22px,2.6vw,28px);line-height:1.2;font-weight:600;margin:0;overflow-wrap:anywhere}
+.sp-item p{margin:6px 0 0;max-width:70ch;text-wrap:pretty;overflow-wrap:anywhere}
+.sp-item .sp-state{font-size:14px;color:var(--text-secondary)}
+.sp-pics{display:flex;gap:12px;padding-top:20px;align-items:flex-start;max-width:var(--most)}
+.sp-pics figure{flex:1 1 0;min-width:0}
+figure{margin:0}
+figcaption,.sp-label{font-size:14px;color:var(--text-secondary);padding-top:8px}
+.sp-label{padding:0 0 8px}
+.sp-view{display:block;width:100%;padding:0;border:0;border-radius:6px;overflow:hidden;cursor:zoom-in;background:var(--bg-neutral);min-height:0}
+.sp-view img{display:block;width:100%;height:auto}
+.sp-more{display:flex;flex-wrap:wrap;gap:24px 40px;padding-top:24px;align-items:flex-start}
+.sp-more>:last-child{flex:1 1 320px}
+.sp-map{display:block;max-width:100%;height:auto;border-radius:6px}
+.sp-video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:6px}
+.sp-tray{display:flex;flex-wrap:wrap;gap:16px;padding:20px;border-radius:6px;background:var(--bg-neutral);align-items:flex-end}
+.sp-tray img{display:block;max-width:100%;height:auto}
+.sp-tray button{padding:0;border:0;min-height:0;border-radius:0;max-width:100%}
+.sp-set{padding-top:20px}
+.sp-act{padding-top:20px}
+.sp-foot{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;padding-top:16px}
+.sp-wrong{border:0;padding:8px 0;font-size:14px;color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px}
+.sp-wrong:hover{background:none;color:var(--text-primary)}
+.sp-said{font-size:14px;color:var(--text-secondary)}
+.sp-said:empty{display:none}
+.sp-said code{display:block;padding:8px 10px;margin-top:4px;background:var(--bg-neutral);border-radius:6px;color:var(--text-primary);font:inherit;user-select:all}
+.sp-slide{position:relative;margin-top:20px;border-radius:6px;overflow:hidden;background:var(--bg-neutral);touch-action:pan-y;--at:50%}
+.sp-slide img{display:block;width:100%;height:auto}
+.sp-slide img+img{position:absolute;inset:0;height:100%;clip-path:inset(0 0 0 var(--at))}
+.sp-slide i{position:absolute;top:0;bottom:0;left:var(--at);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
+.sp-slide i::after{content:"\2194"/"";position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#fff;color:#191919;font:20px/44px system-ui;font-style:normal;text-align:center;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+.sp-slide input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.sp-slide:has(input:focus-visible){outline:2px solid var(--text-accent);outline-offset:2px}
+.sp-ends{display:flex;justify-content:space-between;font-size:14px;color:var(--text-secondary);padding-top:8px}
+.sp-box{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#141414;color:#fff;overflow:hidden}
+.sp-box::backdrop{background:#141414}
+.sp-box[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.sp-box button{border-color:rgba(255,255,255,.42)}
+.sp-box button:hover{background:rgba(255,255,255,.14)}
+.sp-box button[aria-pressed=true]{background:#fff;color:#141414;border-color:#fff}
+.sp-box :focus-visible{outline-color:#9cc8fb}
+.sp-top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:max(10px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+.sp-top b{font-weight:500;overflow-wrap:anywhere;line-height:1.3}
+.sp-top span{display:block;font-size:14px;font-weight:400;color:#bdbdbb}
+.sp-stage{position:relative;overflow:hidden;touch-action:none;cursor:grab}
+.sp-stage>img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}
+.sp-stage model-viewer{width:100%;height:100%;background:radial-gradient(circle at 50% 42%,#d2d2d0,#a9a9a7);--progress-bar-height:0px}
+.sp-stage iframe{width:100%;height:100%;border:0;background:#fff}
+.sp-stage p{position:absolute;inset:auto 0 45%;text-align:center;margin:0;padding:0 24px;pointer-events:none}
+.sp-stage p.sp-dark{color:#191919}
+.sp-low{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px 16px max(14px,env(safe-area-inset-bottom,0px))}
+.sp-low:empty{display:none}
+:root:has(.sp-box[open]){overflow:hidden}
+@media(min-width:1000px){
+.sp-body{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:40px;align-items:start}
+.sp-beside .sp-more{flex-direction:column;gap:28px;padding-top:28px;align-items:stretch}
+.sp-beside .sp-more>:last-child{flex:none}
+.sp-beside .sp-main{width:100%}
+.sp-beside .sp-moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sp-beside .sp-moves button{padding:8px 6px}
+}
+@media(max-width:620px){
+.sp-item{padding:32px 0 24px}
+.sp-pics{gap:8px}
+.sp-pics.sp-wide{flex-direction:column;gap:16px;max-width:none}
+.sp-pics.sp-wide figure{flex:none!important;width:100%}
+.sp-moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.sp-moves button{padding:8px 6px}
+.sp-act>*{flex:1 1 auto}
+}
