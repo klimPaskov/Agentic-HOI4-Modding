@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "4d4b48510cf5b9ba6cfc4303bc924f29f8f4b5bc",
+  "generated_for_revision": "827eb8e196b976bac0452875aad72962a790b07a",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -222,8 +222,8 @@
         },
         {
           "path": ".tools/audits/audit_load_rules.py",
-          "sha256": "4661056c5d426b95dc03d75ddb1f4767fe0d703ae2bca43590bf1317321ba5ac",
-          "size": 10466
+          "sha256": "9cdcff847f45f75740b41437a72255262baa8e64f2fa970ccfd3ff84728afec4",
+          "size": 12746
         },
         {
           "path": ".tools/audits/audit_localisation_static.py",
@@ -232,8 +232,8 @@
         },
         {
           "path": ".tools/audits/audit_script_rules.py",
-          "sha256": "1bdf49e34f740f18a7d349c412819cac121548fbfaaa08b034887699be9821e5",
-          "size": 6393
+          "sha256": "c58abe2f311565158ac77b1d5266c2c41063236de6cf738c253595502917aa18",
+          "size": 4551
         },
         {
           "path": ".tools/audits/audit_shelf.py",
@@ -697,8 +697,8 @@
         },
         {
           "path": ".tools/tests/test_load_rules.py",
-          "sha256": "460f8cc2ee6cbecf84dae2b475ab764c6fba6f4da42bb053bc4c51f732a59805",
-          "size": 5048
+          "sha256": "b5be89f01fc738084cf2252f280027b0956cee1ee7dc489ba361221af72d2809",
+          "size": 5876
         },
         {
           "path": ".tools/tests/test_map_guard.py",
@@ -812,8 +812,8 @@
         },
         {
           "path": ".tools/tests/test_script_rules.py",
-          "sha256": "23a05fe967c0efcd10374dd7054b1158827f6e7e7d6d95a65ad085dbba1d9697",
-          "size": 2248
+          "sha256": "0eb24d568688eb287de1f6e29a2673b0ef3e8d754c5cd8dda9ac4bb571436de9",
+          "size": 1484
         },
         {
           "path": ".tools/tests/test_setup.py",
@@ -7032,8 +7032,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/coding-style.md",
-          "sha256": "a4b66f791a892d21c690a0da215e32c97c9c1880577a9f5dc2346dd454c3aff3",
-          "size": 9714
+          "sha256": "39cd17aadfa18fa732cd025978ec570b13b3daee8bf90a38b958f775785a208e",
+          "size": 9712
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/completion-proof.md",
@@ -12586,8 +12586,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/coding-style.md",
-          "sha256": "a4b66f791a892d21c690a0da215e32c97c9c1880577a9f5dc2346dd454c3aff3",
-          "size": 9714
+          "sha256": "39cd17aadfa18fa732cd025978ec570b13b3daee8bf90a38b958f775785a208e",
+          "size": 9712
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/completion-proof.md",
@@ -26163,8 +26163,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/coding-style.md",
-          "sha256": "a4b66f791a892d21c690a0da215e32c97c9c1880577a9f5dc2346dd454c3aff3",
-          "size": 9714
+          "sha256": "39cd17aadfa18fa732cd025978ec570b13b3daee8bf90a38b958f775785a208e",
+          "size": 9712
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/completion-proof.md",
@@ -31705,8 +31705,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/coding-style.md",
-          "sha256": "a4b66f791a892d21c690a0da215e32c97c9c1880577a9f5dc2346dd454c3aff3",
-          "size": 9714
+          "sha256": "39cd17aadfa18fa732cd025978ec570b13b3daee8bf90a38b958f775785a208e",
+          "size": 9712
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/completion-proof.md",
@@ -37247,8 +37247,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/coding-style.md",
-          "sha256": "a4b66f791a892d21c690a0da215e32c97c9c1880577a9f5dc2346dd454c3aff3",
-          "size": 9714
+          "sha256": "39cd17aadfa18fa732cd025978ec570b13b3daee8bf90a38b958f775785a208e",
+          "size": 9712
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/completion-proof.md",
