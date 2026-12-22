@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New rule `RULE-TIMED-FLAG-VALUE`: `set_country_flag = { flag = X days = 30 }` is never set in the game, only with `value = 1`. The check names every such line, for country, state and global flags, and `python -B .tools/audits/audit_script_rules.py --fix` adds the value. The event guidance showed the wrong form and is corrected.
 - An agreed plan is built side by side: the main agent makes the map, the tag and a shared list of names and ids first, then a new worker, `hoi4-feature-builder`, builds each independent feature in its own files at the same time. `gate --next` lists every feature that can start, and two features may not own the same file.
 - A whole new mod starts with one question: how thorough should it be? A quick try, a solid mod or a very thorough one, each with what it holds and a rough time.
 - A very thorough country covers a package of 19 parts, from varied land with cities to its own equipment line and its own window. The plan is refused while a part is missing, unless the user drops it. The user sees the plan as pictures of the land and the focus tree before anything is built.
