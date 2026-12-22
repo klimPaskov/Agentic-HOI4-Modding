@@ -205,6 +205,8 @@ l_english:
 
 A focus of the first clan's branch then has `available = { check_variable = { KSM_clan_1 > 59 } }`.
 
+With more or fewer panels, change the width of the window, not the gaps: keep 24 free on both sides, because the frame is thicker on the right, and 20 beside each button in its panel.
+
 ## Why it is good
 
 - The player sees state, goal and next action without reading: a bar with a mark, a number, one button per clan.
