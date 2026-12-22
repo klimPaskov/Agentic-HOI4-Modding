@@ -11,6 +11,7 @@
 - `research.md` keeps the user's request in full from their first message on, not only the start of the last message. `gate --archive` moves the planning files with the finished ledger, so the next build starts with its own request and research.
 - Fix: a fault in the kit's own files is reported and no longer stops a finished mod.
 - Fix: the learning hook named a command that does not exist, so a wrong lesson was never counted as wrong. An old archive in an imported profile no longer undoes a newer restore, also within one day.
+- New load rule `LOAD-AI-ROLE-TOKEN`: an AI `unit_ratio` that names a role such as `naval_screen`, which the game refuses and drops.
 - The planner, the completion auditor and the explorer return their plan or report in full for the main agent to save. They are read-only, and their text asked for a file.
 - `preview.py review --none-worse` needs five compared points (`--compare "<point> | <reference> | <ours>"`), so a review that compared nothing no longer passes.
 - Findings stores: the budget lines the owner rename left stale are refreshed.

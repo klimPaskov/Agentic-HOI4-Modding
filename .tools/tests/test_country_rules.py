@@ -93,6 +93,18 @@ class CountryRulesTest(unittest.TestCase):
 		self.write("history/states/697-Kessmark.txt", state(extra="\t\tbuildings = { infrastructure = 6 }\n"))
 		self.assertNotIn("LOAD-STATE-BUILDING-CAP", [rule for rule, _path, _line in self.found()])
 
+	def test_a_role_in_a_unit_ratio_is_an_error(self):
+		def strategy(kind, name):
+			return f"s = {{\n\tai_strategy = {{\n\t\ttype = {kind}\n\t\tid = {name}\n\t\tvalue = 50\n\t}}\n}}\n"
+		(self.game / "common/ai_strategy").mkdir(parents=True)
+		(self.game / "common/ai_strategy/naval.txt").write_text(
+			strategy("role_ratio", "naval_screen") + strategy("unit_ratio", "screen_ship") + strategy("role_ratio", "marines") + strategy("unit_ratio", "marines"), encoding="utf-8")
+		self.write("common/ai_strategy/KSM.txt", strategy("unit_ratio", "naval_screen"))
+		self.assertIn(("LOAD-AI-ROLE-TOKEN", "common/ai_strategy/KSM.txt", 4), self.found())
+		for kind, name in (("role_ratio", "naval_screen"), ("unit_ratio", "screen_ship"), ("unit_ratio", "marines"), ("unit_ratio", "KSM_own_unit")):
+			self.write("common/ai_strategy/KSM.txt", strategy(kind, name))
+			self.assertNotIn("LOAD-AI-ROLE-TOKEN", [rule for rule, _path, _line in self.found()], name)
+
 	def test_a_missing_supported_version_is_a_warning(self):
 		self.write("descriptor.mod", 'name="A"\nversion="1.0"\n')
 		self.assertEqual(self.found(), [("LOAD-DESCRIPTOR-VERSION-MISSING", "descriptor.mod", 1)])

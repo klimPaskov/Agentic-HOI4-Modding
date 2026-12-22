@@ -23,6 +23,9 @@ line or a missing screen, none of them seen by any kit check.
 - `LOAD-STATE-BUILDING-CAP` (error): a mod state file sets a state building above its `state_max` (`level_cap` in
   `common/buildings/`, the mod's own file first, then the base game's), such as `infrastructure = 6` where the cap is 5.
   The game logged `Trying to set invalid state building "infrastructure" to state #<id>` for a proof mod's capital.
+- `LOAD-AI-ROLE-TOKEN` (error): an `ai_strategy` of type `unit_ratio` names a role that the base game uses only with
+  `role_ratio`, such as `naval_screen`. The game logged `Malformed token: naval_screen` for a proof mod and dropped the
+  strategy. `unit_ratio` takes a unit or equipment type (`screen_ship`, `capital_ship`, `fighter`).
 - `LOAD-COUNTRY-INDUSTRY` (error): a new country whose states at game start (`owner = TAG` in the `history` block of a mod
   `history/states/` file, outside dated blocks) hold no `industrial_complex` (civilian factories) or no `arms_factory`
   (military factories). The country cannot produce anything and its AI cannot act. Give the starting states factories in
@@ -42,7 +45,7 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # .tools, for the shared lib package
 from lib import clausewitz
@@ -57,6 +60,7 @@ LEVELS = {
 	"LOAD-COUNTRY-NAMES": "error",
 	"LOAD-COUNTRY-BOOKMARK": "warning",
 	"LOAD-STATE-BUILDING-CAP": "error",
+	"LOAD-AI-ROLE-TOKEN": "error",
 	"LOAD-COUNTRY-INDUSTRY": "error",
 	"LOAD-COUNTRY-NO-STATES": "warning",
 	"LOAD-COUNTRY-RESOURCES": "warning",
@@ -295,6 +299,34 @@ def scan_state_building_caps(root: Path, game: Optional[Path], selector: PathFil
 	return findings
 
 
+def strategy_ids(nodes: List[clausewitz.Node], kind: str) -> List[Tuple[str, int]]:
+	"""The `id` and line of every `ai_strategy` block of this type, at any depth."""
+	found: List[Tuple[str, int]] = []
+	for key, _op, value, _line in nodes:
+		if not isinstance(value, list):
+			continue
+		if key == "ai_strategy" and any(k == "type" and v == kind for k, _o, v, _l in value):
+			found += [(str(v), line) for k, _o, v, line in value if k == "id" and not isinstance(v, list)]
+		else:
+			found += strategy_ids(value, kind)
+	return found
+
+
+def scan_ai_role_tokens(root: Path, game: Optional[Path], selector: PathFilter) -> List[Finding]:
+	folder = "common/ai_strategy"
+	own = [path for path in folder_files(root, folder) if selector.matches(shown(root, path))]
+	wanted = {path: strategy_ids(clausewitz.parse(read(path)), "unit_ratio") for path in own}
+	if game is None or not any(wanted.values()):
+		return []
+	parsed = [clausewitz.parse(read(path)) for path in sorted((game / folder).glob("*.txt"))]
+	units = {name for nodes in parsed for name, _line in strategy_ids(nodes, "unit_ratio")}
+	roles = {name for nodes in parsed for name, _line in strategy_ids(nodes, "role_ratio")} - units
+	return [Finding(CHECK, "LOAD-AI-ROLE-TOKEN", "error", shown(root, path), line,
+		f"`{name}` is a role, and `unit_ratio` takes a unit or equipment type such as `screen_ship`, `capital_ship` or `fighter`. The "
+		f"game logs `Malformed token: {name}` and drops the strategy. Use `type = role_ratio` for the role, or name a unit type.")
+		for path, rows in wanted.items() for name, line in rows if name in roles]
+
+
 def touches_country_files(selector: PathFilter) -> bool:
 	"""A path-scoped run that holds a name list, bookmark or history file also reports the country findings."""
 	folders = ("common/names", "common/bookmarks", "history/countries", "history/states")
@@ -334,4 +366,4 @@ def scan_countries(root: Path, game: Optional[Path], selector: PathFilter) -> Li
 
 def scan(root: Path, game: Optional[Path], selector: PathFilter) -> List[Finding]:
 	return (scan_descriptor(root, game, selector) + scan_idea_hidden(root, selector) + scan_countries(root, game, selector)
-		+ scan_state_building_caps(root, game, selector))
+		+ scan_state_building_caps(root, game, selector) + scan_ai_role_tokens(root, game, selector))
