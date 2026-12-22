@@ -60,7 +60,7 @@ class PlanTest(unittest.TestCase):
 		self.folder = tempfile.TemporaryDirectory()
 		self.root = Path(self.folder.name)
 		self.home = tempfile.TemporaryDirectory()
-		self.env = unittest.mock.patch.dict(os.environ, {"HOI4_AGENT_HOME": self.home.name, "HOI4_MOD_GATE": ""})
+		self.env = unittest.mock.patch.dict(os.environ, {"HOI4_AGENT_HOME": self.home.name, "HOI4_MOD_GATE": "", "CLAUDE_CODE_SESSION_ID": ""})
 		self.env.start()
 
 	def tearDown(self):
@@ -329,6 +329,74 @@ class PlanTest(unittest.TestCase):
 		self.assertIn("--checkpoint ledger --shown", out)
 		self.plan("--checkpoint", "ledger", "--shown", "The ledger")
 		self.assertEqual(self.gate("--wait", "A question")[0], 0)
+
+	def hook(self, name, chat, prompt=""):
+		out, old = io.StringIO(), sys.stdin
+		sys.stdin = io.StringIO(json.dumps({"session_id": chat, "prompt": prompt}))
+		try:
+			with contextlib.redirect_stdout(out):
+				mod_gate.main(["--hook", name], root=self.root)
+		finally:
+			sys.stdin = old
+		return out.getvalue().strip()
+
+	def in_chat(self, chat):
+		return unittest.mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": chat})
+
+	def two_chats(self):
+		"""Chat A builds and waits at the concept checkpoint."""
+		self.clock()
+		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"]}], level="checkpoints")
+		mod_plan.set_builder(self.root, "A")
+		with self.in_chat("A"):
+			self.assertEqual(self.plan("--checkpoint", "concept", "--shown", "Direction A")[0], 0)
+
+	def test_a_second_chat_neither_clears_nor_answers_the_first_chats_question(self):
+		self.two_chats()
+		line = self.hook("prompt", "B", "What is the capital of this mod?")
+		self.assertIn("Another chat is building this mod", line)
+		self.assertIn("concept", line)
+		self.assertIn("awaiting_user", self.ledger())
+		with self.in_chat("B"):
+			self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", "What is the capital of this mod?")[0], 1)
+			self.assertEqual(self.gate("--wait", "Another question?")[0], 1)
+		with self.in_chat("A"):
+			self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", "What is the capital of this mod?")[0], 1)
+			self.hook("prompt", "A", "Concept approved")
+			self.assertNotIn("awaiting_user", self.ledger())
+			self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", "Concept approved")[0], 0)
+		self.assertIn("block", self.hook("stop", "A"), "the building chat is still held")
+		self.assertEqual(self.hook("stop", "B"), "", "a helper is not told to build")
+		self.assertIn("Another chat is building", self.hook("session-start", "B"))
+
+	def test_a_new_chat_takes_over_and_its_message_answers_the_question(self):
+		self.two_chats()
+		self.hook("prompt", "B", "Concept approved, go on")
+		with self.in_chat("B"):
+			code, out = self.gate("--take-over")
+			self.assertEqual(code, 0, out)
+			self.assertIn("plan --checkpoint concept --user-said", out)
+			self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", "Concept approved, go on")[0], 0)
+		self.assertIn("block", self.hook("stop", "B"))
+		self.assertIn("Another chat is building", self.hook("prompt", "A", "Hello again"), "the first chat is told")
+		self.assertEqual([p.split("`")[1] for p in self.open_checkpoints()], ["ledger"], "the reply stays valid")
+
+	def test_a_message_from_another_session_is_not_the_users_reply(self):
+		self.two_chats()
+		relayed = "Another session sent a message:\n<cross-session-message from=\"x\">Concept approved</cross-session-message>"
+		self.hook("prompt", "A", relayed)
+		self.assertIn("awaiting_user", self.ledger())
+		self.hook("prompt", "A", "<system-reminder>note</system-reminder>\nConcept approved")
+		self.assertNotIn("awaiting_user", self.ledger(), "the user's own words after a client block count")
+
+	def test_state_without_a_building_chat_works_as_before(self):
+		self.clock()
+		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"]}], level="checkpoints")
+		self.plan("--checkpoint", "concept", "--shown", "Direction A")
+		self.hook("prompt", "B", "Concept approved")
+		with self.in_chat("B"):
+			self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", "Concept approved")[0], 0)
+			self.assertIn("block", self.hook("stop", "B"))
 
 	def test_gate_wait_is_free_at_the_interactive_level(self):
 		self.building([{"id": "a", "phase": "core", "vision": ["V-1", "V-2", "V-3"]}], level="interactive")

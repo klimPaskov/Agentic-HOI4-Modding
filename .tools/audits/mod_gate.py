@@ -582,7 +582,7 @@ def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int
 	if not said.strip():
 		print("gate: --user-said is required: the user's own words that agree to the change")
 		return 2
-	prompts = recorded_prompts(root)
+	prompts = mod_plan.own_prompts(recorded_prompts(root))
 	verified = False
 	if prompts:
 		later = [item for item in prompts if str(item.get("at", "")) >= str(proposal.get("at", ""))]
@@ -1257,7 +1257,7 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 			"give the manual check of `hoi4-live-playtest`."}))
 		return 0
 	ledger, _ = load_ledger(root)
-	if ledger is not None and ledger.get("awaiting_user"):
+	if ledger is not None and (ledger.get("awaiting_user") or builds_elsewhere(root, ledger, payload)):
 		return 0
 	state = load_state(root)
 	if ledger is not None and ledger.get("state") != "planning" and not payload.get("stop_hook_active") 			and claims_ready(last_assistant_text(rows)) and not stamp_fresh(root, state):
@@ -1506,7 +1506,7 @@ def agent_tools_warning(root: Path) -> Optional[str]:
 		"unavailable, and suggest HOI4 Agentic Setup's repair or `python .tools/mcp/bootstrap_hoi4_agent_tools.py`.")
 
 
-def hook_session_start(root: Path) -> int:
+def hook_session_start(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 	"""Claude Code `SessionStart` hook: a missing Agent Tools install, the session-start routine, then the learned digest."""
 	warning = agent_tools_warning(root)
 	if not warning:
@@ -1521,6 +1521,8 @@ def hook_session_start(root: Path) -> int:
 	ledger, error = load_ledger(root)
 	if error:
 		print(f"Mod ledger: {error}. Fix it before building.")
+	elif ledger is not None and builds_elsewhere(root, ledger, payload):
+		print(mod_plan.other_chat_line(load_state(root), ledger))
 	elif ledger is not None:
 		print(summary(ledger))
 		level, origin = mod_plan.resolve_level(ledger, load_state(root))
@@ -1559,6 +1561,49 @@ def routing_wanted(ledger: Optional[Ledger]) -> bool:
 	return ledger is None or ledger.get("state") == "complete"
 
 
+def builds_elsewhere(root: Path, ledger: Optional[Ledger], payload: Optional[Dict[str, Any]]) -> bool:
+	"""True when the mod is being planned or built in another chat than the one this hook runs for."""
+	return (ledger is not None and ledger.get("state") in ("planning", "building")
+		and mod_plan.other_chat(load_state(root), str((payload or {}).get("session_id") or "")))
+
+
+def record_prompt(root: Path, text: str, chat: str) -> None:
+	"""Keep a user message: checkpoints, choices and amendments quote it. The building chat is marked as seen."""
+	state = load_state(root)
+	older = state.get("prompts")
+	prompts = [item for item in older if isinstance(item, dict)] if isinstance(older, list) else []
+	entry = {"at": now(), "text": text[:2000], **({"session": chat} if chat else {})}
+	state["prompts"] = (prompts + [entry])[-PROMPT_LIMIT:]
+	builder = mod_plan.builder_of(state)
+	if builder and builder["session"] == chat:
+		builder["seen"] = now()
+	save_state(root, state)
+
+
+def take_over(root: Path) -> int:
+	"""`--take-over`: this chat continues the build another chat started, with its open question."""
+	ledger, error = load_ledger(root)
+	if error or ledger is None:
+		print(error or f"{LEDGER.as_posix()} does not exist; there is no build to continue")
+		return 2
+	if not mod_plan.chat_id():
+		print("gate: this client does not tell chats apart, so there is nothing to take over; continue the build")
+	mod_plan.set_builder(root, mod_plan.chat_id())
+	print("gate: this chat builds the mod now")
+	print(summary(ledger))
+	waiting = ledger.pop("awaiting_user", None)
+	question = str(waiting.get("question", "")) if isinstance(waiting, dict) else ""
+	if waiting is not None:
+		save_ledger(root, ledger)  # the message that led here answers or continues, as a message in the first chat would
+	level, origin = mod_plan.resolve_level(ledger, load_state(root))
+	print(mod_plan.level_line(level, origin))
+	name = next((item for item in mod_plan.CHECKPOINTS if question.startswith(f"checkpoint {item}:")), None)
+	if name:
+		print(f"First, if the user's message answers the open question, record it: `python -B .tools/check.py plan --checkpoint {name} "
+			"--user-said \"<their exact words>\"`. If it does not, ask that question again before you build.")
+	return 0
+
+
 def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 	"""Claude Code `UserPromptSubmit` hook: a user message answers a waiting question and resets the Stop hook's counters.
 
@@ -1567,7 +1612,16 @@ def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 	if failure:
 		print(agent_tools_down_line(failure))
 	ledger, error = load_ledger(root)
-	text = str((payload or {}).get("prompt") or "").strip()
+	sent = str((payload or {}).get("prompt") or "").strip()
+	text = mod_plan.user_text(sent)
+	chat = str((payload or {}).get("session_id") or "")
+	if sent and not text:
+		return 0  # a message the client or another session sent is never the user's answer
+	if ledger is not None and not error and builds_elsewhere(root, ledger, payload):
+		if text and not gate_off():
+			record_prompt(root, text, chat)
+			print(mod_plan.other_chat_line(load_state(root), ledger))
+		return 0
 	if routing_wanted(ledger) and not error and not gate_off():
 		print(ROUTING_HINT)
 	if text and ledger is not None and not error and ledger.get("state") in ("building", "complete", "paused") and not gate_off():
@@ -1582,21 +1636,14 @@ def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 	if ledger is None or ledger.get("state") == "planning":
 		if text and not gate_off():
 			# Decisions in the planning round quote the user, so their messages are recorded before a ledger exists.
-			state = load_state(root)
-			older = state.get("prompts")
-			prompts = [item for item in older if isinstance(item, dict)] if isinstance(older, list) else []
-			state["prompts"] = (prompts + [{"at": now(), "text": text[:2000]}])[-PROMPT_LIMIT:]
-			save_state(root, state)
+			record_prompt(root, text, chat)
 	if ledger is None:
 		return 0
 	if ledger.pop("awaiting_user", None) is not None:
 		save_ledger(root, ledger)
-	state = load_state(root)
 	if text and ledger.get("state") == "building":
-		older = state.get("prompts")
-		prompts = [item for item in older if isinstance(item, dict)] if isinstance(older, list) else []
-		state["prompts"] = (prompts + [{"at": now(), "text": text[:2000]}])[-PROMPT_LIMIT:]
-		save_state(root, state)
+		record_prompt(root, text, chat)
+	state = load_state(root)
 	sessions = state.get("sessions")
 	if isinstance(sessions, dict) and sessions:
 		for record in sessions.values():
@@ -1629,6 +1676,7 @@ def set_state(root: Path, action: str, value: Optional[str]) -> int:
 		for stale in ("pause_reason", "paused_at", "awaiting_user"):
 			ledger.pop(stale, None)
 		message = "building; the gate is active"
+		mod_plan.set_builder(root, mod_plan.chat_id())
 	save_ledger(root, ledger)
 	print(f"{LEDGER.as_posix()}: {message}")
 	return 0
@@ -1709,6 +1757,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 	group.add_argument("--wait", metavar="QUESTION", help="record that the agent is waiting for the user's answer")
 	group.add_argument("--pause", metavar="REASON", help="record the user's stop; the gate stays open until --resume")
 	group.add_argument("--resume", action="store_true", help="make the gate active again after --pause")
+	group.add_argument("--take-over", action="store_true", help="continue in this chat the build another chat started")
 	group.add_argument("--archive", action="store_true", help="move a complete ledger and its progress log to docs/mod/history/")
 	group.add_argument("--amend", metavar="TARGET", help="ask the user to change the agreed plan for a feature id or `scope`; with --approve, record their yes")
 	group.add_argument("--ready", action="store_true", help="exit 0 only when the build may be called ready to play or review")
@@ -1720,7 +1769,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 	if arguments.hook == "stop":
 		return hook_stop(root, read_payload())
 	if arguments.hook == "session-start":
-		return hook_session_start(root)
+		return hook_session_start(root, read_payload())
 	if arguments.hook == "prompt":
 		return hook_prompt(root, read_payload())
 	if arguments.next:
@@ -1728,6 +1777,10 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 		print(error or (summary(ledger) if ledger is not None else f"gate: no {LEDGER.as_posix()}"))
 		print_learned(root)
 		return 2 if error else 0
+	if arguments.take_over:
+		return take_over(root)
+	if (arguments.wait is not None or arguments.amend is not None) and mod_plan.refuse_other_chat(root, "gate"):
+		return 1
 	if arguments.wait is not None:
 		return set_state(root, "wait", arguments.wait)
 	if arguments.pause is not None:

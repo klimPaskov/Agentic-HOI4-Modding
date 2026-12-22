@@ -42,6 +42,9 @@ def feature(identifier, passes=False, **extra):
 
 class GateTest(unittest.TestCase):
 	def setUp(self):
+		chat = unittest.mock.patch.dict("os.environ", {"CLAUDE_CODE_SESSION_ID": ""})  # the chat that runs the tests is not part of them
+		chat.start()
+		self.addCleanup(chat.stop)
 		self.folder = tempfile.TemporaryDirectory()
 		self.root = Path(self.folder.name)
 		(self.root / ".tools").mkdir()

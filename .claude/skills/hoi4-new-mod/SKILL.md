@@ -93,6 +93,7 @@ One feature per step keeps each change reviewable and lets a new context pick up
 
 - every feature has passed with evidence or has a recorded `blocker`, the checks are clean, and the in-game smoke test is recorded as the user's in-game testing answer requires;
 - you are waiting for the user: run `python -B .tools/check.py gate --wait "<question>"` before you ask; the user's reply clears it;
+- another chat builds this mod (a hook says so): do only this chat's request. Run `python -B .tools/check.py gate --take-over` first when the user wants to continue the build here or answers its open question;
 - the agreed plan is intact: once the ledger is `building`, the gate records each feature's acceptance lines and machine checks in `docs/mod/ledger.lock.json` and fails when one is removed, reworded or lowered. You may add features, lines and checks. To change what the user agreed, run `python -B .tools/check.py gate --amend <feature|scope> --reason "<why>"`, ask the user the question it prints, and after their yes run `--amend <feature|scope> --approve --user-said "<their words>"`; the words must be in a message they sent after the question. If they say no, restore the text;
 - the user told you to stop: run `python -B .tools/check.py gate --pause "<their words>"`, and `--resume` when they return;
 - its cap is reached: three blocks in a row with no change to the files, or 30 in one session.

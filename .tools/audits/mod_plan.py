@@ -296,6 +296,81 @@ def direction_problems(root: Path, tier: str) -> List[str]:
 	return problems
 
 
+# Two chats on one mod (22 Dec 2026): a second chat's unrelated message cleared the first chat's waiting question and was
+# accepted as its answer. One chat builds a mod; the machine-local gate state names it. A client that gives no session id,
+# and state without one, work as if there were a single chat.
+ACTIVE_MINUTES = 30
+MACHINE_BLOCK = re.compile(r"(?is)^\s*<(system-reminder|task-notification|local-command[\w-]*)\b[^>]*>.*?</\1>")
+
+
+def chat_id() -> str:
+	"""The chat that runs this command, as the client names it, or an empty string."""
+	return os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip()
+
+
+def builder_of(state: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+	found = (state or {}).get("builder")
+	return found if isinstance(found, dict) and found.get("session") else {}
+
+
+def other_chat(state: Optional[Dict[str, Any]], chat: str) -> bool:
+	"""True when another chat than this one builds the mod."""
+	builder = builder_of(state)
+	return bool(builder and chat and builder["session"] != chat)
+
+
+def set_builder(root: Path, chat: str) -> None:
+	if not chat:
+		return
+	state = load_json(root / STATE) or {}
+	before = builder_of(state)
+	if before.get("session") == chat:
+		return
+	state["builder"] = {"session": chat, "started": now(), "seen": now()}
+	save_json(root / STATE, state)
+
+
+def user_text(text: str) -> str:
+	"""What the user typed: blocks the client adds are removed, and a message from another session is not the user's."""
+	if "<cross-session-message" in text:
+		return ""
+	while True:
+		rest = MACHINE_BLOCK.sub("", text, count=1)
+		if rest == text:
+			return text.strip()
+		text = rest
+
+
+def other_chat_line(state: Dict[str, Any], ledger: Dict[str, Any]) -> str:
+	builder = builder_of(state)
+	seen = str(builder.get("seen") or builder.get("started") or "")
+	waiting = ledger.get("awaiting_user")
+	question = f" It waits for the user's answer to: {waiting.get('question', '')}" if isinstance(waiting, dict) else ""
+	try:
+		recent = (datetime.fromisoformat(now()) - datetime.fromisoformat(seen)).total_seconds() < ACTIVE_MINUTES * 60
+	except (TypeError, ValueError):
+		recent = False
+	ask = " That chat was active a short while ago, so ask the user first whether to move the build here." if recent else ""
+	return (f"Another chat is building this mod (last active {seen}).{question} Answer this chat's own request and do not continue "
+		"that build here. Only if the user's message continues the build or answers that question, run "
+		f"`python -B .tools/check.py gate --take-over` first.{ask}")
+
+
+def refuse_other_chat(root: Path, what: str) -> bool:
+	"""Print why a command that belongs to the building chat is refused here."""
+	if not other_chat(load_json(root / STATE), chat_id()):
+		return False
+	print(f"{what}: refused, nothing changed. Another chat is building this mod. If the user wants to continue the build here, run "
+		"`python -B .tools/check.py gate --take-over` first.")
+	return True
+
+
+def own_prompts(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+	"""The messages the user sent in this chat. A message or a command without a chat id counts for every chat."""
+	chat = chat_id()
+	return [row for row in rows if not chat or row.get("session", chat) == chat]
+
+
 def recorded_prompts(root: Path) -> List[str]:
 	state = load_json(root / STATE) or {}
 	prompts = state.get("prompts")
@@ -305,6 +380,15 @@ def recorded_prompts(root: Path) -> List[str]:
 def said_by_user(root: Path, words: str) -> bool:
 	wanted = normal(words)
 	return bool(wanted) and any(wanted in normal(text) for text in recorded_prompts(root))
+
+
+def said_here(root: Path, words: str) -> bool:
+	"""`said_by_user` for a new record: the words come from this chat."""
+	state = load_json(root / STATE) or {}
+	prompts = state.get("prompts")
+	rows = own_prompts([item for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else [])
+	wanted = normal(words)
+	return bool(wanted) and any(wanted in normal(str(item.get("text", ""))) for item in rows)
 
 
 def choice_problems(root: Path, ledger: Dict[str, Any], tier: str, level: str) -> List[str]:
@@ -376,11 +460,12 @@ def checkpoint_entry(ledger: Dict[str, Any], name: str) -> Dict[str, Any]:
 	return entry if isinstance(entry, dict) else {}
 
 
-def said_after(root: Path, words: str, since: str) -> bool:
+def said_after(root: Path, words: str, since: str, here: bool = False) -> bool:
 	wanted = normal(words)
 	state = load_json(root / STATE) or {}
 	prompts = state.get("prompts")
 	rows = [item for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else []
+	rows = own_prompts(rows) if here else rows
 	return bool(wanted) and any(wanted in normal(str(item.get("text", ""))) and str(item.get("at", "")) >= since for item in rows)
 
 
@@ -450,7 +535,7 @@ def checkpoint(root: Path, name: str, shown: str, said: str) -> int:
 	if not isinstance(stop, dict):
 		print(f"plan: checkpoint `{name}` has no recorded stop; run `plan --checkpoint {name} --shown \"<what you showed>\"` and end the turn first")
 		return 1
-	if not said_after(root, said, str(stop.get("at", ""))):
+	if not said_after(root, said, str(stop.get("at", "")), here=True):
 		print("plan: the --user-said words are not in a message the user sent after the stop; quote their reply exactly")
 		return 1
 	entries[name]["reply"] = {"user_said": said, "at": now()}
@@ -653,6 +738,7 @@ def start(root: Path, kind: str, name: str, request: str) -> int:
 	if isinstance(pending, dict) and "autonomy" not in planning:
 		planning["autonomy"] = pending
 	save_json(path, ledger)
+	set_builder(root, chat_id())
 	quoted = prompts[-1] if prompts else "the user's request"
 	made = [str(item.as_posix()) for item, text in ((RESEARCH, RESEARCH_TEMPLATE.format(request=quoted.replace('"', "'")[:300])),
 		(DIRECTIONS, DIRECTIONS_TEMPLATE), (VISION, VISION_TEMPLATE)) if write_if_missing(root / item, text)]
@@ -667,7 +753,7 @@ def start(root: Path, kind: str, name: str, request: str) -> int:
 
 
 def record_level(root: Path, level: str, said: str, everywhere: bool) -> int:
-	if not said_by_user(root, said):
+	if not said_here(root, said):
 		print("plan: the --user-said words are not in any message the user sent; quote them exactly")
 		return 1
 	entry = {"level": level, "user_said": said, "at": now()}
@@ -704,7 +790,7 @@ def choose(root: Path, text: str, said: str, reason: str) -> int:
 		print(f"{LEDGER.as_posix()} does not exist; run `check.py plan --start` first")
 		return 2
 	if said:
-		if not said_by_user(root, said):
+		if not said_here(root, said):
 			print("plan: the --user-said words are not in any message the user sent; quote them exactly")
 			return 1
 		entry = {"text": text, "origin": "user", "user_said": said, "at": now()}
@@ -737,7 +823,7 @@ def review(root: Path, phase: str, said: str) -> int:
 	if ledger is None:
 		print(f"{LEDGER.as_posix()} does not exist")
 		return 2
-	if not said_by_user(root, said):
+	if not said_here(root, said):
 		print("plan: the --user-said words are not in any message the user sent; quote them exactly")
 		return 1
 	ledger.setdefault("planning", {}).setdefault("reviews", []).append({"phase": phase, "user_said": said, "at": now()})
@@ -784,6 +870,8 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 	parser.add_argument("--root", type=Path, default=root, help=argparse.SUPPRESS)
 	args = parser.parse_args(argv)
 	base = args.root
+	if (args.start or args.autonomy or args.choose or args.checkpoint or args.review) and refuse_other_chat(base, "plan"):
+		return 1
 	if args.start:
 		if args.start == "addition" and not re.match(r"^[a-z0-9][a-z0-9_-]*$", args.request):
 			parser.error("--start addition needs --request <slug>")
