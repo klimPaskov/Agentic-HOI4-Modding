@@ -151,7 +151,7 @@ class ImageGenerationProviderDataTests(unittest.TestCase):
                     "mcp": f"{folder}/hoi4-imagegen-mcp{suffix}", "cli": f"{folder}/hoi4-imagegen{suffix}"})
         windows = binary["targets"]["x86_64-pc-windows-msvc"]
         self.assertEqual((windows["size"], windows["sha256"]),
-                         (21640138, "afa626a3ee9d05de2f2f4a07b2970935d5a778af02c5b99c2a9a6072f10f970b"))
+                         (21625801, "ba396dedbb57e04638ffdd4ed7176f273df123030ac3fff7292eb1556f5fa374"))
         self.assertEqual(providers["hoi4_imagegen"]["reference_mcp"]["version"], "1.0.1")
         self.assertNotIn("release_binary", providers["openai_api"]["route"], "only the hoi4-imagegen route installs a release binary")
 
