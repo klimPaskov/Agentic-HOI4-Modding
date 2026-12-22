@@ -31,7 +31,8 @@ class ExamplePointers(unittest.TestCase):
 
 	def test_every_pointer_exists_in_the_installed_game(self):
 		folder = game.game_dir()
-		if folder is None:
+		# other tests bring a stand-in folder with a few files, the real game has far more than fifty focus files
+		if folder is None or len(list((folder / "common/national_focus").glob("*.txt"))) < 50:
 			self.skipTest("Hearts of Iron IV is not installed here")
 		for skill, file, name in pointers():
 			with self.subTest(pointer=f"{skill}: {file} {name}"):
