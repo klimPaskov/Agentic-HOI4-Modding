@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "2c07f4bcebe9039ca9a32ceed32e32ce0f3e3a0e",
+  "generated_for_revision": "4430cc72319b03eed44d1a135f7808e147fb7133",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -662,8 +662,8 @@
         },
         {
           "path": ".tools/tests/test_example_pointers.py",
-          "sha256": "319990a393416df9cc4a74d4ea73dbcc61e5922eb42690d3a51848f11c6f6ee5",
-          "size": 1634
+          "sha256": "eeccafb607eb1060eb046600bc8456364ed3f6bda06ef6510161a1ed978b81c9",
+          "size": 1810
         },
         {
           "path": ".tools/tests/test_game_dir.py",
