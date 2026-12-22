@@ -103,7 +103,7 @@
       "cap": 200,
       "cap_note": "A shield is a third model (30): the cap is then 230, and the owner agrees first.",
       "canvas": "armed_unit",
-      "effects": ["firearm", "eye_glow", "spell_cast", "smoke_death"],
+      "effects": ["firearm", "eye_glow", "blade_glow", "spell_cast", "smoke_death"],
       "proven": "Passed two fresh reviews on two units at the model and rig stage, one with a polearm and one with a glaive and a shield (November 2026). The weapon contract (the weapon held in place on its bone in every clip) is not verified yet, and no firearm unit has passed. Treat a weapon as the open part of this type."
     },
     "large_creature": {

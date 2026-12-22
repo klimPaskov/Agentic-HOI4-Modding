@@ -39,10 +39,15 @@ def held_parts(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
     # a fused weapon (`source` "fused") is part of the body mesh: no rigid part, no bone of its own
     weapon = block.get("weapon")
     parts = [dict(weapon)] if weapon and weapon.get("source") != "fused" else []
+    if parts and weapon.get("source") == "split":  # tripo/split_weapon.py names the part and bone as the grip stage does, and lets go in the death
+        parts[0] = {"part": "tripo_part_1", "bone": "Weapon", "release_roles": ["death"], **weapon}
     if isinstance(block.get("shield"), dict):  # an empty block is a shield with the default part and bone
         from lib.tripo_shield import SHIELD_BONE, SHIELD_PART
 
-        parts.append({"part": SHIELD_PART, "bone": SHIELD_BONE, **block["shield"]})
+        shield = {"part": SHIELD_PART, "bone": SHIELD_BONE, **block["shield"]}
+        if shield.get("source") == "split":  # cut from the body, laid on the ground in the death by tripo/drive_weapon.py
+            shield.setdefault("release_roles", ["death"])
+        parts.append(shield)
     return parts
 
 

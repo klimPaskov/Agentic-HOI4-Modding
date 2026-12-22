@@ -583,7 +583,10 @@ class DefaultRepairs(unittest.TestCase):
             (job / "history.jsonl").parent.mkdir(exist_ok=True)
             (staged / "u.mesh").write_bytes(b"before")
 
-            def fake_repair(folder, out, repairs, stem, max_hole_edges, unit):
+            asked = {}
+
+            def fake_repair(folder, out, repairs, stem, max_hole_edges, unit, **options):
+                asked.update(options)
                 (out / "files").mkdir(parents=True)
                 (out / "files" / "u.mesh").write_bytes(b"after")
                 return {"repairs": repairs, "rules_before": {"UNIT-WINDING": 1, "UNIT-NORMALS": 1}, "rules_after": {},
@@ -593,6 +596,7 @@ class DefaultRepairs(unittest.TestCase):
                 summary = run_pilot.tripo_default_repairs(job, staged, "u", None, run_pilot.default_repairs(tripo_spec()))
             self.assertEqual((staged / "u.mesh").read_bytes(), b"after")
             self.assertEqual(summary["rules_before"], {"UNIT-WINDING": 1, "UNIT-NORMALS": 1})
+            self.assertEqual(asked, {"count_rules": False}, "the unit run skips the repair's two full rule counts")
             recorded = json.loads((job / "runtime" / "tripo_repair.json").read_text(encoding="utf-8"))
             self.assertEqual(recorded["mesh"]["Mesh"]["holes_closed"], 17)
             self.assertIn("tripo_default_repairs", (job / "history.jsonl").read_text(encoding="utf-8"))

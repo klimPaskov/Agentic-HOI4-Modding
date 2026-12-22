@@ -15,7 +15,7 @@ sys.path.insert(0, str(PIPELINE))
 import numpy as np
 
 import check_unit_files
-from lib import pdx_deform
+from lib import pdx_deform, pdx_motion
 
 # Limits as tight as a clean model: nothing open, flipped, bridged, stretched or off the ground.
 STRICT = {
@@ -150,6 +150,17 @@ class SurfaceRules(unittest.TestCase):
         rules, _ = self.check(points, [(a, c, b) for a, b, c in triangles])
         self.assertIn("UNIT-INSIDE-OUT", rules)
         self.assertNotIn("UNIT-WINDING", rules)
+
+    def test_the_early_gate_finds_what_the_final_check_finds(self) -> None:
+        # A run stops right after its repair on the rest-geometry errors (run_pilot.early_geometry_gate), with the final check's own rules.
+        points, triangles = tetrahedron()
+        for case in ([(a, c, b) for a, b, c in triangles], triangles[:3], triangles):
+            with tempfile.TemporaryDirectory() as folder:
+                write_mesh(Path(folder) / "u.mesh", points, case)
+                early = {item.rule for item in check_unit_files.geometry_errors(Path(folder) / "u.mesh", None, STRICT)}
+                final, _ = self.check(points, case)
+            self.assertEqual(early, final & {"UNIT-HOLE", "UNIT-WINDING", "UNIT-INSIDE-OUT"})
+        self.assertEqual(early, set())
 
     def test_split_vertices_are_welded(self) -> None:
         # The same tetrahedron with every triangle on its own vertices (split normals) is still closed.
@@ -303,6 +314,26 @@ class DeformationRules(unittest.TestCase):
         self.assertIn("UNIT-ANIM-GROUND", rules)
 
 
+    def test_a_part_resting_on_a_dropped_shield_is_measured_to_the_body(self) -> None:
+        # A small piece on the arm (ArmR) lies against a shield bound to HandR, nearer the shield than the body. When the shield falls in the
+        # death the piece must not read as drifting off the body: a released part is no anchor (the levy's arm guard, 19 Dec 2026).
+        body, body_tris = tetrahedron(size=1.0)
+        piece, piece_tris = tetrahedron((1.05, 0.0, 0.0), 0.02)
+        shield, shield_tris = tetrahedron((1.071, 0.0, 0.0), 0.4)
+        positions = body + piece + shield
+        triangles = body_tris + [tuple(i + 4 for i in tri) for tri in piece_tris] + [tuple(i + 8 for i in tri) for tri in shield_tris]
+        bones = [2] * 4 + [3] * 4 + [4] * 4  # Root for the body, ArmR for the piece, HandR (its child) for the shield
+        gaps = {}
+        for label, released in (("named", ["HandR"]), ("unnamed", [])):
+            with tempfile.TemporaryDirectory() as folder:
+                write_mesh(Path(folder) / "u.mesh", positions, triangles, bones)
+                write_anim(Path(folder) / "u_death.anim", 4, lambda frame: {"HandR": ((0.0, -0.5 * frame / 3, 0.0), (0.0, 0.0, 0.0, 1.0))})
+                mesh = pdx_deform.load_mesh(Path(folder) / "u.mesh")
+                parts = pdx_motion.loose_parts(mesh, {"u_death.anim": pdx_deform.load_anim(Path(folder) / "u_death.anim")}, released)
+            gaps[label] = max(part.worst_gap for part in parts if part.triangles == 4 and part.rigid_to != "HandR")
+        self.assertLess(gaps["named"], 0.06)
+        self.assertGreater(gaps["unnamed"], 0.2)
+
     def test_a_released_weapon_does_not_decide_the_death_sink(self) -> None:
         # HandR stands in for a dropped weapon that ends 0.5 units under the ground in the death clip: the unit check leaves it out
         # when the job names its bone (run_pilot grounds the body without it, TRIPO-WEAPON-BELOW-GROUND judges it), and still counts it otherwise.
@@ -369,3 +400,30 @@ class Calibration(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RimFlapTest(unittest.TestCase):
+    def grid(self):
+        points = np.array([[x, 0.0, z] for z in range(3) for x in range(4)], float)
+        tris = []
+        for z in range(2):
+            for x in range(3):
+                a, b, c, d = z * 4 + x, z * 4 + x + 1, (z + 1) * 4 + x, (z + 1) * 4 + x + 1
+                tris += [[a, b, d], [a, d, c]]
+        return points, np.array(tris)
+
+    def test_the_flipped_rim_triangle_is_picked_and_its_neighbours_are_not(self):
+        from lib import pdx_deform
+
+        points, tris = self.grid()
+        self.assertEqual(len(pdx_deform.flap_triangles(points, tris, 1e-6)), 0)
+        tris[2] = tris[2][::-1]  # a rim triangle (bottom row) walks its edges the other way
+        self.assertEqual(pdx_deform.flap_triangles(points, tris, 1e-6).tolist(), [2])
+
+    def test_a_flip_inside_the_sheet_is_left_to_the_winding_repair(self):
+        from lib import pdx_deform
+
+        points = np.array([[0, 0, 0], [2, 0, 0], [1, 0, 2], [1, 0, 0.7], [-1, 0, 1], [3, 0, 1], [1, 0, -1]], float)
+        tris = np.array([[0, 1, 3], [1, 2, 3], [3, 2, 0], [0, 3, 1]])  # the last one doubles the first the other way: an inner fold
+        picked = pdx_deform.flap_triangles(points, tris, 1e-6).tolist()
+        self.assertNotIn(1, picked)

@@ -298,6 +298,36 @@ def load_calibration(group: str = "organic", path: Optional[Path] = None) -> Opt
     return {measure: float(entry["value"]) for measure, entry in measures.items()} if measures else None
 
 
+def _surface_rules(mesh, mesh_path, surface, limits, add) -> None:
+    """UNIT-HOLE, UNIT-WINDING and UNIT-INSIDE-OUT: rules of the rest geometry alone, which no weight or clip stage changes."""
+
+    from lib import pdx_deform
+
+    edges = max(len(pdx_deform.mesh_edges(mesh)), 1)
+    if surface.largest_open_loop > limits["largest_open_loop"] or surface.open_edges / edges > limits["open_edge_share"]:
+        add("UNIT-HOLE", "error", mesh_path, f"{surface.open_edges} open edges ({surface.open_edges / edges:.2%} of all edges) in {len(surface.open_loops)} loops, the largest {surface.largest_open_loop} edges; vanilla units reach {limits['open_edge_share']:.2%} and loops of {limits['largest_open_loop']:.0f}")
+    if surface.winding_flips > limits["winding_flips"]:
+        add("UNIT-WINDING", "error", mesh_path, f"{surface.winding_flips} edges between triangles facing opposite ways; the game culls back faces, so one side shows as a hole")
+    if sum(surface.inside_out_parts) > limits["inside_out_triangles"]:
+        add("UNIT-INSIDE-OUT", "error", mesh_path, f"{len(surface.inside_out_parts)} closed part(s) face inward ({sum(surface.inside_out_parts)} triangles); the game culls their outside")
+
+
+def geometry_errors(mesh_path: Path, unit_type: Optional[dict], limits: Optional[Dict[str, float]] = None) -> List[Finding]:
+    """The rest-geometry errors of a repaired mesh (UNIT-HOLE, UNIT-WINDING, UNIT-INSIDE-OUT), for a run to stop on right after its repair
+    instead of at its final check: the weight fit, the clip stages and the grounding never change the triangles."""
+
+    from lib import pdx_deform
+
+    findings: List[Finding] = []
+    limits = limits or load_calibration((unit_type or {}).get("calibration_group", "organic"))
+    if limits is None:
+        return findings
+    mesh = pdx_deform.load_mesh(mesh_path)
+    _surface_rules(mesh, mesh_path, pdx_deform.surface_report(mesh), limits,
+                   lambda rule, severity, path, message: findings.append(Finding(rule, severity, path.as_posix(), message)))
+    return [finding for finding in findings if finding.severity == "error"]
+
+
 def _check_deformation(mesh_path, folder, stem, stems, add, facts, limits, seated=False, group="organic", weapon_bones=(), vanilla_same=()):
     """The surface, bridge and per-frame deformation rules, against the vanilla limits. A seated rider skips the ground rule."""
 
@@ -315,12 +345,7 @@ def _check_deformation(mesh_path, folder, stem, stems, add, facts, limits, seate
     bridges = pdx_deform.bridge_edges(mesh)
     facts["surface"][mesh_path.name] = {**asdict(surface), "open_loops": surface.open_loops[:10], "bridge_edges": bridges.edges, "bridge_pairs": dict(list(bridges.pairs.items())[:6])}
     edges = max(len(pdx_deform.mesh_edges(mesh)), 1)
-    if surface.largest_open_loop > limits["largest_open_loop"] or surface.open_edges / edges > limits["open_edge_share"]:
-        add("UNIT-HOLE", "error", mesh_path, f"{surface.open_edges} open edges ({surface.open_edges / edges:.2%} of all edges) in {len(surface.open_loops)} loops, the largest {surface.largest_open_loop} edges; vanilla units reach {limits['open_edge_share']:.2%} and loops of {limits['largest_open_loop']:.0f}")
-    if surface.winding_flips > limits["winding_flips"]:
-        add("UNIT-WINDING", "error", mesh_path, f"{surface.winding_flips} edges between triangles facing opposite ways; the game culls back faces, so one side shows as a hole")
-    if sum(surface.inside_out_parts) > limits["inside_out_triangles"]:
-        add("UNIT-INSIDE-OUT", "error", mesh_path, f"{len(surface.inside_out_parts)} closed part(s) face inward ({sum(surface.inside_out_parts)} triangles); the game culls their outside")
+    _surface_rules(mesh, mesh_path, surface, limits, add)
     if bridges.edges > limits["bridge_edges"]:
         pairs = ", ".join(f"{pair} {count}" for pair, count in list(bridges.pairs.items())[:4])
         add("UNIT-BRIDGE", "error", mesh_path, f"{bridges.edges} edges join body parts that move apart ({pairs}); cut the join before rigging or the clips tear it")

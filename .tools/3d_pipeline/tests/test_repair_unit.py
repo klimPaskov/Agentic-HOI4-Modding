@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 PIPELINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE))
@@ -248,6 +249,27 @@ class RepairInBlender(unittest.TestCase):
             after = pdx_deform.load_mesh(out / "files" / "u.mesh")
         self.assertGreater(changed["leg_seam_edges"], 0)
         self.assertEqual(pdx_motion.seam_edges(after).edges, 0)
+
+
+class RuleCounts(unittest.TestCase):
+    """The two rule counts of `repair` run unless the caller says it does not want them. No Blender: no repair needs it."""
+
+    def run_repair(self, **options):
+        with tempfile.TemporaryDirectory() as folder:
+            unit = Path(folder) / "unit"
+            unit.mkdir()
+            (unit / "u.mesh").write_bytes(b"mesh")
+            with mock.patch.object(repair_unit, "rule_counts", return_value={"UNIT-HOLE": 2}) as counted:
+                report = repair_unit.repair(unit, Path(folder) / "out", [], "u", 16, None, **options)
+            return report, counted.call_count
+
+    def test_the_counts_are_taken_before_and_after_by_default(self) -> None:
+        report, calls = self.run_repair()
+        self.assertEqual((calls, report["rules_before"], report["rules_after"], report["rules_counted"]), (2, {"UNIT-HOLE": 2}, {"UNIT-HOLE": 2}, True))
+
+    def test_a_caller_that_does_not_want_them_skips_both_checks(self) -> None:
+        report, calls = self.run_repair(count_rules=False)
+        self.assertEqual((calls, report["rules_before"], report["rules_after"], report["rules_counted"]), (0, {}, {}, False))
 
 
 class RepairRequest(unittest.TestCase):

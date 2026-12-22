@@ -55,7 +55,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         for item in found:
             print(f"- {item}", file=sys.stderr)
         return 2
-    if tripo_card.is_fused(spec):
+    if tripo_card.is_fused(spec) or tripo_card.is_split(spec):
         print(tripo_card.FUSED_CARD_MESSAGE, file=sys.stderr)
         return 2
     job_root = resolve_job_root(args.slug)

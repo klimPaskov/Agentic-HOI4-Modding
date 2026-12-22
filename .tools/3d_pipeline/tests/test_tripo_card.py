@@ -283,6 +283,92 @@ class FusedWeaponTests(unittest.TestCase):
         self.assertEqual(len(held_parts(armed_spec())), 1)
 
 
+def split_spec() -> dict:
+    """The weapon generated in the hand and cut out by tripo/split_weapon.py (the weapon-in-hand trial of 2026-12-19)."""
+
+    spec = armed_spec()
+    spec["tripo"]["weapon"] = {"source": "split", "hand": "RightHand", "name": "spear"}
+    return spec
+
+
+class SplitWeaponTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.files = C.armed_files(self.root, "hob")
+
+    def test_a_split_weapon_needs_its_hand_and_name_only(self) -> None:
+        self.assertTrue(C.is_split(split_spec()))
+        self.assertFalse(C.is_fused(split_spec()))
+        self.assertEqual([item for item in C.problems(split_spec()) if "weapon" in item], [])
+        spec = split_spec()
+        spec["tripo"]["weapon"]["bone"] = "RightHand"
+        self.assertTrue(any("split weapon has no bone" in item for item in C.problems(spec)))
+
+    def test_the_split_stage_runs_on_the_body_alone(self) -> None:
+        write_glb(self.files["body"], CLIPS)
+        commands = arm_unit.plan(split_spec(), "hob", "blender", self.root)
+        self.assertEqual(len(commands), 2)
+        command, drive = commands
+        self.assertTrue(command[command.index("--python") + 1].endswith("split_weapon.py"))
+        self.assertEqual(command[command.index("--") + 1], str(self.files["body"]))
+        self.assertEqual(command[command.index("--out") + 1], str(self.files["split"]))
+        self.assertIn("--release-clips", command)
+        self.assertIn("--no-clearance", command)
+        self.assertFalse(self.files["weapon"].exists())
+        # the drive reads the split stage's file and report and writes the body the intake reads
+        self.assertTrue(drive[2].endswith("drive_weapon.py"))
+        self.assertEqual(drive[3], str(self.files["split"]))
+        self.assertEqual(drive[drive.index("--out") + 1], str(self.files["rigged"]))
+        self.assertEqual(drive[drive.index("--split-report") + 1], str(self.files["grip_report"]))
+        self.assertEqual(sorted(part.split("=")[0] for part in drive[drive.index("--clips") + 1].split(",")),
+                         sorted(C.ROLES))
+
+    def test_a_split_job_with_a_separate_shield_model_is_refused(self) -> None:
+        spec = split_spec()
+        spec["tripo"]["shield"] = {"name": "round shield"}
+        self.assertTrue(any("shield" in item for item in C.problems(spec)))
+
+    def test_a_shield_modelled_in_the_body_is_cut_with_the_weapon(self) -> None:
+        write_glb(self.files["body"], CLIPS)
+        spec = split_spec()
+        spec["tripo"]["shield"] = {"source": "split", "name": "round shield"}
+        self.assertEqual([item for item in C.problems(spec) if "shield" in item], [])
+        commands = arm_unit.plan(spec, "hob", "blender", self.root)
+        self.assertEqual(len(commands), 2)  # no shield stage: the split stage cuts it and the drive faces it
+        self.assertIn("--cut-shield", commands[0])
+        from lib import tripo as T
+        shield = T.held_parts(spec)[1]
+        self.assertEqual((shield["part"], shield["bone"], shield["release_roles"]), ("tripo_part_2", "Shield", ["death"]))
+
+    def test_the_weapon_class_picks_the_drive_table(self) -> None:
+        write_glb(self.files["body"], CLIPS)
+        spec = split_spec()
+        drive = arm_unit.plan(spec, "hob", "blender", self.root)[1]
+        self.assertEqual(drive[drive.index("--class") + 1], "polearm")
+        spec["tripo"]["weapon"]["class"] = "one_handed"
+        drive = arm_unit.plan(spec, "hob", "blender", self.root)[1]
+        self.assertEqual(drive[drive.index("--class") + 1], "one_handed")
+        spec["tripo"]["weapon"]["class"] = "crossbow"
+        self.assertTrue(any("class" in item for item in C.problems(spec)))
+        import drive_weapon
+        self.assertEqual(tuple(drive_weapon.CLASSES), C.WEAPON_CLASSES)
+
+    def test_a_split_shield_needs_a_split_weapon(self) -> None:
+        spec = armed_spec()
+        spec["tripo"]["shield"] = {"source": "split"}
+        self.assertTrue(any("split" in item for item in C.problems(spec)))
+
+    def test_the_split_weapon_is_a_rigid_part_on_its_bone_let_go_in_the_death(self) -> None:
+        from lib.tripo import held_parts
+        import tripo_intake
+
+        self.assertEqual(held_parts(split_spec()), [{"part": "tripo_part_1", "bone": "Weapon", "release_roles": ["death"],
+                                                    "source": "split", "hand": "RightHand", "name": "spear"}])
+        self.assertEqual(tripo_intake.rigid_part_args(split_spec()["tripo"], {}), ["--rigid-part", "tripo_part_1=Weapon"])
+
+
 class AttackLineTests(unittest.TestCase):
     RESULT = {"clips": {"chop": {"verdict": "fail", "reasons": ["stretch 8.90% > 5%"]}, "box_01": {"verdict": "pass", "reasons": []},
                         ATTACK + " high": {"verdict": "pass", "reasons": []}}}
