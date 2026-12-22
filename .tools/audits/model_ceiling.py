@@ -8,7 +8,7 @@ The rule (D-170): subagents run on the model their task needs, new sessions, orc
 on a higher model than the user's chat did, and a run the user started on Sonnet never escalates to Opus by itself.
 
 - The `SessionStart` hook records the model the chat started on, once per session, in `.tmp/model-ceiling/state.json`.
-- The `PreToolUse` hook (matcher `Agent|Task|Bash`) looks at what an agent is about to start. A subagent call is judged by its
+- The `PreToolUse` hook (matcher `Agent|Task|Bash|PowerShell`) looks at what an agent is about to start. A subagent call is judged by its
   `model` argument, or by the `model` its definition in `.claude/agents/` pins; `inherit` or none is always fine. A shell
   command that starts `claude` or `codex` with `--model` or `-m` is judged by that model. A model above the recorded ceiling
   is refused with the reason and the model to use instead.
@@ -157,7 +157,7 @@ def started_models(root: Path, payload: Dict[str, Any]) -> List[str]:
 	if tool in ("Agent", "Task"):
 		requested = str(data.get("model") or "") or pinned_model(root, str(data.get("subagent_type") or ""))
 		return [requested] if requested else []
-	if tool == "Bash":
+	if tool in ("Bash", "PowerShell"):
 		command = str(data.get("command") or "")
 		if COMMAND.search(command):
 			return MODEL_ARGUMENT.findall(command)

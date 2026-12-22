@@ -748,14 +748,27 @@ def stamp(text: Optional[str]) -> float:
 		return 0.0
 
 
-def unreviewed_windows(root: Path, data: Dict[str, Any], transcript: Optional[str] = None) -> List[str]:
+def built_in_another_chat(root: Path, payload: Dict[str, Any]) -> bool:
+	"""Whether another chat builds this mod now, so its unfinished windows are not this chat's to preview."""
+	sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+	try:
+		from audits import mod_plan
+	except ImportError:
+		return False
+	finally:
+		sys.path.pop(0)
+	return mod_plan.other_chat(root, str(payload.get("session_id") or ""))
+
+
+def unreviewed_windows(root: Path, data: Dict[str, Any], transcript: Optional[str] = None, own_only: bool = False) -> List[str]:
 	"""Changed window files with no reviewed render of a window made after the file's last change."""
 	gui_subjects = {slug for slug, subject in data["subjects"].items() if subject.get("surface") == "gui"}
 	covered = [max(stamp(record.get("created")), stamp((record.get("review") or {}).get("at")))
 		for record in data["previews"] if record["subject"] in gui_subjects and record["kind"] in QUALITY_KINDS
 		and record["status"] in COVERING_STATUSES]
 	newest = max(covered, default=0.0)
-	return [path for path in changed_windows(root, transcript) if int((root / path).stat().st_mtime) > newest]
+	changed = sorted(set(session_windows(root, transcript))) if own_only else changed_windows(root, transcript)
+	return [path for path in changed if (root / path).is_file() and int((root / path).stat().st_mtime) > newest]
 
 
 def window_steps(files: Sequence[str]) -> List[str]:
@@ -807,7 +820,7 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	"""
 	if os.environ.get("HOI4_PREVIEW_GATE", "").strip().lower() in ("off", "0", "false", "no"):
 		return 0
-	files = unreviewed_windows(root, load(root), payload.get("transcript_path"))
+	files = unreviewed_windows(root, load(root), payload.get("transcript_path"), built_in_another_chat(root, payload))
 	state_path = store_root(root) / HOOK_STATE
 	try:
 		state = json.loads(state_path.read_text(encoding="utf-8"))

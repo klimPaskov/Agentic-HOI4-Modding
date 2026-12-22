@@ -47,9 +47,11 @@ import re
 import shutil
 import subprocess
 import sys
+import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Set, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LEDGER = Path("docs/mod/ledger.json")
@@ -152,8 +154,48 @@ def load_json(path: Path) -> Optional[Dict[str, Any]]:
 
 
 def save_json(path: Path, data: Dict[str, Any]) -> None:
+	"""Write beside the file and swap it in, so a hook that reads at the same moment never sees half a file."""
 	path.parent.mkdir(parents=True, exist_ok=True)
-	path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+	part = path.with_name(f"{path.name}.{os.getpid()}.part")
+	part.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+	for attempt in range(40):
+		try:
+			os.replace(part, path)
+			return
+		except PermissionError:  # Windows refuses the swap while another process reads the file
+			if attempt == 39:
+				part.unlink(missing_ok=True)
+				raise
+			time.sleep(0.05)
+
+
+@contextmanager
+def state_lock(root: Path) -> Iterator[None]:
+	"""One writer of the gate's machine-local state at a time. A lock left by a killed process is dropped after 10 seconds."""
+	path = root / STATE.parent / "lock"
+	path.parent.mkdir(parents=True, exist_ok=True)
+	held = False
+	for _ in range(300):
+		try:
+			os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+			held = True
+			break
+		except (FileExistsError, PermissionError):
+			try:
+				if time.time() - path.stat().st_mtime > 10:
+					path.unlink()
+					continue
+			except OSError:
+				pass
+			time.sleep(0.05)
+	try:
+		yield
+	finally:
+		if held:
+			try:
+				path.unlink()
+			except OSError:
+				pass
 
 
 def read(path: Path) -> str:
@@ -302,8 +344,16 @@ def direction_problems(root: Path, tier: str) -> List[str]:
 # Whether the building chat is in the middle of a turn: the prompt hook and each write or command mark it open, the Stop hook
 # marks it ended. An open turn nothing was seen from for ACTIVE_MINUTES (a crash) counts as ended.
 TURN = Path(".tmp/mod-gate/turn")
+# The building chat and the user's messages have their own file: a slow Stop hook that saves the gate state must not undo them.
+CHATS = Path(".tmp/mod-gate/chats.json")
+PROMPT_LIMIT = 40
 ACTIVE_MINUTES = 30
 MACHINE_BLOCK = re.compile(r"(?is)^\s*<(system-reminder|task-notification|local-command[\w-]*)\b[^>]*>.*?</\1>")
+
+
+# A message another session or agent sent: the tag opens the message, after at most one line of introduction. A user who
+# quotes such a tag inside an answer still answers.
+RELAYED = re.compile(r"(?i)^\s*(?:[^\n<]{0,200}\n\s*)?<(?:cross-session|teammate|agent)-message\b")
 
 
 def chat_id() -> str:
@@ -311,32 +361,94 @@ def chat_id() -> str:
 	return os.environ.get("CLAUDE_CODE_SESSION_ID", "").strip()
 
 
-def builder_of(state: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-	found = (state or {}).get("builder")
+def read_chats(root: Path) -> Dict[str, Any]:
+	"""The building chat and the user's messages. An older kit kept the messages in the gate state."""
+	path = root / CHATS
+	for _ in range(20):
+		if not path.exists():
+			return {"prompts": (load_json(root / STATE) or {}).get("prompts")}
+		data = load_json(path)
+		if data is not None:
+			return data
+		time.sleep(0.05)
+	return {}
+
+
+def change_chats(root: Path, change: Callable[[Dict[str, Any]], None]) -> None:
+	with state_lock(root):
+		chats = read_chats(root)
+		chats["prompts"] = rows_of(chats)
+		change(chats)
+		save_json(root / CHATS, chats)
+
+
+def rows_of(chats: Dict[str, Any]) -> List[Dict[str, Any]]:
+	prompts = chats.get("prompts")
+	return [item for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else []
+
+
+def builder_of(chats: Dict[str, Any]) -> Dict[str, Any]:
+	found = chats.get("builder")
 	return found if isinstance(found, dict) and found.get("session") else {}
 
 
-def other_chat(state: Optional[Dict[str, Any]], chat: str) -> bool:
-	"""True when another chat than this one builds the mod."""
-	builder = builder_of(state)
-	return bool(builder and chat and builder["session"] != chat)
+def build_active(ledger: Optional[Dict[str, Any]]) -> bool:
+	return ledger is not None and ledger.get("state") in ("planning", "building", "paused")
+
+
+def other_chat(root: Path, chat: str) -> bool:
+	"""True when another chat than this one plans or builds the mod. A finished or archived build belongs to no chat."""
+	builder = builder_of(read_chats(root))
+	return bool(builder and chat and builder["session"] != chat and build_active(load_json(root / LEDGER)))
 
 
 def set_builder(root: Path, chat: str) -> None:
-	if not chat:
+	"""Name the building chat. Without a chat id no chat is named, so nothing is held for another one."""
+	if builder_of(read_chats(root)).get("session", "") == chat:
 		return
-	state = load_json(root / STATE) or {}
-	before = builder_of(state)
-	if before.get("session") == chat:
-		return
-	state["builder"] = {"session": chat, "started": now()}
-	save_json(root / STATE, state)
+
+	def change(chats: Dict[str, Any]) -> None:
+		before = builder_of(chats)
+		chats.pop("builder", None)
+		if not chat:
+			return
+		chats["builder"] = {"session": chat, "started": now()}
+		own = [row for row in chats["prompts"] if row.get("session") == chat]
+		for row in own[-1:] if before else own:  # after a takeover only the message that led to it belongs to the build
+			row["build"] = True
+
+	change_chats(root, change)
 	mark_turn(root, chat, "open")
+
+
+def claim_build(root: Path) -> None:
+	"""A build from an older kit names no chat: the chat that asks the user its question becomes the building one."""
+	if chat_id() and not builder_of(read_chats(root)):
+		set_builder(root, chat_id())
+
+
+def record_prompt(root: Path, text: str, chat: str) -> None:
+	"""Keep a user message: checkpoints, choices and amendments quote it. Each chat has its own limit, and a quoted message stays."""
+	def change(chats: Dict[str, Any]) -> None:
+		entry: Dict[str, Any] = {"at": now(), "text": text[:2000]}
+		if chat:
+			entry["session"] = chat
+			if builder_of(chats).get("session") == chat:
+				entry["build"] = True
+		rows = chats["prompts"] + [entry]
+		loose = [row for row in rows if row.get("session") == entry.get("session") and not row.get("quoted")]
+		dropped = {id(row) for row in loose[:-PROMPT_LIMIT]}
+		rows = [row for row in rows if id(row) not in dropped]
+		others = [row for row in rows if not row.get("build") and not row.get("quoted")]
+		dropped = {id(row) for row in others[:-5 * PROMPT_LIMIT]}
+		chats["prompts"] = [row for row in rows if id(row) not in dropped]
+
+	change_chats(root, change)
 
 
 def mark_turn(root: Path, chat: str, word: str) -> None:
 	"""Note that the building chat works (`open`) or ended its turn (`ended`); another chat changes nothing."""
-	if not chat or builder_of(load_json(root / STATE)).get("session") != chat:
+	if not chat or builder_of(read_chats(root)).get("session") != chat:
 		return
 	try:
 		(root / TURN).write_text(word, encoding="utf-8")
@@ -357,12 +469,10 @@ def builder_turn(root: Path) -> Tuple[bool, str]:
 
 def user_text(text: str) -> str:
 	"""What the user typed: blocks the client adds are removed, and a message from another session is not the user's."""
-	if "<cross-session-message" in text:
-		return ""
 	while True:
 		rest = MACHINE_BLOCK.sub("", text, count=1)
 		if rest == text:
-			return text.strip()
+			return "" if RELAYED.match(text) else text.strip()
 		text = rest
 
 
@@ -379,23 +489,22 @@ def other_chat_line(root: Path, ledger: Dict[str, Any]) -> str:
 
 def refuse_other_chat(root: Path, what: str) -> bool:
 	"""Print why a command that belongs to the building chat is refused here."""
-	if not other_chat(load_json(root / STATE), chat_id()):
+	if not other_chat(root, chat_id()):
 		return False
 	print(f"{what}: refused, nothing changed. Another chat is building this mod. If the user wants to continue the build here, run "
 		"`python -B .tools/check.py gate --take-over` first.")
 	return True
 
 
-def own_prompts(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-	"""The messages the user sent in this chat. A message or a command without a chat id counts for every chat."""
-	chat = chat_id()
-	return [row for row in rows if not chat or row.get("session", chat) == chat]
+def own_prompts(rows: List[Dict[str, Any]], chat: str = "") -> List[Dict[str, Any]]:
+	"""The messages that can answer the build: sent in this chat, or in the building chat of that time (it may have been
+	taken over since). A message or a command without a chat id counts for every chat."""
+	chat = chat or chat_id()
+	return [row for row in rows if not chat or row.get("build") or row.get("session", chat) == chat]
 
 
 def recorded_prompts(root: Path) -> List[str]:
-	state = load_json(root / STATE) or {}
-	prompts = state.get("prompts")
-	return [str(item.get("text", "")) for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else []
+	return [str(row.get("text", "")) for row in rows_of(read_chats(root))]
 
 
 def said_by_user(root: Path, words: str) -> bool:
@@ -403,13 +512,22 @@ def said_by_user(root: Path, words: str) -> bool:
 	return bool(wanted) and any(wanted in normal(text) for text in recorded_prompts(root))
 
 
-def said_here(root: Path, words: str) -> bool:
-	"""`said_by_user` for a new record: the words come from this chat."""
-	state = load_json(root / STATE) or {}
-	prompts = state.get("prompts")
-	rows = own_prompts([item for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else [])
+def said_here(root: Path, words: str, since: str = "") -> bool:
+	"""Check the words of a new record against the messages that can answer the build, and keep the quoted message for good."""
 	wanted = normal(words)
-	return bool(wanted) and any(wanted in normal(str(item.get("text", ""))) for item in rows)
+
+	def matches(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+		return [row for row in own_prompts(rows) if wanted in normal(str(row.get("text", ""))) and str(row.get("at", "")) >= since]
+
+	if not wanted or not matches(rows_of(read_chats(root))):
+		return False
+
+	def change(chats: Dict[str, Any]) -> None:
+		for row in matches(chats["prompts"])[-1:]:
+			row["quoted"] = True
+
+	change_chats(root, change)
+	return True
 
 
 def choice_problems(root: Path, ledger: Dict[str, Any], tier: str, level: str) -> List[str]:
@@ -481,13 +599,23 @@ def checkpoint_entry(ledger: Dict[str, Any], name: str) -> Dict[str, Any]:
 	return entry if isinstance(entry, dict) else {}
 
 
-def said_after(root: Path, words: str, since: str, here: bool = False) -> bool:
+def said_after(root: Path, words: str, since: str) -> bool:
 	wanted = normal(words)
-	state = load_json(root / STATE) or {}
-	prompts = state.get("prompts")
-	rows = [item for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else []
-	rows = own_prompts(rows) if here else rows
-	return bool(wanted) and any(wanted in normal(str(item.get("text", ""))) and str(item.get("at", "")) >= since for item in rows)
+	return bool(wanted) and any(wanted in normal(str(row.get("text", ""))) and str(row.get("at", "")) >= since
+		for row in rows_of(read_chats(root)))
+
+
+def unanswered_checkpoint(root: Path, ledger: Dict[str, Any], chat: str = "") -> Optional[Dict[str, str]]:
+	"""The checkpoint whose stop is recorded and whose reply is not, with the first message of the build since that stop."""
+	for name in CHECKPOINTS:
+		entry = checkpoint_entry(ledger, name)
+		stop = entry.get("stop")
+		if isinstance(stop, dict) and not isinstance(entry.get("reply"), dict):
+			since = str(stop.get("at", ""))
+			rows = [row for row in own_prompts(rows_of(read_chats(root)), chat) if str(row.get("at", "")) >= since]
+			rows = [row for row in rows if row.get("build")] or rows
+			return {"name": name, "answered": "yes" if rows else "no", "reply": str(rows[0].get("text", ""))[:200] if rows else ""}
+	return None
 
 
 def checkpoint_done(root: Path, ledger: Dict[str, Any], name: str) -> bool:
@@ -547,6 +675,7 @@ def checkpoint(root: Path, name: str, shown: str, said: str) -> int:
 		return 2
 	entries = ledger.setdefault("planning", {}).setdefault("checkpoints", {})
 	if shown:
+		claim_build(root)
 		entries[name] = {"stop": {"shown": shown[:600], "at": now()}}
 		ledger["awaiting_user"] = {"question": f"checkpoint {name}: {shown[:200]}", "since": now()}
 		save_json(path, ledger)
@@ -556,7 +685,7 @@ def checkpoint(root: Path, name: str, shown: str, said: str) -> int:
 	if not isinstance(stop, dict):
 		print(f"plan: checkpoint `{name}` has no recorded stop; run `plan --checkpoint {name} --shown \"<what you showed>\"` and end the turn first")
 		return 1
-	if not said_after(root, said, str(stop.get("at", "")), here=True):
+	if not said_here(root, said, str(stop.get("at", ""))):
 		print("plan: the --user-said words are not in a message the user sent after the stop; quote their reply exactly")
 		return 1
 	entries[name]["reply"] = {"user_said": said, "at": now()}
@@ -784,9 +913,10 @@ def record_level(root: Path, level: str, said: str, everywhere: bool) -> int:
 		ledger.setdefault("planning", {})["autonomy"] = entry
 		save_json(path, ledger)
 	else:
-		state = load_json(root / STATE) or {}
-		state["autonomy"] = entry
-		save_json(root / STATE, state)
+		with state_lock(root):
+			state = load_json(root / STATE) or {}
+			state["autonomy"] = entry
+			save_json(root / STATE, state)
 	print(f"Autonomy for this mod: {level}.")
 	if everywhere:
 		script = root / LEARN

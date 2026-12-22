@@ -49,17 +49,7 @@ def open_checkpoint(root: Path, chat: str = "") -> Optional[Dict[str, str]]:
 	level, _ = mod_plan.resolve_level(ledger, mod_plan.load_json(root / mod_plan.STATE))
 	if level != "checkpoints":
 		return None
-	for name in mod_plan.CHECKPOINTS:
-		entry = mod_plan.checkpoint_entry(ledger, name)
-		stop, reply = entry.get("stop"), entry.get("reply")
-		if isinstance(stop, dict) and not isinstance(reply, dict):
-			since = str(stop.get("at", ""))
-			state = mod_plan.load_json(root / mod_plan.STATE) or {}
-			prompts = state.get("prompts") if isinstance(state.get("prompts"), list) else []
-			answered = [p for p in prompts if isinstance(p, dict) and str(p.get("at", "")) >= since
-				and (not chat or p.get("session", chat) == chat)]
-			return {"name": name, "answered": "yes" if answered else "no", "reply": str(answered[0].get("text", ""))[:200] if answered else ""}
-	return None
+	return mod_plan.unanswered_checkpoint(root, ledger, chat)
 
 
 def reason(found: Dict[str, str]) -> str:
@@ -82,7 +72,7 @@ def hook_pre_tool(payload: Dict[str, Any], root: Optional[Path] = None) -> int:
 	found = open_checkpoint(base, chat)
 	if found is None:
 		return 0
-	if mod_plan.other_chat(mod_plan.load_json(base / mod_plan.STATE), chat):
+	if mod_plan.other_chat(base, chat):
 		print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason":
 			f"Write refused: another chat builds this mod and waits for the user's reply to its `{found['name']}` checkpoint. Tell the "
 			"user that this change waits for that reply. If their message is that reply, run `python -B .tools/check.py gate --take-over` first."}}))

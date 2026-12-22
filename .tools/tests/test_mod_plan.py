@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -280,8 +281,12 @@ class PlanTest(unittest.TestCase):
 	def clock(self):
 		"""A clock that moves one second per call, so a prompt before a stop is provably earlier than the stop."""
 		ticks = iter(range(1, 10000))
-		fake = lambda: f"2026-12-10T10:{next(ticks) // 60:02d}:{next(ticks) % 60:02d}+00:00"
-		for module in (mod_plan, mod_gate):
+
+		def fake():
+			minute, second = divmod(next(ticks), 60)
+			return f"2026-12-10T10:{minute:02d}:{second:02d}+00:00"
+
+		for module in {id(m): m for m in (mod_plan, mod_gate, mod_gate.mod_plan, checkpoint_guard.mod_plan)}.values():
 			patcher = unittest.mock.patch.object(module, "now", fake)
 			patcher.start()
 			self.addCleanup(patcher.stop)
@@ -391,6 +396,10 @@ class PlanTest(unittest.TestCase):
 		os.utime(self.root / mod_plan.TURN, (stale, stale))
 		self.assertNotIn("working right now", self.hook("prompt", "B", "continue"), "a turn that never ended, after a crash")
 		self.hook("prompt", "A", "Go on")
+		self.assertIn("block", self.hook("stop", "A"))
+		self.assertIn("working right now", self.hook("prompt", "B", "continue"), "a held stop does not end the turn")
+		with self.in_chat("A"):
+			self.plan("--checkpoint", "concept", "--shown", "Direction B")
 		self.hook("stop", "A")
 		self.assertNotIn("working right now", self.hook("prompt", "B", "continue"), "the turn has ended")
 		self.assertIn("gate --take-over", self.hook("prompt", "B", "continue"))
@@ -416,6 +425,110 @@ class PlanTest(unittest.TestCase):
 		self.assertIn("awaiting_user", self.ledger())
 		self.hook("prompt", "A", "<system-reminder>note</system-reminder>\nConcept approved")
 		self.assertNotIn("awaiting_user", self.ledger(), "the user's own words after a client block count")
+
+	def test_a_finished_or_archived_build_belongs_to_no_chat(self):
+		self.two_chats()
+		ledger = self.ledger()
+		ledger["state"] = "complete"
+		(self.root / mod_plan.LEDGER).write_text(json.dumps(ledger), encoding="utf-8")
+		self.assertNotIn("Another chat", self.hook("prompt", "B", "The flag is wrong"))
+		with self.in_chat("B"):
+			self.assertEqual(self.gate("--archive")[0], 0)
+			code, out = self.plan("--start", "mod")
+			self.assertEqual(code, 0, out)
+		self.assertIn("Another chat", self.hook("prompt", "A", "Hello"), "the chat that started the new build has it")
+
+	def test_a_slow_stop_hook_does_not_undo_a_takeover(self):
+		self.two_chats()
+		self.hook("prompt", "A", "Concept approved")
+		real = mod_gate.evaluate
+
+		def slow(root, state):
+			self.hook("prompt", "B", "Go on here, without the monarchy")
+			with self.in_chat("B"):
+				self.assertEqual(self.gate("--take-over")[0], 0)
+			return real(root, state)
+
+		with unittest.mock.patch.object(mod_gate, "evaluate", slow):
+			self.hook("stop", "A")
+		with self.in_chat("B"):
+			code, out = self.plan("--checkpoint", "concept", "--user-said", "Go on here, without the monarchy")
+			self.assertEqual(code, 0, out)
+		self.assertIn("Another chat", self.hook("prompt", "A", "Hello"))
+
+	def test_messages_written_at_the_same_moment_are_all_kept(self):
+		self.two_chats()
+		code = ("import sys; sys.path.insert(0, sys.argv[1]); import mod_plan; from pathlib import Path\n"
+			"for n in range(25): mod_plan.record_prompt(Path(sys.argv[2]), f'{sys.argv[3]} {n}', sys.argv[3])")
+		runs = [subprocess.Popen([sys.executable, "-B", "-c", code, str(Path(mod_plan.__file__).parent), str(self.root), chat]) for chat in ("A", "B", "C")]
+		self.assertEqual([run.wait(120) for run in runs], [0, 0, 0])
+		chats = mod_plan.read_chats(self.root)
+		kept = [row["text"] for row in chats["prompts"] if row.get("session")]
+		self.assertEqual(sorted(kept), sorted(f"{chat} {n}" for chat in ("A", "B", "C") for n in range(25)))
+		self.assertEqual(chats["builder"]["session"], "A")
+
+	def test_the_chat_that_asks_becomes_the_builder_of_an_older_build(self):
+		self.two_chats()
+		mod_plan.set_builder(self.root, "")
+		with self.in_chat("A"):
+			self.plan("--checkpoint", "concept", "--shown", "Direction A")
+		self.hook("prompt", "B", "What is the capital of this mod?")
+		self.assertIn("awaiting_user", self.ledger())
+
+	def test_an_answer_given_in_the_first_chat_survives_the_takeover(self):
+		self.two_chats()
+		self.hook("prompt", "A", "Concept approved but no monarchy")
+		self.hook("prompt", "B", "What is the capital?")
+		self.hook("prompt", "B", "continue the build")
+		with self.in_chat("B"):
+			code, out = self.gate("--take-over")
+			self.assertIn("Concept approved but no monarchy", out)
+			self.assertEqual(self.plan("--checkpoint", "concept", "--user-said", "Concept approved but no monarchy")[0], 0)
+
+	def test_many_messages_elsewhere_do_not_push_out_an_answer_or_allow_an_invented_one(self):
+		self.two_chats()
+		self.hook("prompt", "A", "Concept approved")
+		with self.in_chat("A"):
+			self.plan("--checkpoint", "concept", "--user-said", "Concept approved")
+		for chat, count in (("B", 45), ("A", 45)):
+			for number in range(count):
+				mod_plan.record_prompt(self.root, f"note {number}", chat)
+		self.assertTrue(mod_plan.checkpoint_done(self.root, self.ledger(), "concept"))
+		with self.in_chat("C"):
+			self.assertFalse(mod_plan.said_here(self.root, "never said this"))
+
+	def test_resume_and_pause_belong_to_the_building_chat(self):
+		self.two_chats()
+		with self.in_chat("B"):
+			self.assertEqual(self.gate("--resume")[0], 1)
+			self.assertEqual(self.gate("--pause", "stop")[0], 1)
+		self.assertIn("awaiting_user", self.ledger())
+		with self.in_chat("A"):
+			self.gate("--pause", "the user asked to stop")
+		self.assertIn("Another chat", self.hook("prompt", "B", "What is the capital?"))
+
+	def test_a_takeover_without_a_chat_id_frees_the_build(self):
+		self.two_chats()
+		with self.in_chat(""):
+			self.assertEqual(self.gate("--take-over")[0], 0)
+		self.assertNotIn("Another chat", self.hook("prompt", "B", "Go on"))
+
+	def test_a_blocked_stop_leaves_the_turn_open(self):
+		self.two_chats()
+		self.hook("prompt", "A", "Concept approved")
+		self.assertIn("block", self.hook("stop", "A"))
+		self.assertTrue(mod_plan.builder_turn(self.root)[0])
+
+	def test_another_chat_does_not_answer_for_the_builds_report(self):
+		self.two_chats()
+		self.write("docs/mod/completion-report.md", "The build is ready.\nKnown issues: the flag is missing.\n")
+		self.assertEqual(self.hook("stop", "B"), "")
+		self.assertIn("block", self.hook("stop", "A"))
+
+	def test_a_user_who_quotes_a_message_tag_still_answers(self):
+		self.two_chats()
+		self.hook("prompt", "A", "Concept approved. What does <cross-session-message mean?")
+		self.assertNotIn("awaiting_user", self.ledger())
 
 	def test_state_without_a_building_chat_works_as_before(self):
 		self.clock()

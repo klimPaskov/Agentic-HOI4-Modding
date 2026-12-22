@@ -571,6 +571,16 @@ class StopHookTests(PreviewTestCase):
 			self.assertIn(f"python -B .tools/preview/preview.py {command} ", step)
 		self.assertIn('"The window in interface/trade_council.gui was not previewed and reviewed."', reason)
 
+	def test_another_chats_unfinished_window_does_not_hold_this_chat(self):
+		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
+		for name, data in ((".tmp/mod-gate/chats.json", {"builder": {"session": "s1"}, "prompts": []}), ("docs/mod/ledger.json", {"state": "building"})):
+			(self.root / name).parent.mkdir(parents=True, exist_ok=True)
+			(self.root / name).write_text(json.dumps(data), encoding="utf-8")
+		self.assertEqual(self.stop(session="s2"), {})
+		edited = self.transcript(("Edit", {"file_path": str(self.window), "old_string": "a", "new_string": "b"}))
+		self.assertEqual(self.stop(session="s2", transcript=edited).get("decision"), "block", "its own window still counts")
+		self.assertEqual(self.stop(session="s1").get("decision"), "block")
+
 	def test_two_blocks_with_no_progress_let_the_stop_through_with_a_plain_sentence(self):
 		self.window.write_text("guiTypes = {}\n", encoding="utf-8")
 		self.assertIn("blocked 1 time", self.stop()["reason"])

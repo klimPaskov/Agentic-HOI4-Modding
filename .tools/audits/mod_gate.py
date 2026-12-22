@@ -78,7 +78,6 @@ LEDGER = Path("docs/mod/ledger.json")
 PROGRESS = Path("docs/mod/progress.md")
 LOCK = Path("docs/mod/ledger.lock.json")
 LOCK_SCHEMA = "hoi4-mod-lock/1"
-PROMPT_LIMIT = 40
 # Evidence that only plans: a spec, a pilot copy, a plan or a request brief proves a design, never the built feature.
 PLAN_EVIDENCE = re.compile(r"^docs/(specs|mod/requests)/|^docs/mod/(brief|canon|decisions|progress|vision|plan)[^/]*$|(^|[/_.\-])(pilot|plan|spec)s?([/_.\-]|$)", re.IGNORECASE)
 NON_GAME_SURFACES = {"docs", "research", "planning"}
@@ -163,7 +162,7 @@ def load_ledger(root: Path) -> Tuple[Optional[Ledger], Optional[str]]:
 
 
 def save_ledger(root: Path, ledger: Ledger) -> None:
-	(root / LEDGER).write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+	mod_plan.save_json(root / LEDGER, ledger)
 
 
 def features_of(ledger: Ledger) -> List[Dict[str, Any]]:
@@ -529,8 +528,7 @@ def lock_problems(root: Path, ledger: Ledger) -> Tuple[List[str], List[str]]:
 
 
 def recorded_prompts(root: Path) -> List[Dict[str, Any]]:
-	prompts = load_state(root).get("prompts")
-	return [item for item in prompts if isinstance(item, dict)] if isinstance(prompts, list) else []
+	return mod_plan.rows_of(mod_plan.read_chats(root))
 
 
 URGENT_AMEND = re.compile(r"\b(money|pay|paid|cost|credential|password|key|token|delet\w*|remov\w*|reduc\w*|drop\w*|cut|scope)\b", re.IGNORECASE)
@@ -553,6 +551,7 @@ def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int
 	differences = lock_differences(lock, ledger).get(target)
 	pending = lock.setdefault("pending", {})
 	if not approve:
+		mod_plan.claim_build(root)
 		if not differences:
 			print(f"gate: `{target}` still matches the agreed plan; nothing to amend")
 			return 1
@@ -582,10 +581,10 @@ def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int
 	if not said.strip():
 		print("gate: --user-said is required: the user's own words that agree to the change")
 		return 2
-	prompts = mod_plan.own_prompts(recorded_prompts(root))
+	prompts = recorded_prompts(root)
 	verified = False
 	if prompts:
-		later = [item for item in prompts if str(item.get("at", "")) >= str(proposal.get("at", ""))]
+		later = [item for item in mod_plan.own_prompts(prompts) if str(item.get("at", "")) >= str(proposal.get("at", ""))]
 		if not any(norm_text(said) in norm_text(item.get("text", "")) for item in later):
 			print("gate: the quoted words are not in any user message sent after the question; quote the user's actual answer, "
 				"and ask the question first if they have not answered it")
@@ -960,10 +959,19 @@ def load_state(root: Path) -> Dict[str, Any]:
 	return data if isinstance(data, dict) else {}
 
 
-def save_state(root: Path, state: Dict[str, Any]) -> None:
-	path = root / STATE
-	path.parent.mkdir(parents=True, exist_ok=True)
-	path.write_text(json.dumps(state, indent=1), encoding="utf-8")
+def save_state(root: Path, state: Dict[str, Any], *keys: str, session: str = "") -> None:
+	"""Write back only what this run changed: the named keys, and the one session's counters. Another hook may have saved meanwhile."""
+	with mod_plan.state_lock(root):
+		current = load_state(root)
+		for key in keys:
+			if key in state:
+				current[key] = state[key]
+			else:
+				current.pop(key, None)
+		if session:
+			sessions = current.get("sessions")
+			current["sessions"] = {**(sessions if isinstance(sessions, dict) else {}), session: state["sessions"][session]}
+		mod_plan.save_json(root / STATE, current)
 
 
 def gate_limits(ledger: Optional[Ledger]) -> Tuple[int, int]:
@@ -1081,11 +1089,15 @@ def load_claims(text: str) -> List[str]:
 	return found
 
 
-def unbacked_load_claims(root: Path, answer: str) -> List[str]:
+def report_texts(root: Path) -> List[str]:
+	return [(root / name).read_text(encoding="utf-8", errors="replace") for name in REPORT_FILES if (root / name).is_file()]
+
+
+def unbacked_load_claims(root: Path, answer: str, reports: bool = True) -> List[str]:
 	"""Load claims in the answer or the completion report while this run holds no clean game-load record."""
 	if game_load.record_state(root) == "clean":
 		return []
-	texts = [answer] + [(root / name).read_text(encoding="utf-8", errors="replace") for name in REPORT_FILES if (root / name).is_file()]
+	texts = [answer] + (report_texts(root) if reports else [])
 	return [claim for text in texts for claim in load_claims(text)]
 
 
@@ -1151,7 +1163,7 @@ def rendered_tools(rows: Sequence[Dict[str, Any]]) -> Tuple[Set[str], bool]:
 
 def unrendered_visual_work(root: Path, rows: Sequence[Dict[str, Any]], answer: str) -> Optional[str]:
 	"""A held-message line when the answer or the completion report calls visual work ready and no matching render ran."""
-	texts = [answer] + [(root / name).read_text(encoding="utf-8", errors="replace") for name in REPORT_FILES if (root / name).is_file()]
+	texts = [answer] + report_texts(root)
 	if not any(visual_ready_claims(text) for text in texts):
 		return None
 	changed = changed_files(root)
@@ -1186,9 +1198,9 @@ def design_question_in_words(rows: Sequence[Dict[str, Any]], answer: str) -> Opt
 	return match.group(0).strip()[-120:]
 
 
-def ready_with_known_faults(root: Path, answer: str) -> Optional[str]:
+def ready_with_known_faults(root: Path, answer: str, reports: bool = True) -> Optional[str]:
 	"""A line of the answer or the completion report that lists known unresolved faults while it also says ready or done."""
-	texts = [answer] + [(root / name).read_text(encoding="utf-8", errors="replace") for name in REPORT_FILES if (root / name).is_file()]
+	texts = [answer] + (report_texts(root) if reports else [])
 	for text in texts:
 		if not (claims_ready(text) or re.search(r"\b(done|finished|complete[d]?)\b", text, re.I)):
 			continue
@@ -1206,69 +1218,73 @@ def agent_tools_down_line(failure: str) -> str:
 
 def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	"""Claude Code `Stop` hook: block with a reason while the gate fails, within the caps."""
-	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "ended")  # after a block the next tool call opens it again
+	answer = stop_answer(root, payload)
+	blocked = answer is not None and answer.get("decision") == "block"
+	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "open" if blocked else "ended")
+	if answer is not None:
+		print(json.dumps(answer))
+	return 0
+
+
+def stop_answer(root: Path, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 	rows = transcript_rows(payload)
 	failure = agent_tools_failure(rows)
 	if failure and not payload.get("stop_hook_active") and not TOOLS_NAMED.search(last_assistant_text(rows)):
 		# Once per stop: the answer never said the tools were missing, so the user would read unchecked work as checked.
-		print(json.dumps({"decision": "block", "reason": "Your answer does not say that HOI4 Agent Tools is unavailable. "
-			+ agent_tools_down_line(failure) + " Correct the answer now."}))
-		return 0
+		return {"decision": "block", "reason": "Your answer does not say that HOI4 Agent Tools is unavailable. "
+			+ agent_tools_down_line(failure) + " Correct the answer now."}
 	if gate_off():
-		return 0
+		return None
 	hits = [] if payload.get("stop_hook_active") else never_ask_hits(last_assistant_text(rows))
 	if hits:
 		# Once per stop, also at a checkpoint: the answer asks for something the kit says the agent decides or never asks.
-		print(json.dumps({"decision": "block", "reason": "Your answer asks the user for " + " and ".join(hits) + ", which the kit "
+		return {"decision": "block", "reason": "Your answer asks the user for " + " and ".join(hits) + ", which the kit "
 			"never asks (hoi4-feature-planning, consultation-questions.md, Never ask). Decide it yourself, record it under "
-			"`## Decided alone` with the reason, say the user can overrule it, and rewrite the answer without asking for approval. A checkpoint agreement and the recorded in-game testing question stay."}))
-		return 0
+			"`## Decided alone` with the reason, say the user can overrule it, and rewrite the answer without asking for approval. A checkpoint agreement and the recorded in-game testing question stay."}
 	answer = last_assistant_text(rows)
-	unrendered = None if payload.get("stop_hook_active") else unrendered_visual_work(root, rows, answer)
+	ledger, _ = load_ledger(root)
+	# Another chat's build: this chat answers for its own words, not for that build's report and files.
+	elsewhere = builds_elsewhere(root, ledger, payload)
+	unrendered = None if (payload.get("stop_hook_active") or elsewhere) else unrendered_visual_work(root, rows, answer)
 	if unrendered:
 		# Once per stop: visual work called ready that this session never rendered is checked by the user's eyes, not the agent's.
-		print(json.dumps({"decision": "block", "reason": "Your answer or the completion report calls visual work ready, but " + unrendered
+		return {"decision": "block", "reason": "Your answer or the completion report calls visual work ready, but " + unrendered
 			+ ". Render what you changed, look at the result beside the base game or the reference, fix what is plainly wrong "
 			"(misaligned, clipped or unreadable text, dead buttons, stale layers, poor contrast), then answer. Ask the user only for "
-			"taste and decisions, never to find faults you can see."}))
-		return 0
+			"taste and decisions, never to find faults you can see."}
 	asked = None if payload.get("stop_hook_active") else design_question_in_words(rows, answer)
 	if asked:
 		# Once per stop: a design question in words only makes the user imagine the options the agent could have shown.
-		print(json.dumps({"decision": "block", "reason": f"Your answer asks the user to choose or approve a look (\"{asked}\") but this "
+		return {"decision": "block", "reason": f"Your answer asks the user to choose or approve a look (\"{asked}\") but this "
 			"session produced no picture or render of the options. Render two to four options first (hoi4_gui_render, the map render, "
 			"hoi4-imagegen samples at small size, or the prototype pages and preview gallery), show them side by side, each labelled, "
-			"with your recommendation, then ask."}))
-		return 0
-	faults = None if payload.get("stop_hook_active") else ready_with_known_faults(root, answer)
+			"with your recommendation, then ask."}
+	faults = None if payload.get("stop_hook_active") else ready_with_known_faults(root, answer, not elsewhere)
 	if faults:
 		# Once per stop: a known fault listed beside "ready" is handed to the user as finished work.
-		print(json.dumps({"decision": "block", "reason": f"Your answer or the completion report says ready or done and also lists known "
+		return {"decision": "block", "reason": f"Your answer or the completion report says ready or done and also lists known "
 			f"unresolved faults (\"{faults}\"). State what is finished and what is not, without the word \"ready\", and keep fixing "
-			"what is yours to fix before you hand it over."}))
-		return 0
+			"what is yours to fix before you hand it over."}
 	if not (root / LEDGER).is_file():
-		return 0
-	claims = [] if payload.get("stop_hook_active") else unbacked_load_claims(root, last_assistant_text(rows))
+		return None
+	claims = [] if payload.get("stop_hook_active") else unbacked_load_claims(root, answer, not elsewhere)
 	if claims:
 		# Once per stop: a user's "it works" or an agent's guess must never read as a load this run recorded.
-		print(json.dumps({"decision": "block", "reason": "Your answer or the completion report says the mod was loaded or seen in "
+		return {"decision": "block", "reason": "Your answer or the completion report says the mod was loaded or seen in "
 			f"the game (\"{claims[0]}\"), but this run holds no clean game-load record (`{game_load.RECORD.as_posix()}`). Write "
 			"\"Not loaded in the game by me\" instead, keep a user's report as the user's words (\"you said it works so far\"), and "
-			"give the manual check of `hoi4-live-playtest`."}))
-		return 0
-	ledger, _ = load_ledger(root)
-	if ledger is not None and (ledger.get("awaiting_user") or builds_elsewhere(root, ledger, payload)):
-		return 0
+			"give the manual check of `hoi4-live-playtest`."}
+	if ledger is not None and (ledger.get("awaiting_user") or elsewhere):
+		return None
 	state = load_state(root)
 	if ledger is not None and ledger.get("state") != "planning" and not payload.get("stop_hook_active") 			and claims_ready(last_assistant_text(rows)) and not stamp_fresh(root, state):
 		# Once per stop: the answer calls the build ready but `gate --ready` has not passed on the current files.
-		print(json.dumps({"decision": "block", "reason": "Your answer tells the user the build is ready, but `python -B .tools/check.py "
+		return {"decision": "block", "reason": "Your answer tells the user the build is ready, but `python -B .tools/check.py "
 			"gate --ready` has not exited 0 on the current ledger and files. Run it now. If it lists problems, fix them and say what "
-			"is open instead of calling the build ready."}))
-		return 0
+			"is open instead of calling the build ready."}
 	sessions = state.setdefault("sessions", {})
-	record = sessions.setdefault(str(payload.get("session_id") or "unknown"), {"blocks": 0, "idle": 0, "mark": ""})
+	session = str(payload.get("session_id") or "unknown")
+	record = sessions.setdefault(session, {"blocks": 0, "idle": 0, "mark": ""})
 	gate = evaluate(root, state)
 	if gate.active and not gate.problems and gate.ledger is not None and gate.ledger.get("state") == "building":
 		missing = stamp_problem(root, state)
@@ -1276,8 +1292,8 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 			gate = Gate(True, [missing], gate.notes, gate.ledger)
 	if not gate.active or not gate.problems:
 		record.update(blocks=0, idle=0)
-		save_state(root, state)
-		return 0
+		save_state(root, state, "checks", session=session)
+		return None
 	total, idle_limit = gate_limits(gate.ledger)
 	mark = fingerprint(root)
 	record["idle"] = int(record.get("idle", 0)) + 1 if mark == record.get("mark") else 0
@@ -1285,14 +1301,12 @@ def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	blocks = int(record.get("blocks", 0))
 	if blocks >= total or record["idle"] >= idle_limit:
 		why = f"{blocks} blocks this session" if blocks >= total else f"{record['idle']} blocks in a row with no change to the ledger or the files"
-		save_state(root, state)
-		print(json.dumps({"systemMessage": f"Mod completion gate: let the stop through after {why}; {len(gate.problems)} "
-			"problem(s) remain. Run `python -B .tools/check.py gate` for the list and report them."}))
-		return 0
+		save_state(root, state, "checks", session=session)
+		return {"systemMessage": f"Mod completion gate: let the stop through after {why}; {len(gate.problems)} "
+			"problem(s) remain. Run `python -B .tools/check.py gate` for the list and report them."}
 	record["blocks"] = blocks + 1
-	save_state(root, state)
-	print(json.dumps({"decision": "block", "reason": block_reason(gate, blocks + 1, total)}))
-	return 0
+	save_state(root, state, "checks", session=session)
+	return {"decision": "block", "reason": block_reason(gate, blocks + 1, total)}
 
 
 def learn_digest(root: Path) -> str:
@@ -1550,6 +1564,7 @@ def archive(root: Path) -> int:
 		count += 1
 		target = root / HISTORY / f"{datetime.now(timezone.utc):%Y%m%d}-{slug}-{count}"
 	target.mkdir(parents=True)
+	mod_plan.set_builder(root, "")
 	for source in (root / LEDGER, root / PROGRESS, root / LOCK):
 		if source.is_file():
 			source.replace(target / source.name)
@@ -1564,18 +1579,7 @@ def routing_wanted(ledger: Optional[Ledger]) -> bool:
 
 def builds_elsewhere(root: Path, ledger: Optional[Ledger], payload: Optional[Dict[str, Any]]) -> bool:
 	"""True when the mod is being planned or built in another chat than the one this hook runs for."""
-	return (ledger is not None and ledger.get("state") in ("planning", "building")
-		and mod_plan.other_chat(load_state(root), str((payload or {}).get("session_id") or "")))
-
-
-def record_prompt(root: Path, text: str, chat: str) -> None:
-	"""Keep a user message: checkpoints, choices and amendments quote it."""
-	state = load_state(root)
-	older = state.get("prompts")
-	prompts = [item for item in older if isinstance(item, dict)] if isinstance(older, list) else []
-	entry = {"at": now(), "text": text[:2000], **({"session": chat} if chat else {})}
-	state["prompts"] = (prompts + [entry])[-PROMPT_LIMIT:]
-	save_state(root, state)
+	return ledger is not None and mod_plan.other_chat(root, str((payload or {}).get("session_id") or ""))
 
 
 def take_over(root: Path) -> int:
@@ -1585,21 +1589,39 @@ def take_over(root: Path) -> int:
 		print(error or f"{LEDGER.as_posix()} does not exist; there is no build to continue")
 		return 2
 	if not mod_plan.chat_id():
-		print("gate: this client does not tell chats apart, so there is nothing to take over; continue the build")
+		print("gate: this command got no chat id, so no chat is held back any more")
 	mod_plan.set_builder(root, mod_plan.chat_id())
 	print("gate: this chat builds the mod now")
 	print(summary(ledger))
 	waiting = ledger.pop("awaiting_user", None)
-	question = str(waiting.get("question", "")) if isinstance(waiting, dict) else ""
 	if waiting is not None:
 		save_ledger(root, ledger)  # the message that led here answers or continues, as a message in the first chat would
 	level, origin = mod_plan.resolve_level(ledger, load_state(root))
 	print(mod_plan.level_line(level, origin))
-	name = next((item for item in mod_plan.CHECKPOINTS if question.startswith(f"checkpoint {item}:")), None)
-	if name:
-		print(f"First, if the user's message answers the open question, record it: `python -B .tools/check.py plan --checkpoint {name} "
-			"--user-said \"<their exact words>\"`. If it does not, ask that question again before you build.")
+	found = mod_plan.unanswered_checkpoint(root, ledger)
+	if found:
+		if found["reply"]:
+			print(f"The user's first message since the `{found['name']}` stop: \"{found['reply']}\"")
+		print(f"First, if that or a later message of the user answers the open question, record it: `python -B .tools/check.py plan "
+			f"--checkpoint {found['name']} --user-said \"<their exact words>\"`. If none does, ask that question again before you build.")
 	return 0
+
+
+def prompt_hints(root: Path, ledger: Optional[Ledger], error: Optional[str], text: str) -> None:
+	"""The lines that size a message, or name the record it may need, before work on it starts."""
+	if gate_off():
+		return
+	if routing_wanted(ledger) and not error:
+		print(ROUTING_HINT)
+	if text and ledger is not None and not error and ledger.get("state") in ("building", "complete", "paused"):
+		print(FEEDBACK_HINT)
+	if text and CORRECTION.search(text) and (root / LEARN_SCRIPT).is_file():
+		print(CORRECTION_HINT)
+	stated = mod_plan.detect_level(text) if text else None
+	if stated:
+		print(f"The user may have stated an autonomy level ({stated}). If they did, record it with `python -B .tools/check.py "
+			f"plan --autonomy {stated} --user-said \"<their exact words>\"` (add `--everywhere` when they mean every mod), say "
+			"so in one line, and follow it from now on.")
 
 
 def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
@@ -1617,38 +1639,28 @@ def hook_prompt(root: Path, payload: Optional[Dict[str, Any]] = None) -> int:
 		return 0  # a message the client or another session sent is never the user's answer
 	if ledger is not None and not error and builds_elsewhere(root, ledger, payload):
 		if text and not gate_off():
-			record_prompt(root, text, chat)
+			mod_plan.record_prompt(root, text, chat)
 			print(mod_plan.other_chat_line(root, ledger))
 		return 0
 	mod_plan.mark_turn(root, chat, "open")
-	if routing_wanted(ledger) and not error and not gate_off():
-		print(ROUTING_HINT)
-	if text and ledger is not None and not error and ledger.get("state") in ("building", "complete", "paused") and not gate_off():
-		print(FEEDBACK_HINT)
-	if text and not gate_off() and CORRECTION.search(text) and (root / LEARN_SCRIPT).is_file():
-		print(CORRECTION_HINT)
-	stated = mod_plan.detect_level(text) if text and not gate_off() else None
-	if stated:
-		print(f"The user may have stated an autonomy level ({stated}). If they did, record it with `python -B .tools/check.py "
-			f"plan --autonomy {stated} --user-said \"<their exact words>\"` (add `--everywhere` when they mean every mod), say "
-			"so in one line, and follow it from now on.")
+	prompt_hints(root, ledger, error, text)
 	if ledger is None or ledger.get("state") == "planning":
 		if text and not gate_off():
 			# Decisions in the planning round quote the user, so their messages are recorded before a ledger exists.
-			record_prompt(root, text, chat)
+			mod_plan.record_prompt(root, text, chat)
 	if ledger is None:
 		return 0
+	if text and ledger.get("state") == "building":
+		mod_plan.record_prompt(root, text, chat)  # before the question is cleared, so a failed write never loses the answer
 	if ledger.pop("awaiting_user", None) is not None:
 		save_ledger(root, ledger)
-	if text and ledger.get("state") == "building":
-		record_prompt(root, text, chat)
 	state = load_state(root)
 	sessions = state.get("sessions")
 	if isinstance(sessions, dict) and sessions:
 		for record in sessions.values():
 			if isinstance(record, dict):
 				record.update(blocks=0, idle=0)
-		save_state(root, state)
+		save_state(root, state, "sessions")
 	return 0
 
 
@@ -1665,6 +1677,7 @@ def set_state(root: Path, action: str, value: Optional[str]) -> int:
 					print(f"gate: refused, nothing changed. The `{name}` checkpoint has no recorded stop, so this wait would end the turn unrecorded. "
 						f"Run `python -B .tools/check.py plan --checkpoint {name} --shown \"<what you showed>\"` instead (it records the stop and the wait), then end the turn.")
 					return 1
+		mod_plan.claim_build(root)
 		ledger["awaiting_user"] = {"question": value or "", "since": now()}
 		message = "the next stop is allowed; the user's next message clears the wait"
 	elif action == "pause":
@@ -1704,7 +1717,7 @@ def ready(root: Path) -> int:
 		state.pop("ready", None)
 	else:
 		state["ready"] = {"mark": content_mark(root), "at": now()}
-	save_state(root, state)
+	save_state(root, state, "ready")
 	for problem in problems:
 		print(f"ready: {problem}")
 	print(f"ready: NOT ready, {len(problems)} problem(s); fix them first and never list them beside an invitation to test"
@@ -1723,7 +1736,7 @@ def report(root: Path) -> int:
 		if missing:
 			gate = Gate(True, [missing], gate.notes, gate.ledger)
 	if gate.active:
-		save_state(root, state)
+		save_state(root, state, "checks")
 	for problem in gate.problems:
 		print(f"gate: {problem}")
 	for note in gate.notes:
@@ -1778,7 +1791,7 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT) -> int:
 		return 2 if error else 0
 	if arguments.take_over:
 		return take_over(root)
-	if (arguments.wait is not None or arguments.amend is not None) and mod_plan.refuse_other_chat(root, "gate"):
+	if (arguments.wait is not None or arguments.amend is not None or arguments.pause is not None or arguments.resume) and mod_plan.refuse_other_chat(root, "gate"):
 		return 1
 	if arguments.wait is not None:
 		return set_state(root, "wait", arguments.wait)
