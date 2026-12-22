@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Usage records, only with the user's yes: `.tools/usage.py` asks once with a fixed paragraph, and until the user agrees it writes and sends nothing. An agreed record holds fixed values, counts, tool names and rule ids, never mod content or conversations. `usage.py off` stops it and empties the outbox, `usage.py reset` asks the store to delete the old records.
+- `learn.py` exports and imports the learned preferences and lessons as a profile, so HOI4 Agentic Setup can carry them between a user's devices.
+- Fault reports carry a signature line, so the same fault reported twice is recognized.
+- `validate_published_manifests.py --release` fails when installed files changed after the evidence revision.
+- Findings stores: the budget lines the owner rename left stale are refreshed.
 - HOI4 Live Tools is pinned to 1.5.0 (was 1.4.2), the release HOI4 Agentic Setup installs. On macOS the native runtime reads HOI4 1.20.3.0 (build A7252CC4) and every session starts in testing mode; on Windows the Python server reads 1.20.3.0 from the screen (unit-tested, not yet confirmed in a live check). The provider reference, the macOS page and the known limits now describe 1.5.0.
 - Pin HOI4 Agent Tools 4.23.1 (was 4.23.0), measured on Windows, Linux and macOS by the pin workflow. The 47-tool contract is unchanged.
 - The kit moves its HOI4 Agent Tools pin by itself: the workflow `Pin HOI4 Agent Tools` checks a new release against its `release-identity.json`, measures it on Windows, Linux and macOS after reproducing the current pin on each runner, and moves `main` only when Validate and the install check pass. It never pins a prerelease or an older version. Start it from the Actions tab with a version to pin now.
