@@ -113,6 +113,15 @@ class ReportFaultTest(unittest.TestCase):
 		self.assertEqual(report_fault.loop_key(report_fault.IMAGEGEN, "mcp__x__generate_image", "IMAGE_TIMEOUT after 60 s", ""),
 			"fault|generate_image|IMAGE_TIMEOUT")
 
+	def test_a_project_set_up_under_an_earlier_repository_owner_keeps_its_version(self):
+		(self.root / ".hoi4-mod-setup").mkdir()
+		(self.root / ".hoi4-mod-setup" / "state.json").write_text(json.dumps({"source": {
+			"repository": "earlier-owner/Agentic-HOI4-Modding", "resolved_revision": "0123456789abcdef0123456789abcdef01234567"}}), encoding="utf-8")
+		status, out, _ = self.report()
+		self.assertEqual(status, 0)
+		self.assertIn("kit 0123456789ab", out)
+		self.assertNotIn("earlier-owner", out)
+
 	def test_the_body_has_expected_and_a_fixed_value_environment(self):
 		(self.root / ".hoi4-mod-setup").mkdir()
 		(self.root / ".hoi4-mod-setup" / "state.json").write_text(json.dumps({"source": {
