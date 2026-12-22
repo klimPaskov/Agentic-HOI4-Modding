@@ -71,6 +71,11 @@ def write_png(path, size=(120, 80)):
 	return path
 
 
+COMPARED = tuple(part for row in ("Title | centred, 18 px | centred, 18 px", "Frame | brass border | brass border",
+	"Icons | one painted set | one painted set", "Text contrast | light on dark | light on dark",
+	"Spacing | even gaps | even gaps") for part in ("--compare", row))
+
+
 class PreviewTestCase(unittest.TestCase):
 	def setUp(self):
 		self.temp = tempfile.TemporaryDirectory()
@@ -92,7 +97,7 @@ class PreviewTestCase(unittest.TestCase):
 
 	def review(self, preview_id, *extra, by="fresh-reviewer"):
 		clear = [str(n) for n in range(1, len(preview.DEFECTS) + 1)]
-		return self.run_tool("review", preview_id, "--by", by, "--clear", *clear, *(extra or ("--none-worse",)))
+		return self.run_tool("review", preview_id, "--by", by, "--clear", *clear, *(extra or ("--none-worse",)), *(COMPARED if not extra or "--none-worse" in extra else ()))
 
 	def manifest(self):
 		return json.loads((self.root / ".hoi4-agent" / "previews" / "manifest.json").read_text(encoding="utf-8"))
@@ -440,6 +445,21 @@ class GateTests(PreviewTestCase):
 		code, output = self.run_tool("review", "p001", "--by", "fresh-reviewer", "--clear", *[str(n) for n in range(1, len(preview.DEFECTS) + 1)])
 		self.assertEqual(code, 1)
 		self.assertIn("--worse", output)
+
+	def test_none_worse_needs_five_compared_points(self):
+		self.add("--expect", "x", "--change", "--reference", str(self.image), surface="gui")
+		self.run_tool("check", "p001", "--pass", "1")
+		clear = [str(n) for n in range(1, len(preview.DEFECTS) + 1)]
+		call = ("review", "p001", "--by", "fresh-reviewer", "--clear", *clear, "--none-worse")
+		for rows in ((), COMPARED[:8], COMPARED[:8] + ("--compare", "Title | large"), COMPARED[:8] + COMPARED[:2]):
+			code, output = self.run_tool(*call, *rows)
+			self.assertEqual(code, 1, output)
+			self.assertIn("--compare", output)
+		self.assertEqual(self.manifest()["previews"][0]["status"], "checked")
+		code, output = self.run_tool(*call, *COMPARED)
+		self.assertEqual(code, 0, output)
+		review = self.manifest()["previews"][0]["review"]
+		self.assertEqual(review["compared"][0], {"point": "Title", "reference": "centred, 18 px", "ours": "centred, 18 px"})
 
 	def test_a_defect_or_anything_worse_than_the_reference_fails_the_review(self):
 		self.add("--expect", "x", "--change", "--reference", str(self.image), surface="gui")

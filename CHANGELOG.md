@@ -7,6 +7,7 @@
 - Fault reports carry a signature line, so the same fault reported twice is recognized.
 - `validate_published_manifests.py --release` fails when installed files changed after the evidence revision.
 - Fix: two chats on one mod. A message in a second chat cleared the first chat's open question and could count as its answer. One chat now builds a mod, another chat is told so and is not pushed to build, and `gate --take-over` continues the build in the current chat.
+- `preview.py review --none-worse` needs five compared points (`--compare "<point> | <reference> | <ours>"`), so a review that compared nothing no longer passes.
 - Findings stores: the budget lines the owner rename left stale are refreshed.
 - HOI4 Live Tools is pinned to 1.5.0 (was 1.4.2), the release HOI4 Agentic Setup installs. On macOS the native runtime reads HOI4 1.20.3.0 (build A7252CC4) and every session starts in testing mode; on Windows the Python server reads 1.20.3.0 from the screen (unit-tested, not yet confirmed in a live check). The provider reference, the macOS page and the known limits now describe 1.5.0.
 - Pin HOI4 Agent Tools 4.23.1 (was 4.23.0), measured on Windows, Linux and macOS by the pin workflow. The 47-tool contract is unchanged.

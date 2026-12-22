@@ -479,6 +479,25 @@ def severity(value: str, flag: str) -> bool:
 	return value == "blocking"
 
 
+COMPARED_POINTS = 5
+
+
+def compared_points(rows: Sequence[str]) -> List[Dict[str, str]]:
+	"""What `--none-worse` rests on: at least five points, each with what the reference and the preview show (22 Dec 2026: the
+	flag alone passed a review that had compared nothing)."""
+	points: List[Dict[str, str]] = []
+	for row in rows:
+		parts = [part.strip() for part in row.split("|")]
+		if len(parts) != 3 or not all(parts):
+			raise Refused(f"--compare needs \"<point> | <what the reference shows> | <what ours shows>\", got: {row}")
+		if parts[0].lower() not in {point["point"].lower() for point in points}:
+			points.append({"point": parts[0], "reference": parts[1], "ours": parts[2]})
+	if len(points) < COMPARED_POINTS:
+		raise Refused(f"--none-worse needs {COMPARED_POINTS} different compared points, got {len(points)}: --compare \"<point> | <what the "
+			"reference shows> | <what ours shows>\" for each. They are comparisons, not faults: describe what you see in both pictures")
+	return points
+
+
 def review_findings(args: argparse.Namespace, previous: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
 	cleared = [number for number, _ in parse_answers(args.clear, len(DEFECTS), False)]
 	blocking = parse_answers(args.defect, len(DEFECTS), True)
@@ -489,6 +508,8 @@ def review_findings(args: argparse.Namespace, previous: Optional[Dict[str, Any]]
 		raise Refused("answer every item of the defect checklist with the reference in view; still open: " + ", ".join(open_items))
 	if not args.worse and not args.worse_minor and not args.none_worse:
 		raise Refused("list every way the preview is worse than the reference with --worse (blocking) or --worse-minor, or say --none-worse")
+	if args.none_worse:
+		compared_points(args.compare)
 	findings = [{"text": f"{DEFECTS[n - 1]}: {what}", "blocking": True} for n, what in blocking]
 	findings += [{"text": f"{DEFECTS[n - 1]}: {what}", "blocking": False} for n, what in minor]
 	findings += [{"text": f"worse than the reference: {what}", "blocking": True} for what in args.worse]
@@ -525,6 +546,8 @@ def command_review(args: argparse.Namespace, root: Path) -> int:
 	blocking = [f for f in findings if f["blocking"]]
 	minor = [f for f in findings if not f["blocking"]]
 	record["review"] = {"by": args.by, "at": now(), "round": len(earlier) + 1, "findings": findings, "passed": not blocking}
+	if args.none_worse:
+		record["review"]["compared"] = compared_points(args.compare)
 	record["status"] = "needs-fix" if blocking else ("minor" if minor else "reviewed")
 	replace(data, record)
 	save(root, data)
@@ -748,7 +771,7 @@ def window_steps(files: Sequence[str]) -> List[str]:
 		f"3. Check: open the picture, then {tool} check <id> --pass <item numbers> --fail \"<number>:<what is wrong>\"",
 		"4. Review: give the picture, the reference and the checklist from `preview.py review --help` to a fresh reviewer "
 		f"(a subagent that did not build it), then {tool} review <id> --by <reviewer> --clear <numbers> "
-		"--defect \"<number>:<what>\" --none-worse",
+		"--defect \"<number>:<what>\" --none-worse --compare \"<point> | <reference> | <ours>\" (five times)",
 		f"5. Show: {tool} show <id>, and show the user that picture before you ask about the window.",
 	]
 
@@ -1023,7 +1046,9 @@ def review_arguments(review: argparse.ArgumentParser) -> None:
 	review.add_argument("--worse-minor", action="append", default=[], help="a minor way it is worse than the reference; repeat")
 	review.add_argument("--fixed", nargs="*", default=[], metavar="K", help="re-review: earlier findings now fixed")
 	review.add_argument("--still-open", nargs="*", default=[], metavar="K:blocking|minor", help="re-review: earlier findings still open")
-	review.add_argument("--none-worse", action="store_true", help="nothing is worse than the reference")
+	review.add_argument("--none-worse", action="store_true", help="nothing is worse than the reference; needs five --compare")
+	review.add_argument("--compare", action="append", default=[], metavar="POINT|REFERENCE|OURS",
+		help="with --none-worse, five times: a point and what the reference and the preview show")
 
 
 def parser() -> argparse.ArgumentParser:
