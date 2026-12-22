@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pin `hoi4-imagegen` v1.0.1 (was v1.0.0). It repairs the sign-in, which opened many pages.
 - Fix: HOI4 Live Tools was not installed since 21 December 2026. The install script refused the package of version 1.5.0, because it holds more files than the script allowed. The kit now checks the real package before each release.
 - Usage records, only while sharing is switched on: without an answer `.tools/usage.py` asks once with a fixed paragraph, and until then it writes and sends nothing. An agreed record holds fixed values, counts, tool names and rule ids, never mod content or conversations. `usage.py off` stops it and empties the outbox, `usage.py reset` asks the store to delete the old records. The box "Help improve these tools" in HOI4 Agentic Setup is the same switch. A note is written only after the user has seen it.
 - `learn.py` exports and imports the learned preferences and lessons as a profile, so HOI4 Agentic Setup can carry them between a user's devices.

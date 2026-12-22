@@ -1,0 +1,53 @@
+name: Install the pinned tools
+
+# A real install of every tool version this kit pins, then a start of each installed server: HOI4 Agent Tools,
+# hoi4-imagegen and HOI4 Live Tools. Comparing the pinned numbers alone once let a release through that did not install.
+# It runs on a branch that changes a pin or an install script, before that branch reaches main.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - ".tools/mcp/bootstrap_hoi4_agent_tools.py"
+      - ".tools/mcp/bootstrap_hoi4_live_tools.py"
+      - ".tools/image_generation/runtime/provider_catalog.json"
+      - "scripts/probe_pinned_tools.py"
+      - ".github/workflows/pinned-tools-install.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pinned-tools-install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04, macos-15-intel, macos-15]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: hoi4-imagegen from the archive the manifest names
+        run: python scripts/probe_pinned_tools.py imagegen
+      - name: HOI4 Live Tools as HOI4 Agentic Setup installs it
+        if: ${{ !cancelled() && runner.os != 'Linux' }}
+        run: |
+          python .tools/mcp/bootstrap_hoi4_live_tools.py --quiet --register none
+          python scripts/probe_pinned_tools.py live-tools
+      - name: HOI4 Agent Tools as HOI4 Agentic Setup installs it
+        if: ${{ !cancelled() }}
+        run: |
+          python .tools/mcp/bootstrap_hoi4_agent_tools.py --quiet
+          python scripts/probe_pinned_tools.py agent-tools
