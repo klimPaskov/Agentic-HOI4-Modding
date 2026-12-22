@@ -488,6 +488,15 @@ class GateTest(unittest.TestCase):
 		self.assertIn("noted above", out)
 		self.assertNotIn("the checks are clean", out)
 
+	def test_every_ready_feature_is_listed_and_two_owners_of_a_file_are_refused(self):
+		rows = [feature("base", passes=True), feature("tree", depends_on=["base"], owns=["common/national_focus/KSM.txt"]),
+			feature("events", depends_on=["base"], owns=["events/KSM.txt"]), feature("ai", depends_on=["tree"])]
+		self.assertEqual([row["id"] for row in mod_gate.ready_features({"features": rows})], ["tree", "events"])
+		self.assertEqual(mod_gate.owner_problems(rows), [])
+		self.assertIn("side by side", mod_gate.summary({"features": rows, "state": "building"}))
+		rows[2]["owns"] = ["common\\national_focus\\KSM.txt"]
+		self.assertIn("owned by tree and events", mod_gate.owner_problems(rows)[0])
+
 	def test_the_offline_load_check_validates_every_mod_script(self):
 		self.write("docs/evidence.md", "ok")
 		self.write("common/national_focus/t.txt", "focus_tree = { }")
