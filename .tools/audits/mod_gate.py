@@ -608,7 +608,7 @@ def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int
 
 NOT_LOADED = "NOT LOADED IN GAME: the agent did not load this mod in the game, so game load errors are unchecked"
 MANUAL_STEP = ("The completion report must say so and give the user the manual check of `hoi4-live-playtest` (Manual recipe): "
-	"enable the mod, start the game, paste the lines of error.log that name the mod")
+	"enable the mod, start the game and say when it is done, then the agent reads error.log")
 
 
 def load_row(root: Path, installed: bool) -> Tuple[List[str], List[str]]:
@@ -1087,7 +1087,7 @@ def last_assistant_text(rows: Sequence[Dict[str, Any]]) -> str:
 
 # Questions the kit says the agent never asks (`hoi4-feature-planning/references/consultation-questions.md`, Never ask):
 # approval of the names, lore or look it chose, which it records under `## Decided alone` instead. One match blocks the
-# stop once. Asking for error.log lines stays allowed, because the manual recipe of `hoi4-live-playtest` asks for them.
+# stop once. Asking for error.log lines is not on this list, because the user folder can be out of reach.
 NEVER_ASK = (
 	("approval of names or lore it chose", re.compile(
 		r"(proposals?|placeholders?|provisional)[^.?!\n]{0,40}until you (approve|confirm|sign off)"

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The agent reads the error log by itself after every start of the game with the mod, also when the user started it, and says in one sentence what it found. It no longer asks the user to paste lines, and it names a log that is older than the mod as old.
 - New rule `RULE-TIMED-FLAG-VALUE`: `set_country_flag = { flag = X days = 30 }` is never set in the game, only with `value = 1`. The check names every such line, for country, state and global flags, and `python -B .tools/audits/audit_script_rules.py --fix` adds the value. The event guidance showed the wrong form and is corrected.
 - An agreed plan is built side by side: the main agent makes the map, the tag and a shared list of names and ids first, then a new worker, `hoi4-feature-builder`, builds each independent feature in its own files at the same time. `gate --next` lists every feature that can start, and two features may not own the same file.
 - A whole new mod starts with one question: how thorough should it be? A quick try, a solid mod or a very thorough one, each with what it holds and a rough time.

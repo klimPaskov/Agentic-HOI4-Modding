@@ -2,6 +2,16 @@
 
 The game reads mod files only at start, and it writes what is wrong with them to `error.log`. An agent that built a mod loads it in the game, reads that log, fixes the mod's lines and loads again. The mod is not ready until a load shows no line that names it. The completion gate checks the record (`.tools/audits/game_load.py`).
 
+## After every start, read the log yourself
+
+This holds for every start of the game with the mod, also when the user started it and only says "I played it":
+
+1. Call `hoi4.error_log` with `scope: "mod"`. It names the files that changed since the log was written. If the mod changed after it, the log is old: say so in one sentence and do not use it.
+2. Explain the lines that name the mod (`hoi4.explain_error`) and fix them.
+3. Tell the user in one sentence what you found, also when it was nothing.
+
+Never ask the user to copy or paste log lines, unless the user folder is not reachable from here. Only a pure review of code without a start leaves the log out.
+
 ## Before the first load
 
 1. Run only as the recorded in-game testing answer allows. Never start the game on a guess.
@@ -34,4 +44,4 @@ Two rounds that fix nothing mean the line is not understood. Stop and tell the u
 
 ## Linux, and no Live Tools
 
-There is no Python Live Tools on Linux. Start the game by whatever route the user has, read `<userdir>/logs/error.log` yourself, copy it to a file and record it with `--source manual`. If the agent cannot start the game, the completion report says the mod was not loaded in the game and gives the user the manual recipe of `SKILL.md` (enable the mod, start, paste the error.log lines that name it). The gate then does not block, and it prints that the mod was not loaded.
+There is no Python Live Tools on Linux. Start the game by whatever route the user has, read `<userdir>/logs/error.log` yourself, copy it to a file and record it with `--source manual`. If the agent cannot start the game, the completion report says the mod was not loaded in the game and gives the user the manual recipe of `SKILL.md` (enable the mod, start it, and say when it is done, then read the log yourself as above). The gate then does not block, and it prints that the mod was not loaded.
