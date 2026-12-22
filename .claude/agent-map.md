@@ -13,6 +13,7 @@ These are the canonical subagent definitions in `.claude/agents/`. Edit them dir
 | `hoi4-decision-mission-auditor` | `sonnet` | `high` | can edit |
 | `hoi4-documentation-curator` | `haiku` | `medium` | can edit |
 | `hoi4-event-ui-worker` | `inherit` | `session` | can edit |
+| `hoi4-feature-builder` | `sonnet` | `high` | can edit |
 | `hoi4-feature-completion-auditor` | `sonnet` | `high` | read-only |
 | `hoi4-focus-tree-auditor` | `sonnet` | `high` | can edit |
 | `hoi4-generated-feature-art` | `inherit` | `session` | can edit |

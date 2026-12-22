@@ -31,6 +31,7 @@ EXPECTED_TIERS = {
     "hoi4-country-package-auditor": "sonnet",
     "hoi4-decision-mission-auditor": "sonnet",
     "hoi4-feature-completion-auditor": "sonnet",
+    "hoi4-feature-builder": "sonnet",
     "hoi4-focus-tree-auditor": "sonnet",
     "hoi4-localisation-auditor": "sonnet",
     "hoi4-scripted-system-architect": "sonnet",

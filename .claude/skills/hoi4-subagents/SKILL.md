@@ -9,7 +9,7 @@ Use this skill when a HOI4 modding task should be split across project subagents
 
 The parent agent remains responsible for final integration, validation, and completion claims. Subagents can inspect, patch, create assets, write addenda, or produce reports. The parent must review their outputs, wire final cross-surface behavior, and carry blockers into the final report. Subagents never ask the user; they list open questions in their handoff, and the parent adds them to its next batch of questions (Upfront consultation in `CLAUDE.md`).
 
-Capture a task baseline before patch-capable subagents begin. Assign disjoint files and serialize any work that would touch the same source.
+Capture a task baseline before patch-capable subagents begin. Assign disjoint files, start everything that is independent at the same time, and serialize only work that would touch the same source, the map tools and the pictures.
 
 Do not use subagents to hide uncertainty or pass off responsibility. A subagent handoff is evidence for the parent, not a replacement for parent review.
 
@@ -19,6 +19,7 @@ Quick routing. The full roster, with model tiers and each role's boundaries, is 
 
 - scouting: `hoi4_repo_explorer`, only when files or patterns are really unclear
 - plans and docs: `hoi4_improvement_loop_planner` (plans only), `hoi4_documentation_curator` (documentation only)
+- building an agreed feature of the ledger, many at the same time: `hoi4_feature_builder` (`hoi4-new-mod/references/side-by-side.md`)
 - images: `hoi4_asset_source_researcher` (real or archival), `hoi4_portrait_creator` (every character portrait), `hoi4_generated_feature_art` (non-icon art), `hoi4_icon_artist` (icons, seals, small animated sprites)
 - 3D: `hoi4_3d_model_pipeline`
 - text and audio: `hoi4_quote_remark_researcher`, `hoi4_audio_researcher`, and the three `hoi4_super_event_*` researchers below

@@ -11,13 +11,13 @@ A short request ("Make me a highland league mod.") does not say how much mod the
 
 Skip the question when the request already answers it ("a quick try", "as complete as you can"): record it with those words. At the autonomous level choose it yourself with `--reason`.
 
-| Level | What the user gets | Rough time |
-| --- | --- | --- |
-| `quick` | A try of the idea: the country on the map, a leader, a small focus tree, one or two events. Base-game icons, few own pictures. It can grow later | about an hour |
-| `solid` | A complete small mod: the country with its history, a full focus tree, events, decisions, characters, AI and own art for the main things | an afternoon to a day |
-| `thorough` | A mod with depth in every part, the package below | several days of work, in stages the user can play |
+| Level | What the user gets |
+| --- | --- |
+| `quick` | A try of the idea: the country on the map, a leader, a small focus tree, one or two events. Base-game icons, few own pictures. It can grow later |
+| `solid` | A complete small mod: the country with its history, a full focus tree, events, decisions, characters, AI and own art for the main things |
+| `thorough` | A mod with depth in every part, the package below, in stages the user can play |
 
-The times are estimates. Say so, and correct them once you know the ledger. Reused icons are fine at every level when the user wants to save pictures: say which ones are reused.
+Name a time only when you have measured one in this mod. Reused icons are fine at every level when the user wants to save pictures: say which ones are reused.
 
 `quick` runs the light planning round and one phase. `solid` and `thorough` run the full round.
 
@@ -49,7 +49,7 @@ Every row needs a feature that names it in `covers` (`"covers": ["land", "cities
 
 What the player sees of a value: the exact number for what they control ("Legitimacy 45 of 100"), a word for what others hide ("Influence: entrenched"), points for evidence they collected.
 
-A very thorough mod is built in phases, each playable: `land`, `cities`, `history`, `politics`, `manpower`, a first part of `focus-tree` and `forces` are the core. `units-3d` is always the last phase.
+A very thorough mod is built in phases, each playable: `land`, `cities`, `history`, `politics`, `manpower`, a first part of `focus-tree` and `forces` are the core. `units-3d` is always the last phase. [side-by-side.md](side-by-side.md) says which rows can be built at the same time.
 
 ## The plan is something to look at
 

@@ -56,6 +56,7 @@ The example shows one feature of eleven surfaces. A real ledger has a feature fo
 | `feedback` | Optional list, one entry per point of user feedback or request: `{"id", "said", "feature"}` (a row id) or `{"id", "said", "reason"}`. The gate fails on an entry with no `said`, an unknown row, or neither a row nor a reason |
 | `faults` | Optional list of known faults found by an audit, a review or a check: `{"id", "text", "found_by", "fixed", "evidence"}`. The gate and `check.py gate --ready` fail while one is not `fixed: true` with an `evidence` path |
 | `features[].covers` | Only in a very thorough mod: the rows of the package in `how-thorough.md` this feature builds. The `ledger` checkpoint and the gate fail while a row has no feature |
+| `features[].owns` | The files this feature writes, as paths or patterns. Two features never own the same one, so they can be built side by side (`side-by-side.md`) |
 | `features[].vision` | The ids of the pillars in `docs/mod/vision.md` this feature serves. Every feature names at least one and every pillar is served by a feature |
 | `gate` | Optional caps for the Stop hook. Leave the defaults unless the user asks |
 | `placeholders_allowed` | `{"path": ..., "reason": ...}` rows for placeholders the user approved, such as a sourced portrait waiting for its styled replacement. A folder path ends in `/` |

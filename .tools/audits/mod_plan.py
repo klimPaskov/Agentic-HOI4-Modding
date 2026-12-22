@@ -74,10 +74,10 @@ TIERS: Dict[str, Dict[str, Any]] = {
 # How much mod the user wants, asked before anything else (`references/how-thorough.md` of the hoi4-new-mod skill).
 DEPTHS = ("quick", "solid", "thorough")
 DEPTH_QUESTION = """How thorough should this mod be?
-1. Quick try (about an hour): the country on the map, a leader, a small focus tree, one or two events. Mostly icons of the base game. It can grow later.
-2. Solid mod (an afternoon to a day): a complete small mod with history, a full focus tree, events, decisions, characters, AI and its own art for the main things.
-3. Very thorough (several days, in stages you can play): depth in every part, such as varied land with cities, parties and leaders in every direction, 60 or more focuses with different endings, its own mechanic with a window, its own army, fleet and equipment, advisors, reactions of other countries.
-The times are estimates. My suggestion is 2, unless you want something small to try or something big to grow into."""
+1. Quick try: the country on the map, a leader, a small focus tree, one or two events. Mostly icons of the base game. It can grow later.
+2. Solid mod: a complete small mod with history, a full focus tree, events, decisions, characters, AI and its own art for the main things.
+3. Very thorough, in stages you can play: depth in every part, such as varied land with cities, parties and leaders in every direction, 60 or more focuses with different endings, its own mechanic with a window, its own army, fleet and equipment, advisors, reactions of other countries.
+My suggestion is 2, unless you want something small to try or something big to grow into."""
 # The rows a very thorough country covers: a feature names them in `covers`, or the user dropped them in their own words.
 PACKAGE = ("land", "cities", "history", "politics", "focus-tree", "mechanic", "events", "decisions", "forces", "manpower", "equipment",
 	"companies", "characters", "ideas", "ai", "world", "achievements", "sound-text", "units-3d")
