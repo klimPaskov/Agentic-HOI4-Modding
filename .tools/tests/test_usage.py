@@ -5,7 +5,6 @@ from __future__ import annotations
 import contextlib
 import io
 import json
-import os
 import sys
 import tempfile
 import unittest
@@ -13,7 +12,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-os.environ["HOI4_USAGE_ENDPOINT"] = "http://store/v1/records"  # the library has no default address
 import usage
 from lib import usage_record
 
@@ -38,6 +36,11 @@ class UsageTest(unittest.TestCase):
 		poster = patch.object(usage, "SEND_HTTP", fake_http)
 		poster.start()
 		self.addCleanup(poster.stop)
+		for name in ("send", "reset"):  # the library has no default address, so the tests give one
+			function = getattr(usage.usage_record, name)
+			address = patch.object(function, "__defaults__", (None, "http://store/v1/records", function.__defaults__[2]))
+			address.start()
+			self.addCleanup(address.stop)
 
 	def run_usage(self, *arguments):
 		out = io.StringIO()
