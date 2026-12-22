@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "c2bf1bbe256d6dd41dc5fb5b859b1c4b0c6cda2b",
+  "generated_for_revision": "4d4b48510cf5b9ba6cfc4303bc924f29f8f4b5bc",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -267,8 +267,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "60894ee25773fe06a87f3cc17ba9bb12a3221d166d107354e56dd204a41cfb2d",
-          "size": 96668
+          "sha256": "c74b1e248fd0803ced3ce31a2b3a513920647be473e96fcb2564947cf9763aab",
+          "size": 96662
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -6887,8 +6887,8 @@
         },
         {
           "path": ".claude/skills/hoi4-investigate/SKILL.md",
-          "sha256": "d05b52f89fa5dda582e96a51b9247fa96631aeec3c1cefa1b28325cecc1119a2",
-          "size": 6864
+          "sha256": "a3f94cabc2c72a157c47029fc1e52132f501e74a74b9401c3f4fb7e98d9f12f3",
+          "size": 7072
         },
         {
           "path": ".claude/skills/hoi4-localisation/SKILL.md",
@@ -7057,8 +7057,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "9efbaba0dc5c31a8ffb10e964379fa8633ff427aa50a0eec05b9b68bb1f57be4",
-          "size": 12236
+          "sha256": "a6f6a7984a8c118f7423465d908383ec655adbd7de6780f47386aef84e9f8de8",
+          "size": 12328
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -12441,8 +12441,8 @@
         },
         {
           "path": ".claude/skills/hoi4-investigate/SKILL.md",
-          "sha256": "d05b52f89fa5dda582e96a51b9247fa96631aeec3c1cefa1b28325cecc1119a2",
-          "size": 6864
+          "sha256": "a3f94cabc2c72a157c47029fc1e52132f501e74a74b9401c3f4fb7e98d9f12f3",
+          "size": 7072
         },
         {
           "path": ".claude/skills/hoi4-localisation/SKILL.md",
@@ -12611,8 +12611,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "9efbaba0dc5c31a8ffb10e964379fa8633ff427aa50a0eec05b9b68bb1f57be4",
-          "size": 12236
+          "sha256": "a6f6a7984a8c118f7423465d908383ec655adbd7de6780f47386aef84e9f8de8",
+          "size": 12328
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -13294,8 +13294,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "9d1408bd8c1669dd9373a342e26faa59657721dc4c058dcde705830d0b0aa284",
-          "size": 9749
+          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
+          "size": 9782
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -13304,8 +13304,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "3b338875846b3f186f4c8bb195b39dd3b4797547a486edd329f5847dd7c8657b",
-          "size": 4449
+          "sha256": "c0d63ad5c490ebd37a78ead6df9dc7b23adca7f2804dd2edc424d86d65e41a30",
+          "size": 5138
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -18933,13 +18933,13 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "9d1408bd8c1669dd9373a342e26faa59657721dc4c058dcde705830d0b0aa284",
-          "size": 9749
+          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
+          "size": 9782
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "3b338875846b3f186f4c8bb195b39dd3b4797547a486edd329f5847dd7c8657b",
-          "size": 4449
+          "sha256": "c0d63ad5c490ebd37a78ead6df9dc7b23adca7f2804dd2edc424d86d65e41a30",
+          "size": 5138
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -26018,8 +26018,8 @@
         },
         {
           "path": ".claude/skills/hoi4-investigate/SKILL.md",
-          "sha256": "d05b52f89fa5dda582e96a51b9247fa96631aeec3c1cefa1b28325cecc1119a2",
-          "size": 6864
+          "sha256": "a3f94cabc2c72a157c47029fc1e52132f501e74a74b9401c3f4fb7e98d9f12f3",
+          "size": 7072
         },
         {
           "path": ".claude/skills/hoi4-localisation/SKILL.md",
@@ -26188,8 +26188,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "9efbaba0dc5c31a8ffb10e964379fa8633ff427aa50a0eec05b9b68bb1f57be4",
-          "size": 12236
+          "sha256": "a6f6a7984a8c118f7423465d908383ec655adbd7de6780f47386aef84e9f8de8",
+          "size": 12328
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -26737,8 +26737,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "9d1408bd8c1669dd9373a342e26faa59657721dc4c058dcde705830d0b0aa284",
-          "size": 9749
+          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
+          "size": 9782
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -26747,8 +26747,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "3b338875846b3f186f4c8bb195b39dd3b4797547a486edd329f5847dd7c8657b",
-          "size": 4449
+          "sha256": "c0d63ad5c490ebd37a78ead6df9dc7b23adca7f2804dd2edc424d86d65e41a30",
+          "size": 5138
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -31560,8 +31560,8 @@
         },
         {
           "path": ".claude/skills/hoi4-investigate/SKILL.md",
-          "sha256": "d05b52f89fa5dda582e96a51b9247fa96631aeec3c1cefa1b28325cecc1119a2",
-          "size": 6864
+          "sha256": "a3f94cabc2c72a157c47029fc1e52132f501e74a74b9401c3f4fb7e98d9f12f3",
+          "size": 7072
         },
         {
           "path": ".claude/skills/hoi4-localisation/SKILL.md",
@@ -31730,8 +31730,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "9efbaba0dc5c31a8ffb10e964379fa8633ff427aa50a0eec05b9b68bb1f57be4",
-          "size": 12236
+          "sha256": "a6f6a7984a8c118f7423465d908383ec655adbd7de6780f47386aef84e9f8de8",
+          "size": 12328
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -32279,8 +32279,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "9d1408bd8c1669dd9373a342e26faa59657721dc4c058dcde705830d0b0aa284",
-          "size": 9749
+          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
+          "size": 9782
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -32289,8 +32289,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "3b338875846b3f186f4c8bb195b39dd3b4797547a486edd329f5847dd7c8657b",
-          "size": 4449
+          "sha256": "c0d63ad5c490ebd37a78ead6df9dc7b23adca7f2804dd2edc424d86d65e41a30",
+          "size": 5138
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -37102,8 +37102,8 @@
         },
         {
           "path": ".claude/skills/hoi4-investigate/SKILL.md",
-          "sha256": "d05b52f89fa5dda582e96a51b9247fa96631aeec3c1cefa1b28325cecc1119a2",
-          "size": 6864
+          "sha256": "a3f94cabc2c72a157c47029fc1e52132f501e74a74b9401c3f4fb7e98d9f12f3",
+          "size": 7072
         },
         {
           "path": ".claude/skills/hoi4-localisation/SKILL.md",
@@ -37272,8 +37272,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "9efbaba0dc5c31a8ffb10e964379fa8633ff427aa50a0eec05b9b68bb1f57be4",
-          "size": 12236
+          "sha256": "a6f6a7984a8c118f7423465d908383ec655adbd7de6780f47386aef84e9f8de8",
+          "size": 12328
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -37821,8 +37821,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "9d1408bd8c1669dd9373a342e26faa59657721dc4c058dcde705830d0b0aa284",
-          "size": 9749
+          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
+          "size": 9782
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -37831,8 +37831,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "3b338875846b3f186f4c8bb195b39dd3b4797547a486edd329f5847dd7c8657b",
-          "size": 4449
+          "sha256": "c0d63ad5c490ebd37a78ead6df9dc7b23adca7f2804dd2edc424d86d65e41a30",
+          "size": 5138
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
