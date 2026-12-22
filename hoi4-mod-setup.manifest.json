@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "03c08a174a1cbd6e273e73f03001d8cb6a5a4f1b",
+  "generated_for_revision": "8c3de039e3554ba4c3c101d5a2780d8cd5ee337b",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -852,8 +852,8 @@
         },
         {
           "path": ".tools/tests/test_usage.py",
-          "sha256": "3f201b9ace3e699fc969b2c210d6b4448c3c9d535822a0da6b8be2df09681d1d",
-          "size": 8673
+          "sha256": "82c495f34f107a8a4996a3804a1f8b48d42bbb3bf5a955f30d8136759ba1fdd0",
+          "size": 8870
         },
         {
           "path": ".tools/tests/test_validate_scripts_mcp.py",
