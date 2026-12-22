@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "a355ddf7d58c62dd224e683a427b8fa2f7e3c561",
+  "generated_for_revision": "029036b1fc2d4a19d12652ab454226f8977e8522",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -202,8 +202,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "5e08835fdc0599ae0663db635f54ed93a8dbfb23d94554ac1b21c684770542bc",
-          "size": 33711
+          "sha256": "c55da9749ae5d6918fc0117a84ed54b7de13499e0af0dc31a847054af91c60dd",
+          "size": 33852
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -397,8 +397,8 @@
         },
         {
           "path": ".tools/lib/usage_record.py",
-          "sha256": "b62dacb2fa567d2b9b0f523da0975364a3d10f91bbd500a4c18d67a2d11fb064",
-          "size": 21028
+          "sha256": "b7d482fd8e47e82407526ecc6cc5afd43c5c9e2c48977ae92efad0a40f994633",
+          "size": 21203
         },
         {
           "path": ".tools/preview/frame.py",
@@ -852,8 +852,8 @@
         },
         {
           "path": ".tools/tests/test_usage.py",
-          "sha256": "682df0b7f3817f6a255c79c22f018a661fcfedaf8202d5489f8c8d0027e42cb2",
-          "size": 8107
+          "sha256": "3f201b9ace3e699fc969b2c210d6b4448c3c9d535822a0da6b8be2df09681d1d",
+          "size": 8673
         },
         {
           "path": ".tools/tests/test_validate_scripts_mcp.py",
@@ -862,8 +862,8 @@
         },
         {
           "path": ".tools/usage.py",
-          "sha256": "cb1de51ce8affbd731d00aea01e685d8676f24cdedecd12a49a7eead399e34cb",
-          "size": 10258
+          "sha256": "a02803a9ebee9e39ce0ac212f338a28b99d936f59e7809fc107b7fd6078aabee",
+          "size": 10420
         }
       ]
     },
