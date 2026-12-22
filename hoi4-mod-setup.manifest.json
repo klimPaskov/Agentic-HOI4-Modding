@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "88a05825c7291c9ce5445f1a3e02ec207dcab55a",
+  "generated_for_revision": "b00584e6e34a84a2d8d4070d7f5b7c6aeeb1b970",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -6707,8 +6707,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "70e99f1b34a8150c29f22c68bf6ac6a013e064695de854de63abe2f6a238b487",
-          "size": 15307
+          "sha256": "64f0af6f7597d076cb172983c727f8e12755e6834d002a932d4083cbafb1a4f2",
+          "size": 15492
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
@@ -6892,8 +6892,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
-          "sha256": "3bb8c9d1a4ebc437cce614cb23b9753d5bfae76a486d3cf65c44186734e6df9f",
-          "size": 4975
+          "sha256": "489b289426e0496cd5a938d69bd4c40e7cbcf05c0aed4473ad96a9e12c9a2131",
+          "size": 5085
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-geometry.md",
@@ -7032,8 +7032,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "db875acff29a574abd5daa07ae38d6c3cc6af4f051b0a996882eb58b497bac88",
-          "size": 11719
+          "sha256": "9efbaba0dc5c31a8ffb10e964379fa8633ff427aa50a0eec05b9b68bb1f57be4",
+          "size": 12236
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -12241,8 +12241,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "70e99f1b34a8150c29f22c68bf6ac6a013e064695de854de63abe2f6a238b487",
-          "size": 15307
+          "sha256": "64f0af6f7597d076cb172983c727f8e12755e6834d002a932d4083cbafb1a4f2",
+          "size": 15492
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
@@ -12426,8 +12426,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
-          "sha256": "3bb8c9d1a4ebc437cce614cb23b9753d5bfae76a486d3cf65c44186734e6df9f",
-          "size": 4975
+          "sha256": "489b289426e0496cd5a938d69bd4c40e7cbcf05c0aed4473ad96a9e12c9a2131",
+          "size": 5085
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-geometry.md",
@@ -12566,8 +12566,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "db875acff29a574abd5daa07ae38d6c3cc6af4f051b0a996882eb58b497bac88",
-          "size": 11719
+          "sha256": "9efbaba0dc5c31a8ffb10e964379fa8633ff427aa50a0eec05b9b68bb1f57be4",
+          "size": 12236
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -25773,8 +25773,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "70e99f1b34a8150c29f22c68bf6ac6a013e064695de854de63abe2f6a238b487",
-          "size": 15307
+          "sha256": "64f0af6f7597d076cb172983c727f8e12755e6834d002a932d4083cbafb1a4f2",
+          "size": 15492
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
@@ -25958,8 +25958,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
-          "sha256": "3bb8c9d1a4ebc437cce614cb23b9753d5bfae76a486d3cf65c44186734e6df9f",
-          "size": 4975
+          "sha256": "489b289426e0496cd5a938d69bd4c40e7cbcf05c0aed4473ad96a9e12c9a2131",
+          "size": 5085
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-geometry.md",
@@ -26098,8 +26098,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "db875acff29a574abd5daa07ae38d6c3cc6af4f051b0a996882eb58b497bac88",
-          "size": 11719
+          "sha256": "9efbaba0dc5c31a8ffb10e964379fa8633ff427aa50a0eec05b9b68bb1f57be4",
+          "size": 12236
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -31305,8 +31305,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "70e99f1b34a8150c29f22c68bf6ac6a013e064695de854de63abe2f6a238b487",
-          "size": 15307
+          "sha256": "64f0af6f7597d076cb172983c727f8e12755e6834d002a932d4083cbafb1a4f2",
+          "size": 15492
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
@@ -31490,8 +31490,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
-          "sha256": "3bb8c9d1a4ebc437cce614cb23b9753d5bfae76a486d3cf65c44186734e6df9f",
-          "size": 4975
+          "sha256": "489b289426e0496cd5a938d69bd4c40e7cbcf05c0aed4473ad96a9e12c9a2131",
+          "size": 5085
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-geometry.md",
@@ -31630,8 +31630,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "db875acff29a574abd5daa07ae38d6c3cc6af4f051b0a996882eb58b497bac88",
-          "size": 11719
+          "sha256": "9efbaba0dc5c31a8ffb10e964379fa8633ff427aa50a0eec05b9b68bb1f57be4",
+          "size": 12236
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
@@ -36837,8 +36837,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "70e99f1b34a8150c29f22c68bf6ac6a013e064695de854de63abe2f6a238b487",
-          "size": 15307
+          "sha256": "64f0af6f7597d076cb172983c727f8e12755e6834d002a932d4083cbafb1a4f2",
+          "size": 15492
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
@@ -37022,8 +37022,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
-          "sha256": "3bb8c9d1a4ebc437cce614cb23b9753d5bfae76a486d3cf65c44186734e6df9f",
-          "size": 4975
+          "sha256": "489b289426e0496cd5a938d69bd4c40e7cbcf05c0aed4473ad96a9e12c9a2131",
+          "size": 5085
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-geometry.md",
@@ -37162,8 +37162,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mcp-usage.md",
-          "sha256": "db875acff29a574abd5daa07ae38d6c3cc6af4f051b0a996882eb58b497bac88",
-          "size": 11719
+          "sha256": "9efbaba0dc5c31a8ffb10e964379fa8633ff427aa50a0eec05b9b68bb1f57be4",
+          "size": 12236
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/mechanic-checklist.md",
