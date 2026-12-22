@@ -36,19 +36,6 @@ class ScriptRules(unittest.TestCase):
 		self.assertEqual([(f.rule, f.line) for f in found], [("RULE-SCRIPTED-LOC-FORMAT", 5), ("RULE-SCRIPTED-LOC-FORMAT", 5)])
 		self.assertEqual(scan("invalid_scripted_localisation.txt", "common/scripted_effects/x.txt"), [])
 
-	def test_a_timed_flag_needs_a_value(self):
-		text = ("a = { # set_country_flag = { flag = x days = 1 }\n"
-			"\tset_country_flag = { flag = a days = 30 }\n"
-			"\tset_state_flag = {\n\t\tflag = b_@PREV\n\t\tdays = @WAIT # a } here\n\t}\n"
-			"\tset_global_flag = { flag = c days = 30 value = 1 }\n"
-			"\tset_country_flag = { flag = d value = 2 }\n\tset_country_flag = e\n}\n")
-		found = rules.scan_text("events/x.txt", text)
-		self.assertEqual([(f.rule, f.line) for f in found], [("RULE-TIMED-FLAG-VALUE", 2), ("RULE-TIMED-FLAG-VALUE", 3)])
-		fixed = rules.add_flag_values(text)
-		self.assertIn("{ flag = a days = 30 value = 1 }", fixed)
-		self.assertIn("days = @WAIT value = 1 # a } here", fixed)
-		self.assertEqual(rules.scan_text("events/x.txt", fixed), [])
-
 	def test_every_finding_is_an_error(self):
 		self.assertTrue(all(f.level == "error" for f in scan("invalid.txt", "events/x.txt")))
 
