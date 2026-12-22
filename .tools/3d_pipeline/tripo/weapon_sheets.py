@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -67,8 +68,8 @@ def render_tiles(folder: Path, out: Path, wanted: List[str], count: Optional[int
                  view_sizes: Optional[Dict[str, int]] = None, tile_format: Optional[str] = None, view_formats: Optional[Dict[str, str]] = None,
                  view_ortho: Optional[Dict[str, float]] = None, view_share: Optional[Dict[str, float]] = None, step: Optional[int] = 1, extra: Optional[Dict] = None) -> dict:
     """Render the tiles through the review renderer. `ortho` fixes the frame's width in the mesh's own units instead of fitting the
-    unit (`share` times its largest extent). `reference` renders a vanilla mesh in place instead, in its rest pose only: `{"mesh": path,
-    "diffuse": maps, "specular": maps}` (`reference_maps`). `count` None renders every frame of each clip (the videos), `view_sizes` gives
+    unit (`share` times its largest extent). `reference` renders a vanilla mesh in place instead, in its rest pose: `{"mesh": path,
+    "diffuse": maps, "specular": maps}` (`reference_maps`), and in the first frame of its `idle` clip when it names one. `count` None renders every frame of each clip (the videos), `view_sizes` gives
     a view its own tile size (`size` is the rest), its own format (`view_formats`; `tile_format` "jpg" writes JPEG tiles by default), its own
     fixed frame width (`view_ortho`) or frame share (`view_share`). With `count` None, `step` keeps every `step`th frame (None: each clip's own, the most frames that keep 15 a second or more, `frame_step`). `extra` adds keys to the renderer's request (`backdrop`, `ground_radius`)."""
 
@@ -86,6 +87,8 @@ def render_tiles(folder: Path, out: Path, wanted: List[str], count: Optional[int
         loaded = pdx_deform.load_anim(anim)
         every = frame_step(loaded.fps) if step is None else max(step, 1)
         clips.append({"name": anim.stem, "path": str(anim.resolve()), "frames": evenly(loaded.frames, count) if count else list(range(0, loaded.frames, every))})
+    if reference and reference.get("idle"):
+        clips.append({"name": "idle", "path": str(Path(reference["idle"]).resolve()), "frames": [1]})
     request = {
         "out": str((out / tiles_name).resolve()),
         "mesh": str(mesh_path.resolve()),
@@ -274,29 +277,81 @@ def preview_widen(folder: Path, entity_scale: float) -> float:
     return max(1.0, max(width, height) / PREVIEW_MAX_FILL)
 
 
+def reference_idle(mesh: Path) -> Optional[Path]:
+    """The vanilla mesh's idle `.anim`, as the game picks it: the `pdxmesh` in `gfx/entities` that names the mesh gives the idle's animation
+    type, and an `animation.asset` beside the models gives that type's file. None when either is missing (the sheet then shows the rest pose)."""
+
+    models = mesh.parent
+    entities = next((parent / "entities" for parent in mesh.parents if parent.name == "gfx"), None)
+    if entities is None or not entities.is_dir():
+        return None
+    kind = None
+    for path in sorted(entities.glob("*.gfx")):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for block in re.split(r"\bpdxmesh\s*=\s*\{", text)[1:]:
+            idle = re.search(r'\bid\s*=\s*"idle"\s*type\s*=\s*"([^"]+)"', block)
+            if re.search(rf'\bfile\s*=\s*"[^"]*/{re.escape(mesh.name)}"', block) and idle:
+                kind = idle.group(1)
+                break
+        if kind:
+            break
+    if not kind:
+        return None
+    for path in sorted(models.glob("*.asset")):
+        found = re.search(rf'\bname\s*=\s*"{re.escape(kind)}"\s*file\s*=\s*"([^"]+)"', path.read_text(encoding="utf-8", errors="replace"))
+        if found and (models / found.group(1)).is_file():
+            return models / found.group(1)
+    return None
+
+
+WHOLE_SHARE = 1.05  # the death row's own frame, as a multiple of what the unit and its fallen weapons fill over the clip
+
+
+def preview_rows(index: dict, reference_index: dict, reference_tiles: Path) -> dict:
+    """The preview sheet's rows: the idle first, with the vanilla reference (its idle, else its rest pose) as the row's first tile, so both stand
+    side by side at one scale, then the other clips. The death takes the `whole` view's tiles: a body and the weapon and shield it drops spread
+    wider than the designer's frame, which cut them off."""
+
+    ends = lambda clip, role: clip["name"].endswith(f"_{role}")
+    clips = [clip for clip in index["clips"] if clip["name"] != "rest"]
+    clips.sort(key=lambda clip: not ends(clip, "idle"))  # stable: the rest keep their order
+    vanilla = next((clip for clip in reference_index["clips"] if clip["name"] == "idle"), reference_index["clips"][0])["rows"][0]
+    beside = {"frame": "vanilla", "tiles": {"designer": str((reference_tiles / vanilla["tiles"]["designer"]).resolve())}}
+    out = []
+    for number, clip in enumerate(clips):
+        rows = [{"frame": row["frame"], "tiles": {"designer": row["tiles"]["whole" if ends(clip, "death") else "designer"]}} for row in clip["rows"]]
+        out.append({"name": clip["name"], "rows": ([beside] if number == 0 else []) + rows})
+    return {"clips": out}
+
+
 def preview_sheet(folder: Path, out: Path) -> Path:
     """Every clip at the size of the game's designer preview, where a player watches a unit's animations (D-140): six frames each, in tiles
-    `designer_preview.PREVIEW_PX` square, drawn with the designer's camera at the unit's entity scale. The first row is the class's vanilla
-    reference under the same camera, so a reviewer sees the unit's size as the game shows it."""
+    `designer_preview.PREVIEW_PX` square, drawn with the designer's camera at the unit's entity scale. The first row is the idle beside the
+    class's vanilla reference, also in its idle, under the same camera, so a reviewer sees the unit's size as the game shows it. The death row
+    has its own wider frame, so whatever falls stays in the picture."""
 
     settings = PREVIEW if PREVIEW["entity_scale"] else preview_settings(None, None, None, None, None)
-    view = {"designer": list(designer_preview.VIEW)}
+    angle = list(designer_preview.VIEW)
     size = designer_preview.PREVIEW_PX
     reference = settings["reference"]
     widen = preview_widen(folder, settings["entity_scale"])
-    ref_index = render_tiles(reference.parent, out, [], 1, ["designer"], view, size, 1.0, ortho=designer_preview.ortho_for(settings["reference_scale"]) * widen,
-                             tiles_name="preview_reference_tiles", reference=reference_maps(reference))
-    index = render_tiles(folder, out, [], 6, ["designer"], view, size, 1.0, ortho=designer_preview.ortho_for(settings["entity_scale"]) * widen,
-                         tiles_name="preview_tiles")
-    names = [c["name"] for c in index["clips"] if c["name"] != "rest"]
-    label = f"vanilla {reference.stem} (scale {settings['reference_scale']:g}), the same camera"
+    ref_index = render_tiles(reference.parent, out, [], 1, ["designer"], {"designer": angle}, size, 1.0,
+                             ortho=designer_preview.ortho_for(settings["reference_scale"]) * widen, tiles_name="preview_reference_tiles",
+                             reference={**reference_maps(reference), "idle": reference_idle(reference)})
+    index = render_tiles(folder, out, [], 6, ["designer", "whole"], {"designer": angle, "whole": angle}, size, 1.0,
+                         view_ortho={"designer": designer_preview.ortho_for(settings["entity_scale"]) * widen}, view_share={"whole": WHOLE_SHARE},
+                         tiles_name="preview_tiles", extra={"fit_clip": True})
+    rows = preview_rows(index, ref_index, out / "preview_reference_tiles")
+    label = CAPTION_BREAK.join([f"vanilla {reference.stem}", f"scale {settings['reference_scale']:g}, same camera"])
     if widen > 1.0:
-        label += f", frame widened {widen:.2f}x: the unit overflows the game's designer frame, which crops it"
-    top = sheet(ref_index, out / "preview_reference_tiles", ["designer"], ["rest"], lambda n, f, v: label)
-    body = sheet(index, out / "preview_tiles", ["designer"], names, lambda n, f, v: f"frame {f}")
-    image = Image.new("RGB", (max(top.width, body.width), top.height + body.height), (30, 30, 30))
-    image.paste(top, (0, 0))
-    image.paste(body, (0, top.height))
+        label += f"{CAPTION_BREAK}frame widened {widen:.2f}x:{CAPTION_BREAK}the game's crops this unit"
+
+    def title(name: str, frame, _view: str) -> str:
+        if frame == "vanilla":
+            return label
+        return f"frame {frame}" + (f"{CAPTION_BREAK}own frame, not to scale" if name.endswith("_death") else "")
+
+    image = sheet(rows, out / "preview_tiles", ["designer"], [clip["name"] for clip in rows["clips"]], title)
     target = out / "sheets" / "preview_size.png"
     target.parent.mkdir(parents=True, exist_ok=True)
     image.save(target)
