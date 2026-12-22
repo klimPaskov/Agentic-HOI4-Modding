@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import os
 from pathlib import Path
 import platform
 import hashlib
@@ -39,10 +38,11 @@ def load(path: str) -> types.ModuleType:
 
 def agent_tools(_folder: Path) -> tuple[str, Path]:
     script = load(".tools/mcp/bootstrap_hoi4_agent_tools.py")
-    prefix = subprocess.run(["npm.cmd" if WINDOWS else "npm", "prefix", "--global"], capture_output=True, text=True, check=True).stdout.strip()
-    folders = [Path(os.environ.get("APPDATA", "")) / "npm", Path(prefix)] if WINDOWS else [Path(prefix) / "bin", Path.home() / ".local/bin", Path.home() / ".npm-global/bin"]
-    name = "hoi4-agent-tools.cmd" if WINDOWS else "hoi4-agent-tools"
-    return script.PACKAGE_VERSION, next(folder / name for folder in folders if (folder / name).is_file())
+    prefix = script.user_prefix()
+    wrapper = script.installed_wrapper(prefix)
+    if wrapper is None:
+        raise SystemExit(f"{prefix} does not hold the reviewed release")
+    return script.PACKAGE_VERSION, wrapper
 
 
 def live_tools(_folder: Path) -> tuple[str, Path]:

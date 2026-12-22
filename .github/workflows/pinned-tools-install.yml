@@ -53,8 +53,9 @@ jobs:
         run: |
           python .tools/mcp/bootstrap_hoi4_live_tools.py --quiet --register none
           python scripts/probe_pinned_tools.py live-tools
+      # HOI4 Agent Tools has no build for Intel Macs, and GitHub rarely has a free Apple silicon machine for this job.
       - name: HOI4 Agent Tools as HOI4 Agentic Setup installs it
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && runner.os != 'macOS' }}
         run: |
           python .tools/mcp/bootstrap_hoi4_agent_tools.py --quiet
           python scripts/probe_pinned_tools.py agent-tools
