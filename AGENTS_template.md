@@ -6,8 +6,8 @@ This file describes how to read, edit and extend the `[MOD_NAME]` codebase.
 Native Linux setup: `docs/linux.md`.
 <!-- HOI4_MOD_SETUP:COMPONENT:docs.linux:END -->
 
-It holds the rules that apply to every task. The full text of each section is in `.claude/skills/hoi4-project-rules/references/`, one file per topic.
-Read the file a section names before the work it governs. A summary here never replaces the full rule there.
+Each section is a summary and never replaces its full rule, which is in `.claude/skills/hoi4-project-rules/references/`, one file per topic.
+Read the file a section names before the work it governs.
 
 ## Placeholder Guide
 
@@ -22,7 +22,7 @@ Replace these everywhere outside examples:
 - `[HOI4_GAME_DIR]`: the installed Hearts of Iron IV folder, for example `C:/Program Files (x86)/Steam/steamapps/common/Hearts of Iron IV`.
 - `[STEAM_WORKSHOP_DIR]`: the Workshop content folder, for example `C:/Program Files (x86)/Steam/steamapps/workshop/content/394360`.
 
-Blocks wrapped in `<!-- HOI4_MOD_SETUP:COMPONENT:<component>:START -->` and the matching `END` comment belong to optional components. Keep a block when its component is installed, otherwise delete it with its markers. The paths `docs/`, `.claude/skills/` and `.claude/agents/` stay as they are.
+Blocks wrapped in `<!-- HOI4_MOD_SETUP:COMPONENT:<component>:START -->` and the matching `END` comment belong to optional components: keep one when its component is installed, otherwise delete it with its markers. The paths `docs/`, `.claude/skills/` and `.claude/agents/` stay as they are.
 
 ---
 
@@ -193,7 +193,7 @@ A goal is complete only when it is. Finish the whole implementation, update ever
 - Do not bulk-generate trees, decisions, localisation or reports. Check every draft.
 - A whole-mod build or a big request (`hoi4-new-mod`) is complete only when `python -B .tools/check.py gate` passes.
 - List every simplification under `Simplifications, omissions, and blockers`, or say there were none and give the evidence.
-- Lead with the result and any needed user action.
+- Lead with the result and any needed user action. After each task run `python -B .tools/usage.py record` (`completion-proof.md`).
 
 Full text, with the completion report contents: `completion-proof.md`.
 

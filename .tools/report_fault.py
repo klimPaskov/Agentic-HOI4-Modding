@@ -17,6 +17,9 @@ The setting `report_tool_faults_automatically` in `.hoi4-agent/settings.json` is
 the user's own yes, and otherwise prints the draft for the user. After every filing, tell the user what was filed and give
 the link. The first filing in a workspace also prints how to turn the setting off: say that once.
 
+Keep `--happened` the same each time the same fault comes back: its status and error code, with no counts,
+dates or run names. The one-filing-per-fault guard compares the error codes, or without one the words of `--happened`.
+
 Guards no flag can bypass:
 - Private text: a report that holds an absolute path, a token-shaped string, this mod's name (`descriptor.mod` `name`, the
   folder name) or its content (its own country tags and event namespaces) is refused and never filed, only shown with the
@@ -24,6 +27,9 @@ Guards no flag can bypass:
 - Flood cap: `.hoi4-agent/fault-reports.jsonl` records every filing. A fault signature (repository, tool, error codes or
   key words) is filed once per workspace, and at most `DAILY_CAP` filings go out per UTC day. Past either, the report is
   shown with a link for the user instead.
+
+Callers that load this file by path (importlib) need nothing else: it puts its own folder on `sys.path` for `lib`.
+The stable entry points are `main(argv, root, run)` and `privacy_problems(text, root)`.
 
 Exit codes: 0 printed or filed, 1 refused (private text, the cap, or the setting is off and the user has not said yes),
 2 bad input or `gh` failed.
@@ -33,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib.util
 import json
 import os
 import platform
@@ -44,6 +51,28 @@ import urllib.parse
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Tuple
+
+def _kit_helper(name: str):
+	"""Load `lib/<name>.py` beside this file under a name no host project uses.
+
+	A host that embeds this tool can already hold its own module called `lib`
+	(a Windows virtual environment has a `Lib` folder too), so a plain
+	`from lib import ...` could pick up the wrong code.
+	"""
+	unique = f"hoi4kit_{name}"
+	if unique not in sys.modules:
+		spec = importlib.util.spec_from_file_location(unique, Path(__file__).resolve().parent / "lib" / f"{name}.py")
+		if spec is None or spec.loader is None:
+			raise ImportError(f"kit helper lib/{name}.py not found")
+		module = importlib.util.module_from_spec(spec)
+		sys.modules[unique] = module
+		spec.loader.exec_module(module)
+	return sys.modules[unique]
+
+
+usage_record = _kit_helper("usage_record")
+_identity = _kit_helper("kit_identity")
+kit_version = _identity.kit_version
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = Path(".hoi4-agent/settings.json")
@@ -70,10 +99,6 @@ LIVE_ONLY = {"hoi4_advance", "hoi4_army", "hoi4_briefing", "hoi4_console", "hoi4
 	"hoi4_status", "hoi4_sweep_loc", "hoi4_telemetry", "hoi4_time"}
 SETUP_NAMES = {"setup", "hoi4-mod-setup", "hoi4 mod setup", "hoi4 agentic setup", "agentic setup"}
 
-ABSOLUTE_PATH = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]|(?<![\w.])(?:/Users/|/home/|/mnt/[a-z]/|/var/folders/|/private/|~/)"
-	r"|\\\\[A-Za-z0-9_.-]+\\")
-TOKEN = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}"
-	r"|AKIA[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{30,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})\b")
 ERROR_CODE = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+){1,}\b")
 STOP_WORDS = {"the", "and", "that", "this", "with", "from", "when", "into", "what", "which", "would", "should", "could",
 	"there", "their", "were", "have", "been", "does", "only", "then", "than", "also", "still", "after", "before", "file",
@@ -150,21 +175,31 @@ def mod_identifiers(root: Path) -> List[str]:
 
 
 def privacy_problems(text: str, root: Path) -> List[str]:
-	problems = []
-	path = ABSOLUTE_PATH.search(text)
-	if path:
-		problems.append(f"an absolute path (near `{text[path.start():path.start() + 24]}`): give a path relative to the mod, such as `events/example.txt`")
-	token = TOKEN.search(text)
-	if token:
-		problems.append(f"a token-shaped string ({len(token.group(0))} characters starting `{token.group(0)[:4]}`): remove it")
-	for name in mod_identifiers(root):
-		if re.search(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", text):
-			problems.append(f"this mod's own content `{name}` (a country tag or event namespace it defines): use an invented "
-				"name of the same shape instead, such as `ABC` or `example`")
-	for word in private_words(root):
-		if re.search(re.escape(word), text, re.IGNORECASE) or re.search(re.escape(word.replace(" ", "")), text, re.IGNORECASE):
-			problems.append(f"this mod's name `{word}`: replace mod content with invented names of the same shape "
-				"(a tag `ABC`, an event `example.1`, an idea `example_idea`)")
+	"""Why a report may not go public, as readable lines. The one privacy filter is the improvement loop library's
+	`filter_report`. This adds the advice: which name was found and what to write instead."""
+	allowed, reasons = usage_record.filter_report(text, root)
+	if allowed:
+		return []
+	problems: List[str] = []
+	own = set(mod_identifiers(root))
+	for reason in reasons:
+		if reason == "an absolute path":
+			problems.append("an absolute path: give a path relative to the mod, such as `events/example.txt`")
+		elif reason == "a token-shaped string":
+			problems.append("a token-shaped string: remove it")
+		elif reason == "a name from the workspace":
+			for word in usage_record.workspace_words(root):
+				found, why = usage_record.filter_report(text, None, extra_words=[word])
+				if found or reason not in why:
+					continue
+				if word in own:
+					problems.append(f"this mod's own content `{word}` (a country tag or event namespace it defines): use an invented "
+						"name of the same shape instead, such as `ABC` or `example`")
+				else:
+					problems.append(f"this mod's name `{word}`: replace mod content with invented names of the same shape "
+						"(a tag `ABC`, an event `example.1`, an idea `example_idea`)")
+		else:
+			problems.append(f"{reason}: remove it")
 	return problems
 
 
@@ -211,40 +246,22 @@ def agent_client(given: str) -> str:
 	return "other"
 
 
-KIT_REPOSITORY = KIT.split("/")[1].lower()
+def loop_key(repo: str, tool: str, happened: str, asked: str) -> str:
+	"""The improvement loop's signature, `fault|<tool>|<code>`, or "" when the fault names no error code.
+
+	The weekly loop job and the fixer find an issue by this line and label it, so a filed report joins the same loop as
+	the counted usage records. Agent Tools names its tools `hoi4.<name>`, which a client shows as `hoi4_<name>`.
+	"""
+	codes = ERROR_CODE.findall(happened + " " + asked)
+	if not codes:
+		return ""
+	short = tool.split("__")[-1]
+	if repo == AGENT_TOOLS and short.startswith("hoi4_"):
+		short = "hoi4." + short[len("hoi4_"):]
+	return f"fault|{short}|{codes[0]}"
 
 
-def kit_version(root: Path) -> str:
-	"""The kit release or revision Setup installed (from `.hoi4-mod-setup/`), `source checkout` in the kit's own
-	repository, else `unknown`. Only a release name or a short revision ever goes out."""
-	found: List[str] = []
-
-	def walk(item: object) -> None:
-		if isinstance(item, dict):
-			if KIT_REPOSITORY in str(item.get("repository", "")).lower():
-				release = item.get("release")
-				revision = item.get("resolved_revision") or item.get("revision")
-				if isinstance(release, str) and re.fullmatch(r"v?\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z.]+)?", release):
-					found.append(release)
-				elif isinstance(revision, str) and re.fullmatch(r"[0-9a-f]{40}", revision):
-					found.append(revision[:12])
-			for value in item.values():
-				walk(value)
-		elif isinstance(item, list):
-			for value in item:
-				walk(value)
-
-	folder = root / ".hoi4-mod-setup"
-	if folder.is_dir():
-		for path in sorted(folder.glob("*.json")):
-			with contextlib.suppress(OSError, ValueError):
-				walk(json.loads(path.read_text(encoding="utf-8")))
-	if found:
-		return found[0]
-	return "source checkout" if (root / "hoi4-mod-setup.manifest.json").is_file() else "unknown"
-
-
-def draft(tool: str, version: str, asked: str, happened: str, repro: str, expected: str = "", environment: str = "") -> Tuple[str, str]:
+def draft(tool: str, version: str, asked: str, happened: str, repro: str, expected: str = "", environment: str = "", key: str = "") -> Tuple[str, str]:
 	short = re.sub(r"\s+", " ", happened).strip()
 	short = short if len(short) <= 70 else short[:67].rstrip() + "..."
 	title = f"{tool.split('__')[-1]} {version}: {short}"
@@ -257,6 +274,8 @@ def draft(tool: str, version: str, asked: str, happened: str, repro: str, expect
 		"## Minimal reproduction", "", "```", repro.strip(), "```", "",
 		"The reproduction uses invented names. Reported through the kit's `.tools/report_fault.py`.",
 	])
+	if key:
+		body += f"\n\n<!-- loop-signature: {key} -->\nloop-signature: {key}"
 	return title, body
 
 
@@ -385,7 +404,8 @@ def main(argv: Optional[Sequence[str]] = None, root: Path = REPO_ROOT, run: Opti
 		return 1
 
 	environment = f"OS {os_name()}, agent client {agent_client(arguments.agent_client)}, kit {kit_version(root)}"
-	title, body = draft(arguments.tool, arguments.version, arguments.asked, arguments.happened, repro, arguments.expected, environment)
+	title, body = draft(arguments.tool, arguments.version, arguments.asked, arguments.happened, repro, arguments.expected, environment,
+		loop_key(repo, arguments.tool, arguments.happened, arguments.asked))
 	comment = comment_body(arguments.version, arguments.happened, repro)
 	duplicate = find_duplicate(repo, arguments.tool, search_terms(arguments.happened, arguments.asked), run) if gh_available() else None
 	print(f"report-fault: repository {repo}")

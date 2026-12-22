@@ -1,5 +1,5 @@
 {
- "_about": "Files this package carries as byte-identical copies of upstream tools (upstream: the Chaos Redux mod repository). Hashes are SHA-256 of the LF-normalised content. scripts/check_shared_tools.py checks them; update a copy only from upstream with --upstream <checkout> --write.",
+ "_about": "Files this package carries as byte-identical copies of upstream tools. The upstream is the Chaos Redux mod repository, unless an entry names another in `repository` (klimPaskov/hoi4-factory for the improvement loop library). Hashes are SHA-256 of the LF-normalised content. scripts/check_shared_tools.py checks them. Update a copy only from its upstream with --upstream <checkout> [--repository <owner/name>] --write.",
  "files": {
   ".claude/skills/hoi4-feature-assets/tools/convert_to_dds.py": {
    "sha256": "55dc4954df50ab7596d66dacb1ffdd352ba9c7efdfbbbe3d6b3a3f560694f093",
@@ -76,6 +76,11 @@
   ".tools/lib/setup.py": {
    "sha256": "e67033af1a8fe50126e581c5bddfc4612a65ddc6fceb097ab8b4f21d17330505",
    "upstream": ".tools/lib/setup.py"
+  },
+  ".tools/lib/usage_record.py": {
+   "repository": "klimPaskov/hoi4-factory",
+   "sha256": "b62dacb2fa567d2b9b0f523da0975364a3d10f91bbd500a4c18d67a2d11fb064",
+   "upstream": "improvement/lib/usage_record.py"
   },
   ".tools/requirements-dev.txt": {
    "sha256": "19153feb2e60ca904397df72958a0100713cf5b89c64ff4ecbb59be84f34f24f",
