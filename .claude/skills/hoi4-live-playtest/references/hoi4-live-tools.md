@@ -116,7 +116,7 @@ It is separate from HOI4 Agent Tools (`hoi4_agent_tools`), which works on source
 
 **With HOI4 Agentic Setup.** Select **HOI4 Live Tools** under the optional workflows. The app installs the common skill and this provider reference, then runs the pinned bootstrap with `--register none`, verifies the release SHA-256 and installs the runtime for the current user. The app manages project registrations for the selected clients. The project readiness page shows **ready**, or **incomplete** with the reason.
 
-HOI4 Agentic Setup installs the release this package pins, 1.5.0: on macOS the native runtime (over 200 tools, for HOI4 1.20.3.0, build A7252CC4) and the Python server; on Windows the Python server, which reads HOI4 1.20.3.0 from the screen (unit-tested, not yet confirmed in a live check). Every session starts in testing mode; a campaign is started by its own tools.
+HOI4 Agentic Setup installs the release this package pins, 1.5.0: on macOS the native runtime (over 200 tools, for HOI4 1.20.3.0, build A7252CC4) and the Python server; on Windows the Python server, which reads HOI4 1.20.3.0 from the screen (unit-tested, not yet confirmed in a live check). The bootstrap puts `"mode": "test"` into `config.json` of the install folder, so every session starts in testing mode. Without it Live Tools starts in play mode and the test tools (`hoi4_fire_event`, `hoi4_eval_effect`, `hoi4_console`) refuse. A mode the user wrote there stays. A campaign is started by its own tools.
 
 **By hand.** One line installs 1.5.0:
 
@@ -151,11 +151,11 @@ The registration lives in the user's own client configuration, not in the mod's 
 Claude Code:
 
 ```powershell
-claude mcp add --scope user hoi4-live -- "$env:LOCALAPPDATA\hoi4-live-tools\app\hoi4-live-tools.cmd"
+claude mcp add --scope user hoi4-live -e HOI4_TEST_MODE=1 -- "$env:LOCALAPPDATA\hoi4-live-tools\app\hoi4-live-tools.cmd"
 ```
 
 ```bash
-claude mcp add --scope user hoi4-live -- "$HOME/Library/Application Support/hoi4-live-tools/app/hoi4-live-tools"
+claude mcp add --scope user hoi4-live -e HOI4_TEST_MODE=1 -- "$HOME/Library/Application Support/hoi4-live-tools/app/hoi4-live-tools"
 ```
 
 Codex (`~/.codex/config.toml`):
@@ -166,9 +166,10 @@ command = '<absolute install folder>\app\hoi4-live-tools.cmd'
 args = []
 startup_timeout_sec = 30
 tool_timeout_sec = 1800
+env = { HOI4_TEST_MODE = "1" }
 ```
 
-Replace `<absolute install folder>` with the expanded value of `%LOCALAPPDATA%\hoi4-live-tools`; TOML does not expand environment variables. On macOS the command is `'/Users/<you>/Library/Application Support/hoi4-live-tools/app/hoi4-live-tools'` (one string, space included).
+`HOI4_TEST_MODE=1` switches on the test tools. Replace `<absolute install folder>` with the expanded value of `%LOCALAPPDATA%\hoi4-live-tools`; TOML does not expand environment variables. On macOS the command is `'/Users/<you>/Library/Application Support/hoi4-live-tools/app/hoi4-live-tools'` (one string, space included).
 
 Codex's default tool timeout (60 seconds) is too short for loading a save or stepping weeks of game time; keep `tool_timeout_sec`. Claude Code's default is long enough.
 

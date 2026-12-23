@@ -203,6 +203,27 @@ def run_installer(installer: Path, quiet: bool, register: str = "auto") -> int:
     return result.returncode
 
 
+def turn_testing_on(prefix: Path) -> None:
+    """Live Tools starts in play mode, where the tools that fire events, focuses and commands refuse. A mod is tested with
+    them, so this installation gets test mode in the user's settings file. A mode the user wrote there stays."""
+    path = prefix / "config.json"
+    try:
+        settings = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except (OSError, ValueError):
+        settings = None
+    if not isinstance(settings, dict):
+        print(f"{path} is not readable JSON, so testing mode was not set. Add \"mode\": \"test\" there.", file=sys.stderr)
+    elif "mode" not in settings:
+        path.write_text(json.dumps({**settings, "mode": "test"}, indent=2) + "\n", encoding="utf-8")
+
+
+def install(installer: Path, prefix: Path, quiet: bool, register: str) -> int:
+    code = run_installer(installer, quiet, register)
+    if code == 0:
+        turn_testing_on(prefix)
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--quiet", action="store_true", help="print only problems")
@@ -219,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
     installed_installer = prefix / "app" / "install.py"
     if installed_version(prefix) == RELEASE_VERSION and installed_installer.is_file():
         try:
-            return run_installer(installed_installer, args.quiet, args.register)
+            return install(installed_installer, prefix, args.quiet, args.register)
         except BootstrapError as exc:
             print(str(exc), file=sys.stderr)
             return exc.code
@@ -230,7 +251,7 @@ def main(argv: list[str] | None = None) -> int:
             download(archive)
         verify_archive(archive)
         installer = safe_extract(archive, workspace / "release")
-        return run_installer(installer, args.quiet, args.register)
+        return install(installer, prefix, args.quiet, args.register)
     except BootstrapError as exc:
         print(str(exc), file=sys.stderr)
         return exc.code

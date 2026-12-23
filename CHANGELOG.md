@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- HOI4 Live Tools starts in testing mode after the install, so firing an event, taking a focus or running a command works for a new user. Before, those tools refused until the user set `HOI4_TEST_MODE=1`. The load loop reads the whole error log, with the lines from before the game window opened.
 - New land is shown as a real map picture in seconds: `.tools/preview/island.py` draws the outline on the game's own sea beside its neighbours, before the map call that takes minutes, and gives straight edges a natural coast.
 - When the agent waits for an answer but never sent the question itself, the turn does not end until the user has the question, the options and the pictures.
 - The planning round of a new mod does not open the user's other mods unless they name one.
