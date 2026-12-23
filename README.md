@@ -21,7 +21,7 @@
   <a href="https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/catalog.md">Skills and agents</a> ·
   <a href="https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/manual-setup.md">Manual setup</a> ·
   <a href="https://github.com/hoops-mccann-dev/Agentic-HOI4-Modding/blob/main/docs/runtimes.md">Coding clients</a> ·
-  <a href="https://hoops-mccann-dev.github.io/Agentic-HOI4-Modding/">Guide</a> ·
+  <a href="https://hoopsmc.github.io/Agentic-HOI4-Modding/">Guide</a> ·
   <a href="https://hoi4factory.app">Website</a>
 </p>
 
