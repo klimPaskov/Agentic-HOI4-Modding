@@ -491,7 +491,8 @@ def print_report(checks: Sequence[Check], outcomes: Sequence[Tuple[List[Finding]
 # skip the virtual-environment relaunch: the completion gate, the planning round and autonomy level, the model ceiling,
 # and the map write guard (a map write hands back the baseline of a full map inspect).
 HOOK_MODES = {"gate": "mod_gate", "plan": "mod_plan", "model-ceiling": "model_ceiling", "map-guard": "map_guard",
-	"game-load": "game_load", "checkpoint-guard": "checkpoint_guard", "tool-writes": "tool_writes"}
+	"game-load": "game_load", "checkpoint-guard": "checkpoint_guard", "tool-writes": "tool_writes",
+	"picture-guard": "picture_guard"}
 
 
 def main() -> int:
@@ -504,7 +505,7 @@ def main() -> int:
 	if relaunched is not None:
 		return relaunched
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard", "tool-writes"))
+	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard", "tool-writes", "picture-guard"))
 	parser.add_argument("--paths", nargs="+", metavar="PATH", help="quick: check these paths instead of the git changes")
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")

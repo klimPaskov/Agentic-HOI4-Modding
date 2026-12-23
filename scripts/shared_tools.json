@@ -1,10 +1,6 @@
 {
  "_about": "Files this package carries as byte-identical copies of upstream tools. The upstream is the Chaos Redux mod repository, unless an entry names another in `repository` (hoopsmc/hoi4-factory for the improvement loop library). Hashes are SHA-256 of the LF-normalised content. scripts/check_shared_tools.py checks them. Update a copy only from its upstream with --upstream <checkout> [--repository <owner/name>] --write.",
  "files": {
-  ".claude/skills/hoi4-feature-assets/tools/convert_to_dds.py": {
-   "sha256": "55dc4954df50ab7596d66dacb1ffdd352ba9c7efdfbbbe3d6b3a3f560694f093",
-   "upstream": ".claude/skills/chaos-redux-event-assets/tools/convert_to_dds.py"
-  },
   ".claude/skills/hoi4-feature-assets/tools/create_advisor_icon.py": {
    "sha256": "096904aae44babca7d4901769635289a657a68bcef49c36ec04b696d23e121f1",
    "upstream": ".claude/skills/chaos-redux-event-assets/tools/create_advisor_icon.py"

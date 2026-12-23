@@ -357,8 +357,12 @@ def picture_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 	surfaces = scope.get("surfaces") if isinstance(scope, dict) else None
 	if depth_of(ledger) not in ("live", "thorough") or not isinstance(surfaces, list):
 		return []
-	return [f"plan: show the user the plan as a picture: save it as {path.as_posix()} (`hoi4-new-mod/references/how-thorough.md`)"
+	problems = [f"plan: show the user the plan as a picture: save it as {path.as_posix()} (`hoi4-new-mod/references/how-thorough.md`)"
 		for surface, path in PLAN_PICTURES if surface in surfaces and not (root / path).is_file()]
+	if "focus_tree" in surfaces and not any((root / "common/national_focus").glob("*.txt")):
+		problems.append("plan: draw the tree with the game's own look, not as boxes: write the opening focuses with icons and titles into "
+			"common/national_focus, render them with `hoi4.focus_render` and `view: \"game\"`, and save that picture as docs/mod/plan/tree.png")
+	return problems
 
 
 def depth(root: Path, choice: str, said: str, reason: str) -> int:

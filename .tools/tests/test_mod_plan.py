@@ -191,7 +191,7 @@ class PlanTest(unittest.TestCase):
 		self.assertEqual(mod_plan.tier_of(ledger), "light")
 		ledger["scope"]["surfaces"] = ["country", "map", "focus_tree"]
 		self.assertEqual(mod_plan.package_problems(self.root, ledger), [])
-		self.assertEqual(len(mod_plan.picture_problems(self.root, ledger)), 2)
+		self.assertEqual(len(mod_plan.picture_problems(self.root, ledger)), 3)
 
 	def test_a_very_thorough_country_covers_the_whole_package(self):
 		self.say("Make me a highland league mod.")
@@ -216,6 +216,8 @@ class PlanTest(unittest.TestCase):
 		for name in ("land", "tree"):
 			self.write(f"docs/mod/plan/{name}.png", "x")
 		self.write("docs/mod/identity.md", IDENTITY)
+		self.assertIn("not as boxes", self.plan("--checkpoint", "ledger", "--shown", "the plan")[1])
+		self.write("common/national_focus/kes.txt", "focus_tree = { id = kes }")
 		self.assertEqual(self.plan("--checkpoint", "ledger", "--shown", "the plan")[0], 0)
 
 	def test_the_guide_describes_every_row_of_the_package(self):
