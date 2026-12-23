@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Playable prototype pages work in an installed mod. HOI4 Agentic Setup left out 26 files they need, so the page stopped with "No module named prototype_kinds". The release check now refuses a tool file that no component installs.
 - The GitHub account is now `hoopsmc`. Every address in the kit names it. HOI4 Agentic Setup 1.0.2 or newer is needed to install or update the kit.
 - A file search that starts at the root of a disk is refused with a hint where to look. Such a search ran on for half an hour beside a build.
 - A new mod finds its own idea by itself. Four helpers research the sources, the later history, the look and other mods while the user answers the first question. The mod then gets one signature mechanic taken from those facts, with its own window, and a look sheet for every picture. A fresh helper judges flag, leader, mechanic and first event without the country's name, and pieces that would fit another country go back. The plan is not shown, and the first version not offered, before that is done (`hoi4-new-mod/references/identity.md`).
