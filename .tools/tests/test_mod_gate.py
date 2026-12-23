@@ -380,6 +380,9 @@ class GateTest(unittest.TestCase):
 		result = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "ok"}]}}
 		asked = self.transcript(mine, self.said("1 the old outline or 2 my own? I suggest 1."), result, self.said("I am waiting for your answer."))
 		self.assertEqual(self.stop_with({"transcript_path": asked}), {})
+		report = {"type": "user", "message": {"content": "<task-notification>\n<task-id>a1</task-id>\n</task-notification>"}}
+		woken = self.transcript(mine, self.said("1 the old outline or 2 my own?"), report, self.said("The helper is back. I am waiting for your answer."))
+		self.assertEqual(self.stop_with({"transcript_path": woken}), {}, "a helper's report does not hide the question the user already has")
 
 	def test_ready_claim_wording(self):
 		for text in ("The mod is ready to play.", "Your build is now ready for testing.", "It's ready.", "Ready to review!"):

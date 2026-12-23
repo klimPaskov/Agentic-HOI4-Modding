@@ -1095,8 +1095,8 @@ def question_sent(rows: Sequence[Dict[str, Any]]) -> bool:
 		if row.get("type") == "assistant":
 			if any("?" in text or "\uff1f" in text for text in texts) or any(part.get("name") == "AskUserQuestion" for part in blocks):
 				return True
-		elif row.get("type") == "user" and texts and not row.get("isMeta"):
-			return False
+		elif row.get("type") == "user" and texts and not row.get("isMeta") and not mod_plan.MACHINE_BLOCK.match(texts[0]):
+			return False  # a helper's report wakes the agent too, but the user still has the question on their screen
 	return False
 
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The agent no longer repeats an open question each time a helper reports back, and it no longer tells the user that a message held nothing to save.
 - Playable prototype pages work in an installed mod. HOI4 Agentic Setup left out 26 files they need, so the page stopped with "No module named prototype_kinds". The release check now refuses a tool file that no component installs.
 - The GitHub account is now `hoopsmc`. Every address in the kit names it. HOI4 Agentic Setup 1.0.2 or newer is needed to install or update the kit.
 - A file search that starts at the root of a disk is refused with a hint where to look. Such a search ran on for half an hour beside a build.
