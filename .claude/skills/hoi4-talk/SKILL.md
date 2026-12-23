@@ -33,7 +33,7 @@ A correction or standing preference is also saved the moment you hear it: `pytho
 - Have a view. A weak idea gets a clear no with the reason and something better. Repetition and anger mean you missed something, not that you should agree.
 - At most two questions at a time, the one that decides most first, as choices with your recommendation where the client can show them.
 - When an idea is ripe, say in two or three lines what would be built and ask: build it, keep it or drop it. A kept idea goes into `docs/plans/ideas.md` with what is still open.
-- A large new feature or mod: `hoi4-feature-planning` or `hoi4-new-mod` after the talk.
+- A whole new mod: start `hoi4-new-mod` in this chat, or let the user open the building chat with their own message. Its plan is checked against their own words, and a brief does not hold them. A large new feature: `hoi4-feature-planning` after the talk.
 
 ## Questions on progress
 

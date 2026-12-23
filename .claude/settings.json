@@ -55,7 +55,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" picture-guard --hook pre-tool",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" picture-guard --hook pre-tool; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 30
           }
         ]

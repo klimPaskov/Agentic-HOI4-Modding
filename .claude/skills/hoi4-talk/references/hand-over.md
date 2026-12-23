@@ -8,4 +8,13 @@
    - **Otherwise:** run the specialists of `hoi4-subagents` from this chat.
 3. Tell them in one to three lines who has it and what you concluded or added yourself. That is where they correct you.
 
-Do not show the brief or ask whether you may send it. A yes the builder's gate needs (a plan or a change to it, money, publishing) comes from the user's own message in that chat: say early that it will ask. A builder that disagrees on a technical point decides it. If it touches what the user wants, bring them both arguments and your view.
+Do not show the brief or ask whether you may send it.
+
+## What only the user can answer
+
+Wishes, corrections and ideas count at once when you pass them on. An answer to the builder does not, because the kit takes no agent's message for the user's word. This holds for how thorough a mod gets, the stops at concept, ledger, playable and release, a part that is dropped, money and publishing.
+
+- Show the user the builder's question, with your view, and the link or name of the building chat. They answer there.
+- Never write "the user agrees" in a brief. The builder would refuse it and go on waiting.
+
+A builder that disagrees on a technical point decides it. If it touches what the user wants, bring them both arguments and your view.
