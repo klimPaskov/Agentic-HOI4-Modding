@@ -872,6 +872,8 @@ AUDITS = Path("docs/mod/audits")
 
 def audit_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 	rows = [row for row in ledger.get("features", []) if isinstance(row, dict)] if isinstance(ledger.get("features"), list) else []
+	if depth_of(ledger) in ("quick", "live") and any(row.get("passes") is not True for row in rows):
+		return []  # the user waits beside a live build, so its audits run together, once, when nothing else is open
 	problems = []
 	for row in rows:
 		if row.get("passes") is not True or not isinstance(row.get("surfaces"), list):

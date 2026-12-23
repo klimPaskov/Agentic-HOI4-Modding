@@ -140,6 +140,12 @@ class PlanTest(unittest.TestCase):
 		self.assertEqual(self.plan("--depth", "quick", "--user-said", "a quick try of a highland league")[0], 0)
 		self.assertEqual(mod_plan.tier_of(self.ledger()), "light")
 
+	def test_a_live_build_is_audited_once_at_the_end(self):
+		tree = {"id": "tree", "passes": True, "surfaces": ["focus_tree"]}
+		for depth, features, wanted in (("live", [tree, {"id": "window"}], 0), ("live", [tree], 1), ("solid", [tree, {"id": "window"}], 1)):
+			ledger = {"planning": {"depth": {"choice": depth}}, "features": features}
+			self.assertEqual(len(mod_plan.audit_problems(self.root, ledger)), wanted, (depth, features))
+
 	def test_a_live_build_plans_lightly_and_shows_the_plan_as_pictures(self):
 		self.say("Make me a highland league mod.")
 		self.plan("--start", "mod", "--name", "Kessmark")
