@@ -39,6 +39,14 @@ class LoadRulesTest(unittest.TestCase):
 		self.write("localisation/english/a_l_english.yml", "l_english:\n a: \"b\"\n", bom=True)
 		self.assertEqual(self.found(), [])
 
+	def test_a_small_ship_as_pride_and_a_wing_without_an_air_base_are_errors(self):
+		self.write("history/units/A_1936_naval.txt", "units = {\n\tship = { pride_of_the_fleet = yes definition = destroyer }\n"
+			"\tship = {\n\t\tpride_of_the_fleet = yes\n\t\tdefinition = heavy_cruiser\n\t}\n\tship = { definition = submarine }\n}\n")
+		self.write("history/units/A_1936_air.txt", "air_wings = {\n\t1001 = {\n\t\tx = { amount = 8 }\n\t}\n\t1002 = {\n\t}\n\t9 = {\n\t}\n}\n")
+		self.write("history/states/1001-North.txt", "state = {\n\tbuildings = {\n\t\t# air_base = 1\n\t}\n}\n")
+		self.write("history/states/1002-South.txt", "state = {\n\tbuildings = { air_base = 2 }\n}\n")
+		self.assertEqual(self.found(), [("LOAD-AIR-BASE", "history/units/A_1936_air.txt", 2), ("LOAD-FLEET-PRIDE", "history/units/A_1936_naval.txt", 2)])
+
 	def test_an_id_line_is_an_error_in_a_commander_role_but_not_in_a_country_leader(self):
 		self.write("common/characters/c.txt", "\n".join([
 			"characters = {",

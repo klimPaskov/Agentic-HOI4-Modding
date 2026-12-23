@@ -208,6 +208,12 @@ class CountryRulesTest(unittest.TestCase):
 		self.assertEqual(self.industry(), [("LOAD-COUNTRY-NO-STATES", "common/country_tags/KSM_tags.txt")])
 		self.assertEqual([i.level for i in rules.scan(self.root, (), self.game)], ["warning"])
 
+	def test_a_country_with_too_few_people_to_train_a_division_is_a_warning(self):
+		for people, wanted in ((5023, [("LOAD-COUNTRY-MANPOWER", "common/country_tags/KSM_tags.txt")]), (900000, [])):
+			self.country(states=False)
+			self.write("history/states/697-Kessmark.txt", state().replace("\tid = 697\n", f"\tid = 697\n\tmanpower = {people}\n"))
+			self.assertEqual(self.industry(), wanted)
+
 	def test_owned_states_without_any_resources_block_are_a_warning(self):
 		self.country(states=False)
 		self.write("history/states/697-Kessmark.txt", state(resources=False))

@@ -29,6 +29,13 @@ Rules, under the `.tools/lib/report.py` contract:
   `Unexpected token: id` and drops the character (found by loading a benchmark proof mod, 5 Dec: an admiral and a field
   marshal copied the `id = -1` of the country leader). Delete the line (`hoi4-characters-leaders`).
 
+- `LOAD-FLEET-PRIDE` (error): a `ship` line in `history/units/` gives `pride_of_the_fleet = yes` to a destroyer, light cruiser or
+  submarine. The game logs `Setting a ship that can't become potf as potf` and the fleet has no pride. The base game uses
+  battleships, battle cruisers and heavy cruisers. Leave the key out when the navy has only small ships.
+- `LOAD-AIR-BASE` (error): an `air_wings` file bases a wing in a state without an `air_base`. The game logs
+  `State N has no air base` and the wing is missing. Add `air_base = 1` or more to the state's buildings.
+  (Both found by loading an agent-built island country in game 1.20.1.)
+
 - `LOAD-DESCRIPTOR-VERSION`, `LOAD-IDEA-HIDDEN-KEY` and `LOAD-COUNTRY-NAMES`: see `country_rules.py`
   (found by loading a benchmark proof mod in game 1.20.1: `supported_version="1.*"`, `hidden = yes` in an idea, a new
   country without a name list and without a bookmark entry).
@@ -59,7 +66,7 @@ import country_rules  # descriptor, idea and new-country load rules (see its doc
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECK = "load-rules"
 LEVELS = {"LOAD-SCRIPT-BOM": "error", "LOAD-SCRIPT-ARGUMENTS": "error", "LOAD-LEADER-ID": "error",
-	"LOAD-TIMED-FLAG-VALUE": "error", **country_rules.LEVELS}
+	"LOAD-TIMED-FLAG-VALUE": "error", "LOAD-FLEET-PRIDE": "error", "LOAD-AIR-BASE": "error", **country_rules.LEVELS}
 BOM = b"\xef\xbb\xbf"
 SCRIPT_SUFFIXES = (".txt", ".gui", ".gfx", ".asset", ".mod")
 SCRIPT_FOLDERS = ("common", "events", "history", "interface")
@@ -201,8 +208,59 @@ def scan_leader_ids(root: Path, path: Path, text: str) -> List[Finding]:
 	return findings
 
 
+SHIP_PRIDE = re.compile(r"\bpride_of_the_fleet\s*=\s*yes\b")
+SMALL_SHIP = re.compile(r"\bdefinition\s*=\s*\"?(destroyer|light_cruiser|submarine)\b")
+SHIP = re.compile(r"\bship\s*=\s*\{")
+WING_STATE = re.compile(r"^\s*(\d+)\s*=\s*\{")
+AIR_BASE = re.compile(r"\bair_base\s*=\s*[1-9]")
+
+
+def without_comments(text: str) -> str:
+	return "\n".join(strip_comment(line) for line in text.splitlines())
+
+
+def scan_fleet_pride(root: Path, path: Path, text: str) -> List[Finding]:
+	"""A ship too small to be the pride of the fleet, whether its block is on one line or on several."""
+	code = without_comments(text)
+	starts = [match.start() for match in SHIP.finditer(code)] + [len(code)]
+	return [Finding(CHECK, "LOAD-FLEET-PRIDE", "error", shown(root, path), code.count("\n", 0, begin) + 1,
+		"a destroyer, light cruiser or submarine cannot be the pride of the fleet, and the game refuses it at the start. "
+		"Remove `pride_of_the_fleet = yes` or give it to a heavy cruiser or larger ship.")
+		for begin, end in zip(starts, starts[1:]) if SHIP_PRIDE.search(code[begin:end]) and SMALL_SHIP.search(code[begin:end])]
+
+
+def state_files(root: Path, game: Optional[Path]) -> Dict[str, Path]:
+	"""State number to its file, the mod's own before the base game's."""
+	found: Dict[str, Path] = {}
+	for base in (root, game):
+		folder = base / "history/states" if base else None
+		for path in sorted(folder.glob("*.txt")) if folder and folder.is_dir() else ():
+			number = re.match(r"\d+", path.name)
+			if number:
+				found.setdefault(number.group(), path)
+	return found
+
+
+def scan_air_bases(root: Path, path: Path, text: str, states: Dict[str, Path]) -> List[Finding]:
+	"""A wing in `air_wings` whose state has no air base. A state whose file is not found is left alone."""
+	findings: List[Finding] = []
+	depth = 0
+	inside = False
+	for number, line in enumerate(text.splitlines(), start=1):
+		code = strip_comment(line)
+		inside = inside if depth else bool(re.match(r"\s*air_wings\s*=", code))
+		state = WING_STATE.match(code) if inside and depth == 1 else None
+		source = states.get(state.group(1)) if state else None
+		if source and not AIR_BASE.search(without_comments(source.read_text(encoding="utf-8-sig", errors="replace"))):
+			findings.append(Finding(CHECK, "LOAD-AIR-BASE", "error", shown(root, path), number,
+				f"state {state.group(1)} has no `air_base`, so the game drops this wing. Add `air_base = 1` to the buildings in {source.name}."))
+		depth += code.count("{") - code.count("}")
+	return findings
+
+
 def scan(root: Path, paths: Iterable[str] = (), game: Optional[Path] = None) -> List[Finding]:
 	selector = PathFilter(list(paths))
+	states = state_files(root, game)
 	names, findings = definitions(root)
 	findings = [item for item in findings if selector.matches(item.path)]
 	for path in script_files(root, SCRIPT_FOLDERS):
@@ -219,6 +277,9 @@ def scan(root: Path, paths: Iterable[str] = (), game: Optional[Path] = None) -> 
 			findings += scan_timed_flags(root, path, raw.decode("utf-8-sig", errors="replace"))
 			if name.startswith("common/characters/"):
 				findings += scan_leader_ids(root, path, raw.decode("utf-8-sig", errors="replace"))
+			if name.startswith("history/units/"):
+				findings += scan_fleet_pride(root, path, raw.decode("utf-8-sig", errors="replace"))
+				findings += scan_air_bases(root, path, raw.decode("utf-8-sig", errors="replace"), states)
 	findings += country_rules.scan(root, game, selector)
 	return sorted(findings, key=lambda f: (f.path, f.line, f.rule, f.message))
 

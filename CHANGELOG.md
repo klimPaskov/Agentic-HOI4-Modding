@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Three new load rules, found by starting an agent-built island country in the game: `LOAD-FLEET-PRIDE` (a destroyer, light cruiser or submarine as pride of the fleet), `LOAD-AIR-BASE` (planes in a state without an air base) and `LOAD-COUNTRY-MANPOWER` (too few people to train a division).
+- A new island gets natural hills, rivers and several states: the guidance holds a worked example of ranges and province sizes for `add_landmass`.
 - `check.py` finds the Python that has the kit's packages by itself, also when `python` on the machine is an older one without them.
 - HOI4 Live Tools starts in testing mode after the install, so firing an event, taking a focus or running a command works for a new user. Before, those tools refused until the user set `HOI4_TEST_MODE=1`. The load loop reads the whole error log, with the lines from before the game window opened.
 - New land is shown as a real map picture in seconds: `.tools/preview/island.py` draws the outline on the game's own sea beside its neighbours, before the map call that takes minutes, and gives straight edges a natural coast.
