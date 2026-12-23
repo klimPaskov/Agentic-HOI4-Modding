@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "407e96dc90a37903b211af7343da7df198dd2ef9",
+  "generated_for_revision": "e3f7386103ae41704da76c78422fe3084bcaeee5",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -440,6 +440,136 @@
           "path": ".tools/preview/prototype.py",
           "sha256": "09d6397731e9908c156c9b6c1f0058e8dc77afe63d7d8dcf4239c86ad0875abd",
           "size": 17300
+        },
+        {
+          "path": ".tools/preview/prototype_assets/balance_of_power.css",
+          "sha256": "02d6e30badb1a105e4fb6eb23a813450f9ea1816a586fb46c8dc03a675d85b9f",
+          "size": 7576
+        },
+        {
+          "path": ".tools/preview/prototype_assets/balance_of_power.js",
+          "sha256": "23f3b6223c82b4f68226919311f63f9fda1aad087633095ee4ee224edb31d797",
+          "size": 18836
+        },
+        {
+          "path": ".tools/preview/prototype_assets/balance_sheet.css",
+          "sha256": "fee67365303d27fcc9567db61b97b26a5e9a180851d5356907a17d9363af3dee",
+          "size": 4668
+        },
+        {
+          "path": ".tools/preview/prototype_assets/balance_sheet.js",
+          "sha256": "de34584189951558e3c5e3f758fa2579d2e978d19995ef4fbb8a4986630f594d",
+          "size": 24239
+        },
+        {
+          "path": ".tools/preview/prototype_assets/decisions.css",
+          "sha256": "16c39f968345ca8b3a80a4b29ac56ba14f6ec637433e6de3da16f3bc98ccf198",
+          "size": 4791
+        },
+        {
+          "path": ".tools/preview/prototype_assets/decisions.js",
+          "sha256": "22fd9381e5cf4695f97c09d0cd58662f6bb0568c36dd23cdb1f12b88d08c8d95",
+          "size": 18851
+        },
+        {
+          "path": ".tools/preview/prototype_assets/focus_tree.css",
+          "sha256": "32d92250a582e1b29df10f75e1ee992cca583df748ec6628bf373ee1b5d97332",
+          "size": 4166
+        },
+        {
+          "path": ".tools/preview/prototype_assets/focus_tree.js",
+          "sha256": "032f51829ef6101fd6dbd74979997c8c515c4e9ecd61721ecc60f29d25e43f24",
+          "size": 17520
+        },
+        {
+          "path": ".tools/preview/prototype_assets/runtime.css",
+          "sha256": "0a1540cf74a4072c4f55331f8d5c1e626cde172542a5a2226e3a3b20cce9b746",
+          "size": 8527
+        },
+        {
+          "path": ".tools/preview/prototype_assets/runtime.js",
+          "sha256": "35bee0ea2d7a16b4b16303ebf7ae224be29786b685d6fc851c6fe1fc50f681e5",
+          "size": 25426
+        },
+        {
+          "path": ".tools/preview/prototype_assets/selftest.js",
+          "sha256": "89c0be55b0762b7e414ffe08fa996885f7bbce4bf4283b4e42b0c1b7e0163097",
+          "size": 17335
+        },
+        {
+          "path": ".tools/preview/prototype_assets/tech_tree.css",
+          "sha256": "d88c0b63fbdb97bf632334c99e1e55d289d9fc2260cf1ff2b425ecd5627f135b",
+          "size": 6416
+        },
+        {
+          "path": ".tools/preview/prototype_assets/tech_tree.js",
+          "sha256": "d0d6262b3a0c5e57d7146060e9c4a2f25513938fe0911d89edfcdbd09fc1fdf4",
+          "size": 19528
+        },
+        {
+          "path": ".tools/preview/prototype_assets/treeview.js",
+          "sha256": "514a17b2a70df438cc51e476d0286debc730de1b78fd9cbda7fd512dfbbcd228",
+          "size": 15780
+        },
+        {
+          "path": ".tools/preview/prototype_kinds/__init__.py",
+          "sha256": "aeda22fb5882aed2b3a2b8de18f748eaeefcfafed061ac0b2de0811f87de3b64",
+          "size": 105
+        },
+        {
+          "path": ".tools/preview/prototype_kinds/balance_of_power.py",
+          "sha256": "eaafc8e5987db16a083e838844a74fe6eca684c29d24510b582870284c38d073",
+          "size": 10368
+        },
+        {
+          "path": ".tools/preview/prototype_kinds/balance_sheet.py",
+          "sha256": "dc1fafea1e0127701c569a4e379705723b6293ba0cb86c6cc307fcee738817d6",
+          "size": 13633
+        },
+        {
+          "path": ".tools/preview/prototype_kinds/common.py",
+          "sha256": "bb9c81fed71f4e5ae80d17b8f336b846831ca802fae4d01887d048de91cd3212",
+          "size": 7155
+        },
+        {
+          "path": ".tools/preview/prototype_kinds/decisions.py",
+          "sha256": "15f129c820d261ad90dcd0b9303d681a7d91d49bc84d6fb58dba8d6f09b89ae4",
+          "size": 7584
+        },
+        {
+          "path": ".tools/preview/prototype_kinds/focus_tree.py",
+          "sha256": "9831d9c8bbd582c455fb7e61399ec2d0a0bcc9bfb9af690535c69c2ac572c325",
+          "size": 8277
+        },
+        {
+          "path": ".tools/preview/prototype_kinds/tech_tree.py",
+          "sha256": "519da0b9095a74fdddd710899187247e45e0fccd0babc46bd1308f30e3abdc34",
+          "size": 9791
+        },
+        {
+          "path": ".tools/preview/prototype_samples/kessmark-focus-tree.json",
+          "sha256": "f926c6e8cb399953122c2f4465ef3c479064fbc95c95e12fe67502535ca4b1c9",
+          "size": 76651
+        },
+        {
+          "path": ".tools/preview/prototype_samples/kessmark-passes.json",
+          "sha256": "7bd06aa519f50e57d763fff063fe15dbb094992daa9eea9ecf07c6e960054397",
+          "size": 11879
+        },
+        {
+          "path": ".tools/preview/prototype_samples/kessmark-research.json",
+          "sha256": "53bef15aacbc3cf010180bff8f3c9beca9d7c4cb26589f995036e4c22ecb7fb5",
+          "size": 9227
+        },
+        {
+          "path": ".tools/preview/prototype_samples/kessmark-toll-budget.json",
+          "sha256": "eb879d61e8528973963cac903beac9a2bcbeb068460911eeed1300d052ff380d",
+          "size": 13223
+        },
+        {
+          "path": ".tools/preview/prototype_samples/kessmark-valley-and-peak.json",
+          "sha256": "8980441ef22949ba5be2288a26275e9bf8db545798387edffd05332fb81c5aaf",
+          "size": 10818
         },
         {
           "path": ".tools/preview/prototype_skin.py",
