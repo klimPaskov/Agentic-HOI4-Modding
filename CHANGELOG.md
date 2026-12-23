@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Two new load rules, found by starting an agent-built country in the game: `LOAD-STARTUP-SCOPE` (`on_startup` runs on no country, so `limit = { tag = X }` there never starts the mechanic behind it) and `LOAD-START-ARMY-MANPOWER` (start divisions that use up every man, so the player begins with 0 manpower).
 - In a live build the agent is reminded when the user has read nothing for five minutes. It then says what is finished, links the newest picture and names the next step.
 - A command that only waits in a loop for a helper is refused. The helper's report wakes the chat by itself, and the build goes on.
 - In a live build a helper makes the pictures. The main chat no longer waits one to two minutes for each of them.
