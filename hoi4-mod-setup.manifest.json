@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "35d28cfa349020d0bcfafbb7ec203ae3cc631f03",
+  "generated_for_revision": "7a299568d369059d8228e7e97d5ace6ee47175fd",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -217,8 +217,8 @@
         },
         {
           "path": ".tools/audits/audit_gui_rules.py",
-          "sha256": "738ae2cad79d02bf9f1ec8ff19b30dd04cf449a867a0d2b4a1deebea50bdacbb",
-          "size": 10487
+          "sha256": "f17449378ce3187702a349c5773f6a6da460e6ee794e2a571198481067b6b958",
+          "size": 12648
         },
         {
           "path": ".tools/audits/audit_load_rules.py",
@@ -302,8 +302,8 @@
         },
         {
           "path": ".tools/check.py",
-          "sha256": "cb2c9dcae4f966618307f05072b4664cfca1f3d6a96e34698c4042a3f4181e51",
-          "size": 32813
+          "sha256": "13adfae68ab560c262055507a858c9332eaeb0da0efdc224a2b2c994766e7eca",
+          "size": 32893
         },
         {
           "path": ".tools/gfx/README.md",
@@ -661,6 +661,11 @@
           "size": 12476
         },
         {
+          "path": ".tools/tests/test_example_pointers.py",
+          "sha256": "eeccafb607eb1060eb046600bc8456364ed3f6bda06ef6510161a1ed978b81c9",
+          "size": 1810
+        },
+        {
           "path": ".tools/tests/test_game_dir.py",
           "sha256": "65fe662f2016260166f2bea3f5ab69f5d1040ac3212fb722565bff1673fa2a2c",
           "size": 2940
@@ -677,8 +682,8 @@
         },
         {
           "path": ".tools/tests/test_gui_rules.py",
-          "sha256": "b1960aab3f58380c84a0d481d21d094620f66e2de3756c527367c75476839b64",
-          "size": 2620
+          "sha256": "82b5cf852ff4d6137b7053f556b6ec42038a1b2440a918a416dacadff82fdee4",
+          "size": 3359
         },
         {
           "path": ".tools/tests/test_handsoff_form.py",
@@ -6722,8 +6727,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "64f0af6f7597d076cb172983c727f8e12755e6834d002a932d4083cbafb1a4f2",
-          "size": 15492
+          "sha256": "f84a193a23bfb47ce9d084466a21b56ce41801d9aeb1ceacda46749a361e09cf",
+          "size": 15697
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
@@ -6784,6 +6789,11 @@
           "path": ".claude/skills/hoi4-focus-trees/references/route-design.md",
           "sha256": "75b372b0f19ef1f975e8678afe9e9b03be1ceaaf86213aa7e71f2f35cc72e44c",
           "size": 7634
+        },
+        {
+          "path": ".claude/skills/hoi4-focus-trees/references/small-branch.md",
+          "sha256": "278d982425c964486d608fbc6d600c3248156d6deaee317399697e7719832f38",
+          "size": 8653
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/special-mechanics.md",
@@ -7107,13 +7117,18 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/SKILL.md",
-          "sha256": "02f97821a4cfe125587bbe3656d67731b8a4509c32e59f0fffe7dccdf2a1952a",
-          "size": 19974
+          "sha256": "e3eed9af20c95c591dafb26fd41132c76666c1f5016428896e63932153438abd",
+          "size": 9326
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/engine-behaviour.md",
           "sha256": "55240ad39c817403ca439751ff5c82b84aac67cd2388769e05bc4744bc1d51a9",
           "size": 6543
+        },
+        {
+          "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
+          "sha256": "dc3f25b219524226cd4d680a053f563e8412f94eec4e20ec768df1f16894624e",
+          "size": 11377
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
@@ -12276,8 +12291,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "64f0af6f7597d076cb172983c727f8e12755e6834d002a932d4083cbafb1a4f2",
-          "size": 15492
+          "sha256": "f84a193a23bfb47ce9d084466a21b56ce41801d9aeb1ceacda46749a361e09cf",
+          "size": 15697
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
@@ -12338,6 +12353,11 @@
           "path": ".claude/skills/hoi4-focus-trees/references/route-design.md",
           "sha256": "75b372b0f19ef1f975e8678afe9e9b03be1ceaaf86213aa7e71f2f35cc72e44c",
           "size": 7634
+        },
+        {
+          "path": ".claude/skills/hoi4-focus-trees/references/small-branch.md",
+          "sha256": "278d982425c964486d608fbc6d600c3248156d6deaee317399697e7719832f38",
+          "size": 8653
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/special-mechanics.md",
@@ -12661,13 +12681,18 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/SKILL.md",
-          "sha256": "02f97821a4cfe125587bbe3656d67731b8a4509c32e59f0fffe7dccdf2a1952a",
-          "size": 19974
+          "sha256": "e3eed9af20c95c591dafb26fd41132c76666c1f5016428896e63932153438abd",
+          "size": 9326
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/engine-behaviour.md",
           "sha256": "55240ad39c817403ca439751ff5c82b84aac67cd2388769e05bc4744bc1d51a9",
           "size": 6543
+        },
+        {
+          "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
+          "sha256": "dc3f25b219524226cd4d680a053f563e8412f94eec4e20ec768df1f16894624e",
+          "size": 11377
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
@@ -25853,8 +25878,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "64f0af6f7597d076cb172983c727f8e12755e6834d002a932d4083cbafb1a4f2",
-          "size": 15492
+          "sha256": "f84a193a23bfb47ce9d084466a21b56ce41801d9aeb1ceacda46749a361e09cf",
+          "size": 15697
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
@@ -25915,6 +25940,11 @@
           "path": ".claude/skills/hoi4-focus-trees/references/route-design.md",
           "sha256": "75b372b0f19ef1f975e8678afe9e9b03be1ceaaf86213aa7e71f2f35cc72e44c",
           "size": 7634
+        },
+        {
+          "path": ".claude/skills/hoi4-focus-trees/references/small-branch.md",
+          "sha256": "278d982425c964486d608fbc6d600c3248156d6deaee317399697e7719832f38",
+          "size": 8653
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/special-mechanics.md",
@@ -26238,13 +26268,18 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/SKILL.md",
-          "sha256": "02f97821a4cfe125587bbe3656d67731b8a4509c32e59f0fffe7dccdf2a1952a",
-          "size": 19974
+          "sha256": "e3eed9af20c95c591dafb26fd41132c76666c1f5016428896e63932153438abd",
+          "size": 9326
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/engine-behaviour.md",
           "sha256": "55240ad39c817403ca439751ff5c82b84aac67cd2388769e05bc4744bc1d51a9",
           "size": 6543
+        },
+        {
+          "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
+          "sha256": "dc3f25b219524226cd4d680a053f563e8412f94eec4e20ec768df1f16894624e",
+          "size": 11377
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
@@ -31395,8 +31430,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "64f0af6f7597d076cb172983c727f8e12755e6834d002a932d4083cbafb1a4f2",
-          "size": 15492
+          "sha256": "f84a193a23bfb47ce9d084466a21b56ce41801d9aeb1ceacda46749a361e09cf",
+          "size": 15697
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
@@ -31457,6 +31492,11 @@
           "path": ".claude/skills/hoi4-focus-trees/references/route-design.md",
           "sha256": "75b372b0f19ef1f975e8678afe9e9b03be1ceaaf86213aa7e71f2f35cc72e44c",
           "size": 7634
+        },
+        {
+          "path": ".claude/skills/hoi4-focus-trees/references/small-branch.md",
+          "sha256": "278d982425c964486d608fbc6d600c3248156d6deaee317399697e7719832f38",
+          "size": 8653
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/special-mechanics.md",
@@ -31780,13 +31820,18 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/SKILL.md",
-          "sha256": "02f97821a4cfe125587bbe3656d67731b8a4509c32e59f0fffe7dccdf2a1952a",
-          "size": 19974
+          "sha256": "e3eed9af20c95c591dafb26fd41132c76666c1f5016428896e63932153438abd",
+          "size": 9326
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/engine-behaviour.md",
           "sha256": "55240ad39c817403ca439751ff5c82b84aac67cd2388769e05bc4744bc1d51a9",
           "size": 6543
+        },
+        {
+          "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
+          "sha256": "dc3f25b219524226cd4d680a053f563e8412f94eec4e20ec768df1f16894624e",
+          "size": 11377
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
@@ -36937,8 +36982,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "64f0af6f7597d076cb172983c727f8e12755e6834d002a932d4083cbafb1a4f2",
-          "size": 15492
+          "sha256": "f84a193a23bfb47ce9d084466a21b56ce41801d9aeb1ceacda46749a361e09cf",
+          "size": 15697
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
@@ -36999,6 +37044,11 @@
           "path": ".claude/skills/hoi4-focus-trees/references/route-design.md",
           "sha256": "75b372b0f19ef1f975e8678afe9e9b03be1ceaaf86213aa7e71f2f35cc72e44c",
           "size": 7634
+        },
+        {
+          "path": ".claude/skills/hoi4-focus-trees/references/small-branch.md",
+          "sha256": "278d982425c964486d608fbc6d600c3248156d6deaee317399697e7719832f38",
+          "size": 8653
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/special-mechanics.md",
@@ -37322,13 +37372,18 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/SKILL.md",
-          "sha256": "02f97821a4cfe125587bbe3656d67731b8a4509c32e59f0fffe7dccdf2a1952a",
-          "size": 19974
+          "sha256": "e3eed9af20c95c591dafb26fd41132c76666c1f5016428896e63932153438abd",
+          "size": 9326
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/engine-behaviour.md",
           "sha256": "55240ad39c817403ca439751ff5c82b84aac67cd2388769e05bc4744bc1d51a9",
           "size": 6543
+        },
+        {
+          "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
+          "sha256": "dc3f25b219524226cd4d680a053f563e8412f94eec4e20ec768df1f16894624e",
+          "size": 11377
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
