@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "8ffa6f92364a2951b50770063f895b3e8663fc78",
+  "generated_for_revision": "39504553421efb7c13b7a015df4708551fb6b323",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -15854,7 +15854,7 @@
         },
         {
           "path": ".tools/3d_pipeline/bootstrap_3d_workflow.py",
-          "sha256": "1c4dbb40cd60e787b8ce9735efb0a1c53bc97a8f47f716227548e87014c5ed52",
+          "sha256": "ef37c0af61526fa7e7a0c41effc77827f7fda2925461ec4d645e3d584b1a941c",
           "size": 101367
         },
         {
@@ -16549,7 +16549,7 @@
         },
         {
           "path": ".tools/3d_pipeline/meshy_runtime/package-lock.json",
-          "sha256": "3b828796bf810e4bd5ca2ad424359dfd2f6edbeb385c7c453265988edd28f927",
+          "sha256": "72c6286011fdd72dd2cfc09d92b99631dedbddddb39920f36016094fd27f5256",
           "size": 65579
         },
         {
