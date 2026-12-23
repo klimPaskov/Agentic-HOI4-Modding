@@ -80,6 +80,7 @@ DEPTH_QUESTION = """How thorough should this mod be?
 3. Solid mod: a complete small mod with history, a full focus tree, events, decisions, characters, AI and its own art for the main things.
 4. Very thorough, in stages you can play: depth in every part, such as varied land with cities, parties and leaders in every direction, 60 or more focuses with different endings, its own mechanic with a window, its own army, fleet and equipment, advisors, reactions of other countries.
 My suggestion is 3, or 2 when you have time to take part now."""
+TAKES_PART = re.compile(r"\b(live|together|with (me|you)|i('m| am|'ll| will) (be )?(here|stay))\b", re.IGNORECASE)
 # The rows a very thorough country covers: a feature names them in `covers`, or the user dropped them in their own words.
 PACKAGE = ("land", "cities", "history", "politics", "focus-tree", "mechanic", "events", "decisions", "forces", "manpower", "equipment",
 	"companies", "characters", "ideas", "ai", "world", "achievements", "sound-text", "units-3d")
@@ -382,6 +383,10 @@ def depth(root: Path, choice: str, said: str, reason: str) -> int:
 		return 1
 	if not said and not (level == "autonomous" and reason):
 		print("plan: --depth needs --user-said with the user's words (or --reason at the autonomous level)")
+		return 1
+	if choice == "thorough" and TAKES_PART.search(said):
+		print("plan: these words also say that the user takes part. Record `--depth live` with them: the first version comes early, and the pieces after it "
+			"go through the package of a very thorough country")
 		return 1
 	planning["depth"] = {"choice": choice, "at": now(), **({"user_said": said} if said else {"reason": reason}), **({"asked": asked} if asked else {})}
 	save_json(path, ledger)

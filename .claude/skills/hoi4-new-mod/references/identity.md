@@ -13,7 +13,7 @@ Send four helpers in the background (`general-purpose` in Claude Code, on the sm
 | Look, `[art]` | Buildings, dress, hair, metals, symbols, script, colours: from finds, old prints and paintings, each with the place it is shown |
 | Games, `[vanilla]` and `[mod]` | What the base game and known mods already do with such a country, so that yours does something else |
 
-A fact is a name, a number, an object or an act: "Its kings hunted a bull without weapons every fifth or sixth year", never "It had a rich culture". Write the lines into `research.md` when they are back. Everything after this uses them.
+A fact is a name, a number, an object or an act: "Its kings hunted a bull without weapons every fifth or sixth year", never "It had a rich culture". Write the lines into `research.md` when they are back. While your question to the user is open, a returning helper is no reason to ask it again: one short line about the best find is enough. Everything after this uses them.
 
 ## 2. Three directions that differ in idea
 
@@ -24,7 +24,7 @@ Not three ideologies or three sizes of one idea. Each says in two sentences what
 Write it into `docs/mod/identity.md`. You propose it when the user has no wish of their own.
 
 - It comes from a fact in the research. Take the fact away and the mechanic makes no sense.
-- Its state changes every month by itself, and the player sees why.
+- Its state changes every month by itself (`on_monthly_<TAG>`, which runs for this country only and needs no permission), and the player sees why.
 - At least three choices, each with a price that hurts.
 - There is a way to win big and a way to lose the country.
 - It has its own window, and it touches the map, the focus tree, events and the AI.

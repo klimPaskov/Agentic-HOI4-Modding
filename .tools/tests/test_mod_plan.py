@@ -163,6 +163,15 @@ class PlanTest(unittest.TestCase):
 		self.write("docs/mod/audits/identity.md", "- flag: own\n- leader: own\n- mechanic: own\n- event: own\nJudge: x\nVerdict: pass\n")
 		self.assertEqual(self.plan("--checkpoint", "playable", "--shown", "it")[0], 0)
 
+	def test_a_user_who_takes_part_gets_the_live_level_also_with_very_thorough(self):
+		self.say("Make me a highland league mod.")
+		self.plan("--start", "mod", "--name", "Kessmark")
+		self.plan("--depth", "ask")
+		words = "Let us build it live together and very thorough."
+		self.say(words)
+		self.assertEqual(self.plan("--depth", "thorough", "--user-said", words)[0], 1)
+		self.assertEqual(self.plan("--depth", "live", "--user-said", words)[0], 0)
+
 	def test_a_quick_try_and_an_older_mod_need_no_identity_page(self):
 		for planning in ({"identity": True, "depth": {"choice": "quick"}}, {"depth": {"choice": "live"}}):
 			ledger = {"planning": planning}

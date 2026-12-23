@@ -18,6 +18,8 @@ Skip the question when the request already answers it ("a quick try", "let us bu
 | `solid` | A complete small mod: the country with its history, a full focus tree, events, decisions, characters, AI and own art for the main things |
 | `thorough` | A mod with depth in every part, the package below, in stages the user can play |
 
+A user who takes part and wants it very thorough ("build it live with me, as thorough as you can") gets `live`: the first version stays small, and the pieces after it go through the package below, one after the other.
+
 Name a time only when you have measured one in this mod. Reused icons are fine at every level when the user wants to save pictures: say which ones are reused.
 
 `quick` and `live` run the light planning round. `solid` and `thorough` run the full round.
@@ -33,6 +35,7 @@ The user watches and takes part. Two things count: the first playable version co
 - The user never waits longer than about four minutes without a new picture or a choice to make. When a piece takes longer, put it in the background and show or ask something else.
 - Ask only what changes what the user sees or plays. File formats, tool messages, audit findings and spellings in code are yours to decide.
 - Use the write tools of HOI4 Agent Tools from the first file on (`hoi4_country_write`, `hoi4_character_write`, `hoi4_idea_write`, `hoi4_event_write`, `hoi4_focus_rewrite`, `hoi4_localisation_write`). The check refuses the same files written by hand, and doing them twice costs minutes.
+- Pictures through the ChatGPT sign-in cost nothing extra, so never ask before you make one. Only a provider with its own bill needs the user's yes, once, with an amount.
 - Never wait for a picture. A picture takes one to three minutes, so `hoi4-icon-artist` or `hoi4-portrait-creator` makes it while you go on with the files, and a reused picture of the game stands in until it is there. The first pictures set the style, without a stop of their own.
 - No specialist audits while pieces are open. The checks, the load rules and your own look at each picture decide, and the audits run once at the end, when the user no longer waits for a piece.
 - Build in this order: land and tag, the mechanic with its window, then the focus tree and the events that speak about it.
