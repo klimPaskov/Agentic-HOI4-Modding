@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "4efbdf9188685aace93975a127a3b7427b054966",
+  "generated_for_revision": "80144e874908701939ec1bf69b07fc6d7d979366",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -253,8 +253,8 @@
         },
         {
           "path": ".tools/audits/disk_search.py",
-          "sha256": "1b3b8bd11ceb0cc4c01859a334f6d7a1b5d524d95de57d69ee287f84f7641715",
-          "size": 1960
+          "sha256": "d194c147ad708ee62d2b3259fea6cf88056aced2f30940ffab7c067bf3f304e3",
+          "size": 2005
         },
         {
           "path": ".tools/audits/game_load.py",
@@ -813,8 +813,8 @@
         },
         {
           "path": ".tools/tests/test_disk_search.py",
-          "sha256": "6207bc065a95ab5d3028be8cf21a3417ba2e5a4e487f48368ba9d906e499410f",
-          "size": 2266
+          "sha256": "f3b8fe75286b0c3ed99f7fca2a330cc2f8448ceab2a2dfab10dafdf675da65a4",
+          "size": 2423
         },
         {
           "path": ".tools/tests/test_example_pointers.py",
@@ -7163,13 +7163,13 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "09daae343a24574e9414e06fac010cef36d77bf9590b0ae420df09488523486e",
-          "size": 13492
+          "sha256": "1de6514492087c211cba6439862b3ba6dc784b1ee86cf045c3adb47663f1e977",
+          "size": 13543
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "d22e7bf37a18235cdf82d36180f648e9c7192dad584424251cbeb693fd9885f9",
-          "size": 13491
+          "sha256": "76f875e2f99ee5ac4affbc501df8edcddec2c51a792f6bc6c057e103b82ae766",
+          "size": 13597
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -7193,8 +7193,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/side-by-side.md",
-          "sha256": "b6278c9beb173163d8b70b49f5cbc328a6124f2362f27b4d8fb6ff7a9c29220a",
-          "size": 4144
+          "sha256": "7b0590cb3864f65f2ea1934f5e98add702d6e6182f2f32e7e6e648e569c2caf9",
+          "size": 4198
         },
         {
           "path": ".claude/skills/hoi4-on-actions/SKILL.md",
@@ -7303,8 +7303,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
-          "sha256": "dc3f25b219524226cd4d680a053f563e8412f94eec4e20ec768df1f16894624e",
-          "size": 11377
+          "sha256": "efdaf62f35062d6630f6372b5e28e3260a33d9605888640e225f30251ba4cee1",
+          "size": 11441
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
@@ -12732,13 +12732,13 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "09daae343a24574e9414e06fac010cef36d77bf9590b0ae420df09488523486e",
-          "size": 13492
+          "sha256": "1de6514492087c211cba6439862b3ba6dc784b1ee86cf045c3adb47663f1e977",
+          "size": 13543
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "d22e7bf37a18235cdf82d36180f648e9c7192dad584424251cbeb693fd9885f9",
-          "size": 13491
+          "sha256": "76f875e2f99ee5ac4affbc501df8edcddec2c51a792f6bc6c057e103b82ae766",
+          "size": 13597
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -12762,8 +12762,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/side-by-side.md",
-          "sha256": "b6278c9beb173163d8b70b49f5cbc328a6124f2362f27b4d8fb6ff7a9c29220a",
-          "size": 4144
+          "sha256": "7b0590cb3864f65f2ea1934f5e98add702d6e6182f2f32e7e6e648e569c2caf9",
+          "size": 4198
         },
         {
           "path": ".claude/skills/hoi4-on-actions/SKILL.md",
@@ -12872,8 +12872,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
-          "sha256": "dc3f25b219524226cd4d680a053f563e8412f94eec4e20ec768df1f16894624e",
-          "size": 11377
+          "sha256": "efdaf62f35062d6630f6372b5e28e3260a33d9605888640e225f30251ba4cee1",
+          "size": 11441
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
@@ -26324,13 +26324,13 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "09daae343a24574e9414e06fac010cef36d77bf9590b0ae420df09488523486e",
-          "size": 13492
+          "sha256": "1de6514492087c211cba6439862b3ba6dc784b1ee86cf045c3adb47663f1e977",
+          "size": 13543
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "d22e7bf37a18235cdf82d36180f648e9c7192dad584424251cbeb693fd9885f9",
-          "size": 13491
+          "sha256": "76f875e2f99ee5ac4affbc501df8edcddec2c51a792f6bc6c057e103b82ae766",
+          "size": 13597
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -26354,8 +26354,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/side-by-side.md",
-          "sha256": "b6278c9beb173163d8b70b49f5cbc328a6124f2362f27b4d8fb6ff7a9c29220a",
-          "size": 4144
+          "sha256": "7b0590cb3864f65f2ea1934f5e98add702d6e6182f2f32e7e6e648e569c2caf9",
+          "size": 4198
         },
         {
           "path": ".claude/skills/hoi4-on-actions/SKILL.md",
@@ -26464,8 +26464,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
-          "sha256": "dc3f25b219524226cd4d680a053f563e8412f94eec4e20ec768df1f16894624e",
-          "size": 11377
+          "sha256": "efdaf62f35062d6630f6372b5e28e3260a33d9605888640e225f30251ba4cee1",
+          "size": 11441
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
@@ -31881,13 +31881,13 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "09daae343a24574e9414e06fac010cef36d77bf9590b0ae420df09488523486e",
-          "size": 13492
+          "sha256": "1de6514492087c211cba6439862b3ba6dc784b1ee86cf045c3adb47663f1e977",
+          "size": 13543
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "d22e7bf37a18235cdf82d36180f648e9c7192dad584424251cbeb693fd9885f9",
-          "size": 13491
+          "sha256": "76f875e2f99ee5ac4affbc501df8edcddec2c51a792f6bc6c057e103b82ae766",
+          "size": 13597
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -31911,8 +31911,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/side-by-side.md",
-          "sha256": "b6278c9beb173163d8b70b49f5cbc328a6124f2362f27b4d8fb6ff7a9c29220a",
-          "size": 4144
+          "sha256": "7b0590cb3864f65f2ea1934f5e98add702d6e6182f2f32e7e6e648e569c2caf9",
+          "size": 4198
         },
         {
           "path": ".claude/skills/hoi4-on-actions/SKILL.md",
@@ -32021,8 +32021,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
-          "sha256": "dc3f25b219524226cd4d680a053f563e8412f94eec4e20ec768df1f16894624e",
-          "size": 11377
+          "sha256": "efdaf62f35062d6630f6372b5e28e3260a33d9605888640e225f30251ba4cee1",
+          "size": 11441
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
@@ -37438,13 +37438,13 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/feature-ledger.md",
-          "sha256": "09daae343a24574e9414e06fac010cef36d77bf9590b0ae420df09488523486e",
-          "size": 13492
+          "sha256": "1de6514492087c211cba6439862b3ba6dc784b1ee86cf045c3adb47663f1e977",
+          "size": 13543
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "d22e7bf37a18235cdf82d36180f648e9c7192dad584424251cbeb693fd9885f9",
-          "size": 13491
+          "sha256": "76f875e2f99ee5ac4affbc501df8edcddec2c51a792f6bc6c057e103b82ae766",
+          "size": 13597
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -37468,8 +37468,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/side-by-side.md",
-          "sha256": "b6278c9beb173163d8b70b49f5cbc328a6124f2362f27b4d8fb6ff7a9c29220a",
-          "size": 4144
+          "sha256": "7b0590cb3864f65f2ea1934f5e98add702d6e6182f2f32e7e6e648e569c2caf9",
+          "size": 4198
         },
         {
           "path": ".claude/skills/hoi4-on-actions/SKILL.md",
@@ -37578,8 +37578,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
-          "sha256": "dc3f25b219524226cd4d680a053f563e8412f94eec4e20ec768df1f16894624e",
-          "size": 11377
+          "sha256": "efdaf62f35062d6630f6372b5e28e3260a33d9605888640e225f30251ba4cee1",
+          "size": 11441
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
