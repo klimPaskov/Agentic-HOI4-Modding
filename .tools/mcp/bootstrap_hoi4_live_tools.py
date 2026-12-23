@@ -35,10 +35,10 @@ import urllib.request
 import zipfile
 
 
-RELEASE_VERSION = "1.5.0"
-RELEASE_URL = "https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.0/hoi4-live-tools-1.5.0.zip"
-RELEASE_SHA256 = "838f12008569b3f1776b34ac11269bc3d0b0929936ee9652e57670405387922e"
-RELEASE_SIZE = 8928920
+RELEASE_VERSION = "1.5.1"
+RELEASE_URL = "https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.1/hoi4-live-tools-1.5.1.zip"
+RELEASE_SHA256 = "5a30333678d9394ca2e12b620ebf23ea917185eeb7c1b1f67165ca89ebd59efc"
+RELEASE_SIZE = 8929614
 ARCHIVE_TOP = f"hoi4-live-tools-{RELEASE_VERSION}"
 ALLOWED_HOSTS = ("github.com",)
 ALLOWED_HOST_SUFFIXES = (".githubusercontent.com",)
