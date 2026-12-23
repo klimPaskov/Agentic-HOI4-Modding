@@ -36,7 +36,17 @@ The user watches and takes part. Two things count: the first playable version co
 
 **Then one piece at a time, in the order the user picks.** Suggest this one: the country's own window with its mechanic (mockup picture, the user's changes, then the working window of `hoi4-scripted-gui/references/own-window.md`), the history with its first event, named divisions and ships, own equipment with pictures. Each piece is one phase: finished, checked and shown before the next one starts.
 
-**What the user sees.** After every step a picture made without the game: `.tools/preview/island.py` for planned land, `hoi4_map_inspect` with `layer: "look"` for the written map, `hoi4.focus_render` (with the titles in the localisation first, or it shows raw ids), `hoi4.gui_render`, `hoi4.event_render`. Open it yourself, name it in one sentence, and give its path as a link. Before a step that takes minutes, say what is being made and how long the last one like it took. A wish the user throws in goes into the current piece when it is small, otherwise into the list of next pieces.
+**What the user sees.** After every step a picture that looks like the game, made without starting it:
+
+| Piece | Call |
+| --- | --- |
+| Planned land | `.tools/preview/island.py`, seconds |
+| Written map | `hoi4_map_inspect` with `layer: "look"`, `look: {"mode": "terrain", "width": 1600}` |
+| Focus tree | `hoi4_focus_render` with `view: "game"`, about 20 seconds. The default view is a grey diagram with internal names, for your own layout check. Titles come from the localisation, so write it first |
+| Event | `hoi4_event_render` with `view: "window"` and one event as the selector, about a minute |
+| Window | `hoi4_gui_render` |
+
+Open it yourself, name it in one sentence, and give its path as a link. Before a step that takes minutes, say what is being made and how long the last one like it took. A wish the user throws in goes into the current piece when it is small, otherwise into the list of next pieces.
 
 ## The package of a very thorough country
 
