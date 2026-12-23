@@ -365,8 +365,11 @@ def picture_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 	return problems
 
 
-def start_problems(root: Path, name: str) -> List[str]:
-	"""What the user would start in vain: a mechanic, event or flag that nothing in the game switches on, or a country without men."""
+def start_problems(root: Path, ledger: Dict[str, Any], name: str) -> List[str]:
+	"""What the user would start in vain: a mechanic, event or flag that nothing in the game switches on, or a country without men.
+	Only for a whole new mod: an older one may hold leftovers that are not part of this build."""
+	if not isinstance(planning_of(ledger).get("depth"), dict):
+		return []
 	tools = str(Path(__file__).resolve().parents[1])
 	for folder in (tools, str(Path(tools) / "audits")):
 		if folder not in sys.path:
@@ -924,9 +927,9 @@ def checkpoint(root: Path, name: str, shown: str, said: str) -> int:
 		if name == "ledger":
 			missing = package_problems(root, ledger) + identity_problems(root, ledger) + picture_problems(root, ledger)
 		elif name == "playable":
-			missing = swap_problems(root, ledger) + start_problems(root, name)
+			missing = swap_problems(root, ledger) + start_problems(root, ledger, name)
 		elif name == "release":
-			missing = start_problems(root, name)
+			missing = start_problems(root, ledger, name)
 		if missing:
 			print("Not ready to show:\n- " + "\n- ".join(missing))
 			return 1

@@ -46,13 +46,21 @@ class WiringRulesTest(unittest.TestCase):
 		self.write("common/scripted_effects/f.txt", "ksm_a = { ksm_b = yes }\nksm_b = { ksm_a = yes }")
 		self.assertEqual(self.found(), [("LOAD-NEVER-STARTED", "ksm_a")])
 
+	def test_a_name_put_together_in_the_game_counts_as_started(self) -> None:
+		self.write("common/on_actions/a.txt", STARTED)
+		self.write("common/scripted_effects/f.txt", "ksm_reward_1 = { add_stability = 0.1 }\nksm_other = { add_stability = 0.1 }")
+		self.write("common/decisions/d.txt", 'c = { d = { complete_effect = { meta_effect = { text = { ksm_reward_[LEVEL] = yes } LEVEL = "[?KSM.level]" } } } }')
+		self.assertEqual(self.found(), [("LOAD-NEVER-STARTED", "ksm_other")])
+
 	def test_the_first_version_waits_for_the_start_and_the_release_for_the_flags_too(self) -> None:
 		self.write("common/on_actions/a.txt", STARTED)
 		self.write("common/decisions/d.txt", "c = { d = { available = { has_country_flag = KSM_later } } }")
-		self.assertEqual(mod_plan.start_problems(self.root, "playable"), [])
-		self.assertEqual(len(mod_plan.start_problems(self.root, "release")), 1)
+		new = {"planning": {"depth": {"choice": "live"}}}
+		self.assertEqual(mod_plan.start_problems(self.root, new, "playable"), [])
+		self.assertEqual(len(mod_plan.start_problems(self.root, new, "release")), 1)
 		self.write("common/on_actions/a.txt", SKIPPED)
-		self.assertTrue(any("LOAD-STARTUP-SCOPE" in line for line in mod_plan.start_problems(self.root, "playable")))
+		self.assertTrue(any("LOAD-STARTUP-SCOPE" in line for line in mod_plan.start_problems(self.root, new, "playable")))
+		self.assertEqual(mod_plan.start_problems(self.root, {}, "playable"), [], "an older mod is not held up by its leftovers")
 
 
 if __name__ == "__main__":

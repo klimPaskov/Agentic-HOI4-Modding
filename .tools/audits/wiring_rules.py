@@ -27,6 +27,7 @@ from lib.report import Finding, PathFilter
 CHECK = "load-rules"
 LEVELS = {"LOAD-NEVER-STARTED": "warning", "LOAD-FLAG-NEVER-SET": "warning"}
 WORD = re.compile(r"[A-Za-z_][\w.]*")
+BUILT = re.compile(r"\b([A-Za-z_][\w.]{3,})\[")  # `meta_effect` puts names together: `ksm_reward_[LEVEL]` starts every `ksm_reward_...`
 FLAG = re.compile(r"\b(has|set|modify)_(?:country|state|global|character|unit_leader)_flag\s*=\s*(?:\{[^{}]*?\bflag\s*=\s*)?\"?([\w.@\[\]$]+)")
 Piece = Tuple[str, str, int]  # its text, its file, its line
 
@@ -80,13 +81,17 @@ def scan(root: Path, game: object, selector: PathFilter) -> List[Finding]:
 	while waiting:
 		text = waiting.pop()
 		open_text.append(text)
-		for word in set(WORD.findall(text)) & (named.keys() - running):
+		starts = tuple(set(BUILT.findall(text)))
+		words = set(WORD.findall(text)) | ({name for name in named if name.startswith(starts)} if starts else set())
+		for word in (words & named.keys()) - running:
 			running.add(word)
 			waiting.append(named[word][0])
 	findings: List[Finding] = []
-	dead = {name: set(WORD.findall(named[name][0])) & (named.keys() - running) - {name} for name in named.keys() - running}
+	asleep = named.keys() - running
+	dead = {name: set(WORD.findall(named[name][0])) & asleep - {name} for name in asleep}
+	called_by_dead = set().union(*dead.values())
 	explained: Set[str] = set()
-	for name in sorted(dead, key=lambda name: (any(name in calls for calls in dead.values()), name)):
+	for name in sorted(dead, key=lambda name: (name in called_by_dead, name)):
 		if name in explained:
 			continue  # its caller is named instead, one line for one broken chain
 		chain = [name]
