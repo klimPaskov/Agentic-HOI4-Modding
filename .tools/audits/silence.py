@@ -17,6 +17,21 @@ TEXT = ("The user is watching this live build and has read nothing from you for 
 	"what is finished and what comes next. Link the newest picture, and ask one thing they can decide if there is one.")
 
 
+def read_by_the_user(entry: Dict[str, Any]) -> bool:
+	"""Whether this entry is a message between the user and the agent. Reports of helpers, notes of hooks and pictures the agent reads are
+	written down as `user` entries too, and the user sees none of them."""
+	message = entry.get("message")
+	content = message.get("content") if isinstance(message, dict) else None
+	parts = [content] if isinstance(content, str) else [str(part.get("text") or "") for part in content if isinstance(part, dict) and part.get("type") == "text"] if isinstance(content, list) else []
+	texts = [part.strip() for part in parts if part.strip()]
+	if entry.get("type") != "user":
+		return bool(texts)
+	origin = entry.get("origin")
+	if entry.get("isMeta") or (isinstance(origin, dict) and origin.get("kind") not in (None, "human")):
+		return False
+	return any(not text.startswith(("<task-notification>", "<system-reminder>", "Stop hook feedback:", "This session is being continued")) for text in texts)
+
+
 def last_message(transcript: Path) -> Optional[float]:
 	"""When the user last wrote or was last written to, as a timestamp. None when the end of the transcript does not say."""
 	try:
@@ -35,10 +50,7 @@ def last_message(transcript: Path) -> Optional[float]:
 		if entry.get("isSidechain"):
 			continue
 		oldest = when
-		content = (entry.get("message") or {}).get("content") if isinstance(entry.get("message"), dict) else None
-		if isinstance(content, str) and entry.get("type") == "user":
-			return when
-		if isinstance(content, list) and any(isinstance(part, dict) and part.get("type") == "text" and str(part.get("text", "")).strip() for part in content):
+		if read_by_the_user(entry):
 			return when
 	return oldest
 
@@ -58,6 +70,9 @@ def reminder(root: Path, payload: Dict[str, Any], now: Optional[float] = None) -
 			return ""
 	except (OSError, ValueError, KeyError, TypeError):
 		pass
-	state.parent.mkdir(parents=True, exist_ok=True)
-	state.write_text(json.dumps({"at": now}), encoding="utf-8")
+	try:
+		state.parent.mkdir(parents=True, exist_ok=True)
+		state.write_text(json.dumps({"at": now}), encoding="utf-8")
+	except OSError:
+		return ""  # without the note it would repeat at every command
 	return TEXT.format(minutes=round((now - since) / 60))

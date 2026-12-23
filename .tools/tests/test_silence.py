@@ -44,6 +44,20 @@ class SilenceTest(unittest.TestCase):
 		self.assertIn("for 11 minutes", self.ask(12))
 		self.assertEqual(self.ask(30, agent_id="a"), "", "a helper does not talk to the user")
 
+	def test_only_what_the_user_can_read_counts(self) -> None:
+		with self.transcript.open("a", encoding="utf-8") as chat:
+			for row in (entry("user", 8, "<task-notification>done</task-notification>", origin={"kind": "task-notification"}),
+					entry("user", 8, [{"type": "text", "text": "[Image: a.png]"}], isMeta=True), entry("user", 8, "Stop hook feedback:\ngo on")):
+				chat.write(row + "\n")
+		self.assertIn("for 8 minutes", self.ask(9))
+		with self.transcript.open("a", encoding="utf-8") as chat:
+			chat.write(entry("user", 13, "how far are you?") + "\n")
+		self.assertEqual(self.ask(14), "")
+
+	def test_a_folder_it_cannot_write_to_stops_nothing(self) -> None:
+		(self.root / ".tmp").write_text("a file", encoding="utf-8")
+		self.assertEqual(self.ask(8), "")
+
 	def test_the_hook_says_it_in_a_live_build_only(self) -> None:
 		for depth, told in (("thorough", False), ("live", True)):
 			ledger = self.root / "docs/mod/ledger.json"

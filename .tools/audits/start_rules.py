@@ -90,6 +90,21 @@ def start_army(root: Path, history: Sequence[clausewitz.Node]) -> int:
 	return round(total)
 
 
+def more_men(root: Path, history: Sequence[clausewitz.Node], ideas: Sequence[str]) -> float:
+	"""Men the history file adds, or infinity when a start spirit of the mod changes how many people can be recruited."""
+	for path in country_rules.folder_files(root, "common/ideas"):
+		text = country_rules.read(path)
+		if "recruitable_population" in text or "conscription" in text:
+			for _kind, _op, groups, _line in clausewitz.parse(text):
+				for _group, _o, spirits, _l in groups if isinstance(groups, list) else []:
+					for name, _o2, body, _l2 in spirits if isinstance(spirits, list) else []:
+						words = {key for part in values(body, "modifier") if isinstance(part, list) for key, _o3, _v, _l3 in part} if isinstance(body, list) else set()
+						if name in ideas and any("recruitable_population" in word or "conscription" in word for word in words):
+							return float("inf")
+	numbers = [str(v) for v in values(history, "add_manpower") if not isinstance(v, list)]
+	return sum(float(v) for v in numbers if v.lstrip("-").replace(".", "", 1).isdigit())
+
+
 def scan_start_army(root: Path, selector: PathFilter, game: object) -> List[Finding]:
 	findings: List[Finding] = []
 	states = country_rules.start_states(root)
@@ -103,7 +118,7 @@ def scan_start_army(root: Path, selector: PathFilter, game: object) -> List[Find
 		ideas = [str(v) for v in values(history, "add_ideas") if not isinstance(v, list)] + [key for v in values(history, "add_ideas") if isinstance(v, list) for key, _op, word, _line in v for key in (key, str(word))]
 		law = next((idea for idea in ideas if idea in LAWS), "volunteer_only")
 		army, free = start_army(root, history), round(sum(people) * LAWS[law])
-		if army > free:
+		if army > free + more_men(root, history, ideas):
 			findings.append(Finding(CHECK, "LOAD-START-ARMY-MANPOWER", "warning", where, 1,
 				f"the start divisions of {tag} need about {army:,} men, but {sum(people):,} people give about {free:,} with `{law}`. The country "
 				"starts with 0 manpower and cannot train a division. Use fewer or smaller start divisions, more people in the states, or a higher "

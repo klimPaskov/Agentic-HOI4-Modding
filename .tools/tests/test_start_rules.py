@@ -54,6 +54,12 @@ class StartRulesTest(unittest.TestCase):
 		self.assertEqual(self.found(), [("LOAD-START-ARMY-MANPOWER", 1)], "3,450 men of 3,000")
 		self.write("history/countries/KSM - Kessmark.txt", 'capital = 9\noob = "KSM_1936"\nadd_ideas = { limited_conscription }\n')
 		self.assertEqual(self.found(), [], "3,450 men of 5,000")
+		self.write("history/countries/KSM - Kessmark.txt", 'capital = 9\noob = "KSM_1936"\nadd_manpower = 1000\n')
+		self.assertEqual(self.found(), [], "1,000 more men")
+		self.write("history/countries/KSM - Kessmark.txt", 'capital = 9\noob = "KSM_1936"\nadd_ideas = { KSM_levy }\n')
+		self.assertEqual(self.found(), [("LOAD-START-ARMY-MANPOWER", 1)])
+		self.write("common/ideas/k.txt", "ideas = {\n\tcountry = {\n\t\tKSM_levy = { modifier = { conscription_factor = 0.5 } }\n\t}\n}\n")
+		self.assertEqual(self.found(), [], "a spirit changes the number, so nothing is claimed")
 
 	def test_own_equipment_is_read_after_what_it_builds_on(self) -> None:
 		game = tempfile.TemporaryDirectory()

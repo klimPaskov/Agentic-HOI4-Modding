@@ -52,6 +52,13 @@ class WiringRulesTest(unittest.TestCase):
 		self.write("common/decisions/d.txt", 'c = { d = { complete_effect = { meta_effect = { text = { ksm_reward_[LEVEL] = yes } LEVEL = "[?KSM.level]" } } } }')
 		self.assertEqual(self.found(), [("LOAD-NEVER-STARTED", "ksm_other")])
 
+	def test_names_with_a_built_beginning_and_built_flags(self) -> None:
+		self.write("common/on_actions/a.txt", STARTED)
+		self.write("common/scripted_effects/f.txt", "KSM_gift = { add_stability = 0.1 }\nKS_4 = { add_stability = 0.1 }\nother = { add_stability = 0.1 }")
+		self.write("common/decisions/d.txt", 'c = { d = { visible = { has_country_flag = KSM_stage_2 } available = { has_country_flag = ksm_closed } complete_effect = {'
+			' meta_effect = { text = { [WHO]_gift = yes KS_[N] = yes set_country_flag = KSM_stage_[N] } N = "[?n]" WHO = "[ROOT.GetTag]" } } } }')
+		self.assertEqual(self.found(), [("LOAD-NEVER-STARTED", "other"), ("LOAD-FLAG-NEVER-SET", "ksm_closed")])
+
 	def test_the_first_version_waits_for_the_start_and_the_release_for_the_flags_too(self) -> None:
 		self.write("common/on_actions/a.txt", STARTED)
 		self.write("common/decisions/d.txt", "c = { d = { available = { has_country_flag = KSM_later } } }")
