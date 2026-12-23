@@ -115,6 +115,6 @@ config_file = "agents/hoi4_super_event_quote_researcher.toml"
 
 # HOI4_MOD_SETUP_PORTRAITS_START
 [agents.hoi4_portrait_creator]
-description = "Owns complete HOI4 portrait production: grounded-source research and source placeholders, fictional generated portraits, user-supplied styled-result validation, processing, DDS conversion, portrait wiring, manifests, and handoffs. Never operates RunPod."
+description = "Owns complete HOI4 portrait production: grounded-source research and source placeholders, fictional generated portraits, user-supplied styled-result validation, processing, DDS conversion, portrait wiring, manifests, and handoffs. Runs a RunPod batch only up to an amount the user agreed to."
 config_file = "agents/hoi4_portrait_creator.toml"
 # HOI4_MOD_SETUP_PORTRAITS_END

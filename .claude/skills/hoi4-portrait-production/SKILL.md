@@ -11,11 +11,11 @@ Before you show it: render what you changed with `hoi4.image_preview` and `.tool
 
 1. Inspect matching installed-vanilla portrait references and lock the role, dimensions, basename, and consumers.
 2. Classify the subject. Real or grounded subjects require attributed Internet source research; fictional or impossible subjects use the image generator.
-3. For a grounded portrait, find and verify the source, record provenance and rights status, archive it under `docs/assets/portraits/<feature_slug>/`, create the explicit crop, and install an explicitly pending source placeholder at the stable final runtime path. Read `.codex/portrait_pipeline.toml` and the selected Local or RunPod provider skill; the user runs that styled-replacement workflow and supplies the final output.
+3. For a grounded portrait, find and verify the source, record provenance and rights status, archive it under `docs/assets/portraits/<feature_slug>/`, create the explicit crop, and install an explicitly pending source placeholder at the stable final runtime path. Read `.codex/portrait_pipeline.toml` and the selected Local or RunPod provider skill. On the Local route the user runs the styled-replacement workflow and supplies the final output. On RunPod the agent runs the list itself after the user agreed to an amount (`hoi4-comfyui-runpod`).
 4. For a fictional or impossible portrait, invoke the image generator, review the full-resolution result against the brief and vanilla references, and retain prompt/source evidence.
 5. Process the approved portrait, create required PNG/DDS variants, preserve stable identifiers, update portrait-specific `.gfx` and existing character portrait references, and write the manifest and handoff.
 
-Never generate or substitute the identity of a real person. If no defensible grounded source exists, mark the portrait blocked. `hoi4_portrait_creator` is the sole portrait owner: other asset roles must hand portrait work to it. Never silently switch configured providers. Agents never open, configure, queue, monitor, or otherwise operate RunPod. Do not edit unrelated gameplay, localisation, or UI.
+Never generate or substitute the identity of a real person. If no defensible grounded source exists, mark the portrait blocked. `hoi4_portrait_creator` is the sole portrait owner: other asset roles must hand portrait work to it. Never silently switch configured providers. Never start a paid RunPod run without an amount the user agreed to. Do not edit unrelated gameplay, localisation, or UI.
 
 ## Parallel portrait receipts and final selection
 

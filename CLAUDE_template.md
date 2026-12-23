@@ -62,7 +62,7 @@ Provider: HOI4 Live Tools when HOI4 Agentic Setup installed it (Windows and macO
 
 - Use `hoi4-portrait-production` and `hoi4_portrait_creator` for every character portrait.
 - The portrait worker researches and archives grounded sources, creates and wires explicit source placeholders, and validates the user-supplied final from the configured local ComfyUI or RunPod route.
-- The user runs the selected grounded-subject provider workflow. Agents never operate RunPod.
+- The user runs the Local route. The agent runs RunPod, up to an amount the user agreed to.
 - For fictional or impossible portraits, the worker uses the selected image-generation route, processes PNG and DDS variants, installs portrait-specific wiring, and writes manifests and handoffs.
 <!-- HOI4_MOD_SETUP:COMPONENT:workflow.portraits.core:END -->
 

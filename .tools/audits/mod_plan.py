@@ -72,12 +72,13 @@ TIERS: Dict[str, Dict[str, Any]] = {
 	"light": {"sources": 3, "kinds": 1, "directions": 2, "pillars": (1, 4), "not_this": False},
 }
 # How much mod the user wants, asked before anything else (`references/how-thorough.md` of the hoi4-new-mod skill).
-DEPTHS = ("quick", "solid", "thorough")
+DEPTHS = ("quick", "live", "solid", "thorough")
 DEPTH_QUESTION = """How thorough should this mod be?
 1. Quick try: the country on the map, a leader, a small focus tree, one or two events. Mostly icons of the base game. It can grow later.
-2. Solid mod: a complete small mod with history, a full focus tree, events, decisions, characters, AI and its own art for the main things.
-3. Very thorough, in stages you can play: depth in every part, such as varied land with cities, parties and leaders in every direction, 60 or more focuses with different endings, its own mechanic with a window, its own army, fleet and equipment, advisors, reactions of other countries.
-My suggestion is 2, unless you want something small to try or something big to grow into."""
+2. Together, live: something playable first (land, country, leader, a short focus tree), then the impressive pieces one by one, such as its own window, a mechanic, its history, named divisions and equipment. You stay here, see a picture of each step and choose.
+3. Solid mod: a complete small mod with history, a full focus tree, events, decisions, characters, AI and its own art for the main things.
+4. Very thorough, in stages you can play: depth in every part, such as varied land with cities, parties and leaders in every direction, 60 or more focuses with different endings, its own mechanic with a window, its own army, fleet and equipment, advisors, reactions of other countries.
+My suggestion is 3, or 2 when you have time to take part now."""
 # The rows a very thorough country covers: a feature names them in `covers`, or the user dropped them in their own words.
 PACKAGE = ("land", "cities", "history", "politics", "focus-tree", "mechanic", "events", "decisions", "forces", "manpower", "equipment",
 	"companies", "characters", "ideas", "ai", "world", "achievements", "sound-text", "units-3d")
@@ -239,7 +240,7 @@ def depth_problems(ledger: Dict[str, Any]) -> List[str]:
 	if not isinstance(planning_of(ledger).get("depth"), dict) or depth_of(ledger) in DEPTHS:
 		return []
 	return ["planning: ask first how thorough the mod should be: run `check.py plan --depth ask`, send the question it prints and end the turn, "
-		"then record the answer with `check.py plan --depth quick|solid|thorough --user-said \"<words>\"` (skip the question when the request "
+		"then record the answer with `check.py plan --depth quick|live|solid|thorough --user-said \"<words>\"` (skip the question when the request "
 		"already says it, and give `--reason` at the autonomous level)"]
 
 
@@ -264,10 +265,10 @@ def package_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 
 
 def picture_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
-	"""The pictures the user sees at the `ledger` checkpoint of a very thorough mod."""
+	"""The pictures the user sees at the `ledger` checkpoint of a live or a very thorough mod."""
 	scope = ledger.get("scope")
 	surfaces = scope.get("surfaces") if isinstance(scope, dict) else None
-	if depth_of(ledger) != "thorough" or not isinstance(surfaces, list):
+	if depth_of(ledger) not in ("live", "thorough") or not isinstance(surfaces, list):
 		return []
 	return [f"plan: show the user the plan as a picture: save it as {path.as_posix()} (`hoi4-new-mod/references/how-thorough.md`)"
 		for surface, path in PLAN_PICTURES if surface in surfaces and not (root / path).is_file()]
@@ -299,7 +300,8 @@ def depth(root: Path, choice: str, said: str, reason: str) -> int:
 	planning["depth"] = {"choice": choice, "at": now(), **({"user_said": said} if said else {"reason": reason}), **({"asked": asked} if asked else {})}
 	save_json(path, ledger)
 	print(f"How thorough: {choice}. " + ("Read `references/how-thorough.md` of hoi4-new-mod again before you write the ledger: every row of the package needs a feature."
-		if choice == "thorough" else "`python -B .tools/check.py plan` names the next step."))
+		if choice == "thorough" else "Read the section \"Together, live\" in `references/how-thorough.md` of hoi4-new-mod now: it says what comes first and what the user sees."
+		if choice == "live" else "`python -B .tools/check.py plan` names the next step."))
 	return 0
 
 
@@ -322,7 +324,7 @@ def tier_of(ledger: Dict[str, Any]) -> str:
 	"""The tier follows the scope: a whole mod gets the full round. A recorded tier can raise it, never lower it."""
 	scope = ledger.get("scope")
 	kind = scope.get("kind", "mod") if isinstance(scope, dict) else "mod"
-	if depth_of(ledger) == "quick":
+	if depth_of(ledger) in ("quick", "live"):
 		return "light"
 	tier = "light" if kind == "addition" else "full"
 	if planning_of(ledger).get("tier") == "full":

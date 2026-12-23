@@ -26,7 +26,7 @@ python -B .claude/skills/hoi4-feature-assets/tools/extract_portrait_source_crop.
 	--metadata <archival_crop.json>
 ```
 
-Manual mode records `manual_crop_override` and does not claim a face detection. Keep the original, lossless crop, JSON, processed PNG, and provenance contract together. The user supplies any grounded HOI4-style final; agents do not operate RunPod or another external provider on the user's behalf.
+Manual mode records `manual_crop_override` and does not claim a face detection. Keep the original, lossless crop, JSON, processed PNG, and provenance contract together. On RunPod the agent runs the list itself, up to an amount the user agreed to.
 
 The vendored YuNet model is from the MIT-licensed OpenCV Zoo `face_detection_yunet` project. Retain `tools/models/LICENSE` and the recorded SHA-256; do not replace the model with an unverified detector.
 

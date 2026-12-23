@@ -30,7 +30,7 @@ Before processing a large asset set, classify paths by role: `.gfx` files are te
 <!-- HOI4_MOD_SETUP_PORTRAITS_START -->
 ## 2.5 Sourced portrait handoff
 
-`hoi4_portrait_creator` researches each grounded source, archives it under `docs/assets/portraits/<feature_slug>/`, wires an explicit pending source placeholder at the final runtime path, and keeps the basename stable. The user runs the selected local ComfyUI or RunPod styled-replacement workflow and supplies the final result; the portrait worker validates and installs it. Agents never open, configure, queue, monitor, or otherwise operate RunPod. For fictional or impossible subjects the portrait worker invokes the image generator and completes processing and wiring itself.
+`hoi4_portrait_creator` researches each grounded source, archives it under `docs/assets/portraits/<feature_slug>/`, wires an explicit pending source placeholder at the final runtime path, and keeps the basename stable. On the Local route the user runs the styled-replacement workflow and supplies the final result, which the portrait worker validates and installs. On RunPod the agent runs the list itself, up to an amount the user agreed to (`hoi4-comfyui-runpod`). For fictional or impossible subjects the portrait worker invokes the image generator and completes processing and wiring itself.
 
 Resolve the stable runtime basename first:
 

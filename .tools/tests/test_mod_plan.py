@@ -140,6 +140,16 @@ class PlanTest(unittest.TestCase):
 		self.assertEqual(self.plan("--depth", "quick", "--user-said", "a quick try of a highland league")[0], 0)
 		self.assertEqual(mod_plan.tier_of(self.ledger()), "light")
 
+	def test_a_live_build_plans_lightly_and_shows_the_plan_as_pictures(self):
+		self.say("Make me a highland league mod.")
+		self.plan("--start", "mod", "--name", "Kessmark")
+		self.answer_depth("live", "Together please, I stay here.")
+		ledger = self.ledger()
+		self.assertEqual(mod_plan.tier_of(ledger), "light")
+		ledger["scope"]["surfaces"] = ["country", "map", "focus_tree"]
+		self.assertEqual(mod_plan.package_problems(self.root, ledger), [])
+		self.assertEqual(len(mod_plan.picture_problems(self.root, ledger)), 2)
+
 	def test_a_very_thorough_country_covers_the_whole_package(self):
 		self.say("Make me a highland league mod.")
 		self.plan("--start", "mod", "--name", "Kessmark")

@@ -6,20 +6,35 @@ Part of the [hoi4-new-mod](../SKILL.md) skill. Read before the first message to 
 
 A short request ("Make me a highland league mod.") does not say how much mod the user wants. Ask that first, before research, and ask nothing else in that message:
 
-1. `python -B .tools/check.py plan --depth ask` prints the question with the three levels and records the stop. Send it in the user's language, with one line on what you understood, and end the turn.
-2. Record the answer: `python -B .tools/check.py plan --depth quick|solid|thorough --user-said "<their words>"`. "Use your suggestions" means `solid`.
+1. `python -B .tools/check.py plan --depth ask` prints the question with the four levels and records the stop. Send it in the user's language, with one line on what you understood, and end the turn.
+2. Record the answer: `python -B .tools/check.py plan --depth quick|live|solid|thorough --user-said "<their words>"`. "Use your suggestions" means `solid`.
 
 Skip the question when the request already answers it ("a quick try", "as complete as you can"): record it with those words. At the autonomous level choose it yourself with `--reason`.
 
 | Level | What the user gets |
 | --- | --- |
 | `quick` | A try of the idea: the country on the map, a leader, a small focus tree, one or two events. Base-game icons, few own pictures. It can grow later |
+| `live` | A playable first version early, then one impressive piece after the other, with the user taking part. See "Together, live" |
 | `solid` | A complete small mod: the country with its history, a full focus tree, events, decisions, characters, AI and own art for the main things |
 | `thorough` | A mod with depth in every part, the package below, in stages the user can play |
 
 Name a time only when you have measured one in this mod. Reused icons are fine at every level when the user wants to save pictures: say which ones are reused.
 
-`quick` runs the light planning round and one phase. `solid` and `thorough` run the full round.
+`quick` and `live` run the light planning round. `solid` and `thorough` run the full round.
+
+## Together, live
+
+The user watches and takes part. Two things count: the first playable version comes early, and there is always something to look at or decide.
+
+**First version, one phase.** The land, the tag with its states, one leader, one spirit, a focus tree of 10 to 15 focuses with one real choice, two events, one division template with a few divisions, enough manpower to train more. Focus icons, buttons and event pictures come from the installed game. Own pictures: the flag and the leader, asked for at the start so that they are ready in time. Nothing else belongs into this phase.
+
+- Research is a handful of lookups, not a study. Offer three directions in two sentences each, with your suggestion first.
+- The map comes first, because it takes longest. Draw it with `preview: true`, show the picture, change it once if the user wants, then write it once with all islands in one call. While that call runs, a `hoi4-feature-builder` makes the focus tree and another the events and texts, in one message.
+- At the `playable` stop show the map, the tree and one event as pictures, say how to start the country, and ask which piece comes next.
+
+**Then one piece at a time, in the order the user picks.** Suggest this one: the country's own window with its mechanic (mockup picture, the user's changes, then the working window of `hoi4-scripted-gui/references/own-window.md`), the history with its first event, named divisions and ships, own equipment with pictures. Each piece is one phase: finished, checked and shown before the next one starts.
+
+**What the user sees.** After every step a picture made without the game: `hoi4_map_inspect` or the map preview, `hoi4.focus_render`, `hoi4.gui_render`, `hoi4.event_render`. Open it yourself, name it in one sentence, and give its path as a link. Before a step that takes minutes, say what is being made and how long the last one like it took. A wish the user throws in goes into the current piece when it is small, otherwise into the list of next pieces.
 
 ## The package of a very thorough country
 
@@ -59,4 +74,4 @@ At the `ledger` checkpoint the user sees the mod before it is built, not a list 
 - **The tree:** a draft of the focus tree with real titles, icons and positions, rendered with `hoi4.focus_render`. Effects come with the build.
 - **The systems:** one line each, in the player's words, in the order they will be able to play them.
 
-Save the two pictures as `docs/mod/plan/land.png` and `docs/mod/plan/tree.png`. The checkpoint of a very thorough mod asks for them. Look at both yourself first: a plain blob of an island or an empty tree is a fault of the plan, so improve it before you show it.
+Save the two pictures as `docs/mod/plan/land.png` and `docs/mod/plan/tree.png`. The checkpoint of a live and of a very thorough mod asks for them. Look at both yourself first: a plain blob of an island or an empty tree is a fault of the plan, so improve it before you show it.

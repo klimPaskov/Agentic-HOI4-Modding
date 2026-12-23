@@ -14954,7 +14954,7 @@
     {
       "id": "workflow.portraits.router",
       "display_name": "ComfyUI portrait-provider router",
-      "description": "Install the explicit local ComfyUI or user-run RunPod provider-selection contract for grounded portrait replacements.",
+      "description": "Install the explicit local ComfyUI or RunPod provider-selection contract for grounded portrait replacements.",
       "category": "workflow",
       "optional": true,
       "platforms": [
@@ -14987,7 +14987,7 @@
         "provider authorization boundary"
       ],
       "notes": [
-        "Provider selection is explicit; agents never operate RunPod and never silently switch providers."
+        "Provider selection is explicit; agents run RunPod only up to an amount the user agreed to and never silently switch providers."
       ],
       "expected_files": [
         {

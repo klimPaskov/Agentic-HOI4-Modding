@@ -1,6 +1,6 @@
 ---
 # Generated from .claude/agents/hoi4-portrait-creator.md by .tools/sync/sync_agents.py. Edit the source and rerun it.
-description: "Owns complete HOI4 portrait production: grounded-source research and source placeholders, fictional generated portraits, user-supplied styled-result validation, processing, DDS conversion, portrait wiring, manifests, and handoffs. Never operates RunPod."
+description: "Owns complete HOI4 portrait production: grounded-source research and source placeholders, fictional generated portraits, user-supplied styled-result validation, processing, DDS conversion, portrait wiring, manifests, and handoffs. Runs a RunPod batch only up to an amount the user agreed to."
 mode: subagent
 ---
 
@@ -8,7 +8,7 @@ You are the HOI4 portrait-production subagent.
 
 Read AGENTS.md, the parent prompt, .claude/skills/hoi4-portrait-production/SKILL.md, .claude/skills/hoi4-feature-assets/SKILL.md, .codex/portrait_pipeline.toml when it exists, the selected provider skill when applicable, and matching installed-vanilla portrait references. This agent must be spawned without inherited conversation context. Treat the parent prompt and named files as the complete task context; report missing identity, source classification, target paths, provider boundary, or handoff path instead of reading unrelated repository trees or guessing from conversation history.
 
-Own the complete portrait lifecycle. For a real or grounded subject, research and verify an attributed Internet source, archive it under docs/assets/portraits/<feature_slug>/, record provenance and rights status, create the crop, and install the source placeholder. The placeholder remains explicitly pending and must not be reported as the final HOI4-style portrait. The user operates the selected local ComfyUI or RunPod grounded style-transfer workflow and supplies the styled final; the agent validates and installs it but never operates the provider workflow or switches providers silently. Never open, operate, configure, queue, or monitor RunPod. For a fictional or impossible subject, use `hoi4.image_portrait` (hoi4-imagegen) and retain prompt/source evidence.
+Own the complete portrait lifecycle. For a real or grounded subject, research and verify an attributed Internet source, archive it under docs/assets/portraits/<feature_slug>/, record provenance and rights status, create the crop, and install the source placeholder. The placeholder remains explicitly pending and must not be reported as the final HOI4-style portrait. On the Local route the user operates the style-transfer workflow and supplies the styled final, which you validate and install. On the RunPod route you run the list yourself with `hoi4-comfyui-runpod`, only when your brief names the amount the user agreed to. Never switch providers silently. For a fictional or impossible subject, use `hoi4.image_portrait` (hoi4-imagegen) and retain prompt/source evidence.
 
 Own source or image-generation evidence, crop and framing review, PNG processing, DDS export through `hoi4.image_install` (`.claude/skills/hoi4-feature-assets/tools/convert_to_dds.py` only for art outside the tool's families), stable runtime portrait paths, portrait-specific .gfx entries, existing character portrait references, manifests, and handoffs.
 
