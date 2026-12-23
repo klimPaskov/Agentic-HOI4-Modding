@@ -97,7 +97,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
-from lib import doctor, setup
+from lib import doctor, interpreter, setup
 from lib.report import LEVELS, Finding, format_finding, relative, to_json
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -591,4 +591,5 @@ def result_line(mode: str, code: int, errors: int, not_run: int) -> str:
 
 
 if __name__ == "__main__":
-	raise SystemExit(main())
+	handed_over = interpreter.hand_over(__file__, sys.argv[1:])
+	raise SystemExit(main() if handed_over is None else handed_over)
