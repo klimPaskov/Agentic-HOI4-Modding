@@ -3,10 +3,10 @@
 `hoi4.map_rewrite` with `preview: true` checks an island, but it takes minutes and its pictures are technical. This tool draws
 the same outline on the installed game's own sea and land in the colours of a map, so the user can judge place, size and shape,
 and choose between outlines. It writes no map file and proves nothing about provinces or states: the map call does that.
+The written map is shown with `hoi4.map_inspect`, `layer: "look"`.
 
 	python -B .tools/preview/island.py docs/mod/map/isle.json --out docs/mod/plan/land.png
 	python -B .tools/preview/island.py docs/mod/map/isle.json --natural docs/mod/map/isle.json --out docs/mod/plan/land.png
-	python -B .tools/preview/island.py docs/mod/map/isle.json --built map --out docs/mod/plan/built.png     # the written map
 
 The JSON is the `geography` of `add_landmass`: {"version": 1, "lands": [{"id", "name", "polygons": [[[x, y], ...]]}]}, x and y
 from 0 to 1 over the map. `--natural` gives long straight edges a ragged coast and saves the outline there: build from that
@@ -152,19 +152,17 @@ def between(field: Sequence[Sequence[float]], x: int, y: int, u: float, v: float
 	return (field[y][x] * (1 - u) + field[y][x + 1] * u) * (1 - v) + (field[y + 1][x] * (1 - u) + field[y + 1][x + 1] * u) * v
 
 
-def draw(maps: Path, rings: Sequence[Sequence[Point]], area: Tuple[int, int, int, int], scale: int, seed: int, borders: bool) -> List[bytes]:
+def draw(maps: Path, rings: Sequence[Sequence[Point]], area: Tuple[int, int, int, int], scale: int, seed: int) -> List[bytes]:
 	"""RGB rows of the picture. `area` is left, top, width and height in map pixels."""
 	left, top, width, height = area
 	columns = width * scale
 	source = Bitmap(maps / "heightmap.bmp")
 	ground = [source.row(top + y, left, width + 1) for y in range(height + 1)]
-	provinces = Bitmap(maps / "provinces.bmp") if borders else None
-	parts = [provinces.row(top + y, left, width + 1) for y in range(height + 1)] if provinces else []
 	coarse = filled(rings, left, top, 1, width + 1, height + 1)
 	mask = filled(rings, left, top, scale, columns, height * scale)
 	hills = noise(seed)
 	# The new land rises from its coast to invented hills. The sea is lighter near any coast, as the game draws it.
-	rise = [[max(0.0, (value - 0.45) / 0.55) for value in line] for line in blurred(coarse, 5)] if rings else [[0.0] * (width + 1)] * (height + 1)
+	rise = [[max(0.0, (value - 0.45) / 0.55) for value in line] for line in blurred(coarse, 5)]
 	relief = [[SEA_LEVEL + 4 + 70 * rise[y][x] * hills(x / 11, y / 11) + 10 * hills(x / 3.5, y / 3.5) if rise[y][x] or coarse[y][x] else float(ground[y][x])
 		for x in range(width + 1)] for y in range(height + 1)]
 	shelf = blurred([[1.0 if coarse[y][x] or ground[y][x] >= SEA_LEVEL else 0.0 for x in range(width + 1)] for y in range(height + 1)], 7)
@@ -192,8 +190,6 @@ def draw(maps: Path, rings: Sequence[Sequence[Point]], area: Tuple[int, int, int
 				pixel = bytes(COAST)
 			else:
 				pixel = shade(LAND, (level - SEA_LEVEL) / 110, light)
-				if parts and border(parts, x, y, column % scale, row % scale, scale):
-					pixel = bytes(value * 7 // 10 for value in pixel)
 			line += pixel
 		above = now
 		lines.append(bytes(line))
@@ -212,12 +208,6 @@ def shore(ground: Sequence[bytes], x: int, y: int, u: int, v: int, scale: int) -
 		or u == scale - 1 and ground[y][x + 1] < SEA_LEVEL or v == scale - 1 and ground[y + 1][x] < SEA_LEVEL)
 
 
-def border(parts: Sequence[bytes], x: int, y: int, u: int, v: int, scale: int) -> bool:
-	"""Whether this picture pixel lies on the line between two provinces."""
-	here = parts[y][x * 3:x * 3 + 3]
-	return u == scale - 1 and here != parts[y][x * 3 + 3:x * 3 + 6] or v == scale - 1 and here != parts[y + 1][x * 3:x * 3 + 3]
-
-
 def png(lines: Sequence[bytes]) -> bytes:
 	def chunk(kind: bytes, data: bytes) -> bytes:
 		return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
@@ -227,44 +217,33 @@ def png(lines: Sequence[bytes]) -> bytes:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
 	parser = argparse.ArgumentParser(prog="island.py", description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("geography", nargs="?", type=Path, help="JSON with the `geography` of `add_landmass`")
+	parser.add_argument("geography", type=Path, help="JSON with the `geography` of `add_landmass`")
 	parser.add_argument("--out", type=Path, required=True, help="the PNG to write")
 	parser.add_argument("--natural", type=Path, metavar="JSON", help="give straight edges a natural coast and save the outline here")
 	parser.add_argument("--map", type=Path, help="the map folder the island is drawn on; default: the installed game's")
-	parser.add_argument("--built", type=Path, metavar="MAP", help="draw this written map with its provinces at the same place, without the outline")
-	parser.add_argument("--at", help="x,y in map pixels, the middle of the picture without a geography")
 	parser.add_argument("--margin", type=int, default=100, help="map pixels shown around the island")
 	parser.add_argument("--scale", type=int, default=4, help="picture pixels for one map pixel")
 	parser.add_argument("--seed", type=int, default=1, help="another number gives another coast")
 	arguments = parser.parse_args(argv)
-	maps = arguments.built or arguments.map or game.game_dir() / "map"
+	maps = arguments.map or game.game_dir() / "map"
 	if not (maps / "heightmap.bmp").is_file():
 		raise SystemExit(f"island: {maps} has no heightmap.bmp")
 	size = Bitmap(maps / "heightmap.bmp")
-	rings: List[List[Point]] = []
-	if arguments.geography:
-		geography = json.loads(arguments.geography.read_text(encoding="utf-8"))
-		if arguments.natural:
-			for land in geography["lands"]:
-				land["polygons"] = [[[round(x / size.width, 6), round(y / size.height, 6)]
-					for x, y in ragged(ring, arguments.seed)] for ring in polygons({"lands": [land]}, size.width, size.height)]
-			arguments.natural.write_text(json.dumps(geography) + "\n", encoding="utf-8", newline="\n")
+	geography = json.loads(arguments.geography.read_text(encoding="utf-8"))
+	rings = polygons(geography, size.width, size.height)
+	if arguments.natural:
+		for land in geography["lands"]:
+			land["polygons"] = [[[round(x / size.width, 6), round(y / size.height, 6)]
+				for x, y in ragged(ring, arguments.seed)] for ring in polygons({"lands": [land]}, size.width, size.height)]
+		arguments.natural.write_text(json.dumps(geography) + "\n", encoding="utf-8", newline="\n")
 		rings = polygons(geography, size.width, size.height)
-		xs, ys = [x for ring in rings for x, _ in ring], [y for ring in rings for _, y in ring]
-	elif arguments.at:
-		x, y = (float(part) for part in arguments.at.split(","))
-		xs, ys = [x], [y]
-	else:
-		parser.error("name a geography file, or --at x,y")
+	xs, ys = [x for ring in rings for x, _ in ring], [y for ring in rings for _, y in ring]
 	left, top = int(min(xs)) - arguments.margin, max(0, int(min(ys)) - arguments.margin)
 	area = (left, top, int(max(xs)) + arguments.margin - left, min(size.height, int(max(ys)) + arguments.margin) - top)
 	arguments.out.parent.mkdir(parents=True, exist_ok=True)
-	arguments.out.write_bytes(png(draw(maps, [] if arguments.built else rings, area, max(1, arguments.scale), arguments.seed, arguments.built is not None)))
-	if rings and not arguments.built:
-		print(f"{arguments.out.as_posix()}: {max(xs) - min(xs):.0f} by {max(ys) - min(ys):.0f} map pixels, {len(rings)} pieces of land. "
-			"A sketch of place, size and shape: the hills are invented, provinces and states come from the map call.")
-	else:
-		print(f"{arguments.out.as_posix()}: the map as it is in {maps.as_posix()}")
+	arguments.out.write_bytes(png(draw(maps, rings, area, max(1, arguments.scale), arguments.seed)))
+	print(f"{arguments.out.as_posix()}: {max(xs) - min(xs):.0f} by {max(ys) - min(ys):.0f} map pixels, {len(rings)} pieces of land. "
+		"A sketch of place, size and shape: the hills are invented, provinces and states come from the map call.")
 	return 0
 
 

@@ -28,7 +28,6 @@ class IslandPicture(unittest.TestCase):
 		self.addCleanup(folder.cleanup)
 		self.root = Path(folder.name)
 		bitmap(self.root / "heightmap.bmp", 8, lambda x, y: bytes([120 if x > 200 else 89]))
-		bitmap(self.root / "provinces.bmp", 24, lambda x, y: bytes([x // 20, y // 20, 7]))
 		self.shape = self.root / "isle.json"
 		self.shape.write_text(json.dumps({"version": 1, "lands": [{"id": "isle", "name": "Isle", "polygons": [RING]}]}), encoding="utf-8")
 
@@ -56,14 +55,6 @@ class IslandPicture(unittest.TestCase):
 		self.assertGreater(len(ring), 30)
 		self.assertFalse(island.tangled(ring))
 		self.assertTrue(all(0.3 < x < 0.7 and 0.25 < y < 0.75 for x, y in ring))
-
-	def test_the_written_map_is_drawn_without_an_outline(self):
-		width, height, at = self.picture("--at", "205,80", "--built", self.root)
-		self.assertEqual((width, height), (120, 120))
-		self.assertGreater(at(width - 5, height // 2)[1], at(width - 5, height // 2)[2])
-		middle = self.picture(self.shape, "--built", self.root)
-		red, _green, blue = middle[2](middle[0] // 2, middle[1] // 2)
-		self.assertGreater(blue, red, "only what the files hold, not the outline")
 
 
 if __name__ == "__main__":
