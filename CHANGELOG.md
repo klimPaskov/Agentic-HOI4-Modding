@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A file search that starts at the root of a disk is refused with a hint where to look. Such a search ran on for half an hour beside a build.
 - A new mod finds its own idea by itself. Four helpers research the sources, the later history, the look and other mods while the user answers the first question. The mod then gets one signature mechanic taken from those facts, with its own window, and a look sheet for every picture. A fresh helper judges flag, leader, mechanic and first event without the country's name, and pieces that would fit another country go back. The plan is not shown, and the first version not offered, before that is done (`hoi4-new-mod/references/identity.md`).
 - Three new load rules, found by starting an agent-built island country in the game: `LOAD-FLEET-PRIDE` (a destroyer, light cruiser or submarine as pride of the fleet), `LOAD-AIR-BASE` (planes in a state without an air base) and `LOAD-COUNTRY-MANPOWER` (too few people to train a division).
 - A new island gets natural hills, rivers and several states: the guidance holds a worked example of ranges and province sizes for `add_landmass`.

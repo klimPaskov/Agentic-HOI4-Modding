@@ -31,9 +31,9 @@ from typing import Any, Dict, List, Optional, Sequence
 
 if __package__ in (None, ""):
 	sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-	from audits import mod_plan
+	from audits import disk_search, mod_plan
 else:
-	from . import mod_plan
+	from . import disk_search, mod_plan
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATE = Path(".tmp/model-ceiling/state.json")
@@ -165,8 +165,14 @@ def started_models(root: Path, payload: Dict[str, Any]) -> List[str]:
 
 
 def hook_pre_tool(root: Path, payload: Dict[str, Any]) -> int:
-	"""Refuse a start above the session's ceiling. It sees every command, so it also notes that the building chat is working."""
+	"""Refuse a start above the session's ceiling. It sees every command, so it also notes that the building chat is working,
+	and refuses a search of the whole disk."""
 	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "open")
+	data = payload.get("tool_input")
+	refused = disk_search.refusal(str(data.get("command") or "")) if isinstance(data, dict) else ""
+	if refused:
+		print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": refused}}))
+		return 0
 	if off():
 		return 0
 	started = [model for model in started_models(root, payload) if rank(model) is not None]
