@@ -1,4 +1,4 @@
-"""The gun class: six clips for a body with a rifle in both hands. Called by class_clips.py --class rifle.
+"""The gun class: six clips for a body with a rifle in both hands. Called by class_clips.py.
 
 Legs and torso come from the free library. The gun is placed first: at the shoulder when he fires, across the chest when he carries it. Then both
 fists close on their own places of it, the right one at the wrist of the stock, the left one under the fore-end, and the arms follow."""
@@ -114,8 +114,8 @@ def clear(b, w, F, ready, how):
     w.push = np.array(best[1][:3]); w.tilt = best[1][3]; w.ways = {}; w.turns = 16; return best
 
 
-def make(b, lib, role, spec, folder, mount=None):
-    w = Gun(b, folder); F, note = C.make(b, lib, role, {**spec, "bow": True}); n = len(F); how = spec["gun"]; go = None
+def make(b, lib, role, spec, folder):
+    w = Gun(b, folder); F, note = C.make(b, lib, role, spec); n = len(F); how = spec["gun"]; go = None
     if role == "death": y = np.array([G[b.i["Hips"]][1, 3] for G in F]); go = int(np.argmax(y < y[0] - 0.16 * (y[0] - y.min()))); note["let_go_frame"] = go
     if role == "defend": C.plant_feet(b, F)
     def ready(G, t=0.0):

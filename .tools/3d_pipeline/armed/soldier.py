@@ -89,7 +89,7 @@ def build(a: argparse.Namespace, unit: Path, log: Path) -> None:
     run(log, "give_weapon.py", bones, gun, armed, "--body-metres", a.metres, "--thick", a.thick)
     for old in armed.glob("*.anim"):
         old.unlink()
-    run(log, "class_clips.py", armed / f"{a.name}.mesh", "--class", "rifle", "--clips", HERE / "clips", "--out", armed, "--stem", a.name)
+    run(log, "class_clips.py", armed / f"{a.name}.mesh", "--clips", HERE / "clips", "--out", armed, "--stem", a.name)
     run(log, "fit_pack.py", armed)
     run(log, "soft_cloth.py", armed)
     run(log, "small_pieces.py", armed / f"{a.name}.mesh")
