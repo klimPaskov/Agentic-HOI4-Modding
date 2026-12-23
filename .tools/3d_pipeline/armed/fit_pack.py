@@ -8,7 +8,7 @@ from lib import pdx_deform as D, pdx_binary as B, pdx_write as W
 F=Path(sys.argv[1])
 if not (F/"pack.json").is_file(): print("nothing on his back"); sys.exit()
 told=json.loads((F/"pack.json").read_text()); mp=next(F.glob("*.mesh")); m=D.load_mesh(mp); P,H=m.positions,m.height; bn=[b.split(":")[-1] for b in m.bones]; full=np.zeros((len(P),len(bn))); [np.add.at(full,(np.arange(len(P)),np.clip(m.joints[:,k],0,None)),m.weights[:,k]*(m.joints[:,k]>=0)) for k in range(m.joints.shape[1])]
-plain=lambda b:b.replace("Spine0","Spine").lower(); have={plain(k):v for k,v in told["weights"].items()}; want=np.array([have.get(plain(b),0.0) for b in bn]); pack=np.abs(full-want).max(1)<2e-3; 
+plain=lambda b:b.replace("Spine0","Spine").lower(); have={plain(k):v for k,v in told["weights"].items()}; want=np.array([have.get(plain(b),0.0) for b in bn]); pack=np.abs(full-want).max(1)<2e-3;
 if pack.sum()<=100: print("nothing large enough on his back"); sys.exit()
 props=[bn.index(x) for x in ("Weapon","Shield","String","StringTop","StringEnd","Arrow") if x in bn]; body=~pack&~np.isin(full.argmax(1),props+[bn.index(x) for x in ("LeftHand","RightHand","LeftForeArm","RightForeArm")]); o=np.where(body)[0]; T=m.triangles; tb=T[body[T].all(1)]
 q=np.where(pack)[0]; q=q[cKDTree(P[o]).query(P[q])[0]<0.035*H]; q=q[::max(1,len(q)//120)]; names=["Spine","Spine01" if "Spine01" in bn else "Spine1","Spine02" if "Spine02" in bn else "Spine2",told["side"]+"Shoulder"]; ix=[bn.index(x) for x in names]; frames=[]

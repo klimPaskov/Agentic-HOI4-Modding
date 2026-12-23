@@ -7,7 +7,8 @@ piece when it is a rivet or a disc, point for point when it is longer, such as a
 import sys; from pathlib import Path; import numpy as np; from scipy.spatial import cKDTree; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
 K=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(K)]
 from lib import pdx_deform as D, pdx_binary as B, pdx_write as W
-RIGID,LARGEST=0.05,0.07  # of the body's height: up to here one tie, up to here a small piece at all. A patch of a sleeve is larger and has ties of its own
+RIGID,LARGEST,POUCH=0.05,0.07,0.13  # of the body's height: up to here one tie, up to here a small piece at all. A patch of a sleeve is larger and has ties of its own.
+# A pouch or a holster may be larger: it is a closed body, or nearly so, while a patch of cloth has a long open rim
 f=Path(sys.argv[1]); m=D.load_mesh(f); bn=[b.split(":")[-1] for b in m.bones]; P=m.positions; T=m.triangles; H=m.height; n=len(P)
 w=np.zeros((n,len(bn))); np.add.at(w,(np.repeat(np.arange(n),m.joints.shape[1]),m.joints.ravel()),m.weights.ravel()); w/=np.maximum(w.sum(1,keepdims=True),1e-9)
 held=w[:,[i for i,b in enumerate(bn) if b in("Weapon","Shield","Arrow") or b.startswith("String")]].sum(1)>0.5; hand=w[:,[bn.index("RightHand"),bn.index("LeftHand")]].sum(1)>0.5
@@ -22,9 +23,11 @@ def pulls(points,ties,edges):
     """The greatest length an edge of the piece itself reaches, against its length at rest, tiny edges left out."""
     a=np.einsum("pb,fbij,pj->fpi",ties,poses[:,:,:3,:],np.c_[points,np.ones(len(points))],optimize=True); l=np.linalg.norm(a[:,edges[:,0]]-a[:,edges[:,1]],axis=2).max(0); r=np.linalg.norm(points[edges[:,0]]-points[edges[:,1]],axis=1); return float((l/np.maximum(r,0.01*H)).max())
 corner=np.array([(i,j,4-i-j) for i in range(5) for j in range(5-i)],float)/4
+def closed(i):
+    t=g[T[piece[T[:,0]]==i]]; q=np.sort(np.vstack([t[:,:2],t[:,1:],t[:,::2]]),1); c=np.unique(q[q[:,0]!=q[:,1]],axis=0,return_counts=True)[1]; return (c==1).mean()<0.08
 for i in order[1:]:
     own=piece==i
-    if size[i]>LARGEST or hand[own].mean()>0.5: continue
+    if size[i]>(POUCH if size[i]<=POUCH and closed(i) else LARGEST) or hand[own].mean()>0.5: continue
     host=T[np.isin(piece[T[:,0]],[k for k in ids if size[k]>size[i]])]; c=P[own].mean(0); host=host[np.linalg.norm(P[host].mean(1)-c,axis=1)<(size[i]+0.10)*H]
     if not len(host): continue
     S=np.einsum("sc,tcd->tsd",corner,P[host]).reshape(-1,3); d,k=cKDTree(S).query(P[own]); t,s=k//len(corner),k%len(corner); tie=np.einsum("pc,pcb->pb",corner[s],new[host[t]])

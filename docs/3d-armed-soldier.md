@@ -20,7 +20,7 @@ The kit brings a soldier and a rifle, so you can see the whole way first. Take a
 py -3.13 -B .tools/3d_pipeline/armed/soldier.py .tools/3d_pipeline/armed/example/soldier.glb my_rifleman .tools/3d_pipeline/armed/example/rifle.glb --work ../armed-work
 ```
 
-On macOS and Linux, write `python` in place of `py -3.13`. It takes about two to three minutes with the pictures. The end reads `PASS my_rifleman`, and the pictures are in `../armed-work/my_rifleman/review`.
+On macOS and Linux, write `python` in place of `py -3.13`. It takes two to five minutes with the pictures. On a PC that is busy, set `CLIP_JOBS=1` in the environment: it then uses one process in place of four. The end reads `PASS my_rifleman`, and the pictures are in `../armed-work/my_rifleman/review`.
 
 ## Your own soldier, into the mod
 

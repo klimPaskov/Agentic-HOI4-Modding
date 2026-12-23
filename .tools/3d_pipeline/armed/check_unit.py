@@ -95,11 +95,11 @@ def check(F):
         hold=[k for k in range(n) if k<go]
         for s,b in holds.items():
             if b is None or s not in grips or (kind=="two_hand" and s=="Left" and role in("idle","death")): continue  # with a pole at his side one hand is free
-            g=grips[s]; on=name==b; ih=B.index(s+"Hand"); W=P0[on]; l0=unit(np.array(g["line"])); 
+            g=grips[s]; on=name==b; ih=B.index(s+"Hand"); W=P0[on]; l0=unit(np.array(g["line"]));
             for k in hold:
                 mid=(M[k][ih]@np.append(g["middle"],1))[:3]; ln=unit(M[k][ih][:3,:3]@l0); q=Q[k][on]-mid; al=q@ln
                 # the held thing where it passes this fist: middle of its outline, sampled along its own length
-                tw=T[on[T].all(1)]; 
+                tw=T[on[T].all(1)];
                 if k%3==0:
                     x=Q[k][tw]-mid; sg=x@ln; hit=(sg.min(1)<0)&(sg.max(1)>0)&(np.linalg.norm(x.mean(1),axis=1)<0.12*H)
                     if not hit.any(): bad(role,f"{s.lower()} fist holds nothing",99,k); continue
@@ -139,7 +139,7 @@ def check(F):
                     for k_ in ("Left","Right"):
                         h,el=J(k,k_+"Hand"),J(k,k_+"ForeArm"); own=np.isin(name,[k_+"ForeArm"]); v=bool(cc.points_inside_mesh(line,X[bt[np.isin(name[bt],[k_+"ForeArm",k_+"Hand"]).all(1)]]).sum()>(3 if k_=="Right" else 0)) if own.any() else False
                         if v: bad(role,f"string through the {k_.lower()} arm",1,k)
-                    hd=of["head"]; 
+                    hd=of["head"];
                     if hd.any() and cc.points_inside_mesh(line,X[bt[hd[bt].all(1)]]).any(): bad(role,"string through the head",1,k)
                 break
             if has("Shield") and not bow:

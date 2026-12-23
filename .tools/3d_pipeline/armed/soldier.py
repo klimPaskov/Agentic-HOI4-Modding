@@ -96,7 +96,7 @@ def build(a: argparse.Namespace, unit: Path, log: Path) -> None:
     run(log, "separate.py", armed, parts)
     country = ["--country", a.country] if a.country else []
     run(log, "wire.py", parts, a.name, unit / "for_mod", "--scale", a.scale, "--under", a.under, "--gun", armed / "weapon.json", *country)
-    (unit / "for_mod/ANIMATION-SOURCES.md").write_text(CREDIT, encoding="utf-8", newline="\n")
+    (unit / "for_mod/CREDITS.md").write_text(CREDIT, encoding="utf-8", newline="\n")
 
 
 def pictures(unit: Path, name: str, log: Path) -> None:
@@ -114,8 +114,7 @@ def copy(a: argparse.Namespace, unit: Path) -> None:
     shutil.copytree(unit / "for_mod/gfx", a.mod / "gfx", dirs_exist_ok=True)
     docs = a.mod / "docs"
     docs.mkdir(exist_ok=True)
-    text = (unit / "for_mod/CREDITS.md").read_text(encoding="utf-8").rstrip() + "\n\n" + CREDIT
-    (docs / f"CREDITS-{a.name}.md").write_text(text, encoding="utf-8", newline="\n")
+    (docs / f"CREDITS-{a.name}.md").write_text(CREDIT, encoding="utf-8", newline="\n")
 
 
 def main() -> int:
