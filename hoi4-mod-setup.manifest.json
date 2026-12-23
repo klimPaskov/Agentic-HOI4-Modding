@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "c6ff3cef525944032993052eb7449270bb25982b",
+  "generated_for_revision": "2c9303917bc794ad270084e877c78f316a8bac59",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -223,8 +223,8 @@
         },
         {
           "path": ".tools/audits/audit_load_rules.py",
-          "sha256": "b98bdd9b79567f1bca48f2b2f764a9f9c01c3f6b5991f388e34bc98c932d5778",
-          "size": 16198
+          "sha256": "3949d8f695b2c253198a526d38647bc8fe651b739d5b178994a430a42eb2ffcc",
+          "size": 16429
         },
         {
           "path": ".tools/audits/audit_localisation_static.py",
@@ -305,6 +305,11 @@
           "path": ".tools/audits/silence.py",
           "sha256": "dc1d2f2c669cc637b839216fdbe7297ef4157ff2e1fbe05eb934fa34b9312f3b",
           "size": 2708
+        },
+        {
+          "path": ".tools/audits/start_rules.py",
+          "sha256": "97e1008f3734914dc79232740f3a50e25d7ec0f5ef3f059a03e4e1238891575f",
+          "size": 6543
         },
         {
           "path": ".tools/audits/tool_writes.py",
@@ -1020,6 +1025,11 @@
           "path": ".tools/tests/test_skill_tool_coverage.py",
           "sha256": "7f9d09fb21e17950a56cb520a348864b3ef251ad440c6c37fe0a412164624ba6",
           "size": 1879
+        },
+        {
+          "path": ".tools/tests/test_start_rules.py",
+          "sha256": "3b7b3f4f32042ad5ec77ce39462a8fc4176a021c84faec237e2d3d92ae751e09",
+          "size": 2547
         },
         {
           "path": ".tools/tests/test_sync.py",
