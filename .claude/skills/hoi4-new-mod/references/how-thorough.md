@@ -40,6 +40,7 @@ The user watches and takes part. Two things count: the first playable version co
 - Never wait in a loop (`until ... sleep`) for a helper or a reviewer. Its report wakes you by itself. Take the next piece of the list or show what is finished.
 - No specialist audits while pieces are open. The checks, the load rules and your own look at each picture decide, and the audits run once at the end, when the user no longer waits for a piece.
 - Build in this order: land and tag, the mechanic with its window, then the focus tree and the events that speak about it.
+- The mechanic runs from the first day: `on_startup` starts it inside `TAG = { ... }`, never behind `limit = { tag = TAG }`, and the start divisions leave at least a third of the men free. The `playable` stop checks both.
 - At the `playable` stop show the map, the window, the tree and one event as pictures, say how to start the country, and ask which piece comes next.
 
 **Then one piece at a time, in the order the user picks.** Suggest this one: the history with its first event, named divisions and ships, own equipment with pictures, a wider focus tree. Each piece is one phase: finished, checked and shown before the next one starts.

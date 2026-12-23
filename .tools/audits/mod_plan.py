@@ -365,6 +365,21 @@ def picture_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 	return problems
 
 
+def start_problems(root: Path, name: str) -> List[str]:
+	"""What the user would start in vain: a mechanic, event or flag that nothing in the game switches on, or a country without men."""
+	tools = str(Path(__file__).resolve().parents[1])
+	for folder in (tools, str(Path(tools) / "audits")):
+		if folder not in sys.path:
+			sys.path.insert(0, folder)
+	import start_rules
+	import wiring_rules
+	from lib.report import PathFilter
+	everything = PathFilter([])
+	found = start_rules.scan(root, None, everything) + wiring_rules.scan(root, None, everything)
+	# A flag of a feature that comes later may still be open at the first version.
+	return [f"{item.rule} {item.path}:{item.line}: {item.message}" for item in found if name == "release" or item.rule != "LOAD-FLAG-NEVER-SET"]
+
+
 def depth(root: Path, choice: str, said: str, reason: str) -> int:
 	path = root / LEDGER
 	ledger = load_json(path)
@@ -909,7 +924,9 @@ def checkpoint(root: Path, name: str, shown: str, said: str) -> int:
 		if name == "ledger":
 			missing = package_problems(root, ledger) + identity_problems(root, ledger) + picture_problems(root, ledger)
 		elif name == "playable":
-			missing = swap_problems(root, ledger)
+			missing = swap_problems(root, ledger) + start_problems(root, name)
+		elif name == "release":
+			missing = start_problems(root, name)
 		if missing:
 			print("Not ready to show:\n- " + "\n- ".join(missing))
 			return 1
