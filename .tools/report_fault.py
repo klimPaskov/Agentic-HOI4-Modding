@@ -80,11 +80,11 @@ SETTING = "report_tool_faults_automatically"
 LEDGER = Path(".hoi4-agent/fault-reports.jsonl")
 DAILY_CAP = 3
 
-KIT = "hoops-mccann-dev/Agentic-HOI4-Modding"
-AGENT_TOOLS = "hoops-mccann-dev/hoi4-agent-tools"
-IMAGEGEN = "hoops-mccann-dev/hoi4-imagegen-mcp"
-LIVE_TOOLS = "hoops-mccann-dev/HOI4-Live-Tools"
-SETUP = "hoops-mccann-dev/HOI4-Mod-Setup"
+KIT = "hoopsmc/Agentic-HOI4-Modding"
+AGENT_TOOLS = "hoopsmc/hoi4-agent-tools"
+IMAGEGEN = "hoopsmc/hoi4-imagegen-mcp"
+LIVE_TOOLS = "hoopsmc/HOI4-Live-Tools"
+SETUP = "hoopsmc/HOI4-Mod-Setup"
 REPOSITORIES = (KIT, AGENT_TOOLS, IMAGEGEN, LIVE_TOOLS, SETUP)
 
 # MCP server names as the clients register them (the part between `mcp__` and the tool name)

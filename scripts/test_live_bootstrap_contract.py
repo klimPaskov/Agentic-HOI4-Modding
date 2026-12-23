@@ -52,7 +52,7 @@ class LiveBootstrapContractTests(unittest.TestCase):
     def test_pin_is_well_formed(self) -> None:
         self.assertEqual(len(bootstrap.RELEASE_SHA256), 64)
         int(bootstrap.RELEASE_SHA256, 16)
-        self.assertTrue(bootstrap.RELEASE_URL.startswith("https://github.com/hoops-mccann-dev/HOI4-Live-Tools/releases/download/"))
+        self.assertTrue(bootstrap.RELEASE_URL.startswith("https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/"))
         self.assertIn(f"v{bootstrap.RELEASE_VERSION}/", bootstrap.RELEASE_URL)
         self.assertTrue(bootstrap.RELEASE_URL.endswith(f"hoi4-live-tools-{bootstrap.RELEASE_VERSION}.zip"))
         self.assertTrue(bootstrap.host_allowed(bootstrap.RELEASE_URL))

@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import refresh_mcp_package_pin as pin  # noqa: E402
 
 PACKAGE = "hoi4-agent-tools"
-REPOSITORY = "hoops-mccann-dev/hoi4-agent-tools"
+REPOSITORY = "hoopsmc/hoi4-agent-tools"
 REGISTRY = "https://registry.npmjs.org"
 STABLE = re.compile(r"\d+\.\d+\.\d+")
 MAX_TARBALL = 64 * 1024 * 1024

@@ -121,14 +121,14 @@ HOI4 Agentic Setup installs the release this package pins, 1.5.0: on macOS the n
 **By hand.** One line installs 1.5.0:
 
 ```bash
-curl -fsSL https://github.com/hoops-mccann-dev/HOI4-Live-Tools/releases/download/v1.5.0/install.sh | sh
+curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.0/install.sh | sh
 ```
 
 ```powershell
-irm https://github.com/hoops-mccann-dev/HOI4-Live-Tools/releases/download/v1.5.0/install.ps1 | iex
+irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.0/install.ps1 | iex
 ```
 
-Or download `hoi4-live-tools-<version>.zip` from <https://github.com/hoops-mccann-dev/HOI4-Live-Tools/releases>, unpack it anywhere and run `python install.py` on Windows or `python3 install.py` on macOS. The release's [Install guide](https://github.com/hoops-mccann-dev/HOI4-Live-Tools/blob/master/docs/INSTALL.md) lists the one-time macOS steps (memory access, Accessibility, Screen Recording).
+Or download `hoi4-live-tools-<version>.zip` from <https://github.com/hoopsmc/HOI4-Live-Tools/releases>, unpack it anywhere and run `python install.py` on Windows or `python3 install.py` on macOS. The release's [Install guide](https://github.com/hoopsmc/HOI4-Live-Tools/blob/master/docs/INSTALL.md) lists the one-time macOS steps (memory access, Accessibility, Screen Recording).
 
 It installs to `%LOCALAPPDATA%\hoi4-live-tools` on Windows or `~/Library/Application Support/hoi4-live-tools` on macOS (`app`, `venv`, `artifacts`, and an optional `config.json` for settings), starts the server once to confirm it lists its tools, and registers it for the user in every client it finds: Claude Code (`~/.claude.json`), Codex (`~/.codex/config.toml`, with a 1800 second tool timeout), Cursor and OpenCode. Options: `--register claude,codex` (or `all`, `none`) and `--prefix <folder>`. `python install.py status` shows what is installed and registered; running it again upgrades in place and keeps the registrations. From 1.5.0 the installer also writes the `hoi4-live` command (`doctor`, `status`, `register`, `update`, `uninstall`) into the install folder and links it into `~/.local/bin` or `%LOCALAPPDATA%\Microsoft\WindowsApps` when that folder is on the `PATH`.
 

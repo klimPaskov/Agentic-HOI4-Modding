@@ -2,13 +2,13 @@
 
 `shared_tools.json` lists every file this package carries as a byte-identical copy of an upstream
 tool. Chaos Redux is the upstream unless an entry names another repository in `repository` (the improvement
-loop library comes from hoops-mccann-dev/hoi4-factory). Content is compared after normalising line endings to LF, so
+loop library comes from hoopsmc/hoi4-factory). Content is compared after normalising line endings to LF, so
 a Windows checkout and a CI checkout hash the same.
 
 	python scripts/check_shared_tools.py                      # copies match their recorded hashes
 	python scripts/check_shared_tools.py --upstream <mod>     # copies also match an upstream checkout
 	python scripts/check_shared_tools.py --upstream <mod> --write   # copy upstream files in and record them
-	python scripts/check_shared_tools.py --upstream <hoi4-factory> --repository hoops-mccann-dev/hoi4-factory
+	python scripts/check_shared_tools.py --upstream <hoi4-factory> --repository hoopsmc/hoi4-factory
 
 `--repository` picks which entries `--upstream` compares or writes (default: Chaos Redux). The other entries are skipped
 in that mode. The plain hash check covers every entry.
@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_REPOSITORY = "hoops-mccann-dev/Chaos-Redux"
+DEFAULT_REPOSITORY = "hoopsmc/Chaos-Redux"
 LOCK = Path(__file__).with_name("shared_tools.json")
 
 
