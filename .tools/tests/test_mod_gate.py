@@ -369,6 +369,18 @@ class GateTest(unittest.TestCase):
 		self.assertEqual(self.stop_with({"transcript_path": rendered}), {})
 		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("Should I continue with the next event?"))}), {})
 
+	def test_stop_hook_holds_a_wait_whose_question_the_user_never_saw(self):
+		self.ledger([feature("country")], awaiting_user={"question": "Island: 1 the old outline, 2 my own?", "since": "2026-01-01T00:00:00"})
+		mine = {"type": "user", "message": {"content": "Show me the island."}}
+		hidden = self.said("I recorded the stop, so I am waiting for your choice of option 1 or 2.")
+		blocked = self.stop_with({"transcript_path": self.transcript(self.said("How big?"), mine, hidden)})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("the old outline", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(mine, hidden), "stop_hook_active": True}), {}, "once, never in a loop")
+		result = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "ok"}]}}
+		asked = self.transcript(mine, self.said("1 the old outline or 2 my own? I suggest 1."), result, self.said("I am waiting for your answer."))
+		self.assertEqual(self.stop_with({"transcript_path": asked}), {})
+
 	def test_ready_claim_wording(self):
 		for text in ("The mod is ready to play.", "Your build is now ready for testing.", "It's ready.", "Ready to review!"):
 			self.assertTrue(mod_gate.claims_ready(text), text)

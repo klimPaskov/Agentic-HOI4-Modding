@@ -1085,6 +1085,21 @@ def last_assistant_text(rows: Sequence[Dict[str, Any]]) -> str:
 	return ""
 
 
+def question_sent(rows: Sequence[Dict[str, Any]]) -> bool:
+	"""Whether the agent put any question to the user since their last message, in words or with the question tool."""
+	for row in reversed(rows):
+		message = row.get("message")
+		parts = message.get("content") if isinstance(message, dict) else None
+		blocks = [{"type": "text", "text": parts}] if isinstance(parts, str) else [part for part in parts or [] if isinstance(part, dict)]
+		texts = [str(part.get("text", "")) for part in blocks if part.get("type") == "text"]
+		if row.get("type") == "assistant":
+			if any("?" in text or "\uff1f" in text for text in texts) or any(part.get("name") == "AskUserQuestion" for part in blocks):
+				return True
+		elif row.get("type") == "user" and texts and not row.get("isMeta"):
+			return False
+	return False
+
+
 # Questions the kit says the agent never asks (`hoi4-feature-planning/references/consultation-questions.md`, Never ask):
 # approval of the names, lore or look it chose, which it records under `## Decided alone` instead. One match blocks the
 # stop once. Asking for error.log lines is not on this list, because the user folder can be out of reach.
@@ -1302,7 +1317,14 @@ def stop_answer(root: Path, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]
 			f"the game (\"{claims[0]}\"), but this run holds no clean game-load record (`{game_load.RECORD.as_posix()}`). Write "
 			"\"Not loaded in the game by me\" instead, keep a user's report as the user's words (\"you said it works so far\"), and "
 			"give the manual check of `hoi4-live-playtest`."}
-	if ledger is not None and (ledger.get("awaiting_user") or elsewhere):
+	waiting = None if ledger is None or elsewhere else ledger.get("awaiting_user")
+	if waiting and rows and not payload.get("stop_hook_active") and not question_sent(rows):
+		# Once per stop: the question stands only in the command that recorded it, so the user cannot answer it.
+		question = str(waiting.get("question", "")) if isinstance(waiting, dict) else str(waiting)
+		return {"decision": "block", "reason": f"You wait for the user's answer, but no message of this turn asks them anything. They do not see "
+			f"your commands or files. Send the whole question now: what you made, the pictures as links, every option in a sentence, your "
+			f"suggestion. Recorded was: \"{question[:300]}\""}
+	if ledger is not None and (waiting or elsewhere):
 		return None
 	state = load_state(root)
 	if ledger is not None and ledger.get("state") != "planning" and not payload.get("stop_hook_active") 			and claims_ready(last_assistant_text(rows)) and not stamp_fresh(root, state):

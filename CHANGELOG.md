@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- When the agent waits for an answer but never sent the question itself, the turn does not end until the user has the question, the options and the pictures.
 - The planning round of a new mod does not open the user's other mods unless they name one.
 - Portraits on RunPod: the agent now makes a whole list itself with `hoi4-imagegen comfy batch`, after it named the price and the user agreed to an amount. The machine is terminated at the end. Before, the guidance left every step to the user.
 - Pin HOI4 Agent Tools 4.24.0 (was 4.23.1), measured on Windows, Linux and macOS by the pin workflow. The 47-tool contract is unchanged.
