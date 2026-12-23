@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "d50c13605f69a63a29bd28133e50501f75d9be4e",
+  "generated_for_revision": "ed8a7c04400029f4cdddf83b932166e97ba664c5",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -202,8 +202,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "1faf4b738b79a28604f654cf0d2fa5e8969d66927b6ad2b0c180310a949619db",
-          "size": 34465
+          "sha256": "8f8e35c208156b087951fa0db415a16f7f8dce50b75e29ef501f6ced8945520b",
+          "size": 34681
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -267,8 +267,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "8631f3c8005bc718d4001d9d9d1ac38e88b4eb346c91b8aea627ea7c818700a5",
-          "size": 98326
+          "sha256": "bd8b9ac2a679fb1334576b50a70437be369a66b0e1ab819b3ebd7d682d72f0fe",
+          "size": 98465
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -302,8 +302,8 @@
         },
         {
           "path": ".tools/check.py",
-          "sha256": "13adfae68ab560c262055507a858c9332eaeb0da0efdc224a2b2c994766e7eca",
-          "size": 32893
+          "sha256": "ada69a75d47b49494332ec5cdb4dea3e8f4e5451df34f97fc63571d5d7708439",
+          "size": 33007
         },
         {
           "path": ".tools/gfx/README.md",
@@ -371,6 +371,11 @@
           "size": 5214
         },
         {
+          "path": ".tools/lib/interpreter.py",
+          "sha256": "8d4f3f7fbd0ac8674149b4b6c6a0074932bc7fdcd40fbb68db70e7b0af00445b",
+          "size": 1964
+        },
+        {
           "path": ".tools/lib/kit_identity.py",
           "sha256": "53c522c2b29499b22abde6b49d7e95c78c32507bfe3d7dc1155778163970f875",
           "size": 1837
@@ -409,6 +414,11 @@
           "path": ".tools/preview/imagegen_page.py",
           "sha256": "5331201f5c0b68dc3f6f192e95047d19d08a0535766d4867da70ce8315c9b9b8",
           "size": 27950
+        },
+        {
+          "path": ".tools/preview/island.py",
+          "sha256": "834fe20c50cd534e4c1f3786c15efe3fcd76e420cfc5bebb3ad92fd0b3522e60",
+          "size": 12679
         },
         {
           "path": ".tools/preview/layout_check.py",
@@ -694,6 +704,16 @@
           "path": ".tools/tests/test_imagegen_page.py",
           "sha256": "a5870119d7470a7de2fba668691c3a51ccaa5189817e41a84394df17374f1001",
           "size": 8491
+        },
+        {
+          "path": ".tools/tests/test_interpreter.py",
+          "sha256": "54166712866ee8916351cdbe114db78ee66dbdeb3c1a1c8b446f4468b1bd2575",
+          "size": 2226
+        },
+        {
+          "path": ".tools/tests/test_island_picture.py",
+          "sha256": "83b105b4fcad4c6190ca89f4d6903bfbedb16aa929f1743bc80afe6761b9d59d",
+          "size": 2555
         },
         {
           "path": ".tools/tests/test_learn.py",
@@ -6912,8 +6932,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/island-from-a-picture.md",
-          "sha256": "f3defb5523cc625ae2ee25fde25e5e3cdca8725e6658b59edb81a4b7d6245754",
-          "size": 3424
+          "sha256": "c72f2e9b63db93ed7f1c0bb7f09db0b52a2b5a23efa33c98b2a6281ae7cd7f02",
+          "size": 4151
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
@@ -6997,8 +7017,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "1e91701bc1a7f890c1699b6c460faa8da451c60c4589821fee0f85677417ae39",
-          "size": 8872
+          "sha256": "5f97d80ea9f3568da51369717ef00aa4e3db220e28100564c4eb7e0488225c15",
+          "size": 9682
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -12476,8 +12496,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/island-from-a-picture.md",
-          "sha256": "f3defb5523cc625ae2ee25fde25e5e3cdca8725e6658b59edb81a4b7d6245754",
-          "size": 3424
+          "sha256": "c72f2e9b63db93ed7f1c0bb7f09db0b52a2b5a23efa33c98b2a6281ae7cd7f02",
+          "size": 4151
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
@@ -12561,8 +12581,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "1e91701bc1a7f890c1699b6c460faa8da451c60c4589821fee0f85677417ae39",
-          "size": 8872
+          "sha256": "5f97d80ea9f3568da51369717ef00aa4e3db220e28100564c4eb7e0488225c15",
+          "size": 9682
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -13324,13 +13344,13 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "80eef6cd72320d3f700b894ca0912df88a8bc5371ea482950a08c0473b5ad0a7",
-          "size": 20277
+          "sha256": "039a6e34af5544f891472e0173bcb667a2e5c8c5b8ba16f4eef3746d4ff4ee67",
+          "size": 20636
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "c0d63ad5c490ebd37a78ead6df9dc7b23adca7f2804dd2edc424d86d65e41a30",
-          "size": 5138
+          "sha256": "fc3918452b2f90e888ed44241cd2106a471585a5de937c7c548353828ad136df",
+          "size": 5271
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -13636,8 +13656,8 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_live_tools.py",
-          "sha256": "fab8faec5d1122a48f8e2e570225e3b0fb5a1a8fcb5984eb103177a66098422f",
-          "size": 10523
+          "sha256": "2cf7e53eb1a565f7efb44acda176988413035d20748a4c5359c50e86bfa67de5",
+          "size": 11495
         }
       ]
     },
@@ -13736,8 +13756,8 @@
       "expected_files": [
         {
           "path": "README.md",
-          "sha256": "6c73d0b9907824896dd3e6b7e54d5f5e5e7c14abac415e0d4889983e01f55047",
-          "size": 9291
+          "sha256": "ca7eea8bea3d96811093b2863d778a638f1c2cd77b9b324fe70b84113901b343",
+          "size": 9282
         }
       ]
     },
@@ -18278,8 +18298,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "80eef6cd72320d3f700b894ca0912df88a8bc5371ea482950a08c0473b5ad0a7",
-          "size": 20277
+          "sha256": "039a6e34af5544f891472e0173bcb667a2e5c8c5b8ba16f4eef3746d4ff4ee67",
+          "size": 20636
         }
       ],
       "required_tools": [
@@ -18963,8 +18983,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "c0d63ad5c490ebd37a78ead6df9dc7b23adca7f2804dd2edc424d86d65e41a30",
-          "size": 5138
+          "sha256": "fc3918452b2f90e888ed44241cd2106a471585a5de937c7c548353828ad136df",
+          "size": 5271
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -26063,8 +26083,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/island-from-a-picture.md",
-          "sha256": "f3defb5523cc625ae2ee25fde25e5e3cdca8725e6658b59edb81a4b7d6245754",
-          "size": 3424
+          "sha256": "c72f2e9b63db93ed7f1c0bb7f09db0b52a2b5a23efa33c98b2a6281ae7cd7f02",
+          "size": 4151
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
@@ -26148,8 +26168,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "1e91701bc1a7f890c1699b6c460faa8da451c60c4589821fee0f85677417ae39",
-          "size": 8872
+          "sha256": "5f97d80ea9f3568da51369717ef00aa4e3db220e28100564c4eb7e0488225c15",
+          "size": 9682
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -26777,13 +26797,13 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "80eef6cd72320d3f700b894ca0912df88a8bc5371ea482950a08c0473b5ad0a7",
-          "size": 20277
+          "sha256": "039a6e34af5544f891472e0173bcb667a2e5c8c5b8ba16f4eef3746d4ff4ee67",
+          "size": 20636
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "c0d63ad5c490ebd37a78ead6df9dc7b23adca7f2804dd2edc424d86d65e41a30",
-          "size": 5138
+          "sha256": "fc3918452b2f90e888ed44241cd2106a471585a5de937c7c548353828ad136df",
+          "size": 5271
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -31615,8 +31635,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/island-from-a-picture.md",
-          "sha256": "f3defb5523cc625ae2ee25fde25e5e3cdca8725e6658b59edb81a4b7d6245754",
-          "size": 3424
+          "sha256": "c72f2e9b63db93ed7f1c0bb7f09db0b52a2b5a23efa33c98b2a6281ae7cd7f02",
+          "size": 4151
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
@@ -31700,8 +31720,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "1e91701bc1a7f890c1699b6c460faa8da451c60c4589821fee0f85677417ae39",
-          "size": 8872
+          "sha256": "5f97d80ea9f3568da51369717ef00aa4e3db220e28100564c4eb7e0488225c15",
+          "size": 9682
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -32329,13 +32349,13 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "80eef6cd72320d3f700b894ca0912df88a8bc5371ea482950a08c0473b5ad0a7",
-          "size": 20277
+          "sha256": "039a6e34af5544f891472e0173bcb667a2e5c8c5b8ba16f4eef3746d4ff4ee67",
+          "size": 20636
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "c0d63ad5c490ebd37a78ead6df9dc7b23adca7f2804dd2edc424d86d65e41a30",
-          "size": 5138
+          "sha256": "fc3918452b2f90e888ed44241cd2106a471585a5de937c7c548353828ad136df",
+          "size": 5271
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -37167,8 +37187,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/island-from-a-picture.md",
-          "sha256": "f3defb5523cc625ae2ee25fde25e5e3cdca8725e6658b59edb81a4b7d6245754",
-          "size": 3424
+          "sha256": "c72f2e9b63db93ed7f1c0bb7f09db0b52a2b5a23efa33c98b2a6281ae7cd7f02",
+          "size": 4151
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
@@ -37252,8 +37272,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "1e91701bc1a7f890c1699b6c460faa8da451c60c4589821fee0f85677417ae39",
-          "size": 8872
+          "sha256": "5f97d80ea9f3568da51369717ef00aa4e3db220e28100564c4eb7e0488225c15",
+          "size": 9682
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -37881,13 +37901,13 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "80eef6cd72320d3f700b894ca0912df88a8bc5371ea482950a08c0473b5ad0a7",
-          "size": 20277
+          "sha256": "039a6e34af5544f891472e0173bcb667a2e5c8c5b8ba16f4eef3746d4ff4ee67",
+          "size": 20636
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "c0d63ad5c490ebd37a78ead6df9dc7b23adca7f2804dd2edc424d86d65e41a30",
-          "size": 5138
+          "sha256": "fc3918452b2f90e888ed44241cd2106a471585a5de937c7c548353828ad136df",
+          "size": 5271
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
