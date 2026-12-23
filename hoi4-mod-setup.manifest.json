@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "7a299568d369059d8228e7e97d5ace6ee47175fd",
+  "generated_for_revision": "2059e3c35578f1a6f29ba8a04096f82f3416e5dc",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -13043,8 +13043,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
-          "sha256": "d875d77072d5e53379b02a9c8f0fb5823810859b4e2912f520e78d61ee7a0c0b",
-          "size": 1567
+          "sha256": "cefdc0541bba27672b9566ea417788e28a6bdd451e8edb42011d025bd1351104",
+          "size": 1448
         }
       ],
       "shared_coding_environments": [
@@ -15017,8 +15017,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
-          "sha256": "d875d77072d5e53379b02a9c8f0fb5823810859b4e2912f520e78d61ee7a0c0b",
-          "size": 1567
+          "sha256": "cefdc0541bba27672b9566ea417788e28a6bdd451e8edb42011d025bd1351104",
+          "size": 1448
         }
       ]
     },
@@ -26520,8 +26520,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
-          "sha256": "d875d77072d5e53379b02a9c8f0fb5823810859b4e2912f520e78d61ee7a0c0b",
-          "size": 1567
+          "sha256": "cefdc0541bba27672b9566ea417788e28a6bdd451e8edb42011d025bd1351104",
+          "size": 1448
         }
       ]
     },
@@ -32072,8 +32072,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
-          "sha256": "d875d77072d5e53379b02a9c8f0fb5823810859b4e2912f520e78d61ee7a0c0b",
-          "size": 1567
+          "sha256": "cefdc0541bba27672b9566ea417788e28a6bdd451e8edb42011d025bd1351104",
+          "size": 1448
         }
       ]
     },
@@ -37624,8 +37624,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
-          "sha256": "d875d77072d5e53379b02a9c8f0fb5823810859b4e2912f520e78d61ee7a0c0b",
-          "size": 1567
+          "sha256": "cefdc0541bba27672b9566ea417788e28a6bdd451e8edb42011d025bd1351104",
+          "size": 1448
         }
       ]
     },
