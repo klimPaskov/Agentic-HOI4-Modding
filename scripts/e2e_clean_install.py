@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from refresh_mcp_package_pin import ROUTE_CONTRACT  # noqa: E402
+from refresh_mcp_package_pin import missing_routes  # noqa: E402
 
 MOD_DESCRIPTOR = 'name="E2E Mod"\nversion="1.0"\nsupported_version="1.*"\n'
 # docs/manual-setup.md, "Claude Code", steps 3 and 4.
@@ -184,8 +184,9 @@ def focus_example(package: Path) -> dict:
 
 def mod_task(server: Server, mod: Path, package: Path) -> None:
     listed = sorted(tool["name"] for tool in server.request("tools/list", {})["tools"])
-    if listed != list(ROUTE_CONTRACT):
-        raise Failed(f"tools/list differs from the pinned contract: missing {set(ROUTE_CONTRACT) - set(listed)}, extra {set(listed) - set(ROUTE_CONTRACT)}")
+    missing = missing_routes(listed)
+    if missing:
+        raise Failed(f"tools/list lacks routes the kit relies on: {missing}")
     print(f"   tools/list: {len(listed)} tools")
     server.call("hoi4.mod_health", {})
 

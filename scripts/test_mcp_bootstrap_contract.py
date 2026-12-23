@@ -330,9 +330,10 @@ class McpBootstrapContractTests(unittest.TestCase):
             return [sys.executable, "-I", "-c", script]
 
         pin.check_routes(server(pin.REQUIRED_TOOLS, pin.ROUTE_CONTRACT))
+        pin.check_routes(server(pin.REQUIRED_TOOLS, (*pin.ROUTE_CONTRACT, "hoi4.new_tool")))  # a new tool never stops a pin
         with self.assertRaisesRegex(ValueError, "core profile"):
             pin.check_routes(server(pin.ROUTE_CONTRACT, pin.ROUTE_CONTRACT))
-        with self.assertRaisesRegex(ValueError, "missing"):
+        with self.assertRaisesRegex(ValueError, "lacks routes"):
             pin.check_routes(server(pin.REQUIRED_TOOLS, pin.ROUTE_CONTRACT[:-1]))
         with self.assertRaisesRegex(ValueError, "no tools/list"):
             pin.list_routes([sys.executable, "-I", "-c", "pass"], None)
