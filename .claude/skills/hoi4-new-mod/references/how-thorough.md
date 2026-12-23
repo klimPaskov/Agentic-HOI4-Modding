@@ -39,6 +39,8 @@ The user watches and takes part. Two things count: the first playable version co
 
 **Then one piece at a time, in the order the user picks.** Suggest this one: the country's own window with its mechanic (mockup picture, the user's changes, then the working window of `hoi4-scripted-gui/references/own-window.md`), the history with its first event, named divisions and ships, own equipment with pictures. Each piece is one phase: finished, checked and shown before the next one starts.
 
+The window is the piece people remember, so make it a real one: about 600 by 450 pixels or larger, opened by a button, with a painted scene or the leader in it, the values of the mechanic, and three actions that each show their cost and their effect. A strip with one bar and two buttons is not this piece. The mockup is a generated picture that the user sees and changes before any window file is written.
+
 **What the user sees.** After every step a picture that looks like the game, made without starting it:
 
 | Piece | Call |
