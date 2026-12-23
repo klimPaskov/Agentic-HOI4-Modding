@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "eff2a30111743484b1d07ecb2a2317419636b3c8",
+  "generated_for_revision": "24a7bfca6d4124bd426da8d14563b3c62c4256c3",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -273,8 +273,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "da42e610f0c8eb325183a66fbbf159808b38027bd22cce38ae98ead995d8b5ad",
-          "size": 98606
+          "sha256": "359b02366b2a445b7cf56c43f0ed58761dcef0b6ddcad77f84494a814fca8c14",
+          "size": 100241
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -883,8 +883,8 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "8bfd1c303e08df8c655107736caa40afe5342a9b9ce59291addfd04d502a1945",
-          "size": 53388
+          "sha256": "d51fa7f0018a08a098aa2bff2020e111defbc2079e37a89abe4b224f52dc7498",
+          "size": 54432
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
