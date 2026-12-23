@@ -2,7 +2,7 @@
 
 Research results for this area of the kit, with their stage. Not loaded at session start: `learn.py findings <topic>` retrieves them. Written through `python .tools/learn/learn.py --area install`, edited by id, never by hand.
 
-Budget: 1894/8000 characters
+Budget: 1822/8000 characters
 
 - [F-001] A scripted clean install from an empty mod catches faults component tests miss. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: tested-and-verified, source: https://github.com/hoopsmc/Agentic-HOI4-Modding/pull/245, evidence: Found two blockers. Runs on Ubuntu and macOS. Proof: https://github.com/hoopsmc/Agentic-HOI4-Modding/pull/245)
 - [F-002] Install the package into a scratch mod and run what it installs. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: approved, source: https://github.com/hoopsmc/Agentic-HOI4-Modding/pull/256, evidence: A script nothing installed broke new mods with green CI. Pending https://github.com/hoopsmc/Agentic-HOI4-Modding/pull/256)

@@ -2,7 +2,7 @@
 
 Research results for this area of the kit, with their stage. Not loaded at session start: `learn.py findings <topic>` retrieves them. Written through `python .tools/learn/learn.py --area learning`, edited by id, never by hand.
 
-Budget: 4117/8000 characters
+Budget: 4045/8000 characters
 
 - [F-001] Small capped memory stores with a visible budget line. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: tested-and-verified, source: https://github.com/NousResearch/hermes-agent, evidence: Caps and refusal tested in `test_learn.py`. Proof: https://github.com/hoopsmc/Agentic-HOI4-Modding/pull/243)
 - [F-002] Edit memory by id, never rewrite the whole file. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: tested-and-verified, source: https://arxiv.org/abs/2510.04618, evidence: Context collapse avoided. patch, supersede, archive, revert by id. Proof: https://github.com/hoopsmc/Agentic-HOI4-Modding/pull/243)

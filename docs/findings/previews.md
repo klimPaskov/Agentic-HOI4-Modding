@@ -2,7 +2,7 @@
 
 Research results for this area of the kit, with their stage. Not loaded at session start: `learn.py findings <topic>` retrieves them. Written through `python .tools/learn/learn.py --area previews`, edited by id, never by hand.
 
-Budget: 2207/8000 characters
+Budget: 2144/8000 characters
 
 - [F-001] Open self-critique ("does this look good?") approves its own faults. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: rejected, source: self-refinement literature, evidence: A proof agent passed a wireframe with 8 faults)
 - [F-002] Check a picture against yes/no intent items written before looking, with a round cap. (origin: agent, date: 2026-12-04, last: 2026-12-04, kind: finding, skill: -, used: 0, contradicted: 0, status: active, stage: approved, source: https://github.com/hoopsmc/Agentic-HOI4-Modding/pull/248, evidence: 24 unit tests, proof run. Pending https://github.com/hoopsmc/Agentic-HOI4-Modding/pull/248)
