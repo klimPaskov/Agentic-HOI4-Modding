@@ -20,7 +20,7 @@ Tripo's [Agentic Canvas](https://studio.tripo3d.ai/canvas) chains Tripo's tools 
 | `large_creature` with empty hands | Rigged unit | 50 with free clips, up to 170 with the unit's own made clips | 65, up to 185 |
 | `winged_quadruped`, `quadruped`, `mount_with_rider` (the mount) | Plain model | 30 | 45 |
 | `tank` | Static model | 65 to 130 | read each node before you run it |
-| `artillery`, `plane`, `ship`, `building`, `landmark` | Static model | 20 to 120 (Smart Mesh is free while a trial lasts) | read each node before you run it |
+| `artillery`, `plane`, `ship`, `building`, `landmark` | Static model | 45 to 110 | read each node before you run it |
 
 Every unit type of a mod has its own animations: a free clip another unit of the mod already holds in the mod's claims (`tripo/anim_claims.py`) is out, and the unit gets its own made clip for that state, 20 credits each on the page and on the Canvas. Make an armed unit's weapon on the page, as the card's step 2 does, and the body and rig on the Canvas: that saves 15 credits against a weapon node on the Canvas.
 
@@ -62,8 +62,8 @@ Then the workflow of the type:
 
 **Static model** (a tank, plane, ship, building or landmark):
 
-3. **Smart Mesh** from the picture: Triangle, the card's polycount. Read the price on the node before you run it. It makes variants: pick the cleanest as the card's step 2 says.
-4. **Texture Generation** on that variant: PBR on, 2K. Read the price first, and write the ledger line before any Texture click. On the Model page the bottom bar's **Texture 20** starts the paid texture at the first click, with no settings dialog.
+3. **HD Model**, H3.5, from the picture: the card's polycount, texture and PBR on (4K for a gun, plane or ship, 2K for a building). It comes textured, so no Texture step follows. Read the price on the node before you run it (45 at 2K, 55 at 4K on the page). For a tank use the page and the card's three views instead.
+4. If the model is wrong, use its free retries before you pay again, and look for the cause in the picture first: small clutter, water, a wide patch of ground and blurred propellers come out melted.
 5. **Export**: GLB, 2K, as `<job folder>/inbox/<asset_slug>.glb`, next to the job file `new_job.py` wrote. Then the card's step 9.
 
 ## Save it, share it, reuse it

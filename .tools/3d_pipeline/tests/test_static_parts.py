@@ -218,6 +218,7 @@ def track_loop(length, height, thick, width, x0=1.5, segments=24):
 
 class TrackRuns(unittest.TestCase):
     def test_a_loop_is_a_track_run_and_a_band_with_its_bogies_is_not(self) -> None:
+        import static_model
         from lib import static_kinds as sk
 
         loop = track_loop(6.0, 1.0, 0.08, 0.5)
@@ -262,7 +263,20 @@ class PartsGlb(unittest.TestCase):
 
 
 class RunningGear(unittest.TestCase):
+    def test_a_raise_for_detail_keeps_the_kinds_rules(self) -> None:
+        import static_model
+        from lib import static_kinds as sk
+
+        plane = sk.kind_contract("plane")
+        contract, extra = static_model.job_contract({"model_kind": "plane", "detail_triangles": 7300})
+        self.assertEqual(extra, 0)
+        self.assertEqual(contract["triangle_budget"]["value"], plane["triangle_budget"]["value"] + 7300)
+        self.assertEqual(contract["rules"]["propeller"], plane["rules"]["propeller"])
+        with self.assertRaises(ValueError):
+            sk.with_detail(sk.kind_contract("building"), 100)
+
     def test_a_raise_for_the_running_gear_widens_the_budget_and_always_warns(self) -> None:
+        import static_model
         from lib import static_kinds as sk
 
         vehicle = sk.kind_contract("vehicle")
@@ -277,8 +291,12 @@ class RunningGear(unittest.TestCase):
             sk.with_running_gear(vehicle, -5)
 
     def test_a_living_flyer_may_raise_the_plane_budget_and_a_tank_field_does_not(self) -> None:
+        import static_model
         from lib import static_kinds as sk
         from tripo import static_model
+
+        import static_model
+        from lib import static_kinds as sk
 
         plane = sk.kind_contract("plane")["triangle_budget"]["value"]
         contract, extra = static_model.job_contract({"model_kind": "plane", "creature_triangles": 8600})

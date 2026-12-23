@@ -9,6 +9,7 @@
     "text_to_motion": {"credits": 20, "what": "Animate, text to motion, one clip up to 5 seconds, prompt under 266 characters"},
     "multiview_images": {"credits": 10, "what": "Image tool, the picture, Multiview Image: Tripo draws its front, left, back and right views (on the MCP: tripo_generate_multiview_images). The price is an assumption until the button is read"},
     "hd_static": {"credits": 55, "what": "Model, HD Model, the multi-image upload tab (up to 10 pictures): your own picture first, then the generated left, back and right views. H3.5, Geometry & Texture: Ultra Mesh Quality off, Texture on 4K, Remove Lighting on, PBR on, Polycount the preset names, Generate in Parts off. The website reads 55 for this (70 with Ultra Mesh on), December 2026"},
+    "hd_picture": {"credits": 55, "what": "Model, HD Model, one picture. H3.5, Geometry & Texture: Ultra Mesh Quality off, Texture on 4K, Remove Lighting on, PBR on, Polycount as on the card, Generate in Parts off. 2K texture reads 45. Three free full retries per model (read on the button, December 2026)"},
     "smart_mesh": {"credits": 100, "what": "Smart Mesh, 4 variants, Triangle, at the polycount the preset names. A Smart Mesh trial makes it free while the button shows Trial"},
     "smart_mesh_texture": {"credits": 20, "what": "Texture on the chosen Smart Mesh variant, from the bottom bar. The Texture page at 2K reads 10"},
     "export": {"credits": 0, "what": "Export, GLB, 2K"}
@@ -24,6 +25,7 @@
     "export_model": "Export of the plain textured model, no rig (card step 5)",
     "multiview_images": "The left, back and right views of the picture, drawn by Tripo (card step 1)",
     "hd_static": "The HD Model (H3.5) from the picture and its three views at the preset's polycount, textured with PBR, one model (card step 2)",
+    "hd_picture": "The HD Model (H3.5) of the picture at the polycount on the card, textured with PBR, with three free retries (card step 2)",
     "smart_mesh": "Smart Mesh of the picture, 4 variants at the preset's polycount, pick the cleanest (card step 2)",
     "smart_mesh_texture": "Texture on the picked Smart Mesh variant (card step 2)"
   },
@@ -314,7 +316,10 @@
       "for": "Towed field guns and howitzers on a two-wheeled carriage with trail legs. The crew is not part of the model: vanilla's artillery entities attach their soldiers beside the gun.",
       "route": "static",
       "model_kind": "artillery",
-      "job": {},
+      "polycount": 10000,
+      "polycount_reason": "a field gun and a bomber came out clean at 10,000 on the first press (December 2026)",
+      "job": {"detail_triangles": 7300, "texture_size": 1024},
+      "job_reason": "detail_triangles 7300 keeps the 10,000-triangle model nearly whole: taken down to vanilla's budget a field gun lost the spokes of its wheels and the edge of its trails (December 2026). Lower it for a unit that fills the map. texture_size 1024: sharper in close-up than 512.",
       "asks": ["size_reference"],
       "asks_reason": "size_reference: the vanilla towed gun to size the model to (ENG_artillery for a heavy howitzer, artillery for a light field gun). Left out, the model is sized to the median of the two.",
       "picture": {
@@ -326,9 +331,9 @@
           "Before any paid step, check the picture against the photos: barrel length and muzzle brake, recoil cylinders, shield or none, wheel type, trail legs."
         ]
       },
-      "tripo_steps": ["picture", "smart_mesh", "smart_mesh_texture", "export_model"],
+      "tripo_steps": ["picture", "hd_picture", "export_model"],
       "checks": ["static_model", "check_unit_files", "static_sheets", "review"],
-      "expected_credits": [20, 120],
+      "expected_credits": [45, 110],
       "cap": 150,
       "canvas": "static_model",
       "effects": [],
@@ -340,15 +345,18 @@
       "for": "Propeller planes and other aircraft.",
       "route": "static",
       "model_kind": "plane",
-      "job": {},
+      "polycount": 10000,
+      "polycount_reason": "a field gun and a bomber came out clean at 10,000 on the first press (December 2026)",
+      "job": {"detail_triangles": 7300, "texture_size": 1024},
+      "job_reason": "detail_triangles 7300 keeps the 10,000-triangle model nearly whole: taken down to vanilla's budget a field gun lost the spokes of its wheels and the edge of its trails (December 2026). Lower it for a unit that fills the map. texture_size 1024: sharper in close-up than 512.",
       "asks": [],
       "picture": {
         "pose": "Three-quarter front view from slightly above, wings level, the whole plane in frame, plain light grey background, even soft lighting with no cast shadows.",
-        "rules": ["Made from real reference photos of the aircraft (public-domain or openly licensed) when it is a real aircraft."]
+        "rules": ["Made from real reference photos of the aircraft (public-domain or openly licensed) when it is a real aircraft.", "Every propeller stands still with the same number of whole blades, evenly spaced, and no blur or ghost of a turning blade: Tripo copies an uneven propeller as it is drawn.", "Cockpit glass reads as dark panes in a clear frame."]
       },
-      "tripo_steps": ["picture", "smart_mesh", "smart_mesh_texture", "export_model"],
+      "tripo_steps": ["picture", "hd_picture", "export_model"],
       "checks": ["static_model", "check_unit_files", "static_sheets", "review"],
-      "expected_credits": [20, 120],
+      "expected_credits": [45, 110],
       "cap": 150,
       "canvas": "static_model",
       "effects": ["plane_crash"],
@@ -359,15 +367,17 @@
       "for": "Ships and other hulls.",
       "route": "static",
       "model_kind": "ship",
-      "job": {},
+      "polycount": 10000,
+      "polycount_reason": "a destroyer kept its guns, torpedo tubes and mast at 10,000 (December 2026), and the kit's ship budget holds it whole",
+      "job": {"texture_size": 2048},
       "asks": [],
       "picture": {
-        "pose": "Side three-quarter view from slightly above, the whole hull in frame including the waterline, no water, plain light grey background, even soft lighting with no cast shadows.",
+        "pose": "Side three-quarter view from slightly above, the whole hull in frame including the waterline, no water, a light or mid grey hull rather than a dark one, plain light grey background, even soft lighting with no cast shadows.",
         "rules": ["Made from real reference photos of the ship or its class when it is a real ship."]
       },
-      "tripo_steps": ["picture", "smart_mesh", "smart_mesh_texture", "export_model"],
+      "tripo_steps": ["picture", "hd_picture", "export_model"],
       "checks": ["static_model", "check_unit_files", "static_sheets", "review"],
-      "expected_credits": [20, 120],
+      "expected_credits": [45, 110],
       "cap": 150,
       "canvas": "static_model",
       "effects": ["ship_death"],
@@ -378,6 +388,8 @@
       "for": "Buildings on the map.",
       "route": "static",
       "model_kind": "building",
+      "polycount": 6000,
+      "polycount_reason": "four buildings came out clean at 6,000 on the first press (December 2026)",
       "job": {},
       "asks": [],
       "picture": {
@@ -390,9 +402,9 @@
           "Closed walls and roofs: no open wall shells or loose roof slabs."
         ]
       },
-      "tripo_steps": ["picture", "smart_mesh", "smart_mesh_texture", "export_model"],
+      "tripo_steps": ["picture", "hd_picture", "export_model"],
       "checks": ["static_model", "check_unit_files", "static_sheets", "review"],
-      "expected_credits": [20, 120],
+      "expected_credits": [45, 110],
       "cap": 150,
       "canvas": "static_model",
       "effects": ["building_destroyed"],
@@ -415,9 +427,9 @@
           "Made from real reference photos when it is a real place."
         ]
       },
-      "tripo_steps": ["picture", "smart_mesh", "smart_mesh_texture", "export_model"],
+      "tripo_steps": ["picture", "hd_picture", "export_model"],
       "checks": ["static_model", "check_unit_files", "static_sheets", "review"],
-      "expected_credits": [20, 120],
+      "expected_credits": [45, 110],
       "cap": 150,
       "canvas": "static_model",
       "effects": ["building_destroyed"],

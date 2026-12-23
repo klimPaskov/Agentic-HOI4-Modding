@@ -317,7 +317,7 @@ def clip_table(preset: Dict[str, Any], held: Optional[Dict[str, str]] = None) ->
 
 
 def polycount(preset: Dict[str, Any], *, config: Path = CONFIG) -> Dict[str, str]:
-    """A static model's Smart Mesh polycount: the preset's own, with its reason, else the kind's vanilla triangle budget."""
+    """A static model's polycount in Tripo: the preset's own, with its reason, else the kind's vanilla triangle budget."""
 
     if preset.get("polycount"):
         return {"<polycount>": f"{preset['polycount']:,}", "<polycount reason>": preset.get("polycount_reason", "")}

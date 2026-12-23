@@ -53,6 +53,23 @@ def kind_contract(kind: str, path: Optional[Path] = None) -> dict:
     return kinds[kind]
 
 
+DETAIL_KINDS = ("artillery", "plane", "vehicle")
+
+
+def with_detail(contract: dict, extra: int) -> dict:
+    """The contract with its triangle budget raised by `extra` (a job's `detail_triangles`) for a gun, plane or tank whose
+    source model carries more shape than vanilla's budget holds: a field gun of 10,000 triangles taken to vanilla's 2,669
+    lost the spokes of its wheels and the edge of its trails. Every other rule of the kind stays, a plane's propeller too.
+    STATIC-TRIANGLES-RAISED warns, as for `with_running_gear`."""
+
+    if not extra:
+        return contract
+    if extra < 0 or contract["kind"] not in DETAIL_KINDS:
+        raise ValueError(f"detail_triangles is a positive raise for {', '.join(DETAIL_KINDS)}, not {extra!r} for a {contract['kind']}")
+    budget = contract["triangle_budget"]
+    return {**contract, "triangle_budget": {**budget, "value": budget["value"] + int(extra), "detail": int(extra), "vanilla": budget.get("vanilla", budget["value"])}}
+
+
 def with_running_gear(contract: dict, extra: int) -> dict:
     """The contract with its triangle budget raised by `extra` for a tracked vehicle's running gear (tracks, bogies and
     wheels), which a detailed model made in parts cannot fit into vanilla's budget without crumpling, or for a living
@@ -315,12 +332,17 @@ def _slice_widths(points: np.ndarray, along: int, across: int, edges: np.ndarray
     return widths
 
 
+SHIP_TIP_SHARE = 0.04  # of the hull's length at either end: where the bow is told from the stern
+
+
 def facing_quarter_turns(points: np.ndarray, kind: str, rule: Optional[dict] = None) -> int:
     """How many quarter turns about z (counter-clockwise seen from above) put the model's front toward -y.
 
     - vehicle: the long horizontal axis is the hull; the front is the end the turret (`turret_cut` with `rule`, the
       contract's turret rule) reaches further past its own middle: the barrel.
-    - ship: the long horizontal axis is the hull; the bow is the end whose last 15 % is narrower (stern wider).
+    - ship: the long horizontal axis is the hull; the bow is the end whose last 4 % is narrower (a
+      stern is cut square). Over a longer stretch a bow gun or a stern mast decides instead: the last 15 % by width times
+      height turned 6 of 29 vanilla ships round, this turns 2.
     - plane: the long horizontal axis is the wingspan, so the fuselage runs across it; the nose is the end
       nearer the wing (the slab of greatest span), as on every single-engine fighter.
     - artillery: the long horizontal axis runs from the muzzle to the trail; the front is the end whose last 15 %
@@ -347,10 +369,10 @@ def facing_quarter_turns(points: np.ndarray, kind: str, rule: Optional[dict] = N
         middle = float(np.median(top[:, along]))
         front_is_low = (middle - top[:, along].min()) > (top[:, along].max() - middle)
     elif kind == "ship":
-        length = np.ptp(points[:, along])
-        low_end = points[points[:, along] < points[:, along].min() + 0.15 * length]
-        high_end = points[points[:, along] > points[:, along].max() - 0.15 * length]
-        front_is_low = _extent(low_end, across) * _extent(low_end, 2) < _extent(high_end, across) * _extent(high_end, 2)
+        low, high = float(points[:, along].min()), float(points[:, along].max())
+        tip = SHIP_TIP_SHARE * (high - low)
+        low_width, high_width = _slice_widths(points, along, across, np.array([low, low + tip, high - tip, high + 1e-9]))[[0, 2]]
+        front_is_low = low_width < high_width
     else:
         edges = np.linspace(points[:, along].min(), points[:, along].max(), 41)
         widths = _slice_widths(points, along, across, edges)
@@ -863,6 +885,82 @@ def gun_wheels(points: np.ndarray, triangles: np.ndarray, rule: dict) -> List[di
         on_side = [w for w in found if np.sign(w["centre"][0] - middle) == side]
         if on_side:
             wheels.append(max(on_side, key=lambda w: w["radius"]))
+    return wheels if len(wheels) == 2 else fused_gun_wheels(points, triangles) or wheels
+
+
+FUSED_SLAB_SHARE = 0.15  # of the half-width: the outer slab a fused wheel's outline is read from
+FUSED_RIM = (0.86, 1.04)  # the tyre lies between these shares of the radius
+FUSED_GAP = 0.05  # of the radius: how far a wheel cut off one skin stands clear of the carriage
+FUSED_SECTORS = 11  # of twelve round the axle: how many the outer slab's tyre must reach
+
+
+def _sectors(points: np.ndarray, centre: np.ndarray, radius: float) -> int:
+    """How many of the twelve sectors round the axle (side view) hold a point on the tyre."""
+
+    offset = points[:, 1:] - centre[1:]
+    radial = np.linalg.norm(offset, axis=1)
+    rim = offset[(radial > FUSED_RIM[0] * radius) & (radial < FUSED_RIM[1] * radius)]
+    return len(set(((np.arctan2(rim[:, 1], rim[:, 0]) + np.pi) / (2 * np.pi) * 12).astype(int) % 12))
+
+
+def _pieces(count: int, triangles: np.ndarray) -> np.ndarray:
+    """Per vertex the number of its index-connected piece."""
+
+    label = np.arange(count)
+    while True:
+        low = label[triangles].min(axis=1)
+        new = label.copy()
+        for k in range(3):
+            np.minimum.at(new, triangles[:, k], low)
+        new = new[new]
+        if (new == label).all():
+            return np.unique(label, return_inverse=True)[1]
+        label = new
+
+
+def fused_gun_wheels(points: np.ndarray, triangles: np.ndarray) -> List[dict]:
+    """The two road wheels of a gun made as one closed skin (an HD model), or an empty list. On each outer side the slab's
+    pieces along the gun are tried as a circle standing on the ground (a trail's spade or a shield can reach as far out).
+    The tyre's depth is how far its free top reaches in. The wheel is every vertex inside that drum, so its faces come off
+    along the tyre's inner edge, where the axle and the carriage meet it."""
+
+    points = np.asarray(points, dtype=float)
+    low, high = points.min(axis=0), points.max(axis=0)
+    middle, half, floor, run = (low[0] + high[0]) / 2, (high[0] - low[0]) / 2, low[2], high[1] - low[1]
+    wheels = []
+    for side in (1.0, -1.0):
+        out = side * (points[:, 0] - middle)
+        slab = points[out > half * (1 - FUSED_SLAB_SHARE)]
+        along = np.sort(slab[:, 1])
+        cuts = [-np.inf, *((along[1:] + along[:-1]) / 2)[np.diff(along) > 0.02 * run], np.inf]
+        best = None
+        for start, stop in zip(cuts, cuts[1:]):
+            piece = slab[(slab[:, 1] > start) & (slab[:, 1] <= stop)]
+            if len(piece) < 24 or np.ptp(piece[:, 1]) < 0.08 * run:
+                continue
+            radius = float(np.ptp(piece[:, 1]) / 2)
+            centre = np.array([0.0, piece[:, 1].min() + radius, floor + radius])
+            reached = _sectors(piece, centre, radius)
+            if reached >= FUSED_SECTORS and (best is None or reached > best[0]):
+                best = (reached, centre, radius)
+        if best is None:
+            return []
+        _reached, centre, radius = best
+        radial = np.linalg.norm(points[:, 1:] - centre[1:], axis=1)
+        top = out[(radial > FUSED_RIM[0] * radius) & (radial < FUSED_RIM[1] * radius) & (points[:, 2] > centre[2] + 0.3 * radius) & (out > 0.35 * half)]
+        depths = np.sort(top)[::-1]
+        breaks = np.nonzero((-np.diff(depths) > 0.08 * half) & (depths[:-1] < half * 0.96))[0]  # a tyre of two bare rings has a gap in itself
+        inner = float(depths[breaks[0]]) if len(breaks) else float(np.percentile(top, 4))
+        mask = (radial < FUSED_RIM[1] * radius) & (out >= inner - 2e-3 * run)
+        # once the wheel is cut off (static_model_blender) it is a piece of its own: then only that piece, not the axle's cap beside it
+        faces = np.asarray(triangles, dtype=np.int64)
+        label = _pieces(len(points), faces)
+        outside = np.zeros(label.max() + 1, dtype=bool)
+        outside[label[~mask]] = True
+        whole = mask & ~outside[label]
+        vertices = np.nonzero(whole if whole.sum() >= 0.5 * mask.sum() else mask)[0]
+        centre[0] = middle + side * (inner + half) / 2
+        wheels.append({"centre": centre, "radius": radius, "vertices": vertices, "inner": middle + side * inner, "fused": True})
     return wheels
 
 
@@ -1499,6 +1597,7 @@ def _surface_points(points: np.ndarray, triangles: np.ndarray, per_triangle: int
 ROPE_WIDTH = 0.005    # a face no wider than this is part of a thin strand (a rope tube)
 STRAND_SPAN = 0.08    # a strand with a smaller box diagonal is a fitting, not a rope
 LOOSE_OUTSIDE = 0.04  # a strand that swings this far outside the outline of everything else
+LOOSE_TOUCH = 0.006   # a small fitting this near to a piece that is kept hangs on it
 LOOSE_BOW = 0.01      # and bends this far off its own straight axis holds nothing: a loose loop
 WEB_LENGTH = 0.25     # a face of a rope at least this long
 WEB_WIDTH = 5.0       # and this many times wider than the rope's other faces
@@ -1579,7 +1678,8 @@ def rigging_defects(points: np.ndarray, triangles: np.ndarray) -> Tuple[List[int
     The points are z-up.
 
     The ship's outline is the convex outline of everything but its strands and any small fitting that floats wholly outside
-    the box of the larger pieces (hull, spars, sails): that fitting is cut too, with the loops. A loose loop is a strand of thin faces that swings out past the
+    the box of the larger pieces (hull, spars, sails): that fitting is cut too, with the loops,
+    unless it touches a piece that stays (an oar's blade on its shaft). A loose loop is a strand of thin faces that swings out past the
     outline and is bent: rigging that holds something runs within that outline (stays, shrouds, taut sheets) or straight to its end
     (a bowsprit stay, a yard). A slack bight is a loose loop too, inside the outline or out: a single rope (no side
     branch) that leaves the line between its own ends in a deep curve, hangs below it, and bows through free air. A web is one very long, much wider face stretched between a rope's strands in free air (a
@@ -1632,6 +1732,23 @@ def rigging_defects(points: np.ndarray, triangles: np.ndarray) -> Tuple[List[int
             own = points[np.unique(triangles[faces])]
             if len(faces) and bool(np.any(np.all(own < low, axis=0) | np.all(own > high, axis=0))):
                 floating[faces] = True
+        # what touches a kept piece hangs on it, piece by piece out from the hull: an oar's blade on its shaft
+        waiting = [int(k) for k in np.unique(pieces[floating])]
+        spacing = LOOSE_TOUCH * size
+        kept = _grid_points(points, triangles[~floating], spacing) if waiting else np.zeros((0, 3))
+        while waiting and len(kept):
+            held = []
+            for k in waiting:
+                own = _grid_points(points, triangles[pieces == k], spacing)
+                near = kept[np.all((kept >= own.min(axis=0) - spacing) & (kept <= own.max(axis=0) + spacing), axis=1)]
+                if len(near) and any(float(np.min(np.linalg.norm(near - q, axis=1))) <= spacing for q in own):
+                    held.append((k, own))
+            if not held:
+                break
+            for k, own in held:
+                floating[pieces == k] = False
+                waiting.remove(k)
+            kept = np.vstack([own for _k, own in held])
     loops.extend(np.flatnonzero(floating).tolist())
     rest = points[np.unique(triangles[~in_strand & ~floating])]
     if strands and len(rest):
@@ -2230,6 +2347,10 @@ def kind_findings(mesh_path: Path, contract: dict, anims: Sequence[Path] = ()) -
         findings.append(("STATIC-TRIANGLES-RAISED", "warning",
                          f"{triangles} triangles against a budget raised by {contract['triangle_budget']['running_gear']} for the {'creature' if kind == 'plane' else 'running gear'}; "
                          f"the most detailed vanilla {kind} has {vanilla}. Ask the user before shipping a model over vanilla's budget"))
+    elif contract["triangle_budget"].get("detail"):
+        findings.append(("STATIC-TRIANGLES-RAISED", "warning",
+                         f"{triangles} triangles against a budget raised by {contract['triangle_budget']['detail']} for detail; the most detailed vanilla {kind} has "
+                         f"{contract['triangle_budget']['vanilla']}. Fine for a unit a few divisions use, too much for one that fills the map"))
     findings += _structure(summary, contract)
     findings += _surface_findings(mesh_path, mesh, visible, kind)
     if contract.get("rigid") and mesh.skinned:
@@ -2780,11 +2901,12 @@ def recoil_seam_masks(rest: np.ndarray, moving_triangles: np.ndarray, base_trian
     breech, radius = float(along.min()), float(np.percentile(radial, 99))
     margin = RECOIL_SEAM_MARGIN * length
     middle = lambda edges: (rest[edges[:, 0]] + rest[edges[:, 1]]) / 2 if len(edges) else np.zeros((0, 3))
-    m, b = middle(moving_edges), middle(base_edges)
-    m_along = (m - centre) @ axis
+    b = middle(base_edges)
     b_along = (b - centre) @ axis
     b_radial = np.linalg.norm(b - centre - np.outer(b_along, axis), axis=1)
-    return (m_along <= breech + slide + margin,
+    # (a barrel edge counts from its end nearer the breech: an HD barrel's edges run up to a third of its length)
+    m_low = np.minimum((rest[moving_edges[:, 0]] - centre) @ axis, (rest[moving_edges[:, 1]] - centre) @ axis)
+    return (m_low <= breech + slide + margin,
             (b_along >= breech - slide - margin) & (b_along <= breech + margin) & (b_radial <= BARREL_REACH * radius + margin))
 
 

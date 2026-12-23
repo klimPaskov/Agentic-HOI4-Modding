@@ -52,11 +52,11 @@ Each kind of model has a preset in `.tools/3d_pipeline/config/tripo_presets.json
 | `quadruped` | four-legged bodies without wings or a rider | a plain model the kit rigs |
 | `rider` | the person on a mount | Tripo rig and clips, seated by the kit |
 | `tank` | tanks and armoured cars | static, HD Model H3.5 from the picture and three generated views, at the preset's polycount |
-| `artillery` | towed field guns and howitzers | static, Smart Mesh |
-| `plane` | aircraft | static, Smart Mesh |
-| `ship` | ships | static, Smart Mesh |
-| `building` | buildings on the map | static, Smart Mesh |
-| `landmark` | landmarks | static, Smart Mesh |
+| `artillery` | towed field guns and howitzers | static, HD Model H3.5 from the picture |
+| `plane` | aircraft | static, HD Model H3.5 from the picture |
+| `ship` | ships | static, HD Model H3.5 from the picture |
+| `building` | buildings on the map | static, HD Model H3.5 from the picture |
+| `landmark` | landmarks | static, HD Model H3.5 from the picture |
 
 ### Military units: one preset per kind
 
@@ -150,7 +150,7 @@ Tripo prices its steps in credits. These were read from the app on a Pro plan in
 | Step | Credits |
 | --- | --- |
 | 3D-ready picture in Tripo's image tool (Nano Banana 2) | free within the monthly quota (100 on Pro) |
-| Model from one picture | 30 |
+| Model from one picture | 30 with H3.1, 45 with H3.5 at 2K, 55 with H3.5 at 4K |
 | Auto-rig | 20 |
 | Smart Mesh, four untextured variants in one press | 100 |
 | Texture on a Smart Mesh variant | 10 on the Texture page at 2K, 20 at 4K or from the bottom bar |
@@ -164,7 +164,7 @@ Tripo prices its steps in credits. These were read from the app on a Pro plan in
 | --- | --- | --- |
 | Unarmed foot unit where presets fit every role | picture, model, rig, presets | 50 |
 | Unarmed foot unit with one made attack (the zombie) | picture, model, rig, presets, one text-to-motion clip | 70 |
-| Static model (building, landmark, ship hull) | model | 30 |
+| Static model (gun, plane, ship, building, landmark) | model with H3.5, three free retries | 55, or 45 with a 2K texture |
 
 On the [MCP route](#by-mcp-tripo-studio-mcp) the same steps cost the same, except that each preset clip is a paid retarget (about 10 credits, Tripo's reference) and a made clip costs its retarget on top (20 and 10). An unarmed unit with one candidate per role then costs about 100 instead of 50. `tripo/mcp_plan.py` prints both totals for a job.
 
@@ -1571,7 +1571,7 @@ py -3.13 -B .tools/3d_pipeline/tripo/static_sheets.py <job folder>/mod/gfx/model
 
 The route closes small openings itself, but a Smart Mesh roof can keep a gap the player sees from the map, so run the hole check before the sheets. Pass `--model-kind` to it, and to `repair_unit.py` when it names the repair, so both check the model by its kind's rules (a building's separate barrels and carts are not loose parts of a unit). When the repair's verdict says open loops longer than `--max-hole-edges` are left and the hole check still fails, repair again with the larger limit it names. A total conversion mod's Guild Workshop's roof kept a 38-edge loop at the default 16, and closing it with 40 brought the worst hole from 313 to 12 pixels.
 
-**Check a Smart Mesh trial before you pay for its texture.** Smart Mesh makes untextured variants first, and its Texture button costs 20 (the Texture page at 2K reads 10). Free first:
+**If you use Smart Mesh, check it before you pay for its texture.** The default for a static model is HD Model H3.5, which comes textured and carries three free retries. Smart Mesh makes untextured variants first, and its Texture button costs 20 (the Texture page at 2K reads 10). Free first:
 
 1. On the Model page, Smart Mesh, open **Topology**, pick Triangle and turn off **Use Same Polygon Count**. Give the four variants four counts up to the kind's budget (a building: 6,000, 8,000, 10,000 and 12,000), so one paid texture can go to the count that came out cleanest.
 2. Export each untextured variant (free, GLB), each from its own browser tab.

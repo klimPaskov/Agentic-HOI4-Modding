@@ -64,12 +64,14 @@ How to write `<every detail>`:
 <!-- /shield -->
 
 <!-- static -->
-## 2. Model (Smart Mesh, free while it shows Trial, else 100, and its texture 20)
+## 2. Model (55, or 45 with a 2K texture)
 
-1. On the home page add the picture and pick **Clean Topology** (Smart Mesh). Set Triangle and polycount <polycount> (<polycount reason>). For a building, open **Topology**, turn off **Use Same Polygon Count** and give the four variants four counts up to the budget (6,000, 8,000, 10,000, 12,000).
-2. The button shows **Trial** or a struck price while this account has a Smart Mesh trial. Then it is free. Otherwise it must read **100**. Press it once. It makes 4 variants.
-3. Turn each variant and look at every side. Pick the one whose parts are cleanest and closest to the picture: round wheels and a round barrel, closed walls and roofs, no loose slabs or wedges. Free check first: export each untextured variant (each from its own tab) and run `static_model.py <job> --out <folder> --geometry-only` on it. Texture only a variant whose check prints `geometry pass`.
-4. **Write the ledger line now.** The **Texture 20** button in the bottom bar starts the paid texture at the first click, with no settings dialog in between. Then press **Texture** on that variant once. It must read **20**. To pay half, open the **Texture** page instead, set 2K there and read **10** on **Generate Texture** before you press it (the page opens at 4K, which reads 20).
+1. **Model**, **HD Model**. Add the picture. For a tank use the multi-image tab: your own picture first, then the left, back and right views Tripo draws from it (**Multiview Image**, 10).
+2. AI model **H3.5**. Settings under **Geometry & Texture**: Ultra Mesh Quality off, Texture on, 4K (2K for a building), Remove Lighting on, PBR on, polycount <polycount> (<polycount reason>). Generate in Parts off.
+3. The button must read **Generate 55** (45 at 2K). Write the ledger line, then press it once. It takes one to three minutes.
+4. Turn the model and look at every side against the picture: wheels round and with open spokes where drawn, barrel straight, both sides alike, nothing melted.
+5. A fault: press **Free Retry**. It makes the whole model again and costs nothing, three times per model. Pay for a second model only after the cause is known, which is nearly always the picture: a blurred part (a turning propeller), hair-thin rails or ropes, a view from one side only.
+6. **Export**: GLB. Load the page again before a second export, because Tripo ignores a second press.
 <!-- /static -->
 <!-- model -->
 ## 2. Model (30)

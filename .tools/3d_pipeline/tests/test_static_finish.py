@@ -271,5 +271,22 @@ class DeathRigidTests(unittest.TestCase):
         self.assertGreater(sk.rigid_drift(rest, loose), 0.3)
 
 
+class BrightnessLiftTest(unittest.TestCase):
+    def test_a_dark_texture_reaches_the_target_and_keeps_its_hue(self):
+        uv, triangles = np.array([[0.0, 0], [1, 0], [1, 1], [0, 1]]), np.array([[0, 1, 2], [0, 2, 3]])
+        rgb = np.zeros((SIZE, SIZE, 3), dtype=np.uint8)
+        rgb[:] = (50, 60, 40)
+        rgb[:20] = (240, 240, 230)
+        image = Image.fromarray(rgb, "RGB")
+        fixed, report = sd.brightness_lift(image, uv, triangles, 95.0)
+        self.assertAlmostEqual(report["luma_after"], 95.0, delta=2.5)
+        body = np.asarray(fixed)[200, 100].astype(float)
+        self.assertAlmostEqual(body[0] / body[1], 50 / 60, delta=0.03)
+        self.assertGreater(np.asarray(fixed)[5, 5].min(), 225)
+        same, untouched = sd.brightness_lift(image, uv, triangles, 40.0)
+        self.assertIs(same, image)
+        self.assertNotIn("gain", untouched)
+
+
 if __name__ == "__main__":
     unittest.main()

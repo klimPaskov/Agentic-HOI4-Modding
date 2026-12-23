@@ -20,7 +20,8 @@ from vanilla files by `calibrate_static_kinds.py`:
 - the role clips: vanilla's own clip of the kind (read from the installed game) retargeted onto the model's pivots,
   plus a plane's propeller spin and a towed gun's recoil along its own bore. A tank is one rigid body on the hull bone
   unless its job sets `"turret_cut": true`, which cuts the turret and barrel free so the death throws the turret. A job
-  may set `texture_size` (the tank preset sets 1024).
+  may set `texture_size` (the tank preset sets 1024). A tank, plane or gun texture darker than the darker quarter of the vanilla models
+  of its kind is brightened to it, unless the job sets `"keep_brightness": true` (a unit meant to be black).
 
 It writes a small mod tree under `<out>/mod`: `gfx/models/<folder>/<name>/` (the `.mesh`, the `.anim` per role, the
 three DXT5 textures) and `gfx/entities/<name>.asset` (the `pdxmesh`, the `animation` blocks and the entity, made from
@@ -173,6 +174,38 @@ def contrasted(source: Image.Image, glb: Path, contract: dict, front: Optional[s
     return fixed if found["spread_after"] != found["spread_before"] else source
 
 
+BRIGHTENED_KINDS = ("vehicle", "plane", "artillery", "ship")  # seen on open ground or water beside vanilla's own units
+
+
+def brightened(source: Image.Image, glb: Path, contract: dict, game: Optional[Path], report: dict) -> Image.Image:
+    """The colour map no darker than the darker quarter of the reference models of its kind (lib/static_delight.brightness_lift), or as it is
+    for the other kinds and for a job that sets `"keep_brightness": true` (a unit meant to be black)."""
+
+    if contract["kind"] not in BRIGHTENED_KINDS or game is None or contract.get("keep_brightness"):
+        return source
+    values = []
+    for rel in contract.get("references", []):
+        mesh = game / rel
+        try:
+            _p, uv, triangles = static_delight.mesh_uv_geometry(mesh)
+            with Image.open(mesh.with_name(mesh.stem + "_diffuse.dds")) as opened:
+                values.append(static_delight.texture_luma(opened, uv, triangles))
+        except (OSError, KeyError, ValueError):
+            continue
+    if not values:
+        report["brightness"] = {"skipped": "no vanilla texture to measure"}
+        return source
+    try:
+        _positions, uv, triangles = static_delight.glb_uv_geometry(glb)
+        fixed, found = static_delight.brightness_lift(source, uv, triangles, float(np.percentile(values, 25)))
+    except (KeyError, ValueError) as error:
+        report["brightness"] = {"skipped": str(error)}
+        return source
+    found["vanilla_luma"] = [round(v, 1) for v in sorted(values)]
+    report["brightness"] = found
+    return fixed
+
+
 def hole_texel(glb: Path, colour: Path) -> Optional[dict]:
     """The atlas texel a blown-open turret ring takes (lib/static_delight.hole_uv), from the packed colour map and the
     faces the GLB's UVs cover, or None when the GLB has no UVs."""
@@ -205,7 +238,8 @@ def pack_textures(glb: Path, contract: dict, name: str, files: Path, work: Path,
     if images["diffuse"]:
         lifted = delighted(Image.open(io.BytesIO(images["diffuse"][0])).convert("RGB"), glb, found)
         lifted = ring_seamed(lifted, glb, contract, front, found) if turret_cut else lifted
-        colour = _resize(contrasted(lifted, glb, contract, front, game, found).convert("RGBA"), size)
+        even = contrasted(lifted, glb, contract, front, game, found)
+        colour = _resize(brightened(even, glb, contract, game, found).convert("RGBA"), size)
     else:
         found["geometry_only"] = True
         colour = Image.new("RGBA", (size, size), (*GEOMETRY_ONLY_GREY, 255))
@@ -426,6 +460,7 @@ def check_args(kind: str, job: dict, running_gear: int) -> List[str]:
     """check_unit_files.py's arguments for this static model: its kind's rules, sized as the route sizes it."""
 
     return (["--model-kind", kind] + (["--running-gear-triangles", str(running_gear)] if running_gear else [])
+            + (["--detail-triangles", str(int(job["detail_triangles"]))] if job.get("detail_triangles") else [])
             + (["--size-reference", str(job["size_reference"])] if job.get("size_reference") else []))
 
 
@@ -472,6 +507,9 @@ def job_contract(job: dict) -> tuple:
 
     running_gear = int(job.get("creature_triangles" if job["model_kind"] == "plane" else "running_gear_triangles") or 0)
     contract = sk.with_size_reference(sk.kind_contract(job["model_kind"]), job.get("size_reference"))
+    contract = sk.with_detail(contract, int(job.get("detail_triangles") or 0))
+    if job.get("keep_brightness"):
+        contract = dict(contract, keep_brightness=True)
     if job.get("texture_size"):
         # a job may ask for larger maps than the kind's vanilla models (a close-up unit); the game takes any power of two
         contract = dict(contract, texture_size=int(job["texture_size"]))

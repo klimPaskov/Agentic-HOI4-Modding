@@ -520,3 +520,44 @@ def contrast_lift(image: Image.Image, uv: np.ndarray, heights: np.ndarray, trian
     fixed = np.clip(rgb * scale[..., None], 0, 255)
     report.update({"gain": round(gain, 3), "spread_after": round(luma_spread(fixed, covered), 3)})
     return Image.fromarray(np.uint8(np.round(fixed)), "RGB"), report
+
+
+BRIGHTNESS_MAX_GAIN = 1.7  # the lift never brightens a texture by more than this
+
+
+def mean_luma(rgb: np.ndarray, covered: np.ndarray) -> float:
+    """The mean brightness (0 to 255) of the texels the model uses."""
+
+    return float((rgb @ LUMA)[covered].mean()) if covered.any() else 0.0
+
+
+def texture_luma(image: Image.Image, uv: np.ndarray, triangles: np.ndarray) -> float:
+    """`mean_luma` of a texture over the texels its mesh uses."""
+
+    small = image.convert("RGB").resize((CONTRAST_SIZE, CONTRAST_SIZE), Image.Resampling.LANCZOS)
+    return mean_luma(np.asarray(small, dtype=float), covered_texels(uv, triangles, CONTRAST_SIZE))
+
+
+def brightness_lift(image: Image.Image, uv: np.ndarray, triangles: np.ndarray, target: float) -> Tuple[Image.Image, dict]:
+    """(the texture brightened until its mean brightness reaches `target`, a report). A generated texture in a photo's dark
+    paint sinks into the map's ground where vanilla's stands out. One factor for every texel (at most `BRIGHTNESS_MAX_GAIN`),
+    rolled off toward white, so hues stay and highlights keep their drawing. A texture at or over the target is left as it is."""
+
+    rgb = np.asarray(image.convert("RGB"), dtype=float)
+    covered = covered_texels(uv, triangles, CONTRAST_SIZE)
+    small = lambda a: np.asarray(Image.fromarray(np.uint8(np.round(a)), "RGB").resize((CONTRAST_SIZE, CONTRAST_SIZE), Image.Resampling.LANCZOS), dtype=float)
+    before = mean_luma(small(rgb), covered)
+    report = {"luma_before": round(before, 1), "target": round(float(target), 1), "luma_after": round(before, 1)}
+    if before >= target or before <= 0:
+        return image, report
+    fixed, gain = rgb, 1.0
+    for _step in range(12):
+        gain = min(BRIGHTNESS_MAX_GAIN, gain * target / max(mean_luma(small(fixed), covered), 1e-6))
+        peak = rgb.max(axis=2, keepdims=True)
+        lifted = peak * gain
+        lifted = np.where(lifted > 200.0, 200.0 + 55.0 * (1.0 - np.exp(-(lifted - 200.0) / 55.0)), lifted)
+        fixed = np.clip(rgb * np.maximum(lifted / np.maximum(peak, 1.0), 1.0), 0, 255)
+        if gain >= BRIGHTNESS_MAX_GAIN or mean_luma(small(fixed), covered) >= target * 0.99:
+            break
+    report.update({"gain": round(gain, 3), "luma_after": round(mean_luma(small(fixed), covered), 1)})
+    return Image.fromarray(np.uint8(np.round(fixed)), "RGB"), report

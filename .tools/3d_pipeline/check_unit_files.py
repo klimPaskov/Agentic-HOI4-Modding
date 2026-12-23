@@ -837,13 +837,14 @@ def model_kind_type(kind: str) -> dict:
             "vanilla_clips": (contract.get("rules") or {}).get("vanilla_clips") or {}}
 
 
-def model_kind_findings(folder: Path, kind: str, stem: Optional[str] = None, running_gear: int = 0, size_reference: Optional[str] = None) -> List[Finding]:
+def model_kind_findings(folder: Path, kind: str, stem: Optional[str] = None, running_gear: int = 0, size_reference: Optional[str] = None, detail: int = 0) -> List[Finding]:
     """The STATIC-* rules of `lib/static_kinds.kind_findings` on each mesh of the folder (`running_gear`: the job's
-    raise of the triangle budget for a tracked vehicle's running gear, `static_kinds.with_running_gear`)."""
+    raise of the triangle budget for a tracked vehicle's running gear, `static_kinds.with_running_gear`, `detail`: the
+    raise for detail, `static_kinds.with_detail`)."""
 
     from lib import static_kinds
 
-    contract = static_kinds.with_running_gear(static_kinds.with_size_reference(static_kinds.kind_contract(kind), size_reference), running_gear)
+    contract = static_kinds.with_running_gear(static_kinds.with_detail(static_kinds.with_size_reference(static_kinds.kind_contract(kind), size_reference), detail), running_gear)
     findings = []
     for mesh_path in sorted(folder.glob("*.mesh")):
         if stem and mesh_path.stem != stem:
@@ -974,6 +975,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         help="with --model-kind: the vanilla model the job is sized to (its size.per_model path or file stem), instead of the median")
     parser.add_argument("--running-gear-triangles", type=int, default=0, metavar="N",
                         help="with --model-kind vehicle or plane: the job's raise of the triangle budget for the running gear or a living flyer (warns STATIC-TRIANGLES-RAISED)")
+    parser.add_argument("--detail-triangles", type=int, default=0, metavar="N",
+                        help="with --model-kind artillery, plane or vehicle: the job's raise of the triangle budget for detail (warns STATIC-TRIANGLES-RAISED)")
     parser.add_argument("--mod-root", type=Path, help="also check the mod's registration of the unit, and compare its clips with the mod's other units")
     parser.add_argument("--compare-units", type=Path, help="compare the unit's clips with every unit under this folder (default with --mod-root: <mod-root>/gfx/models/units)")
     parser.add_argument("--reskin-of", action="append", default=[], metavar="UNIT", help="a unit folder or mesh stem this unit reskins; it may share that unit's clips (repeatable)")
@@ -1007,7 +1010,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         unit_type = dict(unit_type or {}, fps=args.fps)
     findings, facts = check_files(folder, unit_type, profile, args.stem, weapon_bones=args.weapon_bone)
     if args.model_kind:
-        findings.extend(model_kind_findings(folder, args.model_kind, args.stem, args.running_gear_triangles, args.size_reference))
+        findings.extend(model_kind_findings(folder, args.model_kind, args.stem, args.running_gear_triangles, args.size_reference, args.detail_triangles))
     if args.mod_root:
         findings.extend(registration_findings(folder, args.mod_root, unit_type, args.model_kind))
     units_root = args.compare_units or (args.mod_root / "gfx" / "models" / "units" if args.mod_root else None)

@@ -672,6 +672,27 @@ elif kind == "artillery":
     pivots["barrel_base"] = gun["pivot"]
     pivots["barrel_end"] = gun["muzzle"]
     parts_report = {"gun_barrel": gun}
+    # A gun made as one closed skin (an HD model) has its wheels fused to the axle: they are cut off along the tyre's inner
+    # edge, so that they are pieces of their own, as sk.gun_wheels looks for them on the final mesh.
+    bm.verts.ensure_lookup_table()
+    fused_points = np.array([v.co[:] for v in bm.verts])
+    bm.verts.index_update()
+    fused_faces = np.array([[v.index for v in f.verts[:3]] for f in bm.faces])
+    fused = [w for w in sk.gun_wheels(fused_points, fused_faces, contract["rules"]["wheels"]) if w.get("fused")]
+    middle_x = float(fused_points[:, 0].min() + fused_points[:, 0].max()) / 2
+    for number, wheel in enumerate(fused):
+        side, inner_x, drum = float(np.sign(wheel["centre"][0] - middle_x)), wheel["inner"], sk.FUSED_RIM[1] * wheel["radius"]
+        in_drum = lambda c: math.hypot(c.y - wheel["centre"][1], c.z - wheel["centre"][2]) <= drum
+        # (a tyre edge lies a hair inside the cut, so no sliver of it stays on the axle)
+        plane_x = inner_x - side * 1e-3 * size
+        near = [f for f in bm.faces if part_of.get(f) != "barrel" and all(in_drum(v.co) for v in f.verts) and max(side * v.co.x for v in f.verts) > side * plane_x]
+        near_set = set(near)
+        known = {f: part_of[f] for f in bm.faces if f not in near_set}
+        bisect(near, (plane_x, 0, 0), (1, 0, 0))
+        for f in bm.faces:
+            c = centre(f)
+            part_of[f] = known[f] if f in known else (f"wheel_{number}" if side * c.x > side * plane_x and in_drum(c) else "body")
+    parts_report["fused_wheels_cut"] = len(fused)
 elif kind == "plane":
     propeller = sk.try_propeller_cut(samples, contract["rules"]["propeller"])
     if propeller is None:
@@ -703,6 +724,62 @@ if cuts:
     rim = [e for e in bm.edges if e.is_boundary and all(on_cut(v) for v in e.verts)]
     filled = bmesh.ops.holes_fill(bm, edges=rim, sides=0)["faces"]
     caps = len(filled)
+    if kind == "artillery":  # a hollow bore cut off from its muzzle is a closed pocket inside the cradle, facing inward: nobody sees it and the recoiling barrel hits it
+        pockets, seen_faces = [], set()
+        for start in list(bm.faces):
+            if start in seen_faces:
+                continue
+            island = _island(start, seen_faces)
+            if len(island) < 0.1 * len(bm.faces) and all(len(e.link_faces) == 2 for f in island for e in f.edges) and all(near_bore(v) for f in island for v in f.verts):
+                tris = [(f.verts[0].co, f.verts[i].co, f.verts[i + 1].co) for f in island for i in range(1, len(f.verts) - 1)]
+                if sum(a.dot(b.cross(c)) for a, b, c in tris) < 0:
+                    pockets += island
+        pocket_set = set(pockets)
+        filled = [f for f in filled if f not in pocket_set]
+        if pockets:
+            bmesh.ops.delete(bm, geom=pockets, context="FACES")
+        parts_report["bore_pocket_faces_dropped"] = len(pockets)
+        # A wheel cut off one skin stands face to face with what lay against it (a brake lever, a trail leg): as it turns
+        # it would graze them. Its inner face steps back by a twentieth of its radius, and what of the carriage reaches
+        # into the wheel's drum is pressed back to the cut.
+        for wheel in fused:
+            side, drum = float(np.sign(wheel["centre"][0] - middle_x)), sk.FUSED_RIM[1] * wheel["radius"]
+            plane_x, seen_faces = wheel["inner"] - side * 1e-3 * size, set()
+            inside = lambda v: math.hypot(v.co.y - wheel["centre"][1], v.co.z - wheel["centre"][2]) <= drum * 1.001
+            outside_plane = lambda v: side * v.co.x > side * plane_x - 1e-4 * size
+            of_wheel = set()
+            for start in list(bm.faces):
+                if start not in seen_faces:
+                    verts = {v for f in _island(start, seen_faces) for v in f.verts}
+                    if all(inside(v) and outside_plane(v) for v in verts):
+                        of_wheel |= verts
+            step = plane_x + side * sk.FUSED_GAP * wheel["radius"]
+            for v in of_wheel:
+                v.co.x = side * max(side * v.co.x, side * step)
+            hub = np.array(wheel["centre"][1:3], float)
+            pressed = set()
+            for e in bm.edges:  # every carriage edge that runs through the drum, also between two points outside it
+                if e.verts[0] in of_wheel or min(side * v.co.x for v in e.verts) > side * plane_x + 0.4 * wheel["radius"]:
+                    continue
+                p, q = (np.array(v.co[1:3], float) - hub for v in e.verts)
+                along = q - p
+                at = min(1.0, max(0.0, float(-p @ along / max(along @ along, 1e-12))))
+                if np.linalg.norm(p + at * along) <= drum:
+                    pressed.update(v for v in e.verts if 0 < side * (v.co.x - plane_x) < 0.4 * wheel["radius"])
+            for v in pressed:
+                v.co.x = plane_x
+        flat, seen_faces = [], set()  # a loose bit that lay wholly in the gap is now a flat leaf without a volume
+        for start in list(bm.faces) if fused else []:
+            if start not in seen_faces:
+                island = _island(start, seen_faces)
+                across = [v.co.x for f in island for v in f.verts]
+                if max(across) - min(across) < 2e-3 * size:
+                    flat += island
+        if flat:
+            gone = set(flat)
+            filled = [f for f in filled if f not in gone]
+            bmesh.ops.delete(bm, geom=flat, context="FACES")
+        parts_report["flat_bits_dropped"] = len(flat)
     if ring_layer is not None:
         # Only the turret's underside (facing down) takes the dark hole texel below. The hull's lid over the ring keeps
         # its rim's colour, the roof's, as a vanilla hull keeps its roof when the turret flies off: on the M2A4 a dark
@@ -882,6 +959,18 @@ if kind == "artillery":
     for i, face in enumerate(bm.faces):
         if face_part[i] == "body" and all(v.index in owner for v in face.verts):
             face_part[i] = "wheels"
+    if parts_report.get("fused_wheels_cut"):  # a hub plate or brake drum that came off the skin as a piece of its own turns with its wheel
+        number, seen_faces = {f: i for i, f in enumerate(bm.faces)}, set()
+        for start in list(bm.faces):
+            if start in seen_faces:
+                continue
+            island = _island(start, seen_faces)
+            for wheel in found_wheels:
+                side, rim = np.sign(wheel["centre"][0] - middle_x), sk.FUSED_RIM[1] * wheel["radius"]
+                edge = min(side * final_points[i][0] for i in wheel["vertices"]) - 2e-3 * size
+                if all(side * v.co.x >= edge and math.hypot(v.co.y - wheel["centre"][1], v.co.z - wheel["centre"][2]) <= rim for f in island for v in f.verts):
+                    for f in island:
+                        face_part[number[f]] = "wheels"
     if found_wheels:
         centres = np.array([w["centre"] for w in found_wheels])
         gun_axle = {"centre": [float(v) for v in centres.mean(axis=0)], "radius": float(np.mean([w["radius"] for w in found_wheels]))}
