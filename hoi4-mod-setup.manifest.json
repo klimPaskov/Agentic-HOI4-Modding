@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "9bf8c319408320850ea539cb35bb4fef02556446",
+  "generated_for_revision": "a10bc03a8f0c21450446ad87407a53ea536a5b5d",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -223,8 +223,8 @@
         },
         {
           "path": ".tools/audits/audit_load_rules.py",
-          "sha256": "b7f47cc97496c4fb6c2eb838247ac5975ccb2b0880ffd6a7ccdd2e8b4ea2d5b3",
-          "size": 16667
+          "sha256": "e1a4dff25792796656db7aa8202778aad25d244703a7a4497a3d8ace278fde3c",
+          "size": 16714
         },
         {
           "path": ".tools/audits/audit_localisation_static.py",
@@ -308,8 +308,8 @@
         },
         {
           "path": ".tools/audits/start_rules.py",
-          "sha256": "97e1008f3734914dc79232740f3a50e25d7ec0f5ef3f059a03e4e1238891575f",
-          "size": 6543
+          "sha256": "cff57e5fc11276769a145bf64f3de6dc56521facd188e4fbd65ceab66e03f65a",
+          "size": 9905
         },
         {
           "path": ".tools/audits/tool_writes.py",
@@ -1033,8 +1033,8 @@
         },
         {
           "path": ".tools/tests/test_start_rules.py",
-          "sha256": "3b7b3f4f32042ad5ec77ce39462a8fc4176a021c84faec237e2d3d92ae751e09",
-          "size": 2547
+          "sha256": "682de620b22a82111452549842c6446b9256569d649bac6f771b676ada448fd2",
+          "size": 4048
         },
         {
           "path": ".tools/tests/test_sync.py",
@@ -2653,8 +2653,8 @@
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/equipment-definition-syntax.md",
-          "sha256": "c941affcad5954d3e3bf1c7180c9d24d78b3b98f9ece33309f7aa52de65844e7",
-          "size": 7691
+          "sha256": "af9c0cd4c823004b10b65204830a1d1ad8681ed3c5fd06636ddca940d7cbfba4",
+          "size": 7915
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/mios-and-special-projects.md",
@@ -8222,8 +8222,8 @@
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/equipment-definition-syntax.md",
-          "sha256": "c941affcad5954d3e3bf1c7180c9d24d78b3b98f9ece33309f7aa52de65844e7",
-          "size": 7691
+          "sha256": "af9c0cd4c823004b10b65204830a1d1ad8681ed3c5fd06636ddca940d7cbfba4",
+          "size": 7915
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/mios-and-special-projects.md",
@@ -21814,8 +21814,8 @@
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/equipment-definition-syntax.md",
-          "sha256": "c941affcad5954d3e3bf1c7180c9d24d78b3b98f9ece33309f7aa52de65844e7",
-          "size": 7691
+          "sha256": "af9c0cd4c823004b10b65204830a1d1ad8681ed3c5fd06636ddca940d7cbfba4",
+          "size": 7915
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/mios-and-special-projects.md",
@@ -27371,8 +27371,8 @@
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/equipment-definition-syntax.md",
-          "sha256": "c941affcad5954d3e3bf1c7180c9d24d78b3b98f9ece33309f7aa52de65844e7",
-          "size": 7691
+          "sha256": "af9c0cd4c823004b10b65204830a1d1ad8681ed3c5fd06636ddca940d7cbfba4",
+          "size": 7915
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/mios-and-special-projects.md",
@@ -32928,8 +32928,8 @@
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/equipment-definition-syntax.md",
-          "sha256": "c941affcad5954d3e3bf1c7180c9d24d78b3b98f9ece33309f7aa52de65844e7",
-          "size": 7691
+          "sha256": "af9c0cd4c823004b10b65204830a1d1ad8681ed3c5fd06636ddca940d7cbfba4",
+          "size": 7915
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/mios-and-special-projects.md",
