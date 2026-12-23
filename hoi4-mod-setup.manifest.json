@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "0047bc6af9c4e569fcf84fa76c076b115950cacd",
+  "generated_for_revision": "35d28cfa349020d0bcfafbb7ec203ae3cc631f03",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -267,8 +267,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "c74b1e248fd0803ced3ce31a2b3a513920647be473e96fcb2564947cf9763aab",
-          "size": 96662
+          "sha256": "52adfc58d66cceb0cc9c8515f56da168f75f5085e464239551f8dab762bc5da9",
+          "size": 96842
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -6987,8 +6987,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "c61363b16b17e1199614ce90c0646290c52d76e43875e8145675e5b3b1f0456f",
-          "size": 8704
+          "sha256": "1e91701bc1a7f890c1699b6c460faa8da451c60c4589821fee0f85677417ae39",
+          "size": 8872
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -12541,8 +12541,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "c61363b16b17e1199614ce90c0646290c52d76e43875e8145675e5b3b1f0456f",
-          "size": 8704
+          "sha256": "1e91701bc1a7f890c1699b6c460faa8da451c60c4589821fee0f85677417ae39",
+          "size": 8872
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -26118,8 +26118,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "c61363b16b17e1199614ce90c0646290c52d76e43875e8145675e5b3b1f0456f",
-          "size": 8704
+          "sha256": "1e91701bc1a7f890c1699b6c460faa8da451c60c4589821fee0f85677417ae39",
+          "size": 8872
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -31660,8 +31660,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "c61363b16b17e1199614ce90c0646290c52d76e43875e8145675e5b3b1f0456f",
-          "size": 8704
+          "sha256": "1e91701bc1a7f890c1699b6c460faa8da451c60c4589821fee0f85677417ae39",
+          "size": 8872
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -37202,8 +37202,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "c61363b16b17e1199614ce90c0646290c52d76e43875e8145675e5b3b1f0456f",
-          "size": 8704
+          "sha256": "1e91701bc1a7f890c1699b6c460faa8da451c60c4589821fee0f85677417ae39",
+          "size": 8872
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
