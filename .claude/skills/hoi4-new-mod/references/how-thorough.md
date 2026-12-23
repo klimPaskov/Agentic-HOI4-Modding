@@ -54,7 +54,7 @@ The window of the mechanic is the piece people remember, so make it a real one: 
 | Written map | `hoi4_map_inspect` with `layer: "look"`, `look: {"mode": "terrain", "width": 1600}` |
 | Focus tree | `hoi4_focus_render` with `view: "game"`, 10 to 30 seconds. The default view is a grey diagram with internal names, for your own layout check. Titles come from the localisation, so write it first. A frame without a picture is a wrong icon name: fix it before you show the tree |
 | Event | `hoi4_event_render` with `view: "window"` and the event file as the selector (`{"kind": "file", "sourcePath": "events/<file>.txt"}`). One single event takes longer than the list |
-| Window | `hoi4_gui_render` with one state and one size, seconds. All states take three times as long, so draw them once at the end. An open and a locked button on one spot are both drawn until the scenario decides (`GUI_UNRESOLVED_VISIBILITY_OVERLAP`): set the flags and variables they read, with `closedFlags`, before you show the picture |
+| Window | `hoi4_gui_render` with one state and one size, seconds. All states take three times as long, so draw them once at the end. An open and a locked button on one spot are both drawn until the scenario decides (`GUI_UNRESOLVED_VISIBILITY_OVERLAP`): name the hidden ones in the scenario, `"visibility": {"ring_locked": false, "state_2_drowned": false}`, before you show the picture. This also decides conditions on a state, which flags cannot |
 
 Open it yourself, name it in one sentence, and give its path as a link. Before a step that takes minutes, say what is being made and how long the last one like it took. A wish the user throws in goes into the current piece when it is small, otherwise into the list of next pieces.
 

@@ -220,4 +220,4 @@ With more or fewer panels, change the width of the window, not the gaps: keep 24
 
 ## Check it
 
-Render both states with `hoi4.gui_render`: flag `KSM_council_open` set, once with `KSM_council_sat` unset and once set, and the variables of the bars filled in. Set the visibility of `support_1` and `locked_1` in the scenario to match. Look at both pictures.
+Render both states with `hoi4.gui_render`: flag `KSM_council_open` set, once with `KSM_council_sat` unset and once set, and the variables of the bars filled in. Name what is hidden in the scenario (`"visibility": {"locked_1": false}`), also for a condition on a state, which the preview cannot read. Look at both pictures.
