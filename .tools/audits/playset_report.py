@@ -368,7 +368,7 @@ def main() -> int:
 			}
 		report["unresolved"][subject] = miss
 	a.json.parent.mkdir(parents=True, exist_ok=True)
-	a.json.write_text(json.dumps(report, indent=1, sort_keys=True), encoding="utf-8", newline="\n")
+	a.json.write_bytes((json.dumps(report, indent=1, sort_keys=True)).encode("utf-8"))
 	summary = {k: len(v) for k, v in report.items() if isinstance(v, (list, dict)) and k not in ("unresolved", "order")}
 	print("order:", " > ".join(report["order"]))
 	print("summary:", summary, "removed:", {k: len(v) for k, v in removed.items()})

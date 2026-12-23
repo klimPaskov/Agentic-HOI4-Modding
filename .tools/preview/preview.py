@@ -122,7 +122,7 @@ def ensure_store(root: Path) -> Path:
 	folder.mkdir(parents=True, exist_ok=True)
 	ignore = folder / ".gitignore"
 	if not ignore.exists():
-		ignore.write_text("# Previews are local working pictures. Remove this file to commit them.\n*\n", encoding="utf-8", newline="\n")
+		ignore.write_bytes(("# Previews are local working pictures. Remove this file to commit them.\n*\n").encode("utf-8"))
 	return folder
 
 
@@ -130,7 +130,7 @@ def save(root: Path, data: Dict[str, Any]) -> None:
 	folder = ensure_store(root)
 	text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
 	temporary = folder / "manifest.json.tmp"
-	temporary.write_text(text, encoding="utf-8", newline="\n")
+	temporary.write_bytes((text).encode("utf-8"))
 	os.replace(temporary, folder / "manifest.json")
 	write_gallery(root, data)
 
@@ -1043,7 +1043,7 @@ def write_gallery(root: Path, data: Dict[str, Any]) -> None:
 		"<p id='empty'>No previews of this kind yet.</p><div id='zoom'><img alt=''></div>")
 	page = frame.page("Mod previews", "index.html", body, store=store_root(root), heading="Previews",
 		header=f"<div class='filters'>{filters}</div><div class='legend'>{legend}</div>")
-	(store_root(root) / "index.html").write_text(page, encoding="utf-8", newline="\n")
+	(store_root(root) / "index.html").write_bytes((page).encode("utf-8"))
 
 
 # --- arguments --------------------------------------------------------------------------------------

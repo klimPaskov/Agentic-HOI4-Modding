@@ -89,6 +89,16 @@ class GateTest(unittest.TestCase):
 		self.assertEqual(code, 0)
 		return json.loads(out) if out.strip() else {}
 
+	def test_the_chat_may_rest_while_its_helpers_work(self):
+		self.ledger([{"id": "tree", "title": "Tree", "phase": "core", "surfaces": ["country"], "passes": False}])
+		helper = lambda name, kind="subagent": {"id": name, "type": kind, "status": "running", "description": "x"}
+		self.assertIn("1 helper(s) are still working", self.stop_with({"background_tasks": [helper("a")]})["reason"], "one reminder")
+		self.assertEqual(self.stop_with({"background_tasks": [helper("a")], "stop_hook_active": True}), {}, "then it rests")
+		self.assertIn("2 helper(s)", self.stop_with({"background_tasks": [helper("a"), helper("b")]})["reason"], "a new helper, a new reminder")
+		self.assertEqual(self.stop_with({"background_tasks": [helper("b")]}), {}, "one of them has reported")
+		self.assertIn("not finished", self.stop_with({"background_tasks": [helper("s", "shell")]})["reason"], "a server in the background is no helper")
+		self.assertIn("not finished", self.stop_with({"background_tasks": []})["reason"], "nobody works any more, so the build goes on")
+
 	def test_no_ledger_is_silent(self):
 		self.assertEqual(self.stop(), {})
 		self.assertEqual(self.run_main("--hook", "session-start")[1], "")
@@ -368,6 +378,21 @@ class GateTest(unittest.TestCase):
 		rendered = self.transcript(self.called("mcp__hoi4_agent_tools__hoi4_gui_render"), answer)
 		self.assertEqual(self.stop_with({"transcript_path": rendered}), {})
 		self.assertEqual(self.stop_with({"transcript_path": self.transcript(self.said("Should I continue with the next event?"))}), {})
+
+	def test_stop_hook_holds_a_wait_whose_question_the_user_never_saw(self):
+		self.ledger([feature("country")], awaiting_user={"question": "Island: 1 the old outline, 2 my own?", "since": "2026-01-01T00:00:00"})
+		mine = {"type": "user", "message": {"content": "Show me the island."}}
+		hidden = self.said("I recorded the stop, so I am waiting for your choice of option 1 or 2.")
+		blocked = self.stop_with({"transcript_path": self.transcript(self.said("How big?"), mine, hidden)})
+		self.assertEqual(blocked.get("decision"), "block")
+		self.assertIn("the old outline", blocked["reason"])
+		self.assertEqual(self.stop_with({"transcript_path": self.transcript(mine, hidden), "stop_hook_active": True}), {}, "once, never in a loop")
+		result = {"type": "user", "message": {"content": [{"type": "tool_result", "content": "ok"}]}}
+		asked = self.transcript(mine, self.said("1 the old outline or 2 my own? I suggest 1."), result, self.said("I am waiting for your answer."))
+		self.assertEqual(self.stop_with({"transcript_path": asked}), {})
+		report = {"type": "user", "message": {"content": "<task-notification>\n<task-id>a1</task-id>\n</task-notification>"}}
+		woken = self.transcript(mine, self.said("1 the old outline or 2 my own?"), report, self.said("The helper is back. I am waiting for your answer."))
+		self.assertEqual(self.stop_with({"transcript_path": woken}), {}, "a helper's report does not hide the question the user already has")
 
 	def test_ready_claim_wording(self):
 		for text in ("The mod is ready to play.", "Your build is now ready for testing.", "It's ready.", "Ready to review!"):

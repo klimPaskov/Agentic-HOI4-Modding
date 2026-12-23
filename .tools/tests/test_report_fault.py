@@ -34,9 +34,9 @@ class FakeGh:
 		if arguments[1:3] == ["issue", "list"]:
 			return 0, json.dumps(self.issues)
 		if arguments[1:3] == ["issue", "create"]:
-			return 0, "https://github.com/hoops-mccann-dev/hoi4-agent-tools/issues/900\n"
+			return 0, "https://github.com/hoopsmc/hoi4-agent-tools/issues/900\n"
 		if arguments[1:3] == ["issue", "comment"]:
-			return 0, "https://github.com/hoops-mccann-dev/hoi4-agent-tools/issues/7#issuecomment-1\n"
+			return 0, "https://github.com/hoopsmc/hoi4-agent-tools/issues/7#issuecomment-1\n"
 		return 1, "unexpected"
 
 
@@ -125,7 +125,7 @@ class ReportFaultTest(unittest.TestCase):
 	def test_the_body_has_expected_and_a_fixed_value_environment(self):
 		(self.root / ".hoi4-mod-setup").mkdir()
 		(self.root / ".hoi4-mod-setup" / "state.json").write_text(json.dumps({"source": {
-			"repository": "hoops-mccann-dev/Agentic-HOI4-Modding", "resolved_revision": "0123456789abcdef0123456789abcdef01234567"}}), encoding="utf-8")
+			"repository": "hoopsmc/Agentic-HOI4-Modding", "resolved_revision": "0123456789abcdef0123456789abcdef01234567"}}), encoding="utf-8")
 		with patch.dict(report_fault.os.environ, {"CLAUDECODE": "1"}):
 			status, out, _ = self.report("--expected", "The focus is written with its reward.")
 		self.assertEqual(status, 0)
@@ -138,7 +138,7 @@ class ReportFaultTest(unittest.TestCase):
 		self.assertIn("agent client codex", out)
 
 	def test_a_duplicate_is_named_and_gets_the_comment(self):
-		issue = {"number": 7, "title": "focus_rewrite refuses a reward idea", "url": "https://github.com/hoops-mccann-dev/hoi4-agent-tools/issues/7"}
+		issue = {"number": 7, "title": "focus_rewrite refuses a reward idea", "url": "https://github.com/hoopsmc/hoi4-agent-tools/issues/7"}
 		gh = FakeGh(issues=[issue])
 		status, out, _ = self.report(gh=gh)
 		self.assertEqual(status, 0)
@@ -156,7 +156,7 @@ class ReportFaultTest(unittest.TestCase):
 		self.assertTrue(create and report_fault.AGENT_TOOLS in create[0])
 		self.assertIn("FILED the issue", out)
 		self.assertIn("tell the user now", out)
-		self.assertIn("https://github.com/hoops-mccann-dev/hoi4-agent-tools/issues/900", out)
+		self.assertIn("https://github.com/hoopsmc/hoi4-agent-tools/issues/900", out)
 		self.assertIn(f"set {report_fault.SETTING} to false", out, "the first filing says how to turn it off")
 		rows = report_fault.ledger_rows(self.root)
 		self.assertEqual(len(rows), 1)

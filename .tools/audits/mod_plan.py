@@ -59,6 +59,7 @@ LEDGER = Path("docs/mod/ledger.json")
 RESEARCH = Path("docs/mod/research.md")
 DIRECTIONS = Path("docs/mod/directions.md")
 VISION = Path("docs/mod/vision.md")
+IDENTITY = Path("docs/mod/identity.md")
 STATE = Path(".tmp/mod-gate/state.json")
 LEARN = Path(".tools/learn/learn.py")
 LEVELS = ("checkpoints", "interactive", "autonomous")
@@ -75,10 +76,11 @@ TIERS: Dict[str, Dict[str, Any]] = {
 DEPTHS = ("quick", "live", "solid", "thorough")
 DEPTH_QUESTION = """How thorough should this mod be?
 1. Quick try: the country on the map, a leader, a small focus tree, one or two events. Mostly icons of the base game. It can grow later.
-2. Together, live: something playable first (land, country, leader, a short focus tree), then the impressive pieces one by one, such as its own window, a mechanic, its history, named divisions and equipment. You stay here, see a picture of each step and choose.
+2. Together, live: something playable first (land, country, leader, its own mechanic with a window, a short focus tree), then the impressive pieces one by one, such as its history, named divisions and equipment. You stay here, see a picture of each step and choose.
 3. Solid mod: a complete small mod with history, a full focus tree, events, decisions, characters, AI and its own art for the main things.
 4. Very thorough, in stages you can play: depth in every part, such as varied land with cities, parties and leaders in every direction, 60 or more focuses with different endings, its own mechanic with a window, its own army, fleet and equipment, advisors, reactions of other countries.
 My suggestion is 3, or 2 when you have time to take part now."""
+TAKES_PART = re.compile(r"\b(live|together|with (me|you)|i('m| am|'ll| will) (be )?(here|stay))\b", re.IGNORECASE)
 # The rows a very thorough country covers: a feature names them in `covers`, or the user dropped them in their own words.
 PACKAGE = ("land", "cities", "history", "politics", "focus-tree", "mechanic", "events", "decisions", "forces", "manpower", "equipment",
 	"companies", "characters", "ideas", "ai", "world", "achievements", "sound-text", "units-3d")
@@ -87,6 +89,12 @@ SOURCE_KINDS = ("vanilla", "mod", "docs", "history", "myth", "fiction", "art", "
 SOURCE_LINE = re.compile(r"^\s*-\s*\[(" + "|".join(SOURCE_KINDS) + r")\]\s+(.{12,})$", re.IGNORECASE)
 DIRECTION_HEAD = re.compile(r"^##\s+Direction\s+([A-Z0-9]+)\s*:\s*(\S.*)$")
 ASPECTS = ("Gameplay", "Look", "Lore", "Mechanics", "Build")
+# What makes a whole mod its own (`references/identity.md`): asked of every mod started with this kit, except a quick try.
+IDENTITY_RESEARCH = {"sources": 16, "kinds": 4, "art": 3}
+IDENTITY_LINES = {"The country": ("In 1936 it is", "Only here the player", "Its danger"),
+	"Signature mechanic": ("Source", "State", "Choices", "Win big", "Lose the country", "Window", "Ties"),
+	"Look": ("Shapes", "Metals", "Colours", "Motifs", "Script", "People")}
+SWAP_PIECES = ("flag", "leader", "mechanic", "event")
 PILLAR_LINE = re.compile(r"^\s*-\s*\[(V-\d+)\]\s+(.{8,})$")
 TEMPLATE_MARK = re.compile(r"<[a-z][^<>]{2,}>")
 USER_ITEM = re.compile(r"^- \[U-\d+\] Autonomy:\s*(checkpoints|interactive|balanced|autonomous)\b(.*)$", re.IGNORECASE)
@@ -141,6 +149,34 @@ and make them really differ (a different core loop, look or story, not one idea 
 
 ## Chosen
 <filled by `check.py plan --choose`>
+"""
+
+IDENTITY_TEMPLATE = """# What makes it its own
+
+Filled from `research.md`, each line with the fact it grows from (`references/identity.md` of hoi4-new-mod). No line here fits
+another country as well.
+
+## The country
+- In 1936 it is: <what the country is, in one sentence>
+- Only here the player: <what the player does that no other country can>
+- Its danger: <what can destroy it>
+
+## Signature mechanic
+- Source: <the fact it comes from, and where it is written>
+- State: <the value or values, and what moves them every month>
+- Choices: <at least three, each with its price>
+- Win big: <what the player can reach>
+- Lose the country: <how it ends>
+- Window: <what the player sees and presses>
+- Ties: <map, focus tree, events and AI, one each>
+
+## Look
+- Shapes: <buildings, outlines, ornament>
+- Metals: <materials>
+- Colours: <two or three as hex, and why these>
+- Motifs: <at least five signs and objects>
+- Script: <letters, numbers or marks>
+- People: <faces, hair, dress and headgear of 1936>
 """
 
 VISION_TEMPLATE = """# Vision
@@ -264,14 +300,69 @@ def package_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 	return problems
 
 
+def needs_identity(ledger: Optional[Dict[str, Any]]) -> bool:
+	return planning_of(ledger).get("identity") is True and depth_of(ledger) not in ("", "quick")
+
+
+def identity_research_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
+	"""The facts a mod's own idea grows from: enough of them, of several kinds, with its look among them."""
+	if not needs_identity(ledger):
+		return []
+	kinds = [row.group(1).lower() for row in map(SOURCE_LINE.match, read(root / RESEARCH).splitlines()) if row]
+	need = IDENTITY_RESEARCH
+	if len(kinds) >= need["sources"] and len(set(kinds)) >= need["kinds"] and kinds.count("art") >= need["art"]:
+		return []
+	return [f"{RESEARCH.as_posix()}: {len(kinds)} fact(s) of {len(set(kinds))} kind(s), {kinds.count('art')} about the look; this mod needs {need['sources']} "
+		f"of {need['kinds']} kinds with {need['art']} `[art]` lines. Let the four helpers of `hoi4-new-mod/references/identity.md` find them side by side"]
+
+
+def identity_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
+	"""The idea, the signature mechanic and the look sheet, each line filled, and the mechanic planned into the first phase."""
+	if not needs_identity(ledger):
+		return []
+	text = read(root / IDENTITY)
+	open_lines = []
+	for section, names in IDENTITY_LINES.items():
+		part = re.search(rf"^## {section}\s*$(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
+		for name in names:
+			line = re.search(rf"^\s*-\s*{name}:[ \t]*(\S.*)$", part.group(1), re.MULTILINE) if part else None
+			if not line or len(line.group(1)) < 12 or unfilled(line.group(1)):
+				open_lines.append(f"{section}: {name}")
+	problems = [f"{IDENTITY.as_posix()}: fill {', '.join(open_lines)} (`hoi4-new-mod/references/identity.md`)"] if open_lines else []
+	scope: Dict[str, Any] = ledger.get("scope") or {}
+	phases = [row["id"] for row in scope.get("phases") or [] if isinstance(row, dict) and row.get("id")]
+	features = [row for row in ledger.get("features") or [] if isinstance(row, dict)]
+	first = [row for row in features if not phases or row.get("phase") == phases[0]]
+	if features and not any(isinstance(row.get("covers"), list) and "mechanic" in row["covers"] for row in first):
+		problems.append("ledger: the signature mechanic belongs into the first phase; give its feature `\"covers\": [\"mechanic\"]`")
+	return problems
+
+
+def swap_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
+	"""The answer of a fresh helper who saw the pieces without the country's name."""
+	if not needs_identity(ledger):
+		return []
+	text = read(root / AUDITS / "identity.md")
+	own = {match.lower() for match in re.findall(r"^\s*-\s*(\w+):\s*own\b", text, re.MULTILINE | re.IGNORECASE)}
+	missing = [piece for piece in SWAP_PIECES if piece not in own]
+	if not missing and re.search(r"^\s*Judge:\s*\S", text, re.MULTILINE) and re.search(r"^\s*Verdict:\s*pass\b", text, re.MULTILINE | re.IGNORECASE):
+		return []
+	return [f"{(AUDITS / 'identity.md').as_posix()}: the swap test has not passed" + (f" for {', '.join(missing)}" if missing else "")
+		+ "; a fresh helper judges the pieces without the country's name (`hoi4-new-mod/references/identity.md`, part 5)"]
+
+
 def picture_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 	"""The pictures the user sees at the `ledger` checkpoint of a live or a very thorough mod."""
 	scope = ledger.get("scope")
 	surfaces = scope.get("surfaces") if isinstance(scope, dict) else None
 	if depth_of(ledger) not in ("live", "thorough") or not isinstance(surfaces, list):
 		return []
-	return [f"plan: show the user the plan as a picture: save it as {path.as_posix()} (`hoi4-new-mod/references/how-thorough.md`)"
+	problems = [f"plan: show the user the plan as a picture: save it as {path.as_posix()} (`hoi4-new-mod/references/how-thorough.md`)"
 		for surface, path in PLAN_PICTURES if surface in surfaces and not (root / path).is_file()]
+	if "focus_tree" in surfaces and not any((root / "common/national_focus").glob("*.txt")):
+		problems.append("plan: draw the tree with the game's own look, not as boxes: write the opening focuses with icons and titles into "
+			"common/national_focus, render them with `hoi4.focus_render` and `view: \"game\"`, and save that picture as docs/mod/plan/tree.png")
+	return problems
 
 
 def depth(root: Path, choice: str, said: str, reason: str) -> int:
@@ -296,6 +387,10 @@ def depth(root: Path, choice: str, said: str, reason: str) -> int:
 		return 1
 	if not said and not (level == "autonomous" and reason):
 		print("plan: --depth needs --user-said with the user's words (or --reason at the autonomous level)")
+		return 1
+	if choice == "thorough" and TAKES_PART.search(said):
+		print("plan: these words also say that the user takes part. Record `--depth live` with them: the first version comes early, and the pieces after it "
+			"go through the package of a very thorough country")
 		return 1
 	planning["depth"] = {"choice": choice, "at": now(), **({"user_said": said} if said else {"reason": reason}), **({"asked": asked} if asked else {})}
 	save_json(path, ledger)
@@ -796,7 +891,7 @@ def final_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 		if not match or not re.search(r"\w{3}", match.group(1)):
 			problems.append("report: `docs/mod/decisions.md` needs a `## Decided alone` section listing every reversible detail you "
 				"settled without asking (each with its reason, or `none`); the final report repeats it")
-	return problems
+	return problems + swap_problems(root, ledger)
 
 
 def checkpoint(root: Path, name: str, shown: str, said: str) -> int:
@@ -810,9 +905,13 @@ def checkpoint(root: Path, name: str, shown: str, said: str) -> int:
 		return 2
 	entries = ledger.setdefault("planning", {}).setdefault("checkpoints", {})
 	if shown:
-		missing = package_problems(root, ledger) + picture_problems(root, ledger) if name == "ledger" else []
+		missing: List[str] = []
+		if name == "ledger":
+			missing = package_problems(root, ledger) + identity_problems(root, ledger) + picture_problems(root, ledger)
+		elif name == "playable":
+			missing = swap_problems(root, ledger)
 		if missing:
-			print("The plan is not ready to show:\n- " + "\n- ".join(missing))
+			print("Not ready to show:\n- " + "\n- ".join(missing))
 			return 1
 		claim_build(root)
 		entries[name] = {"stop": {"shown": shown[:600], "at": now()}}
@@ -872,6 +971,8 @@ AUDITS = Path("docs/mod/audits")
 
 def audit_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 	rows = [row for row in ledger.get("features", []) if isinstance(row, dict)] if isinstance(ledger.get("features"), list) else []
+	if depth_of(ledger) in ("quick", "live") and any(row.get("passes") is not True for row in rows):
+		return []  # the user waits beside a live build, so its audits run together, once, when nothing else is open
 	problems = []
 	for row in rows:
 		if row.get("passes") is not True or not isinstance(row.get("surfaces"), list):
@@ -941,7 +1042,7 @@ def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[st
 	problems = depth_problems(ledger)
 	if problems and not building:
 		return problems
-	problems += research_problems(root, tier)
+	problems += research_problems(root, tier) + identity_research_problems(root, ledger)
 	if problems and not building:
 		return problems
 	steps = direction_problems(root, tier)
@@ -954,7 +1055,7 @@ def plan_problems(root: Path, ledger: Dict[str, Any], building: bool) -> List[st
 	problems += steps + vision_problems(root, tier)
 	if building:
 		problems += (feature_vision_problems(root, ledger) + review_problems(root, ledger, level) + setup_problems(root)
-			+ audit_problems(root, ledger) + checkpoint_problems(root, ledger, level) + package_problems(root, ledger))
+			+ identity_problems(root, ledger) + audit_problems(root, ledger) + checkpoint_problems(root, ledger, level) + package_problems(root, ledger))
 	elif not problems:
 		problems.append("planning: research, directions, the choice and the vision are done; write the feature ledger "
 			"(each feature names its `vision` pillars), agree it as the level requires (at the default level that is the `concept` "
@@ -1037,18 +1138,21 @@ def start(root: Path, kind: str, name: str, request: str) -> int:
 	planning.setdefault("tier", "light" if kind == "addition" else "full")
 	if kind == "mod":
 		planning.setdefault("depth", {})
+		planning.setdefault("identity", True)
 	pending = state.get("autonomy")
 	if isinstance(pending, dict) and "autonomy" not in planning:
 		planning["autonomy"] = pending
 	save_json(path, ledger)
 	set_builder(root, chat_id())
 	made = [str(item.as_posix()) for item, text in ((RESEARCH, RESEARCH_TEMPLATE.format(request=request_text(root))),
-		(DIRECTIONS, DIRECTIONS_TEMPLATE), (VISION, VISION_TEMPLATE)) if write_if_missing(root / item, text)]
+		(DIRECTIONS, DIRECTIONS_TEMPLATE), (VISION, VISION_TEMPLATE), *(((IDENTITY, IDENTITY_TEMPLATE),) if kind == "mod" else ())) if write_if_missing(root / item, text)]
 	level, origin = resolve_level(ledger, state)
 	print(f"Planning started ({tier_of(ledger)} round). Wrote: {', '.join(made) or 'nothing new'}.")
 	print(level_line(level, origin))
 	for line in facts_lines(root):
 		print(line)
+	if kind == "mod":
+		print("In the message that asks this first question, also send the four research helpers of `references/identity.md` (hoi4-new-mod) in the background.")
 	for line in depth_problems(ledger):
 		print(line)
 	print("Next: research (`docs/mod/research.md`), then the directions, then the choice, then the vision. "

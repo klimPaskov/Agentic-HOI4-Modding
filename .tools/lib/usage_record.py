@@ -61,12 +61,12 @@ OPTIONAL = ("tools_used", "faults", "failed_checks", "corrections", "counts", "m
 
 # The repository of each client: where its faults and enhancement requests are filed.
 REPOSITORIES = {
-	"kit": "hoops-mccann-dev/Agentic-HOI4-Modding",
-	"agent_tools": "hoops-mccann-dev/hoi4-agent-tools",
-	"imagegen": "hoops-mccann-dev/hoi4-imagegen-mcp",
-	"live_tools": "hoops-mccann-dev/HOI4-Live-Tools",
-	"setup": "hoops-mccann-dev/HOI4-Mod-Setup",
-	"chaosx": "hoops-mccann-dev/chaosx-discord-bot",
+	"kit": "hoopsmc/Agentic-HOI4-Modding",
+	"agent_tools": "hoopsmc/hoi4-agent-tools",
+	"imagegen": "hoopsmc/hoi4-imagegen-mcp",
+	"live_tools": "hoopsmc/HOI4-Live-Tools",
+	"setup": "hoopsmc/HOI4-Mod-Setup",
+	"chaosx": "hoopsmc/chaosx-discord-bot",
 }
 
 # An enhancement request is grouped by its ask: one to six lower-case words joined by underscores, letters only, so it

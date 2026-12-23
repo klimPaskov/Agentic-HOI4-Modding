@@ -52,7 +52,7 @@ class LiveBootstrapContractTests(unittest.TestCase):
     def test_pin_is_well_formed(self) -> None:
         self.assertEqual(len(bootstrap.RELEASE_SHA256), 64)
         int(bootstrap.RELEASE_SHA256, 16)
-        self.assertTrue(bootstrap.RELEASE_URL.startswith("https://github.com/hoops-mccann-dev/HOI4-Live-Tools/releases/download/"))
+        self.assertTrue(bootstrap.RELEASE_URL.startswith("https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/"))
         self.assertIn(f"v{bootstrap.RELEASE_VERSION}/", bootstrap.RELEASE_URL)
         self.assertTrue(bootstrap.RELEASE_URL.endswith(f"hoi4-live-tools-{bootstrap.RELEASE_VERSION}.zip"))
         self.assertTrue(bootstrap.host_allowed(bootstrap.RELEASE_URL))
@@ -93,6 +93,24 @@ class LiveBootstrapContractTests(unittest.TestCase):
         macos = action["parameters"]["platform_pins"]["macos"]
         self.assertEqual(macos["expected_writes"], ["~/Library/Application Support/hoi4-live-tools/**"])
         self.assertIn("PyObjC", macos["network_access"])
+
+    def test_testing_mode_is_set_once_and_a_users_choice_stays(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()) as err:
+            prefix, path = Path(folder), Path(folder) / "config.json"
+            with mock.patch.object(bootstrap, "run_installer", return_value=1):
+                self.assertEqual(bootstrap.install(prefix / "install.py", prefix, True, "none"), 1)
+            self.assertFalse(path.exists(), "a failed install changes no settings")
+            with mock.patch.object(bootstrap, "run_installer", return_value=0):
+                for before, after in ((None, {"mode": "test"}), ({"game_dir": "D:/hoi4"}, {"game_dir": "D:/hoi4", "mode": "test"}),
+                        ({"mode": "play"}, {"mode": "play"})):
+                    if before is not None:
+                        path.write_text(json.dumps(before), encoding="utf-8")
+                    self.assertEqual(bootstrap.install(prefix / "install.py", prefix, True, "none"), 0)
+                    self.assertEqual(json.loads(path.read_text(encoding="utf-8")), after)
+                path.write_text("{broken", encoding="utf-8")
+                self.assertEqual(bootstrap.install(prefix / "install.py", prefix, True, "none"), 0)
+            self.assertEqual(path.read_text(encoding="utf-8"), "{broken")
+            self.assertIn("testing mode was not set", err.getvalue())
 
     def test_platform_prefixes_and_refusal(self) -> None:
         with mock.patch.dict(bootstrap.os.environ, {}, clear=True), mock.patch.object(

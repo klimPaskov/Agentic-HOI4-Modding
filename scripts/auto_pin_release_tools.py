@@ -18,7 +18,7 @@ import re
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-OWNER = "hoops-mccann-dev"
+OWNER = "hoopsmc"
 PROVIDERS = "scripts/image_generation_provider_data.py"
 LIVE = ".tools/mcp/bootstrap_hoi4_live_tools.py"
 MANIFEST = "hoi4-mod-setup.manifest.json"

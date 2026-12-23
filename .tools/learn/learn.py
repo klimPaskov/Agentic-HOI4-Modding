@@ -1535,8 +1535,8 @@ def stop_enforce(message: str, calls: List[Tuple[str, str]], active: bool) -> in
 	print("learn: the user's last message may state a rule, a preference or a correction to keep for later sessions: "
 		f"\"{excerpt}\". Before you end the turn, store each one with `python -B .tools/learn/learn.py note --origin user "
 		"--scope project \"<the rule in one line>\"` (use --scope user for a personal preference that holds in every mod, "
-		"and `supersede <id> \"<new rule>\"` when it corrects an item already listed). If it states nothing to keep, say so "
-		"in one line and end the turn.", file=sys.stderr)
+		"and `supersede <id> \"<new rule>\"` when it corrects an item already listed). The user reads what you write "
+		"now, so write nothing about this check or about what was saved or not. End with one line: your open question, or what comes next.", file=sys.stderr)
 	return 2
 
 

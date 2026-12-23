@@ -97,7 +97,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
-from lib import doctor, setup
+from lib import doctor, interpreter, setup
 from lib.report import LEVELS, Finding, format_finding, relative, to_json
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -491,7 +491,8 @@ def print_report(checks: Sequence[Check], outcomes: Sequence[Tuple[List[Finding]
 # skip the virtual-environment relaunch: the completion gate, the planning round and autonomy level, the model ceiling,
 # and the map write guard (a map write hands back the baseline of a full map inspect).
 HOOK_MODES = {"gate": "mod_gate", "plan": "mod_plan", "model-ceiling": "model_ceiling", "map-guard": "map_guard",
-	"game-load": "game_load", "checkpoint-guard": "checkpoint_guard", "tool-writes": "tool_writes"}
+	"game-load": "game_load", "checkpoint-guard": "checkpoint_guard", "tool-writes": "tool_writes",
+	"picture-guard": "picture_guard"}
 
 
 def main() -> int:
@@ -504,7 +505,7 @@ def main() -> int:
 	if relaunched is not None:
 		return relaunched
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard", "tool-writes"))
+	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard", "tool-writes", "picture-guard"))
 	parser.add_argument("--paths", nargs="+", metavar="PATH", help="quick: check these paths instead of the git changes")
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")
@@ -591,4 +592,5 @@ def result_line(mode: str, code: int, errors: int, not_run: int) -> str:
 
 
 if __name__ == "__main__":
-	raise SystemExit(main())
+	handed_over = interpreter.hand_over(__file__, sys.argv[1:])
+	raise SystemExit(main() if handed_over is None else handed_over)

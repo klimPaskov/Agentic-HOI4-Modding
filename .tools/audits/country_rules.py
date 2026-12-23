@@ -28,6 +28,9 @@ line or a missing screen, none of them seen by any kit check.
   proportion to the country's size (the base game's small countries have about 2 to 5 civilian factories and 1 to 3 military).
 - `LOAD-COUNTRY-NO-STATES` (warning): such a country owns no state at game start. A releasable that has no start needs none.
 - `LOAD-COUNTRY-RESOURCES` (warning): the states it owns hold no `resources` block at all. Resources are optional.
+- `LOAD-COUNTRY-MANPOWER` (warning): the states it owns hold fewer than 200,000 people together. Only a small share of them can be
+  recruited, so the country shows 0 manpower and cannot train a division (seen in the game with 19,000 people on a new island).
+  Luxembourg, one of the base game's smallest countries, has 294,748.
 
 Without the base game's tag files a tag of the base game cannot be told from a new one, so the two country findings are
 reported as `review` candidates only.
@@ -59,7 +62,9 @@ LEVELS = {
 	"LOAD-COUNTRY-INDUSTRY": "error",
 	"LOAD-COUNTRY-NO-STATES": "warning",
 	"LOAD-COUNTRY-RESOURCES": "warning",
+	"LOAD-COUNTRY-MANPOWER": "warning",
 }
+FEWEST_PEOPLE = 200_000
 COMPONENT_PREFIX = "hoi4ms_"
 TAG = re.compile(r"^[A-Z][A-Z0-9]{2}$")
 DATED = re.compile(r"^\d+\.\d+\.\d+")
@@ -216,7 +221,8 @@ def start_states(root: Path) -> Dict[str, List[dict]]:
 			owner = next((clausewitz.unquote(str(v)) for k, _o, v, _l in history if k == "owner" and not isinstance(v, list)), None)
 			if not owner:
 				continue
-			entry = {"civilian": 0, "military": 0, "resources": any(k == "resources" and isinstance(v, list) and v for k, _o, v, _l in state)}
+			people = next((str(v) for k, _o, v, _l in state if k == "manpower" and not isinstance(v, list)), "")
+			entry = {"civilian": 0, "military": 0, "people": int(people) if people.isdigit() else None, "resources": any(k == "resources" and isinstance(v, list) and v for k, _o, v, _l in state)}
 			for k, _o, v, _l in history:
 				if k == "buildings" and isinstance(v, list):
 					for bkey, _o2, count, _l2 in v:
@@ -250,6 +256,11 @@ def industry_findings(tag: str, where: str, states: List[dict], level: str, note
 		findings.append(Finding(CHECK, "LOAD-COUNTRY-RESOURCES", "warning" if level == "error" else "review", where, 1, note +
 			f"the states {tag} owns at game start hold no `resources` block. Resources are optional, but a country with none "
 			"has nothing to trade or build with."))
+	people = [item["people"] for item in states]
+	if None not in people and sum(people) < FEWEST_PEOPLE:
+		findings.append(Finding(CHECK, "LOAD-COUNTRY-MANPOWER", "warning" if level == "error" else "review", where, 1, note +
+			f"the states {tag} owns at game start hold {sum(people):,} people (`manpower` in the state files). Only a small share can be "
+			f"recruited, so the country cannot train a division. Give a country that fights at least a million people in all."))
 	return findings
 
 

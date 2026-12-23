@@ -187,7 +187,7 @@ class SkillNamesTheCommandTest(unittest.TestCase):
 		self.assertIn("check.py game-load record", new_mod)
 		self.assertIn("references/load-loop.md", new_mod)
 		self.assertIn("references/load-loop.md", playtest)
-		for text in ("check.py game-load record", "hoi4_launch", "since\": \"session", "user_dir_mismatch", "existing_process",
+		for text in ("check.py game-load record", "hoi4_launch", "since\": \"all", "user_dir_mismatch", "existing_process",
 				"game_failed_during_launch", "main_menu_unrecognised", "MAP_ERROR", "timeout"):
 			self.assertIn(text, loop)
 		self.assertNotIn(";", loop.replace("`", ""))

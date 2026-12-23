@@ -23,7 +23,7 @@ Never ask the user to copy or paste log lines, unless the user folder is not rea
 ## The loop
 
 1. `hoi4_logs {"set_mark": "before"}`, then `hoi4_launch {"debug": true, "prepare_dlc": true, "restart": true}`. It waits for the main menu and returns `map_errors`, `main_menu_unrecognised` and `game_failed_during_launch`.
-2. `hoi4_logs {"log": "error", "since": "session"}`. Save the returned lines to a file in `.tmp/`. `error.log` itself is at `<user folder>/logs/error.log`. The tool has only a regex filter and many engine lines do not name a file, so save all new lines and let the record tool pick.
+2. `hoi4_logs {"log": "error", "since": "all"}`. The game starts a new log at every start, and only `all` holds the lines written before its window opened, where most load errors stand. Save the returned lines to a file in `.tmp/`. `error.log` itself is at `<user folder>/logs/error.log`. The tool has only a regex filter and many engine lines do not name a file, so save all new lines and let the record tool pick.
 3. `python -B .tools/check.py game-load record --log <file> --source live-tools`. It keeps the lines that name a mod file, the mod folder or descriptor name, a mod country tag or an event namespace, and counts the others.
 4. If the count is not zero, fix those lines in the mod (`hoi4_script_validate`, `hoi4_explain_error`) and go to step 1. A change needs a restart, so never skip it.
 5. Stop when the count is zero on the current files. Any later edit makes the record stale, so load again after the last edit. Close the game with `hoi4_shutdown {}` when you are done, unless the user wants it open.

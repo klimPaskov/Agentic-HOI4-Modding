@@ -1085,6 +1085,31 @@ def last_assistant_text(rows: Sequence[Dict[str, Any]]) -> str:
 	return ""
 
 
+def question_sent(rows: Sequence[Dict[str, Any]]) -> bool:
+	"""Whether the agent put any question to the user since their last message, in words or with the question tool."""
+	for row in reversed(rows):
+		message = row.get("message")
+		parts = message.get("content") if isinstance(message, dict) else None
+		blocks = [{"type": "text", "text": parts}] if isinstance(parts, str) else [part for part in parts or [] if isinstance(part, dict)]
+		texts = [str(part.get("text", "")) for part in blocks if part.get("type") == "text"]
+		if row.get("type") == "assistant":
+			if any("?" in text or "\uff1f" in text for text in texts) or any(part.get("name") == "AskUserQuestion" for part in blocks):
+				return True
+		elif row.get("type") == "user" and texts and not row.get("isMeta") and not mod_plan.MACHINE_BLOCK.match(texts[0]):
+			return False  # a helper's report wakes the agent too, but the user still has the question on their screen
+	return False
+
+
+def unseen_question(rows: Sequence[Dict[str, Any]], waiting: Any) -> Optional[Dict[str, Any]]:
+	"""Once per stop: the question stands only in the command that recorded it, so the user cannot answer it."""
+	if not rows or question_sent(rows):
+		return None
+	question = str(waiting.get("question", "")) if isinstance(waiting, dict) else str(waiting)
+	return {"decision": "block", "reason": "You wait for the user's answer, but no message of this turn asks them anything. They do not see "
+		"your commands or files. Send the whole question now: what you made, the pictures as links, every option in a sentence, your "
+		f"suggestion. Recorded was: \"{question[:300]}\""}
+
+
 # Questions the kit says the agent never asks (`hoi4-feature-planning/references/consultation-questions.md`, Never ask):
 # approval of the names, lore or look it chose, which it records under `## Decided alone` instead. One match blocks the
 # stop once. Asking for error.log lines is not on this list, because the user folder can be out of reach.
@@ -1244,11 +1269,18 @@ def agent_tools_down_line(failure: str) -> str:
 		"not run. A raw file read or a local check never replaces it and is never reported as that check passing.")
 
 
+def running_helpers(payload: Dict[str, Any]) -> List[str]:
+	"""The ids of the subagents this chat waits for. A server or a watcher in the background is not one of them."""
+	tasks = payload.get("background_tasks")
+	return sorted(str(task.get("id")) for task in tasks if isinstance(task, dict) and task.get("type") in ("subagent", "workflow")
+		and task.get("status") in ("running", "pending")) if isinstance(tasks, list) else []
+
+
 def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	"""Claude Code `Stop` hook: block with a reason while the gate fails, within the caps."""
 	answer = stop_answer(root, payload)
 	blocked = answer is not None and answer.get("decision") == "block"
-	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "open" if blocked else "ended")
+	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "open" if blocked or running_helpers(payload) else "ended")
 	if answer is not None:
 		print(json.dumps(answer))
 	return 0
@@ -1302,8 +1334,9 @@ def stop_answer(root: Path, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]
 			f"the game (\"{claims[0]}\"), but this run holds no clean game-load record (`{game_load.RECORD.as_posix()}`). Write "
 			"\"Not loaded in the game by me\" instead, keep a user's report as the user's words (\"you said it works so far\"), and "
 			"give the manual check of `hoi4-live-playtest`."}
-	if ledger is not None and (ledger.get("awaiting_user") or elsewhere):
-		return None
+	waiting = ledger.get("awaiting_user") if ledger and not elsewhere else None
+	if ledger is not None and (waiting or elsewhere):
+		return unseen_question(rows, waiting) if waiting and not payload.get("stop_hook_active") else None
 	state = load_state(root)
 	if ledger is not None and ledger.get("state") != "planning" and not payload.get("stop_hook_active") 			and claims_ready(last_assistant_text(rows)) and not stamp_fresh(root, state):
 		# Once per stop: the answer calls the build ready but `gate --ready` has not passed on the current files.
@@ -1322,6 +1355,28 @@ def stop_answer(root: Path, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]
 		record.update(blocks=0, idle=0)
 		save_state(root, state, "checks", session=session)
 		return None
+	if running_helpers(payload):
+		return while_helpers_work(root, state, session, running_helpers(payload))
+	return keep_building(root, state, session, gate)
+
+
+def while_helpers_work(root: Path, state: Dict[str, Any], session: str, helpers: List[str]) -> Optional[Dict[str, Any]]:
+	"""One reminder for each new helper, then the chat may rest: the end of a helper wakes it by itself. An agent that was not allowed to
+	rest invented loops that only slept."""
+	record = state["sessions"][session]
+	new = set(helpers) - set(record.get("helpers") or [])
+	record["helpers"] = helpers
+	save_state(root, state, "checks", session=session)
+	if not new:
+		return None
+	return {"decision": "block", "reason": f"{len(helpers)} helper(s) are still working. If a piece of the plan is left that touches none of "
+		"their files, build it now. If not, end your turn: their reports wake you by themselves. Do not poll, do not start a loop that "
+		"waits, and do not write that you are waiting."}
+
+
+def keep_building(root: Path, state: Dict[str, Any], session: str, gate: Gate) -> Dict[str, Any]:
+	"""Block the stop with the open features, within the caps."""
+	record = state["sessions"][session]
 	total, idle_limit = gate_limits(gate.ledger)
 	mark = fingerprint(root)
 	record["idle"] = int(record.get("idle", 0)) + 1 if mark == record.get("mark") else 0

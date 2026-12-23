@@ -34,8 +34,8 @@ class AutoPinGuards(unittest.TestCase):
         answers = {
             "https://registry.npmjs.org/hoi4-agent-tools/4.24.0": json.dumps(
                 {"name": "hoi4-agent-tools", "version": "4.24.0", "dist": {"integrity": "sha512-x", "tarball": tarball_url}}).encode(),
-            "https://api.github.com/repos/hoops-mccann-dev/hoi4-agent-tools/releases/tags/v4.24.0": b'{"draft": false, "prerelease": false}',
-            "https://github.com/hoops-mccann-dev/hoi4-agent-tools/releases/download/v4.24.0/release-identity.json": json.dumps(identity).encode(),
+            "https://api.github.com/repos/hoopsmc/hoi4-agent-tools/releases/tags/v4.24.0": b'{"draft": false, "prerelease": false}',
+            "https://github.com/hoopsmc/hoi4-agent-tools/releases/download/v4.24.0/release-identity.json": json.dumps(identity).encode(),
         }
 
         def fake_fetch(url: str, limit: int = 0, token: str = "") -> bytes:
@@ -50,7 +50,7 @@ class AutoPinGuards(unittest.TestCase):
         answers = {
             "https://registry.npmjs.org/hoi4-agent-tools/4.24.0": json.dumps(
                 {"name": "hoi4-agent-tools", "version": "4.24.0", "dist": {"integrity": "sha512-x", "tarball": tarball_url}}).encode(),
-            "https://api.github.com/repos/hoops-mccann-dev/hoi4-agent-tools/releases/tags/v4.24.0": b'{"draft": false, "prerelease": true}',
+            "https://api.github.com/repos/hoopsmc/hoi4-agent-tools/releases/tags/v4.24.0": b'{"draft": false, "prerelease": true}',
         }
         with mock.patch.object(auto, "load_bootstrap", return_value=types.SimpleNamespace(PACKAGE_VERSION="4.23.0")), \
                 mock.patch.object(auto, "fetch", side_effect=lambda url, limit=0, token="": answers[url]), \

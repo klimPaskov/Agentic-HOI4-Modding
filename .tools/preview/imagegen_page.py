@@ -420,7 +420,7 @@ def write_page(root: Path, names: Sequence[str]) -> Path:
 		extra_script=SCRIPT), encoding="utf-8", newline="\n")
 	listing = store / COPIES
 	listing.mkdir(parents=True, exist_ok=True)
-	(listing / "batches.json").write_text(json.dumps(list(names)) + "\n", encoding="utf-8", newline="\n")
+	(listing / "batches.json").write_bytes((json.dumps(list(names)) + "\n").encode("utf-8"))
 	return target
 
 

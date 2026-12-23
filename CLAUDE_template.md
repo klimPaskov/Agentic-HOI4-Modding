@@ -122,7 +122,7 @@ Clausewitz script is picky. Follow these rules strictly. Markdown prose keeps ea
 3. No magic numbers. Tune through variables or `script_constants`. Constants written `@NAME` are file scoped, and `constant:category.key` is global.
 4. Temporary variables have no scope, so `ROOT.my_temp_var` does nothing. Use flags for true or false state.
 5. Move repeated logic into `scripted_effects` or `scripted_triggers`. Reuse the dynamic effects in `common/scripted_effects/[MOD_PREFIX]_dynamic_effects.txt` and document each new one in `docs/[MOD_PREFIX]_dynamic_effects.md` in the same change.
-6. `on_weekly`, `on_daily`, `on_monthly` and similar on actions iterate over all countries unless a narrower scope is required (`on_daily_TAG` is allowed). Use them, or any whole-world iteration, only with the user's explicit permission.
+6. `on_weekly`, `on_daily`, `on_monthly` and similar on actions iterate over all countries unless a narrower scope is required (any `on_..._TAG` is allowed). Use them, or any whole-world iteration, only with the user's explicit permission.
 7. Use `event_target:` to carry a scope across blocks, and clear the global event targets you set.
 8. Never write unary `-` on a variable token. Use `multiply_*_variable` first.
 9. If an effect or trigger rejects dynamic values, use `meta_effect` or `meta_trigger` (`hoi4-events/references/meta-effects.md`), or targeting such as `my_flag_@PREV`.

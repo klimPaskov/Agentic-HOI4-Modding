@@ -15,6 +15,15 @@ sys.path.insert(0, str(ROOT / ".tools" / "sync"))
 
 import generators  # noqa: E402
 
+# Tools that only build this package. Everything else under .tools/ is used in an installed mod and must ship.
+SOURCE_ONLY = (".tools/.gitignore", ".tools/wiki/", ".tools/gfx/shelf/")
+
+
+def unshipped_tools(snapshot: dict, covered: set) -> list[str]:
+    """Tool files no component installs. The kit runs with them here, so only an installed mod shows the gap."""
+    return sorted(name for name in snapshot
+                  if name.startswith(".tools/") and name not in covered and not name.startswith(SOURCE_ONLY))
+
 
 def check_generators(snapshot: dict, covered: set) -> int:
     """Every registered generator runs and is in sync, and every tracked generated file ships in the manifest."""
@@ -37,6 +46,8 @@ def main() -> None:
     canonical = {name for name in snapshot if name.startswith((".claude/skills/", ".claude/agents/"))}
     missing = canonical - covered
     assert not missing, f"Canonical files missing from manifest: {sorted(missing)}"
+    unshipped = unshipped_tools(snapshot, covered)
+    assert not unshipped, f"Tool files missing from manifest: {unshipped}"
     registered = check_generators(snapshot, covered)
     for name, raw in snapshot.items():
         if not name.endswith((".md", ".json", ".toml", ".yml", ".yaml", ".py", ".cmd", ".html")):

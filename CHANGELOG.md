@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- The completion gate lets the building chat rest while its helpers work. It reminds once of pieces that can be built meanwhile. Before, it asked for more work at every stop, and agents filled the time with loops that only slept, up to five minutes each.
+- A command that only waits in a loop for a helper is refused. The helper's report wakes the chat by itself, and the build goes on.
+- In a live build a helper makes the pictures. The main chat no longer waits one to two minutes for each of them.
+- Pictures are converted to DDS on a PC without `texconv` and `ffmpeg` too. Pillow, which the kit needs anyway, writes them.
+- The plan of a new mod shows the focus tree in the game's own look. A tree drawn as boxes no longer passes the plan check.
+- The agent no longer repeats an open question each time a helper reports back, and it no longer tells the user that a message held nothing to save.
+- Playable prototype pages work in an installed mod. HOI4 Agentic Setup left out 26 files they need, so the page stopped with "No module named prototype_kinds". The release check now refuses a tool file that no component installs.
+- The GitHub account is now `hoopsmc`. Every address in the kit names it. HOI4 Agentic Setup 1.0.2 or newer is needed to install or update the kit.
+- A file search that starts at the root of a disk is refused with a hint where to look. Such a search ran on for half an hour beside a build.
+- A new mod finds its own idea by itself. Four helpers research the sources, the later history, the look and other mods while the user answers the first question. The mod then gets one signature mechanic taken from those facts, with its own window, and a look sheet for every picture. A fresh helper judges flag, leader, mechanic and first event without the country's name, and pieces that would fit another country go back. The plan is not shown, and the first version not offered, before that is done (`hoi4-new-mod/references/identity.md`).
+- Three new load rules, found by starting an agent-built island country in the game: `LOAD-FLEET-PRIDE` (a destroyer, light cruiser or submarine as pride of the fleet), `LOAD-AIR-BASE` (planes in a state without an air base) and `LOAD-COUNTRY-MANPOWER` (too few people to train a division).
+- A new island gets natural hills, rivers and several states: the guidance holds a worked example of ranges and province sizes for `add_landmass`.
+- `check.py` finds the Python that has the kit's packages by itself, also when `python` on the machine is an older one without them.
+- HOI4 Live Tools starts in testing mode after the install, so firing an event, taking a focus or running a command works for a new user. Before, those tools refused until the user set `HOI4_TEST_MODE=1`. The load loop reads the whole error log, with the lines from before the game window opened.
+- New land is shown as a real map picture in seconds: `.tools/preview/island.py` draws the outline on the game's own sea beside its neighbours, before the map call that takes minutes, and gives straight edges a natural coast.
+- When the agent waits for an answer but never sent the question itself, the turn does not end until the user has the question, the options and the pictures.
+- The planning round of a new mod does not open the user's other mods unless they name one.
 - Portraits on RunPod: the agent now makes a whole list itself with `hoi4-imagegen comfy batch`, after it named the price and the user agreed to an amount. The machine is terminated at the end. Before, the guidance left every step to the user.
 - Pin HOI4 Agent Tools 4.24.0 (was 4.23.1), measured on Windows, Linux and macOS by the pin workflow. The 47-tool contract is unchanged.
 - The automatic pin of HOI4 Agent Tools looks for a release every two hours, not once a day, and a release that only adds a tool no longer stops it. A tool the kit relies on must still be there.

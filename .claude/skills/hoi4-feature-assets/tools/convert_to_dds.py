@@ -12,6 +12,8 @@ Supported usage:
 - Native Linux texconv
 - macOS through a Docker texconv image
 
+Without texconv the picture is written with Pillow, which the kit needs anyway, in the same format. ffmpeg is the last way.
+
 Environment variables:
 - TEXCONV_PATH: path to texconv or texconv.exe
 - TEXCONV_EXE: alternative path to texconv.exe
@@ -275,6 +277,21 @@ def write_bgra_dds(output_path: Path, width: int, height: int, bgra_data: bytes)
     output_path.write_bytes(header + bgra_data)
 
 
+def run_pillow_bgra_fallback(input_file: Path, output_path: Path, width: int | None, height: int | None) -> bool:
+    """Write the DDS with Pillow. False when Pillow is not installed."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return False
+    with Image.open(input_file) as source:
+        picture = source.convert("RGBA")
+    size = (width or picture.width, height or picture.height)
+    if picture.size != size:
+        picture = picture.resize(size, Image.Resampling.LANCZOS)
+    write_bgra_dds(output_path, *size, picture.tobytes("raw", "BGRA"))
+    return True
+
+
 def run_ffmpeg_bgra_fallback(
     input_file: Path,
     output_path: Path,
@@ -329,6 +346,8 @@ def convert_to_dds(
     texconv_path = None if docker_image else find_texconv()
 
     if not docker_image and texconv_path is None:
+        if run_pillow_bgra_fallback(input_path, output_path, width, height):
+            return output_path
         run_ffmpeg_bgra_fallback(input_path, output_path, width, height)
         return output_path
 

@@ -31,7 +31,7 @@ Changes made to the wiki text
 * The Agentic HOI4 Modding Kit contributors added text to the wiki pages, in
   place and without markers, to correct, update and extend them against the
   installed game. The kit's source repository
-  (github.com/hoops-mccann-dev/Agentic-HOI4-Modding) records exactly which passages
+  (github.com/hoopsmc/Agentic-HOI4-Modding) records exactly which passages
   the kit wrote, in .tools/wiki/kit/.
 * Pages that SOURCES.json marks as kit pages were written in full by the kit
   contributors. Most cover systems the wiki has no page for; "Defines additions"
