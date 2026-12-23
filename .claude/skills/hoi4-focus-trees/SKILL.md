@@ -40,6 +40,7 @@ Before you show it: render what you changed with `hoi4.focus_render`, look at it
 
 ## Reference map
 
+- [A small branch with a real choice](references/small-branch.md): Open first when you write a new branch. Three focuses of the installed game to look at, and one complete branch of six focuses to follow.
 - [Branch structure and depth](references/branch-structure.md): Read before planning a tree's branch set, judging whether a branch is real, or adding side branches, spurs and terminal focuses. Covers: Focus tree design purpose; Route plausibility and ideology restraint; Major country tree requirements; Branch interaction and payoff; Real branch depth standard.
 - [Opening and pacing](references/opening-and-pacing.md): Read before designing a tree's opening, starting national spirits, the first choices, or focus durations. Covers: Lean opening, national constraints, and staged complexity.
 - [Country identity, AI and localisation](references/country-identity-and-postwar.md): Read before a route changes the visible country package (leader, flag, advisors), before writing route AI, localisation or icons, or for event-created countries. Covers: Country identity changes; Route-specific AI and localisation tone; Geography, postwar handling, and advisor routing; Event-created versus existing countries; AI behavior; Localisation and icons.
