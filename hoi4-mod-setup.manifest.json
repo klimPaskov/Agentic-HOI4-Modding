@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "f0aca0aec44938121ca5b9a7d68acd22f7a6fe0b",
+  "generated_for_revision": "9bf8c319408320850ea539cb35bb4fef02556446",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -273,8 +273,8 @@
         },
         {
           "path": ".tools/audits/mod_gate.py",
-          "sha256": "da42e610f0c8eb325183a66fbbf159808b38027bd22cce38ae98ead995d8b5ad",
-          "size": 98606
+          "sha256": "359b02366b2a445b7cf56c43f0ed58761dcef0b6ddcad77f84494a814fca8c14",
+          "size": 100241
         },
         {
           "path": ".tools/audits/mod_plan.py",
@@ -898,8 +898,8 @@
         },
         {
           "path": ".tools/tests/test_mod_gate.py",
-          "sha256": "8bfd1c303e08df8c655107736caa40afe5342a9b9ce59291addfd04d502a1945",
-          "size": 53388
+          "sha256": "d51fa7f0018a08a098aa2bff2020e111defbc2079e37a89abe4b224f52dc7498",
+          "size": 54432
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
@@ -7198,8 +7198,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "aba0e7f104933ba471599c0d3d2ca14e80304bb39cfce8bfb88cc468ee95649b",
-          "size": 13853
+          "sha256": "d10126dae9d719ad556dc52dc498d8fb1e7fe7851dc33eff7040044701c12093",
+          "size": 13978
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -12767,8 +12767,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "aba0e7f104933ba471599c0d3d2ca14e80304bb39cfce8bfb88cc468ee95649b",
-          "size": 13853
+          "sha256": "d10126dae9d719ad556dc52dc498d8fb1e7fe7851dc33eff7040044701c12093",
+          "size": 13978
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -13530,8 +13530,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
-          "size": 9782
+          "sha256": "aa4c13e1ce8f40f3cad1676f9498880fec74c1977f6e42dda578cbd94a9e5945",
+          "size": 10207
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -19169,8 +19169,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
-          "size": 9782
+          "sha256": "aa4c13e1ce8f40f3cad1676f9498880fec74c1977f6e42dda578cbd94a9e5945",
+          "size": 10207
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -26359,8 +26359,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "aba0e7f104933ba471599c0d3d2ca14e80304bb39cfce8bfb88cc468ee95649b",
-          "size": 13853
+          "sha256": "d10126dae9d719ad556dc52dc498d8fb1e7fe7851dc33eff7040044701c12093",
+          "size": 13978
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -26988,8 +26988,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
-          "size": 9782
+          "sha256": "aa4c13e1ce8f40f3cad1676f9498880fec74c1977f6e42dda578cbd94a9e5945",
+          "size": 10207
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -31916,8 +31916,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "aba0e7f104933ba471599c0d3d2ca14e80304bb39cfce8bfb88cc468ee95649b",
-          "size": 13853
+          "sha256": "d10126dae9d719ad556dc52dc498d8fb1e7fe7851dc33eff7040044701c12093",
+          "size": 13978
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -32545,8 +32545,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
-          "size": 9782
+          "sha256": "aa4c13e1ce8f40f3cad1676f9498880fec74c1977f6e42dda578cbd94a9e5945",
+          "size": 10207
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -37473,8 +37473,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "aba0e7f104933ba471599c0d3d2ca14e80304bb39cfce8bfb88cc468ee95649b",
-          "size": 13853
+          "sha256": "d10126dae9d719ad556dc52dc498d8fb1e7fe7851dc33eff7040044701c12093",
+          "size": 13978
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -38102,8 +38102,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
-          "size": 9782
+          "sha256": "aa4c13e1ce8f40f3cad1676f9498880fec74c1977f6e42dda578cbd94a9e5945",
+          "size": 10207
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
