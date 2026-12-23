@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The optional Meshy runtime uses axios 1.21.0 and hono 4.13.26, which fix known security faults. A new Meshy install through HOI4 Agentic Setup needs a Setup version that knows this runtime, so update Setup first.
 - Load rules: an own equipment file that the game reads before the base file it builds on crashes the game before the main menu, and is now an error with the new name to use. A script constant in a field that takes plain numbers only is an error too.
 - The completion gate lets the building chat rest while its helpers work. It reminds once of pieces that can be built meanwhile. Before, it asked for more work at every stop, and agents filled the time with loops that only slept, up to five minutes each.
 - A mod is no longer shown as playable while its mechanic is not switched on. The new rules `LOAD-NEVER-STARTED` and `LOAD-FLAG-NEVER-SET` follow every effect, event and flag of the mod from what the game starts by itself. A whole new mod does not pass the stop `playable` while something is never started, nor `release` while a flag is never set. Existing mods get warnings only.
