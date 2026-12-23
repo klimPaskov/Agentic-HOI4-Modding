@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pin HOI4 Agent Tools 4.24.0 (was 4.23.1), measured on Windows, Linux and macOS by the pin workflow. The 47-tool contract is unchanged.
 - The automatic pin of HOI4 Agent Tools looks for a release every two hours, not once a day, and a release that only adds a tool no longer stops it. A tool the kit relies on must still be there.
 - The agent reads the error log by itself after every start of the game with the mod, also when the user started it, and says in one sentence what it found. It no longer asks the user to paste lines, and it names a log that is older than the mod as old.
 - New rule `LOAD-TIMED-FLAG-VALUE`: `set_country_flag = { flag = X days = 30 }` is never set in the game, only with `value = 1`. The check names every such line, for country, state and global flags, and `python -B .tools/audits/audit_load_rules.py --fix` adds the value. The event guidance showed the wrong form and is corrected.
