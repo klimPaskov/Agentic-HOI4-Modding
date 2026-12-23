@@ -22,6 +22,8 @@ py -3.13 -B .tools/3d_pipeline/armed/soldier.py .tools/3d_pipeline/armed/example
 
 On macOS and Linux, write `python` in place of `py -3.13`. It takes two to five minutes with the pictures. On a PC that is busy, set `CLIP_JOBS=1` in the environment: it then uses one process in place of four. The end reads `PASS my_rifleman`, and the pictures are in `../armed-work/my_rifleman/review`.
 
+**Where the example comes from.** The soldier was made for this kit with Tripo from an own drawing. The rifle was built from two public domain photos of a Springfield Model 1903 in the National Museum of American History, by way of Wikimedia Commons. The movements are free clips under CC0. You may use all of it in your own mod. The exact sources stand in [the example's note](../.tools/3d_pipeline/armed/example/README.md) and [the note on the clips](../.tools/3d_pipeline/armed/clips/README.md).
+
 ## Your own soldier, into the mod
 
 ```powershell
