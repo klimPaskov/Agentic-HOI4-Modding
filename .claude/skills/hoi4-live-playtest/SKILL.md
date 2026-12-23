@@ -20,7 +20,7 @@ An agent never plays the game itself on Windows or Linux. A game run there is ha
 
 Cheap console commands are allowed during the run (`observe`, firing one of the mod's events, setting a flag or variable to reach a state), and each one is recorded. Taking decisions, answering popups, picking focuses and reading the screen through clicks and hovers are live play. Live play by the agent is the macOS form only, where HOI4 Live Tools' live control is proven, and only when the user wants it. On Windows and Linux the agent never asks for it and never offers it. The manual recipe below is for the user, who may play as they like.
 
-Where the tool can only read the screen (Windows and Linux), ask the user to look, and check yourself only what needs no screen: the mod loads, the error log, and conditions such as a flag that is set or a variable that moves after a month. Give the user at most five things to look at, each with where to click and what should be there, and ask what they saw.
+Where the tool can only read the screen (Windows and Linux), what needs real play belongs to the user: the mouse on the map, playing a mechanic through, a war. Check the rest yourself: the mod loads, the error log, how the windows of the mod look (one picture each), and conditions through a console command. Give the user at most five things to play, each with where to click and what should happen, and ask what they saw.
 
 ## Previews
 
