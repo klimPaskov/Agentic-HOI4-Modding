@@ -45,7 +45,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" model-ceiling --hook pre-tool",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" model-ceiling --hook pre-tool; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 30
           }
         ]
@@ -55,7 +55,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" map-guard --hook pre-tool",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" map-guard --hook pre-tool; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 30
           }
         ]
@@ -65,7 +65,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/hook.sh\" pre-tool \"${CLAUDE_PROJECT_DIR}\"",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/hook.sh\" pre-tool \"${CLAUDE_PROJECT_DIR}\"; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 10
           }
         ]
@@ -75,7 +75,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" checkpoint-guard --hook pre-tool",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" checkpoint-guard --hook pre-tool; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 30
           }
         ]
@@ -83,11 +83,21 @@
     ],
     "PostToolUse": [
       {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/news.sh\" step \"${CLAUDE_PROJECT_DIR}\"",
+            "timeout": 30
+          }
+        ]
+      },
+      {
         "matcher": "mcp__.*__hoi4_.*_(write|rewrite)",
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" tool-writes --hook post-tool",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" tool-writes --hook post-tool; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 30
           }
         ]
@@ -97,7 +107,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/sync/generators.py\" --hook",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/sync/generators.py\" --hook; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 120
           }
         ]
@@ -108,12 +118,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" gate --hook session-start",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" gate --hook session-start; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 60
           },
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" model-ceiling --hook session-start",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" model-ceiling --hook session-start; r=$?; [ $r = 127 ] || exit $r",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/news.sh\" start \"${CLAUDE_PROJECT_DIR}\"",
             "timeout": 30
           }
         ]
@@ -124,12 +139,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" gate --hook prompt",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" gate --hook prompt; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 30
           },
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/hook.sh\" prompt \"${CLAUDE_PROJECT_DIR}\"",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/hook.sh\" prompt \"${CLAUDE_PROJECT_DIR}\"; r=$?; [ $r = 127 ] || exit $r",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/news.sh\" step \"${CLAUDE_PROJECT_DIR}\"",
             "timeout": 30
           }
         ]
@@ -140,17 +160,17 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/hook.sh\" stop \"${CLAUDE_PROJECT_DIR}\"",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/learn/hook.sh\" stop \"${CLAUDE_PROJECT_DIR}\"; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 120
           },
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" gate --hook stop",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/check.py\" gate --hook stop; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 1800
           },
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/preview/preview.py\" --root \"${CLAUDE_PROJECT_DIR}\" gate --hook stop",
+            "command": "sh \"${CLAUDE_PROJECT_DIR}/.tools/py.sh\" -B \"${CLAUDE_PROJECT_DIR}/.tools/preview/preview.py\" --root \"${CLAUDE_PROJECT_DIR}\" gate --hook stop; r=$?; [ $r = 127 ] || exit $r",
             "timeout": 120
           }
         ]

@@ -36,6 +36,12 @@ python -B .tools/learn/learn.py digest
 
 The full command list is in the [tools README](../.tools/README.md#learning-store).
 
+## Chats that already run
+
+You also say it once when several chats are open. In Claude Code, a rule saved in one chat reaches the other running chats of the same mod at their next step or your next message, once and in a few lines. A preference of yours reaches the chats of every mod. The chat that saved it is not told again. When nothing changed, a small shell step answers without starting Python.
+
+Limits: a chat that waits for you hears it with your next message. A chat in a separate Git worktree of the mod has its own copy of the lessons, so it gets them when the files are merged. Other clients set up by the kit run no hooks, so their running chats do not hear it: a chat started afterwards reads the rule at its start.
+
 ## How it catches what you say
 
 In Claude Code, hooks do it, so the agent does not have to remember:

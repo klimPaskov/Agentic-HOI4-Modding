@@ -30,7 +30,7 @@ Quick routing. The full roster, with model tiers and each role's boundaries, is 
 How to work:
 
 1. Pick the agent from the roster, then read the reference for its kind of work (gates, authority, asset routing, 3D, small patches, planning) before writing its prompt.
-2. Spawn it without inherited conversation context and put every path, constraint and prior decision in the prompt.
+2. Spawn it without inherited conversation context. Write the prompt as a [brief](references/brief.md): every path, constraint and prior decision, and the weight of the wish as requirements of the same strength.
 3. Require a handoff for every edit. Read-only and audit agents return their findings inline. Audit and patch-capable roles run `python -B .tools/check.py quick --paths <files>` before reporting, and delegation prompts name this step ([read-only-plan-and-docs-agents](references/read-only-plan-and-docs-agents.md)).
 4. When the task touches focus trees, event chains, technology or doctrine trees, weighted logic, scripted GUI or maps, MCP evidence is mandatory and source-only review is not equivalent ([mcp-evidence-in-handoffs](references/mcp-evidence-in-handoffs.md)).
 5. Review every output yourself (Parent review below). A subagent never owns the completion claim.
@@ -40,6 +40,7 @@ Costly to miss, with the full text in the references: `hoi4_event_ui_worker` onl
 
 ## Reference map
 
+- [The brief](references/brief.md): Read before writing the prompt of a subagent or a task for another chat. It holds the form and how a user's urgency and frustration become requirements.
 - [Agent roster](references/agent-roster.md): Read before choosing which specialist to spawn, or when a task could fit several agents. It holds each role's job, model tier and boundaries. Covers: Available subagents.
 - [Spawn gates](references/spawn-gates.md): Read before spawning `hoi4_event_ui_worker` or `hoi4_repo_explorer`. This file holds the "Event UI worker gate" and the "Repo explorer use gate" sections. Covers: Event UI worker gate; Repo explorer use gate.
 - [Read-only, plan-only and documentation agents](references/read-only-plan-and-docs-agents.md): Read before spawning a read-only auditor, `hoi4_improvement_loop_planner` or `hoi4_documentation_curator`, or before telling an agent to write a report. It holds the "Read-only agents", "Plan-only agents" and "Documentation curation agents" subsections of the Authority model.

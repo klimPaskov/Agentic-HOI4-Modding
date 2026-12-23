@@ -1453,7 +1453,9 @@ def command_prompt_hook(ctx: Context, event_text: str) -> int:
 	"""UserPromptSubmit: store a commit rule the user just typed, visibly; print the ready command when unsure. Fails open."""
 	try:
 		event = json.loads(event_text or "{}")
-		outcome, _, line = store_typed_rule(ctx, str(event.get("prompt") or ""))
+		outcome, sentence, line = store_typed_rule(ctx, str(event.get("prompt") or ""))
+		if outcome == "stored":
+			tell_news(ctx, event, [" ".join(sentence.split())[:MAX_RULE]])
 	except Exception:  # noqa: BLE001 - a hook never blocks on its own fault
 		return 0
 	if outcome in ("ask", "refused"):
@@ -1462,6 +1464,13 @@ def command_prompt_hook(ctx: Context, event_text: str) -> int:
 		print(json.dumps({"systemMessage": line, "hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
 			"additionalContext": f"learn: {line} (stored from the user's message)."}}))
 	return 0
+
+
+def tell_news(ctx: Context, event: Dict[str, object], rules: List[str]) -> None:
+	"""A hook saved these rules and told its own chat, so `news.py` does not bring them to that chat again."""
+	with contextlib.suppress(Exception):
+		import news
+		news.heard(ctx, str(event.get("session_id") or ""), rules)
 
 
 def without_sentence(message: str, sentence: str) -> str:
@@ -1597,7 +1606,7 @@ def supported(claude: str, message: str, found: List[object]) -> List[Dict[str, 
 	return [entry for n, entry in enumerate(kept, 1) if verdicts.get(str(n)) == "same"]
 
 
-def stop_extract(ctx: Context, message: str) -> int:
+def stop_extract(ctx: Context, message: str, event: Dict[str, object]) -> int:
 	claude = shutil.which("claude")
 	if not claude:
 		return 0
@@ -1629,6 +1638,7 @@ def stop_extract(ctx: Context, message: str) -> int:
 		except Refused:
 			continue
 	if shown:
+		tell_news(ctx, event, [" ".join(str(entry["rule"]).split())[:MAX_RULE] for entry in found])
 		line = "Noted from your message: " + "; ".join(shown) + ". Undo one: python -B .tools/learn/learn.py archive <id>"
 		print(json.dumps({"systemMessage": line}))
 	return 0
@@ -1671,12 +1681,13 @@ def command_stop_hook(ctx: Context, event_text: str) -> int:
 		message, calls = last_user_turn(str(event.get("transcript_path") or ""))
 		outcome, sentence, line = store_typed_rule(ctx, message) if message else ("", "", "")
 		if outcome == "stored":
+			tell_news(ctx, event, [" ".join(sentence.split())[:MAX_RULE]])
 			print(json.dumps({"systemMessage": line}))
 		if outcome in ("stored", "exists"):
 			message = without_sentence(message, sentence)
 		if message and STATED.search(message):
 			if os.environ.get("HOI4_LEARN_CAPTURE", "enforce") == "extract":
-				return stop_extract(ctx, message)
+				return stop_extract(ctx, message, event)
 			code = stop_enforce(message, calls, bool(event.get("stop_hook_active")))
 			if code:
 				return code
