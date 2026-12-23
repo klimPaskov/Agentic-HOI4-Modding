@@ -93,9 +93,18 @@ def inside(P, X, T):
     return vote >= 2
 
 
+def looked_at(b):
+    """What the search looks at: points of the gun (corners and faces), the triangles of the body, points of each hand, and the body without hands and forearms."""
+    steel = b.lead == b.i["Weapon"]; tri = b.mesh.triangles; faces = tri[steel[tri].all(1)]; flesh = np.zeros(len(b.lead), bool); flesh[b.flesh] = True; sides = ("Right", "Left")
+
+    def points(X): Q = np.vstack([X[steel], X[faces].mean(1)]); return Q[:: max(1, len(Q) // 700)]
+    trunk = flesh & ~np.isin(b.lead, [b.i[q + x] for q in sides for x in ("ForeArm", "Hand")])
+    return points, tri[flesh[tri].all(1)], {q: np.where(b.lead == b.i[q + "Hand"])[0][::3] for q in sides}, tri[trunk[tri].all(1)]
+
+
 def clear(b, w, F, ready, how):
     """Once for a clip: the smallest shift of the gun, away from him, to his right or up, that keeps it and both hands out of coat, legs, shoulder and cheek."""
-    steel = b.lead == b.i["Weapon"]; sides_ = b.mesh.triangles[steel[b.mesh.triangles].all(1)]; points = lambda X: (lambda Q: Q[:: max(1, len(Q) // 700)])(np.vstack([X[steel], X[sides_].mean(1)])); flesh = np.zeros(len(b.lead), bool); flesh[b.flesh] = True; T = b.mesh.triangles[flesh[b.mesh.triangles].all(1)]; best = None; hands = {q: np.where(b.lead == b.i[q + "Hand"])[0][::3] for q in ("Right", "Left")}; trunk = b.mesh.triangles[(flesh & ~np.isin(b.lead, [b.i[q + x] for q in ("Right", "Left") for x in ("ForeArm", "Hand")]))[b.mesh.triangles].all(1)]
+    points, T, hands, trunk = looked_at(b); best = None
     look = [F[k] for k in np.unique(np.linspace(0, len(F) - 1, 11).astype(int)[:-1])] if how == "port" else [F[0], F[len(F) // 3], F[2 * len(F) // 3]]
     tries = sorted(((p, q, u) for p in np.arange(0, 0.076, 0.015) for q in ((0.0, 0.012, 0.024, 0.036) if how in ("fire", "aim") else (0.0, 0.012, 0.024)) for u in ((0.0, -0.02, 0.02) if how in ("fire", "aim") else (0.0, 0.02, 0.04))), key=lambda z: z[0] + 1.3 * z[1] + 1.3 * abs(z[2])); tries = [(*z, a) for z in tries for a in ((1.0, 0.5, 0.0) if how in ("fire", "aim") else (1.0,))]
     w.turns = 7; pay = lambda z: 0.3 * (1 - z[3]) + 12 * (z[0] + 1.3 * z[1] + 1.3 * abs(z[2]))
