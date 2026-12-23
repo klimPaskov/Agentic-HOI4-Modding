@@ -300,7 +300,7 @@ def build(design_path: Path, mod_root: Path, design: Dict[str, Any]) -> Path:
 	out_dir.mkdir(parents=True, exist_ok=True)
 	assets = resolve_assets(design, mod_root, out_dir)
 	target = out_dir / f"{design['slug']}.html"
-	target.write_text(page_html(design, store, assets, skin_style(design, mod_root, out_dir)), encoding="utf-8", newline="\n")
+	target.write_bytes((page_html(design, store, assets, skin_style(design, mod_root, out_dir))).encode("utf-8"))
 	manifest_path = out_dir / "index.json"
 	try:
 		entries = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else []
@@ -313,8 +313,8 @@ def build(design_path: Path, mod_root: Path, design: Dict[str, Any]) -> Path:
 		shown = design_path.name
 	entries.append({"slug": design["slug"], "title": design["title"], "kind": design["kind"], "loop": design["loop"],
 		"design": shown, "built": _dt.datetime.now().strftime("%Y-%m-%d %H:%M")})
-	manifest_path.write_text(json.dumps(entries, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-	(store / "prototypes.html").write_text(index_html(store, entries), encoding="utf-8", newline="\n")
+	manifest_path.write_bytes((json.dumps(entries, indent=1, ensure_ascii=False) + "\n").encode("utf-8"))
+	(store / "prototypes.html").write_bytes((index_html(store, entries)).encode("utf-8"))
 	return target
 
 

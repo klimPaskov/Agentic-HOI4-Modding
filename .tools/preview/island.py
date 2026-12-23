@@ -235,7 +235,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 		for land in geography["lands"]:
 			land["polygons"] = [[[round(x / size.width, 6), round(y / size.height, 6)]
 				for x, y in ragged(ring, arguments.seed)] for ring in polygons({"lands": [land]}, size.width, size.height)]
-		arguments.natural.write_text(json.dumps(geography) + "\n", encoding="utf-8", newline="\n")
+		arguments.natural.write_bytes((json.dumps(geography) + "\n").encode("utf-8"))  # write_text takes no newline before Python 3.10
 		rings = polygons(geography, size.width, size.height)
 	xs, ys = [x for ring in rings for x, _ in ring], [y for ring in rings for _, y in ring]
 	left, top = int(min(xs)) - arguments.margin, max(0, int(min(ys)) - arguments.margin)

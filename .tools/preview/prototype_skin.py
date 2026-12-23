@@ -280,7 +280,7 @@ def resolve_assets(design: Dict[str, Any], mod_root: Path, out_dir: Path, *,
 		result[key] = f"assets/{file_name}"
 	if result:
 		assets_dir.mkdir(parents=True, exist_ok=True)
-		cache_path.write_text(json.dumps(cache, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+		cache_path.write_bytes((json.dumps(cache, indent=1, sort_keys=True) + "\n").encode("utf-8"))
 	return result
 
 
@@ -360,7 +360,7 @@ class Skin:
 	def save(self) -> None:
 		if self.dirty:
 			self.dir.mkdir(parents=True, exist_ok=True)
-			(self.dir / "index.json").write_text(json.dumps(self.cache, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+			(self.dir / "index.json").write_bytes((json.dumps(self.cache, indent=1, sort_keys=True) + "\n").encode("utf-8"))
 
 
 def _frame_rule(selector: str, image: Optional[Tuple[str, Tuple[int, int], int]], slice_: int, extra: str = "") -> str:
