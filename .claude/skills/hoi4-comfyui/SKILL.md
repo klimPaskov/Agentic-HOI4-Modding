@@ -1,6 +1,6 @@
 ---
 name: hoi4-comfyui
-
+description: Route grounded HOI4 portrait replacement work to the explicitly selected local ComfyUI or user-run RunPod provider without operating the provider on the user's behalf.
 ---
 
 # HOI4 ComfyUI provider router
