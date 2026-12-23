@@ -10,7 +10,7 @@ import re
 ROOT = r"[\"']?(?:/|/[a-zA-Z]/?|[a-zA-Z]:[\\/]*|/(?:mnt/[a-z]|Users|home)/?)[\"']?(?=\s|$|[;|&)])"
 FIND = re.compile(rf"(?:^|[;|&(\n]|\bsudo\s)\s*find\s+(?:-[HLP]\s+)*{ROOT}([^;|&\n]*)")
 LIST = re.compile(rf"\b(?:Get-ChildItem|gci|dir|ls)\b(?=[^;|\n]*-Recurse)[^;|\n]*?\s{ROOT}", re.IGNORECASE)
-LOOP = re.compile(r"(?:^|[;|&({\n])\s*(?:until|while)\b(?:(?![;\n]\s*done\b).)*?(?:\bsleep\s+[\d.$\"]|\bStart-Sleep\b)", re.IGNORECASE | re.DOTALL)
+LOOP = re.compile(r"(?:^|[;|&({\n])\s*(?:until\b|while\b|for\b[^;\n]*?(?:\bseq\b|\{\d+\.\.\d+|\(\())(?:(?![;\n]\s*done\b).)*?(?:\bsleep\s+[\d.$\"]|\bStart-Sleep\b)", re.IGNORECASE | re.DOTALL)
 WAIT = ("This loop blocks the chat, and it never ends when the word it looks for is not written. The end of a helper or of a background "
 	"command wakes you by itself. Go on with the next piece, show the user what is finished, or end your turn. To watch something that "
 	"cannot wake you, run the loop with `run_in_background: true`.")

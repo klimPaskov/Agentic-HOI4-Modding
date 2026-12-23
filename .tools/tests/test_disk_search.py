@@ -27,10 +27,11 @@ class DiskSearchTest(unittest.TestCase):
 
 	def test_a_loop_that_only_waits_is_refused_unless_it_runs_in_the_background(self):
 		for command in ("until check.py status | grep -q pass; do sleep 5; done; tail log", "cd x && while ! test -f done.txt; do\n  sleep 2\ndone",
-				"while (-not (Test-Path a)) { Start-Sleep -Seconds 5 }"):
+				"while (-not (Test-Path a)) { Start-Sleep -Seconds 5 }", "for i in $(seq 1 55); do [ -f a ] && break; sleep 6; done; ls",
+				"for i in {1..50}; do sleep 6; done"):
 			self.assertEqual(disk_search.refusal(command), disk_search.WAIT, command)
 			self.assertEqual(disk_search.refusal(command, True), "", command)
-		for command in ("sleep 2; ls", "while read f; do cat $f; done < list; sleep 1", 'git commit -m "wait while the tide sleeps"', "for i in 1 2; do sleep 1; done"):
+		for command in ("sleep 2; ls", "while read f; do cat $f; done < list; sleep 1", 'git commit -m "wait while the tide sleeps"', "for i in 1 2; do sleep 1; done", "for i in $(seq 1 5); do echo $i; done; sleep 1"):
 			self.assertEqual(disk_search.refusal(command), "", command)
 
 	def test_the_hook_refuses_it_with_the_reason(self):
