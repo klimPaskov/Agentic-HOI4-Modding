@@ -116,12 +116,9 @@ jobs:
       - name: Move the branch to the checked commit (fast-forward only)
         run: |
           set -euo pipefail
-          now="$(git ls-remote origin "refs/heads/$TARGET" | cut -f1)"
-          if [ "$now" != "$BASE" ]; then
-            echo "$TARGET moved from $BASE to $now during the run. Nothing changed. Start the workflow again." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          git push origin "$SHA:refs/heads/$TARGET"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -B scripts/move_checked_commit.py --target "$TARGET" --base "$BASE" --sha "$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
           git push origin --delete "$BRANCH"
           if [ "$TARGET" = main ]; then gh workflow run publish-hoi4-mod-setup-manifest.yml --ref main; fi
           echo "$WHAT is on $TARGET at $SHA." >> "$GITHUB_STEP_SUMMARY"

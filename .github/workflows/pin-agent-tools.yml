@@ -254,13 +254,9 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin "refs/heads/$BRANCH"
-          main="$(git rev-parse origin/main)"
-          if [ "$main" != "$BASE" ]; then
-            echo "main moved from $BASE to $main during the run. Nothing merged. Start the workflow again." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          git merge-base --is-ancestor "$BASE" "$SHA"
-          git push origin "$SHA:refs/heads/main"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -B scripts/move_checked_commit.py --target main --base "$BASE" --sha "$SHA" | tee -a "$GITHUB_STEP_SUMMARY"
           git push origin --delete "$BRANCH"
           gh workflow run publish-hoi4-mod-setup-manifest.yml --ref main
           echo "Pinned HOI4 Agent Tools $VERSION on main at $SHA." >> "$GITHUB_STEP_SUMMARY"
