@@ -51,9 +51,9 @@ Static work normally ends at rung 4. Never ask the user for rungs 5 and 6: the p
 - A parsed-object key recovered from a crash dump is an investigative lead, not proof that the named entry alone caused the crash. Shortening or removing it does not establish a cause without a successful controlled retest.
 - Resolving an early parse crash can expose a large downstream error batch that earlier launches never reached, so distinguish newly observable errors from demonstrated patch regressions.
 
-## 6. When a log is already supplied
+## 6. Reading the logs
 
-Never ask for logs and never search the user's folders for them. When the user supplies a log or a crash folder, read it in this order, and use `hoi4.error_log` for the error log and `hoi4.explain_error` (`line`, or up to 10 `lines`) for a line you cannot place: it names the rule the line breaks, the file and line, the fix and the closest documented command names, from a catalogue, not from the game:
+After a start of the game with the mod, or when the report is about something seen in the game, read the newest log yourself and never ask the user to copy lines ([load loop](../hoi4-live-playtest/references/load-loop.md) holds the rule). A review of code without a start needs no log. Read in this order, also for a log or a crash folder the user supplies, and use `hoi4.error_log` for the error log and `hoi4.explain_error` (`line`, or up to 10 `lines`) for a line you cannot place: it names the rule the line breaks, the file and line, the fix and the closest documented command names, from a catalogue, not from the game:
 
 1. The last lines of `logs/game.log`: the in-game date and subsystem the game reached. Its start-date line shows which start actually ran, which can differ from the one the mod intends. [unverified] (observed in game output)
 2. For a crash to desktop, `exception.txt` in the crash folder under `crashes/`. An access violation (`C0000005`) is an engine fault that `error.log` does not show, so look at what the engine was loading at that date before reading event text. The crash folder, `crashes/hoi4_<date>_<time>/`, also holds `meta.yml` and `minidump.dmp`; there is no `exceptions.log`. [unverified] (observed in game output)

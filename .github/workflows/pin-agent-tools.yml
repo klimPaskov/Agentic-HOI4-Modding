@@ -1,7 +1,7 @@
 name: Pin HOI4 Agent Tools
 
 # Moves the kit's HOI4 Agent Tools pin to a new published release by itself.
-# Daily it compares the pin with npm's latest release, and it can be started by hand with a version.
+# Every two hours it compares the pin with npm's latest release, and it can be started by hand with a version.
 # It checks the npm tarball against the GitHub release's release-identity.json and tarball asset,
 # proves its measuring method by reproducing the current pin on each runner, measures the new release's
 # installed tree for Windows, Linux and macOS, writes the pin and the manifest evidence on a branch,
@@ -11,7 +11,8 @@ name: Pin HOI4 Agent Tools
 
 on:
   schedule:
-    - cron: "23 5 * * *"
+    # GitHub starts scheduled runs hours late or not at all, so one chance a day is not enough.
+    - cron: "23 */2 * * *"
   workflow_dispatch:
     inputs:
       version:

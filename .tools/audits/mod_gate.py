@@ -608,7 +608,7 @@ def amend(root: Path, target: str, reason: str, approve: bool, said: str) -> int
 
 NOT_LOADED = "NOT LOADED IN GAME: the agent did not load this mod in the game, so game load errors are unchecked"
 MANUAL_STEP = ("The completion report must say so and give the user the manual check of `hoi4-live-playtest` (Manual recipe): "
-	"enable the mod, start the game, paste the lines of error.log that name the mod")
+	"enable the mod, start the game and say when it is done, then the agent reads error.log")
 
 
 def load_row(root: Path, installed: bool) -> Tuple[List[str], List[str]]:
@@ -905,7 +905,7 @@ def evaluate(root: Path, state: Optional[Dict[str, Any]] = None, run_static: boo
 	if not features_of(ledger):
 		return Gate(True, ["ledger: no features yet; write the feature ledger before building (hoi4-new-mod)"], [], ledger)
 	open_problems, notes = feature_problems(root, ledger)
-	open_problems += phase_order_problems(ledger)
+	open_problems += phase_order_problems(ledger) + owner_problems(features_of(ledger))
 	open_problems += feedback_problems(ledger) + fault_problems(ledger)
 	if isinstance(ledger.get("planning"), dict):
 		open_problems += mod_plan.plan_problems(root, ledger, building=True)
@@ -929,15 +929,28 @@ def evaluate(root: Path, state: Optional[Dict[str, Any]] = None, run_static: boo
 	return Gate(True, problems, notes, ledger)
 
 
-def next_feature(ledger: Ledger) -> Optional[Dict[str, Any]]:
-	"""The first open, unblocked feature whose dependencies have all passed."""
+def ready_features(ledger: Ledger) -> List[Dict[str, Any]]:
+	"""Every open, unblocked feature whose dependencies have all passed, in phase order: these can be built side by side."""
 	rows = features_of(ledger)
 	passed = {str(row.get("id")) for row in rows if row.get("passes") is True}
 	order = {name: index for index, name in enumerate(phase_ids(ledger))}
-	for row in sorted(rows, key=lambda item: order.get(str(item.get("phase")), len(order))):
-		if row.get("passes") is not True and not row.get("blocker") and all(d in passed for d in dependencies(row)):
-			return row
-	return None
+	return [row for row in sorted(rows, key=lambda item: order.get(str(item.get("phase")), len(order)))
+		if row.get("passes") is not True and not row.get("blocker") and all(d in passed for d in dependencies(row))]
+
+
+def next_feature(ledger: Ledger) -> Optional[Dict[str, Any]]:
+	ready = ready_features(ledger)
+	return ready[0] if ready else None
+
+
+def owner_problems(rows: Sequence[Dict[str, Any]]) -> List[str]:
+	"""Two features that own the same file cannot be built side by side."""
+	owners: Dict[str, List[str]] = {}
+	for row in rows:
+		for path in row["owns"] if isinstance(row.get("owns"), list) else []:
+			owners.setdefault(str(path).replace("\\", "/"), []).append(str(row.get("id")))
+	return [f"ledger: {path} is owned by {' and '.join(ids)}; give each feature its own file, or let the main agent join the blocks"
+		for path, ids in sorted(owners.items()) if len(ids) > 1]
 
 
 def summary(ledger: Ledger) -> str:
@@ -951,6 +964,9 @@ def summary(ledger: Ledger) -> str:
 	if isinstance(waiting, dict):
 		lines.append(f"Waiting for the user's answer: {waiting.get('question', '')}")
 	chosen = next_feature(ledger)
+	ready = ready_features(ledger)
+	if len(ready) > 1:
+		lines.append("Can start now, side by side (`hoi4-new-mod/references/side-by-side.md`): " + ", ".join(f"`{row.get('id')}`" for row in ready))
 	if chosen:
 		raw = chosen.get("acceptance")
 		acceptance: List[Any] = raw if isinstance(raw, list) else []
@@ -1071,7 +1087,7 @@ def last_assistant_text(rows: Sequence[Dict[str, Any]]) -> str:
 
 # Questions the kit says the agent never asks (`hoi4-feature-planning/references/consultation-questions.md`, Never ask):
 # approval of the names, lore or look it chose, which it records under `## Decided alone` instead. One match blocks the
-# stop once. Asking for error.log lines stays allowed, because the manual recipe of `hoi4-live-playtest` asks for them.
+# stop once. Asking for error.log lines is not on this list, because the user folder can be out of reach.
 NEVER_ASK = (
 	("approval of names or lore it chose", re.compile(
 		r"(proposals?|placeholders?|provisional)[^.?!\n]{0,40}until you (approve|confirm|sign off)"

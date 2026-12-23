@@ -108,6 +108,20 @@ class LoadRulesTest(unittest.TestCase):
 		self.write("common/decisions/e.txt", "y = {\n\tcomplete_effect = { kb_add = { AMOUNT = 1 } }\n}\n")
 		self.assertEqual(self.found("common/decisions/d.txt"), [("LOAD-SCRIPT-ARGUMENTS", "common/decisions/d.txt", 2)])
 
+	def test_a_timed_flag_needs_a_value(self):
+		text = ("a = { # set_country_flag = { flag = x days = 1 }\n"
+			"\tset_country_flag = { flag = a days = 30 }\n"
+			"\tset_state_flag = {\n\t\tflag = b_@PREV\n\t\tdays = @WAIT # a } here\n\t}\n"
+			"\tset_global_flag = { flag = c days = 30 value = 1 }\n"
+			"\tset_country_flag = { flag = d value = 2 }\n\tset_country_flag = e\n}\n")
+		self.write("events/x.txt", text)
+		self.assertEqual(self.found("events/x.txt"), [("LOAD-TIMED-FLAG-VALUE", "events/x.txt", 2), ("LOAD-TIMED-FLAG-VALUE", "events/x.txt", 3)])
+		rules.fix_timed_flags(self.root)
+		fixed = (self.root / "events/x.txt").read_text(encoding="utf-8")
+		self.assertIn("{ flag = a days = 30 value = 1 }", fixed)
+		self.assertIn("days = @WAIT value = 1 # a } here", fixed)
+		self.assertEqual(self.found("events/x.txt"), [])
+
 
 if __name__ == "__main__":
 	unittest.main()

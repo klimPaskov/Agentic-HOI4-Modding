@@ -54,6 +54,7 @@ Markdown prose must not be hard-wrapped in the middle of a sentence. Keep each s
     - Keep effect docs explicit: purpose, scope, inputs/outputs, defaults, side effects, and a usage example.
 14. If MTTH (mean time to happen) variables are required to reduce AI/script clutter, use `hoi4-mtth` before implementing and route probability validation through `hoi4_ai_probability_auditor`.
 15. Some engine values and triggers fail silently.
+    - A flag with a time needs a value: `set_country_flag = { flag = X days = 30 value = 1 }`. Without `value` it is never set, also for state and global flags (seen in the game). Base-game files have both forms, so do not copy the short one. `load-rules` finds it.
     - Read manpower through `manpower_k`, `max_manpower_k`, or `max_available_manpower_k` (values in thousands), or through `has_manpower`. The plain `manpower`, `max_manpower`, and `max_available_manpower` dynamic variables are deprecated and overflow at about 2.1 million.
     - `collection_size` comparisons are inclusive, so `value > 3` means at least 3.
     - `scope_exists` is always true on a variable scope. Validate a stored target with an object-specific check such as `exists = yes` or `country_exists` instead.

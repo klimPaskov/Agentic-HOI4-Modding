@@ -1,7 +1,7 @@
 {
   "tier_policy": {
     "_comment": "A pinned model is the cheapest one that does the task well, never above sonnet; every other agent follows the session's model and effort (inherit). Helpers an agent starts never start above the user's chat model (D-170, .tools/audits/model_ceiling.py). Docs: docs/runtimes.md, Model selection.",
-    "sonnet": ["hoi4-3d-model-pipeline", "hoi4-feature-completion-auditor", "hoi4-localisation-auditor", "hoi4-scripted-system-architect", "hoi4-skill-maintainer", "hoi4-country-package-auditor", "hoi4-decision-mission-auditor", "hoi4-focus-tree-auditor"],
+    "sonnet": ["hoi4-3d-model-pipeline", "hoi4-feature-builder", "hoi4-feature-completion-auditor", "hoi4-localisation-auditor", "hoi4-scripted-system-architect", "hoi4-skill-maintainer", "hoi4-country-package-auditor", "hoi4-decision-mission-auditor", "hoi4-focus-tree-auditor"],
     "haiku": ["hoi4-ai-probability-auditor", "hoi4-documentation-curator", "hoi4-repo-explorer", "hoi4-spreadsheet-doc-worker"],
     "default": "inherit"
   },

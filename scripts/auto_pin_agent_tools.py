@@ -30,6 +30,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -89,7 +90,13 @@ def resolve(requested: str, token: str, allow_current: bool = False) -> dict:
     integrity, tarball_url = dist.get("integrity", ""), dist.get("tarball", "")
     if tarball_url != f"{REGISTRY}/{PACKAGE}/-/{PACKAGE}-{requested}.tgz":
         raise SystemExit(f"auto-pin: unexpected npm tarball address {tarball_url}")
-    release = json.loads(fetch(f"https://api.github.com/repos/{REPOSITORY}/releases/tags/v{requested}", 4 * 1024 * 1024, token))
+    try:
+        release = json.loads(fetch(f"https://api.github.com/repos/{REPOSITORY}/releases/tags/v{requested}", 4 * 1024 * 1024, token))
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        # npm comes first, the release page follows minutes later: the next scheduled run takes it
+        return {"skip": True, "version": requested, "reason": f"{requested} is on npm, its GitHub release is not public yet"}
     if release.get("draft") or release.get("prerelease"):
         raise SystemExit(f"auto-pin: the GitHub release v{requested} is a draft or a prerelease, so it is never pinned.")
     base = f"https://github.com/{REPOSITORY}/releases/download/v{requested}"

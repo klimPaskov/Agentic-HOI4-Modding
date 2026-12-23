@@ -43,9 +43,11 @@ class NewCountryTest(unittest.TestCase):
 	def test_the_written_files_pass_load_rules(self):
 		self.write("history/states/697-Kessmark.txt", "state = {\n\tid = 697\n\tresources = { steel = 4 }\n\thistory = {\n\t\towner = KSM\n"
 			"\t\tbuildings = { industrial_complex = 3 arms_factory = 2 }\n\t}\n}\n")
-		self.assertEqual(len(rules.scan(self.root, (), self.game)), 2)
+		self.assertEqual(len(rules.scan(self.root, (), self.game)), 1)
 		self.assertEqual(self.run_for(), 0)
 		self.assertEqual(rules.scan(self.root, (), self.game), [])
+		self.assertFalse((self.root / "common/bookmarks").exists(), "the country stands in the normal 1936 start")
+		self.assertEqual(self.run_for("KSM", "--scenario"), 0)
 		bookmark = (self.root / "common/bookmarks/KSM_bookmark.txt").read_bytes()
 		self.assertIn(b"ideology = democratic", bookmark)
 		self.assertIn(b'"---" = {', bookmark)
@@ -63,13 +65,13 @@ class NewCountryTest(unittest.TestCase):
 	def test_minor_and_a_missing_game(self):
 		self.assertEqual(self.run_for(game=self.root / "no-game"), 2)
 		self.assertFalse((self.root / "common/names").exists())
-		self.assertEqual(self.run_for("KSM", "--minor"), 0)
+		self.assertEqual(self.run_for("KSM", "--scenario", "--minor"), 0)
 		self.assertIn("minor = yes", (self.root / "common/bookmarks/KSM_bookmark.txt").read_text(encoding="utf-8"))
 
 	def test_nothing_is_written_for_an_unknown_tag_or_over_a_file(self):
 		self.assertEqual(self.run_for("XYZ"), 2)
 		self.write("common/bookmarks/KSM_bookmark.txt", "bookmarks = { }\n")
-		self.assertEqual(self.run_for(), 2)
+		self.assertEqual(self.run_for("KSM", "--scenario"), 2)
 		self.assertFalse((self.root / "common/names").exists())
 
 

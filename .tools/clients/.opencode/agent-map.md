@@ -13,6 +13,7 @@ Generated from the canonical Claude Code agents in `.claude/agents/`. Edit the c
 | `hoi4-decision-mission-auditor` | `hoi4-decision-mission-auditor` | `sonnet` | can edit |
 | `hoi4-documentation-curator` | `hoi4-documentation-curator` | `haiku` | can edit |
 | `hoi4-event-ui-worker` | `hoi4-event-ui-worker` | `inherit` | can edit |
+| `hoi4-feature-builder` | `hoi4-feature-builder` | `sonnet` | can edit |
 | `hoi4-feature-completion-auditor` | `hoi4-feature-completion-auditor` | `sonnet` | read-only |
 | `hoi4-focus-tree-auditor` | `hoi4-focus-tree-auditor` | `sonnet` | can edit |
 | `hoi4-generated-feature-art` | `hoi4-generated-feature-art` | `inherit` | can edit |

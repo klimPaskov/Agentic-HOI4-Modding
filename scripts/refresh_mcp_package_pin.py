@@ -19,7 +19,7 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 BOOTSTRAP = ROOT / ".tools/mcp/bootstrap_hoi4_agent_tools.py"
 MANIFEST = ROOT / "hoi4-mod-setup.manifest.json"
-# Reviewed 47-route contract of 4.22.0 to 4.23.0: the 45 routes of 4.19.0 to 4.21.0 plus the writers
+# The 47 routes the kit relies on, reviewed for 4.22.0 to 4.23.0. A release may bring more, never fewer: the 45 routes of 4.19.0 to 4.21.0 plus the writers
 # hoi4.country_write and hoi4.common_write. The 45 are the 39 routes of 4.13.0 to 4.18.0 (the 34 routes of 4.11.0 and
 # 4.12.0 plus hoi4.explain_error, hoi4.mod_health, hoi4.script_guard, hoi4.localisation_write and
 # hoi4.compat_check) plus the six definition writers hoi4.idea_write, hoi4.character_write,
@@ -99,15 +99,25 @@ def list_routes(command: list[str], profiles: str | None, timeout: float = 120.0
 
 
 def check_routes(command: list[str]) -> None:
-    """Assert the default listing is the core profile and the all-profiles listing is the contract."""
+    """Assert the default listing is a core profile and no route the kit relies on is missing.
+
+    New routes are named and accepted: a release that only adds a tool has to reach users by itself.
+    """
     core = list_routes(command, None)
-    if core != list(REQUIRED_TOOLS):
-        raise ValueError(f"The default tools/list is not the core profile: {core}")
     everything = list_routes(command, "all")
-    if everything != list(ROUTE_CONTRACT):
-        missing = sorted(set(ROUTE_CONTRACT) - set(everything))
-        extra = sorted(set(everything) - set(ROUTE_CONTRACT))
-        raise ValueError(f"The all-profiles tools/list differs from the reviewed contract: missing {missing}, extra {extra}")
+    if not set(REQUIRED_TOOLS) <= set(core) or len(core) * 2 > len(everything):
+        raise ValueError(f"The default tools/list is not the core profile: {core}")
+    missing = missing_routes(everything)
+    if missing:
+        raise ValueError(f"The all-profiles tools/list lacks routes the kit relies on: {missing}")
+
+
+def missing_routes(listed: list[str]) -> list[str]:
+    """The routes of the contract a release no longer has. New ones are printed."""
+    extra = sorted(set(listed) - set(ROUTE_CONTRACT))
+    if extra:
+        print(f"New routes, not used by the kit yet: {', '.join(extra)}")
+    return sorted(set(ROUTE_CONTRACT) - set(listed))
 
 
 def measure(prefix: Path, integrity: str, version: str | None = None, platform: str | None = None) -> dict:

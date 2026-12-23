@@ -16,6 +16,8 @@ Rules, under the `.tools/lib/report.py` contract:
   script files start with a mark, mostly in `history/`, `events/` and those folders, and none in any other `common/` folder).
   Write these files as UTF-8 without a mark (Python `encoding="utf-8"`, not `utf-8-sig`; PowerShell 5.1 `Out-File` and
   `Set-Content -Encoding UTF8` add one). Localisation `.yml` files need the mark.
+- `LOAD-TIMED-FLAG-VALUE` (error): `set_country_flag = { flag = X days = 30 }` is never set in the game, the same line with
+  `value = 1` is. The same for state and global flags. The game logs nothing. `--fix` adds the value.
 - `LOAD-SCRIPT-ARGUMENTS` (error): a scripted effect or trigger takes arguments. Either its definition holds a `$NAME$`
   placeholder outside a comment, or a mod-defined effect or trigger is called with a block (`my_effect = { AMOUNT = 5 }`
   instead of `my_effect = yes`). The game logs `Invalid effect 'AMOUNT'`, drops the whole decision, focus, event or effect
@@ -27,7 +29,7 @@ Rules, under the `.tools/lib/report.py` contract:
   `Unexpected token: id` and drops the character (found by loading a benchmark proof mod, 5 Dec: an admiral and a field
   marshal copied the `id = -1` of the country leader). Delete the line (`hoi4-characters-leaders`).
 
-- `LOAD-DESCRIPTOR-VERSION`, `LOAD-IDEA-HIDDEN-KEY`, `LOAD-COUNTRY-NAMES` and `LOAD-COUNTRY-BOOKMARK`: see `country_rules.py`
+- `LOAD-DESCRIPTOR-VERSION`, `LOAD-IDEA-HIDDEN-KEY` and `LOAD-COUNTRY-NAMES`: see `country_rules.py`
   (found by loading a benchmark proof mod in game 1.20.1: `supported_version="1.*"`, `hidden = yes` in an idea, a new
   country without a name list and without a bookmark entry).
 
@@ -56,7 +58,8 @@ import country_rules  # descriptor, idea and new-country load rules (see its doc
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECK = "load-rules"
-LEVELS = {"LOAD-SCRIPT-BOM": "error", "LOAD-SCRIPT-ARGUMENTS": "error", "LOAD-LEADER-ID": "error", **country_rules.LEVELS}
+LEVELS = {"LOAD-SCRIPT-BOM": "error", "LOAD-SCRIPT-ARGUMENTS": "error", "LOAD-LEADER-ID": "error",
+	"LOAD-TIMED-FLAG-VALUE": "error", **country_rules.LEVELS}
 BOM = b"\xef\xbb\xbf"
 SCRIPT_SUFFIXES = (".txt", ".gui", ".gfx", ".asset", ".mod")
 SCRIPT_FOLDERS = ("common", "events", "history", "interface")
@@ -66,6 +69,45 @@ PLACEHOLDER = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*\$")
 # Files HOI4 Agentic Setup installs as components (for example the super-event helper) are not the agent's to edit.
 COMPONENT_PREFIX = "hoi4ms_"
 DEFINITION = re.compile(r"^([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*\{")
+
+
+TIMED_FLAG = re.compile(r"\bset_\w+_flag\s*=\s*\{([^{}]*)\}")
+DAYS = re.compile(r"\bdays\s*=\s*[^\s{}]+")
+COMMENT = re.compile(r"#[^\n]*")
+
+
+def timed_flags(text: str) -> List[re.Match[str]]:
+	"""Every timed flag without a value. Comments are blanked, so that places in the text stay the same."""
+	code = COMMENT.sub(lambda m: " " * len(m.group(0)), text)
+	return [m for m in TIMED_FLAG.finditer(code) if DAYS.search(m.group(1)) and not re.search(r"\bvalue\s*=", m.group(1))]
+
+
+def add_flag_values(text: str) -> str:
+	"""Add `value = 1` behind the days of every timed flag that has no value."""
+	for match in reversed(timed_flags(text)):
+		days = DAYS.search(match.group(1))
+		if days:
+			end = match.start(1) + days.end()
+			text = text[:end] + " value = 1" + text[end:]
+	return text
+
+
+def scan_timed_flags(root: Path, path: Path, text: str) -> List[Finding]:
+	return [Finding(CHECK, "LOAD-TIMED-FLAG-VALUE", "error", shown(root, path), text.count("\n", 0, m.start()) + 1,
+		f"`{' '.join(m.group(0).split())}` is never set in the game without a value; add `value = 1`, or run this check with --fix")
+		for m in timed_flags(text)]
+
+
+def fix_timed_flags(root: Path, paths: Iterable[str] = ()) -> None:
+	selector = PathFilter(list(paths))
+	for path in script_files(root, ("common", "events", "history")):
+		if path.suffix.lower() != ".txt" or path.name.startswith(COMPONENT_PREFIX) or not selector.matches(shown(root, path)):
+			continue
+		before = path.read_bytes().decode("latin-1")  # latin-1 keeps every byte as it is, whatever the file's encoding
+		after = add_flag_values(before)
+		if after != before:
+			path.write_bytes(after.encode("latin-1"))
+			print(f"fixed {shown(root, path)}: {len(timed_flags(before))} timed flag(s)")
 
 
 def strip_comment(line: str) -> str:
@@ -174,6 +216,7 @@ def scan(root: Path, paths: Iterable[str] = (), game: Optional[Path] = None) -> 
 				"Save it as UTF-8 without a mark (only localisation .yml files carry one)."))
 		if path.suffix.lower() == ".txt":
 			findings += scan_calls(root, path, raw.decode("utf-8-sig", errors="replace"), names)
+			findings += scan_timed_flags(root, path, raw.decode("utf-8-sig", errors="replace"))
 			if name.startswith("common/characters/"):
 				findings += scan_leader_ids(root, path, raw.decode("utf-8-sig", errors="replace"))
 	findings += country_rules.scan(root, game, selector)
@@ -193,8 +236,11 @@ def main() -> int:
 	parser.add_argument("--json", type=Path, help="also write the findings as JSON")
 	parser.add_argument("--root", type=Path, default=REPO_ROOT, help=argparse.SUPPRESS)
 	parser.add_argument("--game", type=Path, help="base game folder (default: found like the other checks; it only sharpens the country rules)")
+	parser.add_argument("--fix", action="store_true", help="add `value = 1` to every timed flag without a value")
 	add_arguments(parser)
 	arguments = parser.parse_args()
+	if arguments.fix:
+		fix_timed_flags(arguments.root, requested_paths(arguments) or ())
 	findings = scan(arguments.root, requested_paths(arguments) or (), arguments.game or find_game())
 	print_findings(CHECK, findings)
 	if arguments.json:

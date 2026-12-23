@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The automatic pin of HOI4 Agent Tools looks for a release every two hours, not once a day, and a release that only adds a tool no longer stops it. A tool the kit relies on must still be there.
+- The agent reads the error log by itself after every start of the game with the mod, also when the user started it, and says in one sentence what it found. It no longer asks the user to paste lines, and it names a log that is older than the mod as old.
+- New rule `LOAD-TIMED-FLAG-VALUE`: `set_country_flag = { flag = X days = 30 }` is never set in the game, only with `value = 1`. The check names every such line, for country, state and global flags, and `python -B .tools/audits/audit_load_rules.py --fix` adds the value. The event guidance showed the wrong form and is corrected.
+- An agreed plan is built side by side: the main agent makes the map, the tag and a shared list of names and ids first, then a new worker, `hoi4-feature-builder`, builds each independent feature in its own files at the same time. `gate --next` lists every feature that can start, and two features may not own the same file.
+- A whole new mod starts with one question: how thorough should it be? A quick try, a solid mod or a very thorough one, each with what it holds and a rough time.
+- A very thorough country covers a package of 19 parts, from varied land with cities to its own equipment line and its own window. The plan is refused while a part is missing, unless the user drops it. The user sees the plan as pictures of the land and the focus tree before anything is built.
+- A new country stands in the normal 1936 start. The kit no longer makes a separate scenario for it, or warns when there is none, unless the user asks for one.
+- The main routes of a new country come from its two real conflicts, and the player sees exact numbers for what they control and only words for what others hide.
 - Pin `hoi4-imagegen` v1.0.1 (was v1.0.0). It repairs the sign-in, which opened many pages.
 - Fix: HOI4 Live Tools was not installed since 21 December 2026. The install script refused the package of version 1.5.0, because it holds more files than the script allowed. The kit now checks the real package before each release.
 - Usage records, only while sharing is switched on: without an answer `.tools/usage.py` asks once with a fixed paragraph, and until then it writes and sends nothing. An agreed record holds fixed values, counts, tool names and rule ids, never mod content or conversations. `usage.py off` stops it and empties the outbox, `usage.py reset` asks the store to delete the old records. The box "Help improve these tools" in HOI4 Agentic Setup is the same switch. A note is written only after the user has seen it.
@@ -13,6 +21,7 @@
 - `research.md` keeps the user's request in full from their first message on, not only the start of the last message. `gate --archive` moves the planning files with the finished ledger, so the next build starts with its own request and research.
 - Fix: a fault in the kit's own files is reported and no longer stops a finished mod.
 - Fix: the learning hook named a command that does not exist, so a wrong lesson was never counted as wrong. An old archive in an imported profile no longer undoes a newer restore, also within one day.
+- The way round for the false internal error of HOI4 Agent Tools 4.23.1 names every tool that writes, the focus tree and the supply hub included.
 - Map guidance for a fault in HOI4 Agent Tools 4.23.1: a map preview goes without `baselineFingerprint`, and after an internal error the agent looks at the files before it repeats a write.
 - New load rule `LOAD-AI-ROLE-TOKEN`: an AI `unit_ratio` that names a role such as `naval_screen`, which the game refuses and drops.
 - The planner, the completion auditor and the explorer return their plan or report in full for the main agent to save. They are read-only, and their text asked for a file.

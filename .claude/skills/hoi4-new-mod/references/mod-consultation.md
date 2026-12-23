@@ -11,7 +11,7 @@ Ask each one that the request and the files do not already answer. Give the sugg
 | Topic | Question | How to choose the suggestion |
 | --- | --- | --- |
 | Map position | Where does the mod sit on the map: existing states, a new island or region added to the vanilla map, or a new world? | Existing states when the idea is a country that could take over real land. A new region only when the idea needs land that does not exist, and say what the map tools can build (`hoi4-map-states`). A new world only for a total conversion |
-| Start date | Which start date and bookmark? | A vanilla bookmark (1936.1.1 or 1939.8.14) unless the premise needs another year. Say what a new date costs: every country's history must be written for it |
+| Start date | Which start date and bookmark? | The normal 1936 start (1936.1.1) unless the premise needs another year. A new country stands in it beside all others, with no scenario of its own unless the user asks for one. Say what a new date costs: every country's history must be written for it |
 | Kind of mod | An add-on to the vanilla world, or a total conversion? | An add-on unless the premise replaces the world |
 | Playable nations | Which nations are playable, and which is the main one? | The protagonist nation, plus the rivals the story needs to be playable from both sides when the scope allows |
 | Compatibility | Must it stay compatible with vanilla saves, other mods or DLC? | Compatible with the current game version and every DLC optional, unless the design uses a DLC mechanic, which then becomes a listed requirement |

@@ -38,8 +38,8 @@ For integer receipt validation, prefer modulo by one on scratch storage using th
 
 Known sensitive fields:
 
-- `set_country_flag = { days = ... }`
-- `set_global_flag = { days = ... }`
+- `set_country_flag = { flag = X days = ... value = 1 }`
+- `set_global_flag = { flag = X days = ... value = 1 }`
 - any other timed field that throws `Malformed token` for either `constant:category.key` or a variable token
 
 For those fields, use a file-scoped `@NAME = literal` constant in the same script file and pass `days = @NAME`. Keep the value mirrored with the matching `common/script_constants/` tuning entry, and update both in the same change.
