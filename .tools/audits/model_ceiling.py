@@ -31,9 +31,9 @@ from typing import Any, Dict, List, Optional, Sequence
 
 if __package__ in (None, ""):
 	sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-	from audits import disk_search, mod_plan
+	from audits import disk_search, mod_plan, silence
 else:
-	from . import disk_search, mod_plan
+	from . import disk_search, mod_plan, silence
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATE = Path(".tmp/model-ceiling/state.json")
@@ -164,30 +164,35 @@ def started_models(root: Path, payload: Dict[str, Any]) -> List[str]:
 	return []
 
 
+def refused_start(root: Path, payload: Dict[str, Any]) -> str:
+	"""Why this call starts a model above the session's ceiling, or an empty string."""
+	if off():
+		return ""
+	started = [model for model in started_models(root, payload) if rank(model) is not None]
+	ceiling = ceiling_for(root, payload) if started else None
+	if ceiling is None:
+		return ""
+	too_high = [model for model in started if (rank(model) or 0) > (rank(ceiling) or 0)]
+	if not too_high:
+		return ""
+	return (f"Model ceiling: this chat started on {family(ceiling)}, so a helper never starts on {family(too_high[0])}. "
+		f"Start it on {family(ceiling)} or lower (for a subagent pass `model: \"{family(ceiling)}\"`). "
+		"A higher model needs the user to start a new chat on it.")
+
+
 def hook_pre_tool(root: Path, payload: Dict[str, Any]) -> int:
 	"""Refuse a start above the session's ceiling. It sees every command, so it also notes that the building chat is working,
-	and refuses a search of the whole disk or a loop that only waits."""
+	refuses a search of the whole disk or a loop that only waits, and reminds a silent live build of its user."""
 	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "open")
 	data = payload.get("tool_input")
 	refused = disk_search.refusal(str(data.get("command") or ""), bool(data.get("run_in_background"))) if isinstance(data, dict) else ""
-	if refused:
-		print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": refused}}))
-		return 0
-	if off():
-		return 0
-	started = [model for model in started_models(root, payload) if rank(model) is not None]
-	if not started:
-		return 0
-	ceiling = ceiling_for(root, payload)
-	if ceiling is None:
-		return 0
-	too_high = [model for model in started if (rank(model) or 0) > (rank(ceiling) or 0)]
-	if not too_high:
-		return 0
-	reason = (f"Model ceiling: this chat started on {family(ceiling)}, so a helper never starts on {family(too_high[0])}. "
-		f"Start it on {family(ceiling)} or lower (for a subagent pass `model: \"{family(ceiling)}\"`). "
-		"A higher model needs the user to start a new chat on it.")
-	print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}}))
+	refused = refused or refused_start(root, payload)
+	answer = {"permissionDecision": "deny", "permissionDecisionReason": refused} if refused else {}
+	if not answer and mod_plan.depth_of(mod_plan.load_json(root / mod_plan.LEDGER)) == "live":
+		told = silence.reminder(root, payload)
+		answer = {"additionalContext": told} if told else {}
+	if answer:
+		print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", **answer}}))
 	return 0
 
 

@@ -40,6 +40,9 @@ Rules, under the `.tools/lib/report.py` contract:
   (found by loading a benchmark proof mod in game 1.20.1: `supported_version="1.*"`, `hidden = yes` in an idea, a new
   country without a name list and without a bookmark entry).
 
+- `LOAD-STARTUP-SCOPE`, `LOAD-START-ARMY-MANPOWER`, `LOAD-EQUIPMENT-ORDER` and `LOAD-CONSTANT-FIELD`: see `start_rules.py`.
+- `LOAD-NEVER-STARTED` and `LOAD-FLAG-NEVER-SET`: see `wiring_rules.py`.
+
 Files named `hoi4ms_*` are Setup components and are skipped.
 
 Usage:
@@ -62,11 +65,13 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # .tools, for the shared lib package
 from lib.report import Finding, PathFilter, add_arguments, exit_code, merge_json, print_findings, requested_paths
 import country_rules  # descriptor, idea and new-country load rules (see its docstring)
+import start_rules  # what begins at the start of a game, and the men left for the player
+import wiring_rules  # is every effect, event and flag of the mod reached from what the game starts
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECK = "load-rules"
 LEVELS = {"LOAD-SCRIPT-BOM": "error", "LOAD-SCRIPT-ARGUMENTS": "error", "LOAD-LEADER-ID": "error",
-	"LOAD-TIMED-FLAG-VALUE": "error", "LOAD-FLEET-PRIDE": "error", "LOAD-AIR-BASE": "error", **country_rules.LEVELS}
+	"LOAD-TIMED-FLAG-VALUE": "error", "LOAD-FLEET-PRIDE": "error", "LOAD-AIR-BASE": "error", **country_rules.LEVELS, **start_rules.LEVELS, **wiring_rules.LEVELS}
 BOM = b"\xef\xbb\xbf"
 SCRIPT_SUFFIXES = (".txt", ".gui", ".gfx", ".asset", ".mod")
 SCRIPT_FOLDERS = ("common", "events", "history", "interface")
@@ -280,7 +285,7 @@ def scan(root: Path, paths: Iterable[str] = (), game: Optional[Path] = None) -> 
 			if name.startswith("history/units/"):
 				findings += scan_fleet_pride(root, path, raw.decode("utf-8-sig", errors="replace"))
 				findings += scan_air_bases(root, path, raw.decode("utf-8-sig", errors="replace"), states)
-	findings += country_rules.scan(root, game, selector)
+	findings += country_rules.scan(root, game, selector) + start_rules.scan(root, game, selector) + wiring_rules.scan(root, game, selector)
 	return sorted(findings, key=lambda f: (f.path, f.line, f.rule, f.message))
 
 

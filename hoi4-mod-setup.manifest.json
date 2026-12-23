@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "9c58f839dc60758aaa25faa484316bc2db82824a",
+  "generated_for_revision": "8ffa6f92364a2951b50770063f895b3e8663fc78",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -203,8 +203,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "a47c9b08d6ccddb77bfb01df6016fd514b3da62153f679556e3de3cffc27c534",
-          "size": 35231
+          "sha256": "479b2089a00c174be7a0a85e35d7878ca61fe78eaf8c2729bfc1498a4017d12f",
+          "size": 35398
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -223,8 +223,8 @@
         },
         {
           "path": ".tools/audits/audit_load_rules.py",
-          "sha256": "b98bdd9b79567f1bca48f2b2f764a9f9c01c3f6b5991f388e34bc98c932d5778",
-          "size": 16198
+          "sha256": "e1a4dff25792796656db7aa8202778aad25d244703a7a4497a3d8ace278fde3c",
+          "size": 16714
         },
         {
           "path": ".tools/audits/audit_localisation_static.py",
@@ -278,13 +278,13 @@
         },
         {
           "path": ".tools/audits/mod_plan.py",
-          "sha256": "7c67d35d7da01a258a3160763ffae0f2a2fc5e44a49cbc197c0e8e32ff4ee777",
-          "size": 66399
+          "sha256": "33a9c5f7296b3fd38743248b2726cb8bcbc27c09cf3980b43b244cb9a62cd7c4",
+          "size": 67471
         },
         {
           "path": ".tools/audits/model_ceiling.py",
-          "sha256": "db8e82d921a4e338a0d0cd600ff8b75ccf980b2f1968c14f2baa64dd5536d698",
-          "size": 9828
+          "sha256": "7ac8ad245d62bc24a7ae42c0034380ee1d4321da94eb4f2c55ceb0ade17e6df2",
+          "size": 10156
         },
         {
           "path": ".tools/audits/new_country.py",
@@ -302,6 +302,16 @@
           "size": 18657
         },
         {
+          "path": ".tools/audits/silence.py",
+          "sha256": "55756642e37e9270f08d7ce988420ec0280d51b22e2e379c2aea5afde4104642",
+          "size": 3466
+        },
+        {
+          "path": ".tools/audits/start_rules.py",
+          "sha256": "cbced342b3cf7fe246c46380cd6fec59ba983366fd6890b65daa54ff336bce12",
+          "size": 10993
+        },
+        {
           "path": ".tools/audits/tool_writes.py",
           "sha256": "792579bafc4c673bd196b984034f09c8b2a1dc62ce49184562b107f2e39e77f2",
           "size": 13654
@@ -310,6 +320,11 @@
           "path": ".tools/audits/validate_scripts_mcp.py",
           "sha256": "497e1db808e7cd20fbb6703649e3d2aa3834d72f93db87d23395f7c57f1a8309",
           "size": 6055
+        },
+        {
+          "path": ".tools/audits/wiring_rules.py",
+          "sha256": "8d42201401f68e3e0d4b661ba6c734783ef4c88115b46b62e2879388dca75917",
+          "size": 6974
         },
         {
           "path": ".tools/check.py",
@@ -868,8 +883,8 @@
         },
         {
           "path": ".tools/tests/test_load_rules.py",
-          "sha256": "250c0cc82a052a6fc6b92f42dc94c5330f2e23b4108a0354e1b2dd9575d0712f",
-          "size": 6696
+          "sha256": "1126ca0bd7d6ea0b2ecb94a160879c87e37490fba6656ce52b3645ccee19474c",
+          "size": 6847
         },
         {
           "path": ".tools/tests/test_map_guard.py",
@@ -1007,9 +1022,19 @@
           "size": 11577
         },
         {
+          "path": ".tools/tests/test_silence.py",
+          "sha256": "d8d0642a84dfaa6359ca6e711e6dd4ba7e9b2772b8304043038ee85c5fa3de4b",
+          "size": 3318
+        },
+        {
           "path": ".tools/tests/test_skill_tool_coverage.py",
           "sha256": "7f9d09fb21e17950a56cb520a348864b3ef251ad440c6c37fe0a412164624ba6",
           "size": 1879
+        },
+        {
+          "path": ".tools/tests/test_start_rules.py",
+          "sha256": "5d8c04de7d34d750e47b64d61204e6c8a14115cdcf255050ca0ee896c64cd28f",
+          "size": 4619
         },
         {
           "path": ".tools/tests/test_sync.py",
@@ -1035,6 +1060,11 @@
           "path": ".tools/tests/test_validate_scripts_mcp.py",
           "sha256": "6aab773a5457915b00e54c1a30d9b77501d27134393a4294fbdab02680a32f5f",
           "size": 1985
+        },
+        {
+          "path": ".tools/tests/test_wiring_rules.py",
+          "sha256": "0078a93e4839109f88ccd92efe1b7450da3680e49f79ccf66ce06becf8b5a73b",
+          "size": 4130
         },
         {
           "path": ".tools/usage.py",
@@ -2623,8 +2653,8 @@
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/equipment-definition-syntax.md",
-          "sha256": "c941affcad5954d3e3bf1c7180c9d24d78b3b98f9ece33309f7aa52de65844e7",
-          "size": 7691
+          "sha256": "af9c0cd4c823004b10b65204830a1d1ad8681ed3c5fd06636ddca940d7cbfba4",
+          "size": 7915
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/mios-and-special-projects.md",
@@ -7168,13 +7198,13 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "76f875e2f99ee5ac4affbc501df8edcddec2c51a792f6bc6c057e103b82ae766",
-          "size": 13597
+          "sha256": "d10126dae9d719ad556dc52dc498d8fb1e7fe7851dc33eff7040044701c12093",
+          "size": 13978
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
-          "sha256": "72483bb2faa62b7370c6a8153aa72fef92eb1901c6d3524aef81ff21ad004c27",
-          "size": 4792
+          "sha256": "bddf73625b13e48c9ad9f3ef16edf46936faaacaef44eddb23fd370f6fe7d7b1",
+          "size": 5028
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -8192,8 +8222,8 @@
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/equipment-definition-syntax.md",
-          "sha256": "c941affcad5954d3e3bf1c7180c9d24d78b3b98f9ece33309f7aa52de65844e7",
-          "size": 7691
+          "sha256": "af9c0cd4c823004b10b65204830a1d1ad8681ed3c5fd06636ddca940d7cbfba4",
+          "size": 7915
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/mios-and-special-projects.md",
@@ -12737,13 +12767,13 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "76f875e2f99ee5ac4affbc501df8edcddec2c51a792f6bc6c057e103b82ae766",
-          "size": 13597
+          "sha256": "d10126dae9d719ad556dc52dc498d8fb1e7fe7851dc33eff7040044701c12093",
+          "size": 13978
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
-          "sha256": "72483bb2faa62b7370c6a8153aa72fef92eb1901c6d3524aef81ff21ad004c27",
-          "size": 4792
+          "sha256": "bddf73625b13e48c9ad9f3ef16edf46936faaacaef44eddb23fd370f6fe7d7b1",
+          "size": 5028
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -13500,8 +13530,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
-          "size": 9782
+          "sha256": "aa4c13e1ce8f40f3cad1676f9498880fec74c1977f6e42dda578cbd94a9e5945",
+          "size": 10207
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -19139,8 +19169,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
-          "size": 9782
+          "sha256": "aa4c13e1ce8f40f3cad1676f9498880fec74c1977f6e42dda578cbd94a9e5945",
+          "size": 10207
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -21784,8 +21814,8 @@
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/equipment-definition-syntax.md",
-          "sha256": "c941affcad5954d3e3bf1c7180c9d24d78b3b98f9ece33309f7aa52de65844e7",
-          "size": 7691
+          "sha256": "af9c0cd4c823004b10b65204830a1d1ad8681ed3c5fd06636ddca940d7cbfba4",
+          "size": 7915
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/mios-and-special-projects.md",
@@ -26329,13 +26359,13 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "76f875e2f99ee5ac4affbc501df8edcddec2c51a792f6bc6c057e103b82ae766",
-          "size": 13597
+          "sha256": "d10126dae9d719ad556dc52dc498d8fb1e7fe7851dc33eff7040044701c12093",
+          "size": 13978
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
-          "sha256": "72483bb2faa62b7370c6a8153aa72fef92eb1901c6d3524aef81ff21ad004c27",
-          "size": 4792
+          "sha256": "bddf73625b13e48c9ad9f3ef16edf46936faaacaef44eddb23fd370f6fe7d7b1",
+          "size": 5028
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -26958,8 +26988,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
-          "size": 9782
+          "sha256": "aa4c13e1ce8f40f3cad1676f9498880fec74c1977f6e42dda578cbd94a9e5945",
+          "size": 10207
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -27341,8 +27371,8 @@
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/equipment-definition-syntax.md",
-          "sha256": "c941affcad5954d3e3bf1c7180c9d24d78b3b98f9ece33309f7aa52de65844e7",
-          "size": 7691
+          "sha256": "af9c0cd4c823004b10b65204830a1d1ad8681ed3c5fd06636ddca940d7cbfba4",
+          "size": 7915
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/mios-and-special-projects.md",
@@ -31886,13 +31916,13 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "76f875e2f99ee5ac4affbc501df8edcddec2c51a792f6bc6c057e103b82ae766",
-          "size": 13597
+          "sha256": "d10126dae9d719ad556dc52dc498d8fb1e7fe7851dc33eff7040044701c12093",
+          "size": 13978
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
-          "sha256": "72483bb2faa62b7370c6a8153aa72fef92eb1901c6d3524aef81ff21ad004c27",
-          "size": 4792
+          "sha256": "bddf73625b13e48c9ad9f3ef16edf46936faaacaef44eddb23fd370f6fe7d7b1",
+          "size": 5028
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -32515,8 +32545,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
-          "size": 9782
+          "sha256": "aa4c13e1ce8f40f3cad1676f9498880fec74c1977f6e42dda578cbd94a9e5945",
+          "size": 10207
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
@@ -32898,8 +32928,8 @@
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/equipment-definition-syntax.md",
-          "sha256": "c941affcad5954d3e3bf1c7180c9d24d78b3b98f9ece33309f7aa52de65844e7",
-          "size": 7691
+          "sha256": "af9c0cd4c823004b10b65204830a1d1ad8681ed3c5fd06636ddca940d7cbfba4",
+          "size": 7915
         },
         {
           "path": ".claude/skills/hoi4-equipment/references/mios-and-special-projects.md",
@@ -37443,13 +37473,13 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "76f875e2f99ee5ac4affbc501df8edcddec2c51a792f6bc6c057e103b82ae766",
-          "size": 13597
+          "sha256": "d10126dae9d719ad556dc52dc498d8fb1e7fe7851dc33eff7040044701c12093",
+          "size": 13978
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
-          "sha256": "72483bb2faa62b7370c6a8153aa72fef92eb1901c6d3524aef81ff21ad004c27",
-          "size": 4792
+          "sha256": "bddf73625b13e48c9ad9f3ef16edf46936faaacaef44eddb23fd370f6fe7d7b1",
+          "size": 5028
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -38072,8 +38102,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/SKILL.md",
-          "sha256": "bab6a0e1c64d30b89dc6724c8b609b19893878b0e12c3a29ba06d459b8b12511",
-          "size": 9782
+          "sha256": "aa4c13e1ce8f40f3cad1676f9498880fec74c1977f6e42dda578cbd94a9e5945",
+          "size": 10207
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",

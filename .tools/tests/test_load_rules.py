@@ -31,7 +31,8 @@ class LoadRulesTest(unittest.TestCase):
 		path.write_bytes((BOM if bom else b"") + text.encode("utf-8"))
 
 	def found(self, *paths):
-		return [(item.rule, item.path, item.line) for item in rules.scan(self.root, paths)]
+		# The examples here are single files that nothing starts. test_wiring_rules.py has the tests for that.
+		return [(item.rule, item.path, item.line) for item in rules.scan(self.root, paths) if item.rule not in rules.wiring_rules.LEVELS]
 
 	def test_a_clean_mod_has_no_findings(self):
 		self.write("common/scripted_effects/a.txt", "# Adds $AMOUNT$ in prose only.\nok_effect = {\n\tset_variable = { a = 1 }\n}\n")

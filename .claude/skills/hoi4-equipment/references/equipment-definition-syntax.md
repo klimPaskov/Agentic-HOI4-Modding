@@ -8,6 +8,8 @@ Part of the [hoi4-equipment](../SKILL.md) skill. Read before writing or changing
 
 Vanilla precedent: `GAME/common/units/equipment/infantry.txt`.
 
+Name an own file `zz_<tag>_equipment.txt`. The game reads this folder in ASCII order, capital letters first, so a type in `KSM_equipment.txt` meets its vanilla archetype too early and the game crashes before the main menu.
+
 ```
 equipments = {
 	my_equipment = {					# archetype: shared stats, never built directly
