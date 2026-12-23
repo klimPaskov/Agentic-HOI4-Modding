@@ -759,13 +759,13 @@ if cuts:
             hub = np.array(wheel["centre"][1:3], float)
             pressed = set()
             for e in bm.edges:  # every carriage edge that runs through the drum, also between two points outside it
-                if e.verts[0] in of_wheel or min(side * v.co.x for v in e.verts) > side * plane_x + 0.4 * wheel["radius"]:
+                if e.verts[0] in of_wheel or min(side * v.co.x for v in e.verts) > side * plane_x + sk.FUSED_PRESS * wheel["radius"]:
                     continue
                 p, q = (np.array(v.co[1:3], float) - hub for v in e.verts)
                 along = q - p
                 at = min(1.0, max(0.0, float(-p @ along / max(along @ along, 1e-12))))
                 if np.linalg.norm(p + at * along) <= drum:
-                    pressed.update(v for v in e.verts if 0 < side * (v.co.x - plane_x) < 0.4 * wheel["radius"])
+                    pressed.update(v for v in e.verts if 0 < side * (v.co.x - plane_x) < sk.FUSED_PRESS * wheel["radius"])
             for v in pressed:
                 v.co.x = plane_x
         flat, seen_faces = [], set()  # a loose bit that lay wholly in the gap is now a flat leaf without a volume

@@ -891,6 +891,7 @@ def gun_wheels(points: np.ndarray, triangles: np.ndarray, rule: dict) -> List[di
 FUSED_SLAB_SHARE = 0.15  # of the half-width: the outer slab a fused wheel's outline is read from
 FUSED_RIM = (0.86, 1.04)  # the tyre lies between these shares of the radius
 FUSED_GAP = 0.05  # of the radius: how far a wheel cut off one skin stands clear of the carriage
+FUSED_PRESS = 0.12  # of the radius: a carriage part reaching no further than this into the drum is pressed back to the cut
 FUSED_SECTORS = 11  # of twelve round the axle: how many the outer slab's tyre must reach
 
 

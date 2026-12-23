@@ -2366,14 +2366,14 @@
     "recoil": {
      "min_share": 0.0861,
      "return_share": 0.1,
-     "max_barrel_share": 0.5,
+     "max_barrel_share": 0.3,
      "tube": "barrel_end",
      "carriage": "orient_base",
      "per_model": {
       "gfx/models/buildings/artillery.mesh": 0.3443,
       "gfx/models/buildings/ENG_artillery.mesh": 0.1722
      },
-     "source": "the tube's (barrel_end) furthest move back along the bore (sk.gun_barrel) against the carriage (orient_base) in vanilla towed guns' attack clips (sk.tube_recoil), as a share of the main measure; at least half the least; kit rules: back within 10% at the last frame, and at most 50% of the model's own barrel length (a one-piece barrel sliding further pokes out behind the breech)"
+     "source": "the tube's (barrel_end) furthest move back along the bore (sk.gun_barrel) against the carriage (orient_base) in vanilla towed guns' attack clips (sk.tube_recoil), as a share of the main measure; at least half the least; kit rules: back within 10% at the last frame, and at most 30% of the model's own barrel length (a one-piece barrel sliding further pokes out behind the breech)"
     },
     "vanilla_clips": {
      "still": [

@@ -268,9 +268,9 @@ class RunningGear(unittest.TestCase):
         from lib import static_kinds as sk
 
         plane = sk.kind_contract("plane")
-        contract, extra = static_model.job_contract({"model_kind": "plane", "detail_triangles": 7300})
+        contract, extra = static_model.job_contract({"model_kind": "plane", "detail_triangles": 8000})
         self.assertEqual(extra, 0)
-        self.assertEqual(contract["triangle_budget"]["value"], plane["triangle_budget"]["value"] + 7300)
+        self.assertEqual(contract["triangle_budget"]["value"], plane["triangle_budget"]["value"] + 8000)
         self.assertEqual(contract["rules"]["propeller"], plane["rules"]["propeller"])
         with self.assertRaises(ValueError):
             sk.with_detail(sk.kind_contract("building"), 100)

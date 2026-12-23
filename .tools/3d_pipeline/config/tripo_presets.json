@@ -318,8 +318,8 @@
       "model_kind": "artillery",
       "polycount": 10000,
       "polycount_reason": "a field gun and a bomber came out clean at 10,000 on the first press (December 2026)",
-      "job": {"detail_triangles": 7300, "texture_size": 1024},
-      "job_reason": "detail_triangles 7300 keeps the 10,000-triangle model nearly whole: taken down to vanilla's budget a field gun lost the spokes of its wheels and the edge of its trails (December 2026). Lower it for a unit that fills the map. texture_size 1024: sharper in close-up than 512.",
+      "job": {"detail_triangles": 8000, "texture_size": 1024},
+      "job_reason": "detail_triangles 8000 keeps the 10,000-triangle model nearly whole: taken down to vanilla's budget a field gun lost the spokes of its wheels and the edge of its trails (December 2026). Lower it for a unit that fills the map. texture_size 1024: sharper in close-up than 512.",
       "asks": ["size_reference"],
       "asks_reason": "size_reference: the vanilla towed gun to size the model to (ENG_artillery for a heavy howitzer, artillery for a light field gun). Left out, the model is sized to the median of the two.",
       "picture": {
@@ -347,8 +347,8 @@
       "model_kind": "plane",
       "polycount": 10000,
       "polycount_reason": "a field gun and a bomber came out clean at 10,000 on the first press (December 2026)",
-      "job": {"detail_triangles": 7300, "texture_size": 1024},
-      "job_reason": "detail_triangles 7300 keeps the 10,000-triangle model nearly whole: taken down to vanilla's budget a field gun lost the spokes of its wheels and the edge of its trails (December 2026). Lower it for a unit that fills the map. texture_size 1024: sharper in close-up than 512.",
+      "job": {"detail_triangles": 8000, "texture_size": 1024},
+      "job_reason": "detail_triangles 8000 keeps the 10,000-triangle model nearly whole: taken down to vanilla's budget a field gun lost the spokes of its wheels and the edge of its trails (December 2026). Lower it for a unit that fills the map. texture_size 1024: sharper in close-up than 512.",
       "asks": [],
       "picture": {
         "pose": "Three-quarter front view from slightly above, wings level, the whole plane in frame, plain light grey background, even soft lighting with no cast shadows.",
