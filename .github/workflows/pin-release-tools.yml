@@ -1,11 +1,12 @@
 name: Pin hoi4-imagegen and HOI4 Live Tools
 
-# Moves the kit to the latest published release of both tools by itself. Daily, or by hand with a version.
+# Moves the kit to the latest published release of both tools by itself. Every two hours, or by hand with a version.
 # It writes version, links and checksums on a branch, runs the kit's Validate and a real install and start of the pinned
 # tools there, and moves main only when both are green. HOI4 Agent Tools has its own workflow, pin-agent-tools.yml.
 on:
   schedule:
-    - cron: "53 5 * * *"
+    # GitHub starts scheduled runs hours late or not at all, so one chance a day is not enough.
+    - cron: "53 */2 * * *"
   workflow_dispatch:
     inputs:
       imagegen:
