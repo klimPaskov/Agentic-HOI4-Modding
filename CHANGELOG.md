@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The completion gate lets the building chat rest while its helpers work. It reminds once of pieces that can be built meanwhile. Before, it asked for more work at every stop, and agents filled the time with loops that only slept, up to five minutes each.
 - A command that only waits in a loop for a helper is refused. The helper's report wakes the chat by itself, and the build goes on.
 - In a live build a helper makes the pictures. The main chat no longer waits one to two minutes for each of them.
 - Pictures are converted to DDS on a PC without `texconv` and `ffmpeg` too. Pillow, which the kit needs anyway, writes them.

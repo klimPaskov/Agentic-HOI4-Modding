@@ -89,6 +89,16 @@ class GateTest(unittest.TestCase):
 		self.assertEqual(code, 0)
 		return json.loads(out) if out.strip() else {}
 
+	def test_the_chat_may_rest_while_its_helpers_work(self):
+		self.ledger([{"id": "tree", "title": "Tree", "phase": "core", "surfaces": ["country"], "passes": False}])
+		helper = lambda name, kind="subagent": {"id": name, "type": kind, "status": "running", "description": "x"}
+		self.assertIn("1 helper(s) are still working", self.stop_with({"background_tasks": [helper("a")]})["reason"], "one reminder")
+		self.assertEqual(self.stop_with({"background_tasks": [helper("a")], "stop_hook_active": True}), {}, "then it rests")
+		self.assertIn("2 helper(s)", self.stop_with({"background_tasks": [helper("a"), helper("b")]})["reason"], "a new helper, a new reminder")
+		self.assertEqual(self.stop_with({"background_tasks": [helper("b")]}), {}, "one of them has reported")
+		self.assertIn("not finished", self.stop_with({"background_tasks": [helper("s", "shell")]})["reason"], "a server in the background is no helper")
+		self.assertIn("not finished", self.stop_with({"background_tasks": []})["reason"], "nobody works any more, so the build goes on")
+
 	def test_no_ledger_is_silent(self):
 		self.assertEqual(self.stop(), {})
 		self.assertEqual(self.run_main("--hook", "session-start")[1], "")
