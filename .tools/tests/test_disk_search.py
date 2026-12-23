@@ -25,6 +25,14 @@ class DiskSearchTest(unittest.TestCase):
 				"Get-ChildItem C:\\mods\\mine -Recurse", "echo find / me", 'grep -rn "find / " docs'):
 			self.assertEqual(disk_search.refusal(command), "", command)
 
+	def test_a_loop_that_only_waits_is_refused_unless_it_runs_in_the_background(self):
+		for command in ("until check.py status | grep -q pass; do sleep 5; done; tail log", "cd x && while ! test -f done.txt; do\n  sleep 2\ndone",
+				"while (-not (Test-Path a)) { Start-Sleep -Seconds 5 }"):
+			self.assertEqual(disk_search.refusal(command), disk_search.WAIT, command)
+			self.assertEqual(disk_search.refusal(command, True), "", command)
+		for command in ("sleep 2; ls", "while read f; do cat $f; done < list; sleep 1", 'git commit -m "wait while the tide sleeps"', "for i in 1 2; do sleep 1; done"):
+			self.assertEqual(disk_search.refusal(command), "", command)
+
 	def test_the_hook_refuses_it_with_the_reason(self):
 		out = io.StringIO()
 		with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(out):

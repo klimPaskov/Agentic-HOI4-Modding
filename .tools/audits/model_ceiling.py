@@ -166,10 +166,10 @@ def started_models(root: Path, payload: Dict[str, Any]) -> List[str]:
 
 def hook_pre_tool(root: Path, payload: Dict[str, Any]) -> int:
 	"""Refuse a start above the session's ceiling. It sees every command, so it also notes that the building chat is working,
-	and refuses a search of the whole disk."""
+	and refuses a search of the whole disk or a loop that only waits."""
 	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "open")
 	data = payload.get("tool_input")
-	refused = disk_search.refusal(str(data.get("command") or "")) if isinstance(data, dict) else ""
+	refused = disk_search.refusal(str(data.get("command") or ""), bool(data.get("run_in_background"))) if isinstance(data, dict) else ""
 	if refused:
 		print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": refused}}))
 		return 0

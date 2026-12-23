@@ -37,6 +37,7 @@ The user watches and takes part. Two things count: the first playable version co
 - Use the write tools of HOI4 Agent Tools from the first file on (`hoi4_country_write`, `hoi4_character_write`, `hoi4_idea_write`, `hoi4_event_write`, `hoi4_focus_rewrite`, `hoi4_localisation_write`). The check refuses the same files written by hand, and doing them twice costs minutes.
 - Pictures through the ChatGPT sign-in cost nothing extra, so never ask before you make one. Only a provider with its own bill needs the user's yes, once, with an amount.
 - Never wait for a picture. A picture takes one to three minutes, so `hoi4-icon-artist` or `hoi4-portrait-creator` makes it while you go on with the files, and a reused picture of the game stands in until it is there. The first pictures set the style, without a stop of their own.
+- Never wait in a loop (`until ... sleep`) for a helper or a reviewer. Its report wakes you by itself. Take the next piece of the list or show what is finished.
 - No specialist audits while pieces are open. The checks, the load rules and your own look at each picture decide, and the audits run once at the end, when the user no longer waits for a piece.
 - Build in this order: land and tag, the mechanic with its window, then the focus tree and the events that speak about it.
 - At the `playable` stop show the map, the window, the tree and one event as pictures, say how to start the country, and ask which piece comes next.

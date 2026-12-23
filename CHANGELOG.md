@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A command that only waits in a loop for a helper is refused. The helper's report wakes the chat by itself, and the build goes on.
 - In a live build a helper makes the pictures. The main chat no longer waits one to two minutes for each of them.
 - Pictures are converted to DDS on a PC without `texconv` and `ffmpeg` too. Pillow, which the kit needs anyway, writes them.
 - The plan of a new mod shows the focus tree in the game's own look. A tree drawn as boxes no longer passes the plan check.
