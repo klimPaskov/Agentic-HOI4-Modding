@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "cee68dfd63f88baaba8e7df41d8173ee165b7d0e",
+  "generated_for_revision": "3e8371cc2c1964a51093982271f3253241157367",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -202,8 +202,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "8f8e35c208156b087951fa0db415a16f7f8dce50b75e29ef501f6ced8945520b",
-          "size": 34681
+          "sha256": "4eb443a2d50dabe9dbe4a70f786400d3890b9941dd20ab30686946cc95335b0c",
+          "size": 34924
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -251,6 +251,11 @@
           "size": 20238
         },
         {
+          "path": ".tools/audits/disk_search.py",
+          "sha256": "67dfe11fe3a8ffa995310bedc15be6a736e5aa1fae95d18cb076c46a2be245cc",
+          "size": 1127
+        },
+        {
           "path": ".tools/audits/game_load.py",
           "sha256": "9d685cb60b8f4524ea49b90a4836c37b4d4ac64d73c63b153bbcc376bed2567f",
           "size": 10189
@@ -277,8 +282,8 @@
         },
         {
           "path": ".tools/audits/model_ceiling.py",
-          "sha256": "b994b1f01bb14ce8a23a94acab1a837562b2b106eac50f7ab23157c4527a8645",
-          "size": 9399
+          "sha256": "c212f57d2281ab26f1d8b0c1be09c25b2f0263bbdd0b463d1e7833cce65c644f",
+          "size": 9765
         },
         {
           "path": ".tools/audits/new_country.py",
@@ -669,6 +674,11 @@
           "path": ".tools/tests/test_country_rules.py",
           "sha256": "5c96a8ab252f4d572f4287fe17a3dd4348f9a7cd78d7ec97b2cb8b7afff9de75",
           "size": 12867
+        },
+        {
+          "path": ".tools/tests/test_disk_search.py",
+          "sha256": "a8ff64bcd6850da511b7ef7df8a57c359488824599c9ab168bfdeaa268bbdd68",
+          "size": 1604
         },
         {
           "path": ".tools/tests/test_example_pointers.py",
