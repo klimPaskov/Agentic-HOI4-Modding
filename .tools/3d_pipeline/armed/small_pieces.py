@@ -34,7 +34,7 @@ for i in order[1:]:
     near=d<=np.percentile(d,30)+1e-9; pts,under=P[own][near],tie[near]; near_t=T[(~own[T[:,0]])&(~held[T[:,0]])]; near_t=near_t[np.linalg.norm(P[near_t].mean(1)-c,axis=1)<(size[i]+0.06)*H]; ground=np.einsum("sc,tcd->tsd",corner,P[near_t]).reshape(-1,3); gt=np.einsum("sc,tcb->tsb",corner,new[near_t]).reshape(len(ground),-1); num=np.full(n,-1); num[own]=np.arange(own.sum()); tr=num[T[own[T[:,0]]]]; ed=np.unique(np.sort(np.vstack([tr[:,:2],tr[:,1:],tr[:,::2]]),1),axis=0); old=leaves(pts,new[own][near],ground,gt)
     if old<0.0022: continue  # 0.4 cm on a man
     def four(x): x=x.copy(); np.put_along_axis(x,np.argsort(-x,1)[:,4:],0,1); return x/x.sum(1,keepdims=True)
-    one=lambda v:np.repeat(v[None],own.sum(),0); tries=[one(under.mean(0)),one(tie[d.argmin()]),one(tie[np.linalg.norm(P[own]-c,axis=1).argmin()])]+([tie] if size[i]>RIGID else [])
+    one=lambda v,own=own:np.repeat(v[None],own.sum(),0); tries=[one(under.mean(0)),one(tie[d.argmin()]),one(tie[np.linalg.norm(P[own]-c,axis=1).argmin()])]+([tie] if size[i]>RIGID else [])
     tries=[four(x) for x in tries]; limit=max(1.6,1.05*pulls(P[own],new[own],ed)); worst=[leaves(pts,x[near],ground,gt) if pulls(P[own],x,ed)<=limit else 9.0 for x in tries]; b=int(np.argmin(worst))
     if worst[b]<0.8*old:
         was=[bn[j] for j in np.argsort(-new[own].mean(0))[:3]]; new[own]=tries[b]; done+=1; print("  piece of",int(own.sum()),"points, size %.3f"%size[i],"at",np.round(c/H,2),"left by %.2f %% now %.2f %%"%(100*old,100*worst[b]),was,"to",[bn[j] for j in np.argsort(-tries[b].mean(0))[:3]],"choice",b)

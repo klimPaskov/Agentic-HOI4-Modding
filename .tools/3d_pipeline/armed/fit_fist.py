@@ -57,7 +57,7 @@ if opt("--mirror"):
     Y=frame(bad,mb,lb); flip=np.diag([1.0,1,-1]); R=Y@flip@X.T; hg,hb=at(good+"Hand"),at(bad+"Hand"); part=float(opt("--from") or 0); arm=np.linalg.norm(at(good+"Hand")-at(good+"ForeArm")); cut=-0.004*H-part*arm; fore=lambda side,Q:(Q-at(side+"Hand"))@unit(at(side+"Hand")-at(side+"ForeArm")); ofs=0
     for x in meshes:
         pr=x.properties; n=len(pr["p"])//3; p=np.array(pr["p"]).reshape(-1,3); t=np.array(pr["tri"]).reshape(-1,3); ld=lead[ofs:ofs+n]; ofs+=n; sk=x.child("skin").properties; ix=np.array(sk["ix"]).reshape(n,4); w=np.array(sk["w"]).reshape(n,4)
-        def span(side,back):  # the points of a hand, and of its forearm as far as `back`
+        def span(side,back,p=p,ld=ld):  # the points of a hand, and of its forearm as far as `back`
             h_=at(side+"Hand"); ax_=unit(h_-at(side+"ForeArm")); q_=p-h_; l_=q_@ax_; thin=np.linalg.norm(q_-l_[:,None]*ax_,axis=1); return (np.isin(ld,[bn.index(side+"Hand")])&(np.linalg.norm(q_,axis=1)<0.11*H)&(l_>back))|(np.isin(ld,[bn.index(side+"Hand"),bn.index(side+"ForeArm")])&(thin<(0.030 if not part else 0.12)*H)&(l_>back)&(np.linalg.norm(q_,axis=1)<0.13*H+part*arm))
         away=span(bad,cut)
         if part: h_=at(bad+"Hand"); ax_=unit(h_-at(bad+"ForeArm")); q_=p-h_; l_=q_@ax_; away|=(l_>cut)&(l_<0.13*H)&(np.linalg.norm(q_-l_[:,None]*ax_,axis=1)<0.050*H)  # and whatever else the old cut left there, on any bone
@@ -66,7 +66,7 @@ if opt("--mirror"):
         if not len(used): continue
         re=np.full(n,-1); re[used]=np.arange(len(used))+n; conv=lambda v:v@R.T; ids={int(j.properties["ix"][0]):j.name.split(":")[-1] for sh in root.child("object").children for j in (sh.child("skeleton").children if sh.child("skeleton") else [])}; bone=next(k for k,v in ids.items() if v==bad+"Hand")
         pr["p"]=[float(v) for v in np.vstack([p,conv(p[used]-hg)+hb]).ravel()]; pr["n"]=[float(v) for v in np.vstack([np.array(pr["n"]).reshape(-1,3),conv(np.array(pr["n"]).reshape(-1,3)[used])]).ravel()]; ta=np.array(pr["ta"]).reshape(-1,4); tb=ta[used].copy(); tb[:,:3]=conv(tb[:,:3]); tb[:,3]*=-1; pr["ta"]=[float(v) for v in np.vstack([ta,tb]).ravel()]; u0=np.array(pr["u0"]).reshape(-1,2); pr["u0"]=[float(v) for v in np.vstack([u0,u0[used]]).ravel()]; pr["tri"]=[int(v) for v in np.vstack([t_keep,re[t_new][:,[0,2,1]]]).ravel()]
-        name={v:k for k,v in ids.items()}; swap={k:name.get(v.replace(good,bad),k) for k,v in ids.items()}; ix2=np.vectorize(lambda v:swap.get(int(v),int(v)))(ix[used]); w2=w[used].copy()
+        name={v:k for k,v in ids.items()}; swap={k:name.get(v.replace(good,bad),k) for k,v in ids.items()}; ix2=np.vectorize(lambda v,swap=swap:swap.get(int(v),int(v)))(ix[used]); w2=w[used].copy()
         if not part: ix2=np.tile([bone,-1,-1,-1],(len(used),1)); w2=np.tile([1.0,0,0,0],(len(used),1))
         ix=np.vstack([ix,ix2]); w=np.vstack([w,w2])
         if part:  # what the old cut left hanging round this arm
@@ -90,8 +90,8 @@ if fingers is not None and len(fingers)!=len(P): fingers=None  # a mirrored hand
 def close(side,mid,line,r):
     """The end of a finger that runs straight past the shaft is wound round it: what lies beyond the point where the finger touches goes on along
     the circle, as far as it can before it meets palm or thumb. A finger that is modelled closed ends there already and hardly moves."""
-    told_=[]; q=("Left","Right").index(side); on=lead==bn.index(side+"Hand"); W_=fingers[:,q]*on[:,None,None]; every=W_.sum(2); X=frame(side,mid,line); new=P.copy(); rest_=P[on&(every.sum(1)<0.4)]
-    ends=[]; plan=[]
+    told_=[]; q=("Left","Right").index(side); on=lead==bn.index(side+"Hand"); W_=fingers[:,q]*on[:,None,None]; every=W_.sum(2); frame(side,mid,line); new=P.copy(); rest_=P[on&(every.sum(1)<0.4)]
+    ends=[]; 
     for f,name in enumerate(("Index","Middle","Ring","Pinky")):
         j=[np.array(told[side][name+str(i)]) for i in (1,2,3,4)]; w=np.clip(every[:,f]/np.maximum(every.sum(1),1e-9),0,1)*(every[:,f]>0.35); mine=w>0
         d=j[3]-j[1]; d=unit(d-(d@line)*line); n=j[2]-mid; n-=(n@line)*line; n=unit(n-(n@d)*d); v=P-mid; t,h,l=v@d,v@n,v@line; go=mine&(t>0)&(h>0)

@@ -14,7 +14,7 @@ def raster(parts, yaw, size, H, share=1.75, ss=2, cull=True, back=(96, 104, 84))
         if not len(ids): continue
         at = np.arange(len(ids)) - np.repeat(np.cumsum(n) - n, n); px, py = x0[ids] + at % w[ids], y0[ids] + at // w[ids]; X, Y = px + .5, py + .5; a, b, A = x[ids], y[ids], area[ids]
         b1 = ((X - a[:, 0]) * (b[:, 2] - b[:, 0]) - (a[:, 2] - a[:, 0]) * (Y - b[:, 0])) / A; b2 = ((a[:, 1] - a[:, 0]) * (Y - b[:, 0]) - (X - a[:, 0]) * (b[:, 1] - b[:, 0])) / A; b0 = 1 - b1 - b2; e = -1e-6; inside = (b0 >= e) & (b1 >= e) & (b2 >= e)
-        ids, px, py, B = ids[inside], px[inside], py[inside], np.stack([b0, b1, b2], 1)[inside]; d = (q[ids, :, 2] * B).sum(1); p = py * z + px; o = np.argsort(d, kind="stable"); keep = np.zeros(len(o), bool); last = np.full(z * z, -1); last[p[o]] = o; win = last[last >= 0]; win = win[d[win] > buf[p[win]]]
+        ids, px, py, B = ids[inside], px[inside], py[inside], np.stack([b0, b1, b2], 1)[inside]; d = (q[ids, :, 2] * B).sum(1); p = py * z + px; o = np.argsort(d, kind="stable"); np.zeros(len(o), bool); last = np.full(z * z, -1); last[p[o]] = o; win = last[last >= 0]; win = win[d[win] > buf[p[win]]]
         ids, B, p = ids[win], B[win], p[win]; buf[p] = d[win]; u = (uv[T[ids]] * B[:, :, None]).sum(1) % 1; nn = (N[T[ids]] * B[:, :, None]).sum(1); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
         if not cull: nn *= np.where(nn[:, 2:] < 0, -1, 1)
         col = tex[(u[:, 1] * (tex.shape[0] - 1)).astype(int), (u[:, 0] * (tex.shape[1] - 1)).astype(int)]; rgb[p] = np.clip(col * (.5 + .6 * np.clip(nn @ light, 0, 1))[:, None], 0, 255)

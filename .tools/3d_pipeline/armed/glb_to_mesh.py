@@ -24,7 +24,7 @@ parts=[]
 for n in N:
     if "mesh" not in n or "skin" not in n or doc["meshes"][n["mesh"]].get("name") in a.without: continue
     for p in doc["meshes"][n["mesh"]]["primitives"]:
-        g=lambda k:np.asarray(get(doc,blob,p["attributes"][k])); P,No,U=g("POSITION").astype(float),g("NORMAL").astype(float),g("TEXCOORD_0").astype(float); ji,w=g("JOINTS_0").astype(int),g("WEIGHTS_0").astype(float); w=w/np.maximum(w.sum(1,keepdims=True),1e-9); T=np.asarray(get(doc,blob,p["indices"])).astype(int).reshape(-1,3)
+        g=lambda k,p=p:np.asarray(get(doc,blob,p["attributes"][k])); P,No,U=g("POSITION").astype(float),g("NORMAL").astype(float),g("TEXCOORD_0").astype(float); ji,w=g("JOINTS_0").astype(int),g("WEIGHTS_0").astype(float); w=w/np.maximum(w.sum(1,keepdims=True),1e-9); T=np.asarray(get(doc,blob,p["indices"])).astype(int).reshape(-1,3)
         used_=np.unique(T); new_ix=np.full(len(P),-1); new_ix[used_]=np.arange(len(used_)); P,No,U,ji,w,T=P[used_],No[used_],U[used_],ji[used_],w[used_],new_ix[T]  # points without a face stay out
         dense=np.zeros((len(P),len(used))); col=np.array([used.index(home(j)) for j in J])
         for k in range(ji.shape[1]): np.add.at(dense,(np.arange(len(P)),col[ji[:,k]]),w[:,k])
@@ -93,7 +93,7 @@ for k in KEEP:
         if short(j)==k: order.append(j)
 node=lambda name,depth,props=None:B.PdxNode(name,depth,dict(props or {}),[])
 root=node("File",0); obj=node("object",1); shape=node(a.stem+"Shape",2); fl=lambda x:[float(v) for v in np.asarray(x).ravel()]; tri=0; most=0
-for q,(P_,No,U,T,dense) in enumerate(parts):
+for P_,No,U,T,dense in parts:
     X=P_@A[:3,:3].T+A[:3,3]; Nn=No@F; T=T[:,[0,2,1]]  # the game's space is mirrored, so the winding turns
     order_ix=np.array([order.index(j) for j in used]); d=np.zeros_like(dense); d[:,order_ix]=dense; top=np.argsort(-d,1)[:,:4]; w=np.take_along_axis(d,top,1); w=np.maximum(w-0.98*np.sort(d,1)[:,-5][:,None],0); w/=w.sum(1,keepdims=True); most=max(most,int((d>1e-4).sum(1).max()))
     e1,e2=X[T[:,1]]-X[T[:,0]],X[T[:,2]]-X[T[:,0]]; u1,u2=U[T[:,1]]-U[T[:,0]],U[T[:,2]]-U[T[:,0]]; det=u1[:,0]*u2[:,1]-u2[:,0]*u1[:,1]; ok=np.abs(det)>1e-14; det=np.where(ok,det,1); tn=(e1*u2[:,1:]-e2*u1[:,1:])/det[:,None]*ok[:,None]; bn=(e2*u1[:,:1]-e1*u2[:,:1])/det[:,None]*ok[:,None]; t=np.zeros_like(X); b=np.zeros_like(X)
@@ -122,4 +122,4 @@ gloss=[round(x) for x in np.interp(np.linspace(0,255,256),[0,255],[0,255])]; z=I
 if rm is not None: q=np.asarray(rm).astype(float); gl=np.clip((255-q[:,:,1])*1.0,0,None); p95=np.percentile(gl,95); gl=gl*min(1,110/max(p95,1)) if p95>0 else gl; mt=q[:,:,2]*0.3; al=Image.fromarray(np.uint8(np.clip(gl,0,255))); me=Image.fromarray(np.uint8(np.clip(mt,0,255)))
 else: al,me=Image.new("L",col.size,80),z
 Image.merge("RGBA",(z,Image.new("L",col.size,56),me,al)).save(a.out/f"{a.stem}_specular.dds",pixel_format="DXT5")
-m=D.load_mesh(a.out/f"{a.stem}.mesh"); print(f"{a.stem}: {len(m.triangles)} triangles, {len(m.positions)} points, {len(m.bones)} bones, height {m.height:.2f}, joints on one point {most} (four are kept), points untied from a limb they only lay beside {strays}, tied to the back {globals().get("loose_",0)}, joined at the waist {globals().get("seam_n",0)}, points without a face {len(m.positions)-len(np.unique(m.triangles))}")
+m=D.load_mesh(a.out/f"{a.stem}.mesh"); print(f"{a.stem}: {len(m.triangles)} triangles, {len(m.positions)} points, {len(m.bones)} bones, height {m.height:.2f}, joints on one point {most} (four are kept), points untied from a limb they only lay beside {strays}, tied to the back {globals().get('loose_',0)}, joined at the waist {globals().get('seam_n',0)}, points without a face {len(m.positions)-len(np.unique(m.triangles))}")

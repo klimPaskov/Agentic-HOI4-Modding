@@ -46,7 +46,7 @@ def rolled(ax, a, d):
 
 def stand_to_gun(b, G, lean, turn):
     """The left shoulder comes forward, so that the left hand reaches the fore-end, and the back stands up. The face stays to the enemy."""
-    s, n, h = (b.i[q] for q in ("Spine", "Neck", "Head")); up = unit(G[n][:3, 3] - G[s][:3, 3]); want = unit(Y * np.cos(np.radians(lean)) + Z * np.sin(np.radians(lean))); face = rot(G[h]).copy(); f = C.facing(b, G)
+    s, n, h = (b.i[q] for q in ("Spine", "Neck", "Head")); up = unit(G[n][:3, 3] - G[s][:3, 3]); want = unit(Y * np.cos(np.radians(lean)) + Z * np.sin(np.radians(lean))); rot(G[h]).copy(); C.facing(b, G)
     b.turn(G, s, G[s][:3, 3].copy(), arc(up, want)); across = unit((G[b.i["LeftArm"]][:3, 3] - G[b.i["RightArm"]][:3, 3]) * [1, 0, 1]); now = np.degrees(np.arctan2(across[2], across[0])); b.turn(G, s, G[s][:3, 3].copy(), Ro.from_euler("y", now - turn, degrees=True).as_matrix())
     b.turn(G, h, G[h][:3, 3].copy(), arc(rot(G[h]) @ rot(b.rest[h]).T @ Z, Z))
 

@@ -20,7 +20,7 @@ for x in [q for q in sh.children if q.name=="mesh"] if not (empty or shield) els
     if hold.any():
         core=np.median(P[np.unique(T[hold])],0); hold&=(np.abs((P[T]-core)@ax).max(1)<FIST*H)  # and no further along the haft than a fist is wide
         key=D.weld(P,1e-5*H); par=list(range(int(key.max())+1))
-        def top(q):
+        def top(q,par=par):
             while par[q]!=q: par[q]=par[par[q]]; q=par[q]
             return q
         for t in key[T[hold]]: par[top(t[1])]=top(t[0]); par[top(t[2])]=top(t[0])
@@ -55,16 +55,17 @@ if gun and held:  # a gun is slimmer where a hand closes on it: the neck of the 
     both_=json.loads(gf.read_text(encoding="utf-8")); grip_=gun["grip"]; fore_=gun["fore"]
     for s_,a_,b_ in ((side,grip_[1]-0.045,grip_[1]+0.035),(side.replace("Right","#").replace("Left","Right").replace("#","Left"),grip_[1]+0.52*(fore_[1]-grip_[1]),fore_[1]+0.05)):
         rr_=both_[s_.replace("Hand","")]["radius"]*H/unit_m; ys_=np.linspace(a_,b_,7); fc_=[]
-        mid_=grip_ if s_==side else fore_; line_=lambda y_:grip_+(fore_-grip_)*((y_-grip_[1])/(fore_[1]-grip_[1]))[:,None] if s_!=side else np.tile(grip_,(len(y_),1))*[1,0,1]
+        mid_=grip_ if s_==side else fore_; line_=lambda y_,s_=s_:grip_+(fore_-grip_)*((y_-grip_[1])/(fore_[1]-grip_[1]))[:,None] if s_!=side else np.tile(grip_,(len(y_),1))*[1,0,1]
         z_=V[(V[:,1]>a_-0.03)&(V[:,1]<b_+0.03)]; q_=z_-line_(z_[:,1]); k0_=max(0.76,rr_/max(float(np.percentile(np.linalg.norm(q_[:,[0,2]],axis=1),85)),1e-6)); k0_=min(1.0,k0_); w_=np.clip(np.minimum(V[:,1]-a_+0.05,b_+0.05-V[:,1])/0.05,0,1); w_=w_*w_*(3-2*w_); c_=line_(V[:,1]); V[:,[0,2]]=c_[:,[0,2]]+(V[:,[0,2]]-c_[:,[0,2]])*(1-w_*(1-k0_))[:,None]; print("gun at the",s_,"%.0f %% of its thickness"%(100*k0_))
 E[:,2]*=mirror; R=E@S.T; P=(V-grip)@R.T*unit_m+fist; Nn=N@R.T; Tn=T[:,[0,2,1]] if np.linalg.det(R)<0 else T
 gj_=json.loads(gf.read_text(encoding="utf-8")) if shield and gf.is_file() else None
 if gj_:  # strapped: the back lies against forearm and fist, the fist holds a bar, a strap goes over the forearm
     o=side.replace("Right","#").replace("Left","Right").replace("#","Left"); g_=gj_[o.replace("Hand","")]; mid_=np.array(g_["middle"]); e_,w_=bi[bn.index(o.replace("Hand","ForeArm"))][:3,3],bi[bn.index(o)][:3,3]; long_=float(np.linalg.norm(w_-e_)); u=(w_-e_)/long_; l_=np.array(g_["line"]); l_=l_-(l_@u)*u; l_/=np.linalg.norm(l_); n_=np.cross(l_,u); n_*=np.sign(n_@(w_-bi[bn.index("Hips")][:3,3])) or 1.0
     A_=m.positions[np.isin(lead,[bn.index(o),bn.index(o.replace("Hand","ForeArm"))])]-mid_; Q=np.c_[A_@u,A_@l_,A_@n_]; Q=Q[Q[:,0]>-0.80*long_]; hand_=Q[Q[:,0]>-0.02*H]; slope=0.0
+    best_=(np.inf,0.0)
     for a_ in np.linspace(-12,12,97):  # the plate leans until it touches the back of the hand and the sleeve together
         t_=np.tan(np.radians(a_)); d_=Q[:,2]-t_*Q[:,0]; gap_=d_.max()-(hand_[:,2]-t_*hand_[:,0]).max(); fore_=Q[Q[:,0]<-0.35*long_]; gap2_=d_.max()-(fore_[:,2]-t_*fore_[:,0]).max(); c_=max(gap_,gap2_)+1e-4*H*abs(a_)
-        if a_==-12 or c_<best_[0]: best_=(c_,a_)
+        if c_<best_[0]: best_=(c_,a_)
     a_=np.radians(best_[1]); u2=u*np.cos(a_)+n_*np.sin(a_); n2=n_*np.cos(a_)-u*np.sin(a_); off_=float((A_[A_@u>-0.80*long_]@n2).max())+0.0015*H; centre=mid_-u2*0.42*long_; centre=centre+n2*(off_-(centre-mid_)@n2)
     E=np.stack([np.cross(l_,n2)*mirror,l_,n2],1); R=E; P=V@R.T*unit_m+centre; Nn=N@R.T; Tn=T[:,[0,2,1]] if np.linalg.det(R)<0 else T; wn=next(b for b in m.bones if b.split(":")[-1]=="Shield")
     pic=np.asarray(Image.open(io.BytesIO(bytes(blob[(o_:=doc["bufferViews"][doc["images"][0]["bufferView"]]).get("byteOffset",0):o_.get("byteOffset",0)+o_["byteLength"]]))).convert("RGB").resize((256,256),Image.BOX)).astype(float); from scipy.ndimage import uniform_filter as uf

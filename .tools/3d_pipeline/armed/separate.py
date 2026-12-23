@@ -56,7 +56,7 @@ for f in src.glob("*.dds"): shutil.copyfile(f,out/f.name)
 # the game's wiring: the body's entity attaches each prop to its bone, as vanilla's soldier attaches his rifle to Right_Hand_node
 u=stem; g=["objectTypes = {"]; e=[]
 for nm in [u]+[f"{u}_{b.lower()}" for b in has]:
-    g+=[f'\tpdxmesh = {{',f'\t\tname = "{nm}_mesh"',f'\t\tfile = "gfx/models/units/{u}/{nm}.mesh"']
+    g+=['\tpdxmesh = {',f'\t\tname = "{nm}_mesh"',f'\t\tfile = "gfx/models/units/{u}/{nm}.mesh"']
     if nm==u: g+=[f'\t\tanimation = {{ id = "{r}" type = "{u}_{r}_animation" }}' for r in ("idle","move","attack","defend","retreat","death")]
     g+=["\t}"]
 g+=["}"]

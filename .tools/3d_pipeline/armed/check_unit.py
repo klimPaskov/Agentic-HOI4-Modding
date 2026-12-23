@@ -58,7 +58,7 @@ def check(F):
         own=(lead==B.index(s+"Hand"))&(np.linalg.norm(P0-np.array(g["middle"]),axis=1)<0.11*H); t=T[own[T].all(1)]; l=unit(np.array(g["line"])); u=unit(np.cross(l,[0.3,1,0.2])); w=np.cross(l,u); uv=np.array([(i,j,6-i-j) for i in range(7) for j in range(7-i)],float)/6; q=np.einsum("ui,tij->utj",uv,P0[t]).reshape(-1,3)-np.array(g["middle"]); a=np.arctan2(q@w,q@u); r=np.linalg.norm(q-(q@l)[:,None]*l,axis=1); near=(np.abs(q@l)<0.030*H)&(r<(g["radius"]+0.011)*H); n=np.unique(np.floor((a[near]+np.pi)/(np.pi/6))).size; keep(f"{s.lower()} fist closed on 12 sides",n)
         if n<LIMIT["closed"]: faults.append(f"{s.lower()} fist is open: hand on {n} of 12 sides of what it holds")
     for role in ("idle","move","attack","defend","retreat","death"):
-        an=D.load_anim(next(F.glob(f"*_{role}.anim"))); M=pose(role,an); n=len(M); go=roles[role].get("let_go_frame") if role=="death" else None; go=n if go is None else go; Q=[D.skin(m,x) for x in M]; J=lambda k,b:(M[k][B.index(b)]@bind[B.index(b)])[:3,3]
+        an=D.load_anim(next(F.glob(f"*_{role}.anim"))); M=pose(role,an); n=len(M); go=roles[role].get("let_go_frame") if role=="death" else None; go=n if go is None else go; Q=[D.skin(m,x) for x in M]; J=lambda k,b,M=M:(M[k][B.index(b)]@bind[B.index(b)])[:3,3]
         low=np.array([q[body,1].min() for q in Q])/H*100
         for k in range(n):
             if low[k]<-LIMIT["ground"]: bad(role,"body under the ground",-low[k],k)
@@ -77,7 +77,7 @@ def check(F):
                 for k_ in ("arms","hands","trunk","head","legs"):
                     v=float(cc.points_inside_mesh(Q[k][of[k_]][::3],Y).mean()*100); keep(k_+" in horse %",v)
                     if k_!="legs" and v>(LIMIT["seat"] if k_=="trunk" else LIMIT["in_horse"]): bad(role,f"his {k_} in the horse, percent",v,k)
-                if k in sat: seat=J(k,"Hips"); near=cKD(np.vstack([X,Y.mean(1)])).query(Q[k][of["trunk"]|of["legs"]])[0].min()/H*100; keep("rider off the horse",near); (bad(role,"he floats over the saddle",near,k) if near>1.5 else None)
+                if k in sat: J(k,"Hips"); near=cKD(np.vstack([X,Y.mean(1)])).query(Q[k][of["trunk"]|of["legs"]])[0].min()/H*100; keep("rider off the horse",near); (bad(role,"he floats over the saddle",near,k) if near>1.5 else None)
         if role=="death":
             end=Q[-1]
             for k_,on in of.items():
@@ -97,7 +97,7 @@ def check(F):
             if b is None or s not in grips or (kind=="two_hand" and s=="Left" and role in("idle","death")): continue  # with a pole at his side one hand is free
             g=grips[s]; on=name==b; ih=B.index(s+"Hand"); W=P0[on]; l0=unit(np.array(g["line"]));
             for k in hold:
-                mid=(M[k][ih]@np.append(g["middle"],1))[:3]; ln=unit(M[k][ih][:3,:3]@l0); q=Q[k][on]-mid; al=q@ln
+                mid=(M[k][ih]@np.append(g["middle"],1))[:3]; ln=unit(M[k][ih][:3,:3]@l0); q=Q[k][on]-mid; q@ln
                 # the held thing where it passes this fist: middle of its outline, sampled along its own length
                 tw=T[on[T].all(1)];
                 if k%3==0:
@@ -131,13 +131,13 @@ def check(F):
             if aim and role in("attack","defend"):  # the butt rests at the shoulder
                 c=np.append(np.array(json.loads((F/"weapon.json").read_text(encoding="utf-8"))["butt"]),1); c=(M[k][B.index("Weapon")]@c)[:3]; d=float(cKD(X[of["trunk"]|of["arms"]]).query(c)[0]/H*100); keep("butt to shoulder",d)
                 if d>LIMIT["butt"]: bad(role,"butt away from the shoulder",d,k)
-            for b in strings:
+            for _ in strings:
                 st=X[name=="String"]; ends=[X[name==e] for e in strings if e!="String"]
                 for e in ends:
                     if not len(e) or not len(st): continue
                     a_,b_=st.mean(0),e.mean(0); line=a_+(b_-a_)*np.linspace(0,1,30)[:,None]
                     for k_ in ("Left","Right"):
-                        h,el=J(k,k_+"Hand"),J(k,k_+"ForeArm"); own=np.isin(name,[k_+"ForeArm"]); v=bool(cc.points_inside_mesh(line,X[bt[np.isin(name[bt],[k_+"ForeArm",k_+"Hand"]).all(1)]]).sum()>(3 if k_=="Right" else 0)) if own.any() else False
+                        h,_el=J(k,k_+"Hand"),J(k,k_+"ForeArm"); own=np.isin(name,[k_+"ForeArm"]); v=bool(cc.points_inside_mesh(line,X[bt[np.isin(name[bt],[k_+"ForeArm",k_+"Hand"]).all(1)]]).sum()>(3 if k_=="Right" else 0)) if own.any() else False
                         if v: bad(role,f"string through the {k_.lower()} arm",1,k)
                     hd=of["head"];
                     if hd.any() and cc.points_inside_mesh(line,X[bt[hd[bt].all(1)]]).any(): bad(role,"string through the head",1,k)

@@ -21,10 +21,10 @@ def torn(w):
 cnt=np.bincount(weld).astype(float); wg=np.stack([np.bincount(weld,w[:,j])/cnt for j in range(nb)],1); hold=np.bincount(weld,fixed.astype(float))>0; first=None; every=np.zeros(nw,bool)
 def four(g):
     v=g[weld].copy(); k=np.argsort(-v,1)[:,4:]; np.put_along_axis(v,k,0,1); return v/v.sum(1,keepdims=True)
-new=w
+new=w; best=(np.inf,w,0)
 for turn in range(9):
     bad,most=torn(new); first=most if first is None else first
-    if turn==0 or most<best[0]: best=(most,new,turn)  # only a round that helps counts
+    if most<best[0]: best=(most,new,turn)  # only a round that helps counts
     if most<=3 or turn==8: break
     seed=np.zeros(nw); seed[weld[E[bad]].ravel()]=1; every|=seed>0; reach=every.astype(float)
     for _ in range(6+turn): reach=np.maximum(reach,0.88*np.where(np.maximum.reduceat(np.r_[reach[e[:,1]],reach[e[:,0]]][o_:=np.argsort(np.r_[e[:,0],e[:,1]],kind="stable")],np.r_[0,np.cumsum(np.bincount(np.r_[e[:,0],e[:,1]],minlength=nw))[:-1]].clip(max=2*len(e)-1))>0,np.maximum.reduceat(np.r_[reach[e[:,1]],reach[e[:,0]]][o_],np.r_[0,np.cumsum(np.bincount(np.r_[e[:,0],e[:,1]],minlength=nw))[:-1]].clip(max=2*len(e)-1)),0))

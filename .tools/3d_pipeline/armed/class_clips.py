@@ -301,7 +301,7 @@ def plant_feet(b, F):
         z = {s: G[b.i[s + "Foot"]][:3, 3] @ facing(b, G) for s in ("Left", "Right")}; P = b.skin(G); base = P[b.flesh, 1].min()
         for s in ("Left", "Right"):
             k = b.i[s + "Foot"]; own = np.isin(b.lead, [k, b.i[s + "ToeBase"]]) & b.flesh
-            if s == max(z, key=z.get): R = rot(G[k]) @ rot(b.rest[k]).T; a = unit((R @ Z) * [1, 0, 1]); G[k] = G[k].copy(); old = G[k][:3, :3].copy(); b.turn(G, k, G[k][:3, 3].copy(), np.stack([np.cross(Y, a), Y, a], 1) @ rot(b.rest[k]) @ rot(G[k]).T)
+            if s == max(z, key=z.get): R = rot(G[k]) @ rot(b.rest[k]).T; a = unit((R @ Z) * [1, 0, 1]); G[k] = G[k].copy(); G[k][:3, :3].copy(); b.turn(G, k, G[k][:3, 3].copy(), np.stack([np.cross(Y, a), Y, a], 1) @ rot(b.rest[k]) @ rot(G[k]).T)
             up = b.skin(G)[own, 1].min() - base
             if up > 0.001 * b.H: b.reach(G, s + "UpLeg", s + "Leg", s + "Foot", G[k][:3, 3] - Y * up, G[b.i[s + "Leg"]][:3, 3] - (G[b.i[s + "UpLeg"]][:3, 3] + G[k][:3, 3]) / 2)
 
@@ -424,8 +424,8 @@ def sit(b, F, mount, spec):
         if spec.get("lean") or spec.get("bob"): b.turn(G, b.i["Neck"], G[b.i["Neck"]][:3, 3].copy(), Ro.from_rotvec([np.radians(-0.8 * spec.get("lean", 0) - (0.7 * spec.get("give", 3.0) * np.sin(x + 0.8) if spec.get("bob") else 0)), 0, 0]).as_matrix())  # his eyes stay on the way ahead
         P = b.skin(G); h = G[b.i["Hips"]][:3, 3]; low = max(np.percentile(P[seat, 1], 3), 0.5 * (G[bones[0]][1, 3] + G[bones[1]][1, 3]) - 0.065 * H); d = np.array([-h[0], -low - 0.012 * H + (spec.get("rise", 0.012) * H * (1 + np.sin(x)) * 0.5 if spec.get("bob") else 0), -h[2] - 0.01 * H])
         for q in range(len(G)): G[q] = G[q].copy(); G[q][:3, 3] += d
-        for s, j in (("Left", 0), ("Right", 1)):
-            knee, foot = G[b.i[s + "Leg"]][:3, 3], G[b.i[s + "Foot"]][:3, 3]; sign = 1 if G[b.i[s + "UpLeg"]][0, 3] > 0 else -1; y, z = -0.33 * H, 0.05 * H; w = mount.flank(y, z, 0.05 * H)[0 if sign > 0 else 1]; wk = mount.flank(-0.10 * H, 0.10 * H, 0.05 * H)[0 if sign > 0 else 1]
+        for s, _j in (("Left", 0), ("Right", 1)):
+            _knee, _foot = G[b.i[s + "Leg"]][:3, 3], G[b.i[s + "Foot"]][:3, 3]; sign = 1 if G[b.i[s + "UpLeg"]][0, 3] > 0 else -1; y, z = -0.33 * H, 0.05 * H; w = mount.flank(y, z, 0.05 * H)[0 if sign > 0 else 1]; wk = mount.flank(-0.10 * H, 0.10 * H, 0.05 * H)[0 if sign > 0 else 1]
             hip = G[b.i[s + "UpLeg"]][:3, 3]; b.reach(G, s + "UpLeg", s + "Leg", s + "Foot", np.array([w + sign * 0.045 * H, y, z]), np.array([wk + sign * 0.05 * H, -0.10 * H, 0.30 * H]) - hip)
             if mount.tread is not None: tx, ty, tz = mount.tread; b.reach(G, s + "UpLeg", s + "Leg", s + "Foot", np.array([sign * tx, ty + ankle + 0.006 * H, tz - ball]), np.array([sign * 0.45, 0.0, 1.0]))
             if s == "Left" and "rein" in spec: b.reach(G, "LeftArm", "LeftForeArm", "LeftHand", np.array([0.02 * H, (0.13 + getattr(b, "rein_up", 0.0)) * H + 0.02 * H * np.sin(x), (0.20 + spec["rein"] * np.sin(x + 0.4)) * H]), np.array([0.7, -0.6, -0.3]))
@@ -461,7 +461,7 @@ def make(b, lib, role, spec, own_grip=False, mount=None):
     if spec.get("breathe"):  # a held guard breathes, else the clip is a still
         for k, G in enumerate(F): b.turn(G, b.i["Spine"], G[b.i["Spine"]][:3, 3].copy(), Ro.from_rotvec([spec["breathe"] * 2.4 * np.sin(2 * np.pi * k / (n - 1)), 0, 0]).as_matrix())
     if spec.get("hunch"):  # he makes himself small as he runs, his head stays up
-        for k, G in enumerate(F): b.turn(G, b.i["Spine"], G[b.i["Spine"]][:3, 3].copy(), Ro.from_euler("x", spec["hunch"], degrees=True).as_matrix()); b.turn(G, b.i["Neck"], G[b.i["Neck"]][:3, 3].copy(), Ro.from_euler("x", -0.55 * spec["hunch"], degrees=True).as_matrix())
+        for G in F: b.turn(G, b.i["Spine"], G[b.i["Spine"]][:3, 3].copy(), Ro.from_euler("x", spec["hunch"], degrees=True).as_matrix()); b.turn(G, b.i["Neck"], G[b.i["Neck"]][:3, 3].copy(), Ro.from_euler("x", -0.55 * spec["hunch"], degrees=True).as_matrix())
     if (spec.get("sway") or spec.get("breathe")) and not spec.get("seat"):  # the weight goes from leg to leg, the knees give a little, the feet stay
         big = 1.0 if spec.get("sway") else 0.45
         for k, G in enumerate(F):
@@ -606,7 +606,7 @@ def thrown(b, F, mount, lying, note):
     for q in range(len(L)): L[q][:3, 3] += d
     right = "Weapon" in b.i and (b.lead == b.i["Weapon"]).any(); hip = b.i["Hips"]; start = [g.copy() for g in F[off]]
     for k in range(off, n):
-        u = min(1.0, (k - off) / (down - off)); seat = F[k] if k < off + 5 else None; A = [g.copy() for g in start]; G = mix(b, A, L, float(smooth(u))); h0, h1 = start[hip][:3, 3], L[hip][:3, 3]; p = h0 + (h1 - h0) * float(smooth(u)); p[1] = h0[1] + (h1[1] - h0[1]) * u * u + 0.05 * H * np.sin(np.pi * u) * (1 - u); m = p - G[hip][:3, 3]
+        u = min(1.0, (k - off) / (down - off)); F[k] if k < off + 5 else None; A = [g.copy() for g in start]; G = mix(b, A, L, float(smooth(u))); h0, h1 = start[hip][:3, 3], L[hip][:3, 3]; p = h0 + (h1 - h0) * float(smooth(u)); p[1] = h0[1] + (h1[1] - h0[1]) * u * u + 0.05 * H * np.sin(np.pi * u) * (1 - u); m = p - G[hip][:3, 3]
         for q in range(len(G)): G[q] = G[q].copy(); G[q][:3, 3] += m
         low = b.skin(G)[b.flesh, 1].min()
         if low < 0:
@@ -642,7 +642,7 @@ def clear_of_mount(b, lib, role, spec, own_grip, mount, path):
             if c < 0.015: break
         b.rein_up = 0.0; best[2]["rein_hand_up"], best[2]["rein_hand_in_mount_pct"] = best[3], round(100 * best[0], 1); return best[1], best[2]
     pts = b.P[b.lead == q]; pts = pts[:: max(1, len(pts) // 500)]
-    def cut(F, note, more=np.zeros(3)):
+    def cut(F, note, more=(0.0, 0.0, 0.0)):
         go = note.get("thrown_frame") or len(F); worst = 0.0
         for k in np.unique(np.linspace(0, go - 1, 7).astype(int)): M = F[k][q] @ b.ib[q]; worst = max(worst, float(CU.cc.points_inside_mesh(pts @ M[:3, :3].T + M[:3, 3] + more, neck(k)).mean()))
         return worst
@@ -738,7 +738,7 @@ def drop(b, F, go):
         want = unit((R0 @ flat) * [1, 0, 1]) if name == "Weapon" else Y; want = unit(lon * (np.sign(want @ lon) or 1.0)) if name == "Weapon" and getattr(b, "drop_at", None) is None else Z * (np.sign(want @ Z) or 1.0) if name == "Weapon" else want
         R1 = arc(R0 @ flat, want) @ R0; w = pts - pts.mean(0)
         if name == "Weapon":  # an axe does not stay on its edge: it rolls over until its middle lies low
-            low = lambda R: -float((w @ R.T)[:, 1].min()); turns = [(low(Ro.from_rotvec(want * np.radians(d_)).as_matrix() @ R1), abs(d_), d_) for d_ in range(-90, 91, 5)]; best_ = min(x[0] for x in turns)
+            low = lambda R, w=w: -float((w @ R.T)[:, 1].min()); turns = [(low(Ro.from_rotvec(want * np.radians(d_)).as_matrix() @ R1), abs(d_), d_) for d_ in range(-90, 91, 5)]; best_ = min(x[0] for x in turns)
             if low(R1) > best_ + 0.03 * b.H: R1 = Ro.from_rotvec(want * np.radians(min((x for x in turns if x[0] < best_ + 0.004 * b.H), key=lambda x: x[1])[2])).as_matrix() @ R1
         L = w @ R1.T; plate = (pts - b.sc) @ b.sn > -0.012 * b.H if name == "Shield" and getattr(b, "strapped", False) else np.ones(len(pts), bool); s = float(np.sign((p0 - c) @ lat) or 1.0) if getattr(b, "drop_to", None) is None else float(np.sign(b.drop_to @ lat) or 1.0); reach = np.abs(fl @ np.array([lat[0], lat[2]])).max() + np.abs(L @ lat).max() + 0.02 * H
         p1 = c + lat * s * reach + lon * float(np.clip((p0 - c) @ lon, -0.3 * H, 0.3 * H)) if getattr(b, "drop_at", None) is None else b.drop_at.copy(); p1[1] = -L[plate, 1].min() + 0.004 * H
