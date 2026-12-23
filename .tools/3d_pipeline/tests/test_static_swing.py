@@ -72,6 +72,34 @@ class ArmSwing(unittest.TestCase):
         self.assertEqual(r, int(np.argmax(np.diff(a))) + 1)
         self.assertGreater(r, int(np.argmin(a)))
 
+    def test_a_machine_that_rests_cocked_throws_from_rest(self):
+        a = s.swing_angles(90, {**s.RULE, "throw_degrees": 90, "windup_degrees": 0, "windup_share": 0.12})
+        self.assertGreaterEqual(a.min(), 0.0)
+        self.assertEqual(s.swing_findings(a), [])
+        slow = 90 * np.sin(np.linspace(0, np.pi, 90))  # up as slowly as down: no throw
+        self.assertTrue(any("faster" in f[2] for f in s.swing_findings(slow)))
+
+
+class NamedParts(unittest.TestCase):
+    def test_the_contract_gets_a_bone_per_axle_and_no_powder_smoke_for_an_arm(self):
+        from lib import static_kinds as sk
+        gun = sk.kind_contract("artillery")
+        two = sk.with_moving_parts(gun, "arm", 2)
+        self.assertEqual(sk.wheel_bones(two["parts"]), ["wheel_base", "wheel_base_2"])
+        self.assertEqual(two["mounts"]["wheel_base_2"], two["parts"]["body"])
+        self.assertEqual(two["skeleton"]["bones"][-1]["name"], "wheel_base_2")
+        self.assertEqual(two["entity"]["particles"]["states"]["attack"], ["artillery_tyre_tracks_particle"])
+        self.assertIn("light_tank_attack_barrel_particle", sk.with_moving_parts(gun, "barrel")["entity"]["particles"]["states"]["attack"])
+        self.assertNotIn("wheel_base_2", gun["mounts"])
+        with self.assertRaises(ValueError):
+            sk.with_moving_parts(sk.kind_contract("plane"), "arm")
+
+    def test_the_arm_may_touch_the_frame_only_at_its_axle(self):
+        from lib import static_kinds as sk
+        points = np.array([[0, 0, 0], [0, .05, 0], [0, 0, .05], [0, 4, 0], [0, 3.9, 0], [0, 4, .1], [1, 0, 0], [1, .1, 0], [1, 0, .1], [1, 2, 0], [1, 2.1, 0], [1, 2, .1]], float)
+        arm, base = sk.arm_seam_masks(points, np.array([[0, 1, 2], [3, 4, 5]]), np.array([[6, 7, 8], [9, 10, 11]]), np.zeros(3))
+        self.assertEqual((int(arm.sum()), int(base.sum())), (3, 3))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -47,6 +47,7 @@ sys.path.insert(0, str(PIPELINE_ROOT))
 from lib import static_kinds as sk
 from lib import static_parts
 from lib import static_slab
+from lib import static_swing
 from lib import static_yard
 from lib import tripo_shape
 from tripo.static_mesh_ops import CAP_LAYER, CARD_GROUP, CREASE_DEGREES, card_cost, crease_shading, cut_webs, double_inside_out_walls, drop_doubled_caps, hull_crumpled_pieces, line_long_rims, patch_deck, remove_slivers, snap_to_source, thicken_cards
@@ -256,6 +257,8 @@ for obj in meshes:
     for modifier in list(obj.modifiers):
         obj.modifiers.remove(modifier)
     obj.vertex_groups.clear()
+moving = request.get("moving_parts") or {}  # the nodes the job names: {"arm" | "bolt" | "barrel": node, "wheels": [node per axle]}
+marks = {obj.name: obj.matrix_world.translation.copy() for obj in imported if obj.type == "EMPTY"}
 for obj in imported:
     if obj not in meshes:
         bpy.data.objects.remove(obj, do_unlink=True)
@@ -314,6 +317,7 @@ model.data.transform(Matrix.Rotation(turns * math.pi / 2, 4, "Z"))
 samples = sk.rotate_quarter_turns(samples, turns)
 scale, offset = sk.placement(samples, kind, contract)
 model.data.transform(Matrix.Translation(Vector(offset)) @ Matrix.Scale(scale, 4))
+marks = {k: Matrix.Translation(Vector(offset)) @ Matrix.Scale(scale, 4) @ Matrix.Rotation(turns * math.pi / 2, 4, "Z") @ v for k, v in marks.items()}
 report["placement"] = {"quarter_turns": turns, "front_from_job": bool(request.get("front")), "scale": round(scale, 6), "offset": [round(float(v), 4) for v in offset]}
 
 measure = contract["size"]["source"]
@@ -651,6 +655,35 @@ if kind == "vehicle":
     pivots["barrel_base"] = barrel["pivot"]
     pivots["barrel_tip"] = barrel["pivot"]
     parts_report = {"turret_cut": turret, "barrel_cut": barrel, "hull_level_roof": parts_report_hull, "collar": collar_report, "turret_cut_applied": turret_cut}
+elif kind == "artillery" and moving:
+    # The file names its moving nodes, so nothing is cut or guessed: each node goes whole onto its bone.
+    thrower = contract["thrower"]
+    wanted = {moving[thrower]: "barrel", **{node: "wheels" if k == 0 else f"wheels_{k + 1}" for k, node in enumerate(moving["wheels"])}}
+    missing = [node for node in wanted if node not in source_parts]
+    if missing:
+        raise SystemExit(f"moving_parts names {', '.join(missing)}; the GLB's mesh nodes are {', '.join(source_parts) or 'one piece'}")
+    whole_region = {k + 1: wanted.get(node, "body") for k, node in enumerate(source_parts)}
+    part_of = {face: whole_region[face[part_layer]] for face in bm.faces}
+    named_points = {}
+    for face, part in part_of.items():
+        named_points.setdefault(part, []).extend(v.co[:] for v in face.verts)
+    named_points = {part: np.array(p) for part, p in named_points.items()}
+    own = named_points["barrel"]
+    if thrower == "arm":
+        found = static_swing.find_arm_pivot(own, named_points["body"])
+        mark = marks.get("arm_pivot")  # an empty node of this name says where the axle is
+        pivot = np.array(mark[:]) if mark is not None else np.array(found["pivot"])
+        tip = max((np.array(found["tip"]), np.array(found["butt"])), key=lambda p: float(np.linalg.norm(p - pivot)))
+        gun = {"pivot": [float(v) for v in pivot], "muzzle": [float(v) for v in tip], "axis": [float(v) for v in (tip - pivot) / np.linalg.norm(tip - pivot)],
+               "length": float(np.linalg.norm(tip - pivot)), "radius": 0.0, "pivot_from": "the file's arm_pivot" if mark is not None else found["method"]}
+    else:
+        middle, along, _length = sk.barrel_axis(own)
+        along = along if along[1] < 0 else -along
+        reach = (own - middle) @ along
+        gun = {"pivot": [float(v) for v in middle + reach.min() * along], "muzzle": [float(v) for v in middle + reach.max() * along], "axis": [float(v) for v in along],
+               "length": float(np.ptp(reach)), "radius": float(np.linalg.norm(own - middle - np.outer(reach, along), axis=1).max())}
+    pivots["barrel_base"], pivots["barrel_end"] = gun["pivot"], gun["muzzle"]
+    parts_report = {"gun_barrel": gun, "moving_parts": wanted}
 elif kind == "artillery":
     # A towed gun's barrel leaves the carriage where it meets the cradle (sk.gun_barrel, found on the full model): the cut is
     # square to the bore, which may be elevated, and slices only the faces round the bore, so a wheel or a trail beside the
@@ -950,7 +983,21 @@ if kind == "vehicle" and contract["rules"].get("wheels"):
 # A towed gun's two road wheels (separate round pieces, sk.gun_wheels) leave the carriage onto one bone at the axle, as
 # vanilla's wheel_base carries both, and turn together in the move.
 gun_axle = None
-if kind == "artillery":
+gun_axles = {}  # wheel bone -> the axle's middle and the wheels' radius
+if kind == "artillery" and moving:
+    for k in range(len(moving["wheels"])):
+        part = "wheels" if k == 0 else f"wheels_{k + 1}"
+        q = np.array([v.co[:] for face, p in zip(bm.faces, face_part) if p == part for v in face.verts])
+        middle = (q.min(axis=0) + q.max(axis=0)) / 2
+        axle = {"centre": [float(v) for v in middle], "radius": float(np.ptp(q[:, 2])) / 2}
+        gun_axles[contract["parts"][part]] = axle
+        pivots[contract["parts"][part]] = axle["centre"]
+        if k == 0:
+            gun_axle = axle
+            sides = [q[q[:, 0] >= middle[0]], q[q[:, 0] < middle[0]]]
+            parts_report["gun_wheels"] = [{"centre": [round(float(v), 3) for v in (s.min(axis=0) + s.max(axis=0)) / 2], "radius": round(axle["radius"], 3)} for s in sides]
+    parts_report["gun_axles"] = gun_axles
+elif kind == "artillery":
     bm.verts.ensure_lookup_table()
     final_points = np.array([v.co[:] for v in bm.verts])
     final_triangles = np.array([[v.index for v in face.verts] for face in bm.faces])
@@ -975,6 +1022,7 @@ if kind == "artillery":
         centres = np.array([w["centre"] for w in found_wheels])
         gun_axle = {"centre": [float(v) for v in centres.mean(axis=0)], "radius": float(np.mean([w["radius"] for w in found_wheels]))}
         pivots[contract["parts"]["wheels"]] = gun_axle["centre"]
+        gun_axles[contract["parts"]["wheels"]] = gun_axle
     parts_report["gun_wheels"] = [{"centre": [round(float(v), 3) for v in w["centre"]], "radius": round(w["radius"], 3)} for w in found_wheels]
     parts_report["gun_axle"] = gun_axle
 vertex_part = {}
@@ -1089,6 +1137,8 @@ if bone_specs:
     away = {"turret": (0.0, 0.0, clearance), "barrel": (0.0, -clearance, 0.0), "propeller": (0.0, -clearance, 0.0)}
     if kind == "artillery":  # a towed gun's barrel is set off its cut along its own (elevated) bore
         away["barrel"] = tuple(clearance * float(v) for v in parts_report["gun_barrel"]["axis"])
+    if moving:  # parts the file keeps apart were never cut
+        away = {}
     for part, vector in away.items():
         for index in members.get(part, ()):
             model.data.vertices[index].co += Vector(vector)
@@ -1250,14 +1300,23 @@ if rig is not None and request.get("motion"):
         gun_recoil, gun_bones = None, {}
         if kind == "artillery":
             gun_bones = {"barrel": contract["parts"]["barrel"], "wheels": contract["parts"]["wheels"], "tube": contract["rules"]["recoil"]["tube"]}
-            if clip.get("recoil") and "gun_barrel" in parts_report:
+            if clip.get("recoil") and "gun_barrel" in parts_report and contract.get("thrower") != "arm":
                 back = np.asarray(clip["recoil"], dtype=float)
                 rule = contract["rules"]["recoil"]
                 limit = max(rule["max_barrel_share"] * parts_report["gun_barrel"]["length"], 1.05 * rule["min_share"] * measure)
                 peak = float(back.max(initial=0.0))
                 factor = min(1.0, limit / peak) if peak > 1e-9 else 1.0
                 gun_recoil = back * factor
+                if contract.get("thrower") == "bolt":
+                    gun_recoil = gun_recoil[::-1]  # drawn back slowly, shot forward fast: a gun's recoil the other way round in time
                 clip_reports.setdefault(role, {})["barrel_recoil"] = {"vanilla_peak": round(peak, 4), "peak": round(peak * factor, 4), "limit": round(limit, 4)}
+        arm_turns = None
+        if contract.get("thrower") == "arm" and role == "attack":
+            swing = {**static_swing.RULE, **(moving.get("swing") or {})}
+            gun = parts_report["gun_barrel"]
+            sign = static_swing.throw_sign(gun["pivot"], (1.0, 0.0, 0.0), gun["muzzle"])
+            arm_turns = sign * static_swing.swing_angles(frames, swing)
+            clip_reports.setdefault(role, {})["arm_swing_degrees"] = [round(float(arm_turns.min()), 1), round(float(arm_turns.max()), 1)]
         # Vanilla's gun rocks about a point near its trail's end: a model with a longer trail for its height would lift its
         # wheels further by the same turn. The carriage plays the share of vanilla's turn that keeps the wheels within
         # STATIC-WHEEL-GROUND's limit (sk.carriage_pitch_share).
@@ -1277,6 +1336,10 @@ if rig is not None and request.get("motion"):
                 c = Vector(heads[bone])
                 # a wheel turns only by the spin: vanilla's wheel channels also park its spare wheel bones far away
                 channel = None if bone in wheel_parts else clip["bones"].get(bone)
+                if bone in gun_axles:  # (each axle keeps vanilla's travel with the carriage)
+                    channel = clip["bones"].get(gun_bones["wheels"])
+                if bone == gun_bones.get("barrel") and contract.get("thrower") in ("arm", "bolt"):
+                    channel = None
                 if kind == "artillery" and bone == gun_bones["tube"]:
                     channel = None  # the muzzle rides the one-piece barrel; vanilla's tube telescopes out of its sleeve
                 rotation = Quaternion(channel["q"][f]) if channel else Quaternion()
@@ -1289,11 +1352,13 @@ if rig is not None and request.get("motion"):
                 shift = Vector(channel["d"][f]) * (sk.recoil_share(barrel_scale, clip["scale"]) if bone.startswith("barrel") and channel else 1.0) if channel else Vector()
                 if gun_recoil is not None and bone == gun_bones["barrel"]:
                     shift = Vector(parts_report["gun_barrel"]["axis"]) * -float(gun_recoil[f])
+                if arm_turns is not None and bone == gun_bones["barrel"]:
+                    rotation = Quaternion(Vector((1.0, 0.0, 0.0)), math.radians(float(arm_turns[f])))
                 spin = clip.get("wheel_spin")
-                gun_wheel = kind == "artillery" and gun_axle is not None and bone == gun_bones["wheels"]
+                gun_wheel = bone in gun_axles
                 if spin and (bone in wheel_parts or gun_wheel):
                     # vanilla's road wheel turn, scaled so the rim moves as far as vanilla's: a smaller wheel turns faster
-                    radius = gun_axle["radius"] if gun_wheel else wheel_parts[bone]["radius"]
+                    radius = gun_axles[bone]["radius"] if gun_wheel else wheel_parts[bone]["radius"]
                     turn = spin["degrees"][f] * spin["radius"] / max(radius, 1e-6)
                     # (a gun's wheel bone keeps vanilla's travel with the carriage but turns only by the spin)
                     rotation = (Quaternion() if gun_wheel else rotation) @ Quaternion(Vector((1.0, 0.0, 0.0)), math.radians(turn))

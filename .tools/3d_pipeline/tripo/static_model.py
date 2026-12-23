@@ -456,12 +456,23 @@ def registration(name: str, kind: str, contract: dict, roles: list, nodes: list,
 STATIC_CHECKS = "Static checks:"  # the registration.md line that hands wire_unit.py the static checks' arguments
 
 
+def moving_kind(moving: dict) -> tuple:
+    """What throws (barrel, bolt or arm) and how many axles, from a job's `moving_parts`: {"arm": "<node>", "wheels":
+    ["<node of the first axle>", ...]}, the names the GLB's nodes carry. `swing` may set static_swing.RULE's numbers."""
+
+    named = [k for k in ("barrel", "bolt", "arm") if moving.get(k)]
+    if len(named) != 1 or not moving.get("wheels"):
+        raise SystemExit("moving_parts names one of barrel, bolt or arm and the wheels of each axle, as the GLB's nodes are called")
+    return named[0], len(moving["wheels"])
+
+
 def check_args(kind: str, job: dict, running_gear: int) -> List[str]:
     """check_unit_files.py's arguments for this static model: its kind's rules, sized as the route sizes it."""
 
     return (["--model-kind", kind] + (["--running-gear-triangles", str(running_gear)] if running_gear else [])
             + (["--detail-triangles", str(int(job["detail_triangles"]))] if job.get("detail_triangles") else [])
-            + (["--size-reference", str(job["size_reference"])] if job.get("size_reference") else []))
+            + (["--size-reference", str(job["size_reference"])] if job.get("size_reference") else [])
+            + (["--moving-parts", "%s:%d" % moving_kind(job["moving_parts"])] if job.get("moving_parts") else []))
 
 
 def write_registration(out: Path, files: Path, written: Dict[str, str], name: str, kind: str, checks: Sequence[str] = ()) -> None:
@@ -513,6 +524,8 @@ def job_contract(job: dict) -> tuple:
     if job.get("texture_size"):
         # a job may ask for larger maps than the kind's vanilla models (a close-up unit); the game takes any power of two
         contract = dict(contract, texture_size=int(job["texture_size"]))
+    if job.get("moving_parts"):
+        contract = sk.with_moving_parts(contract, *moving_kind(job["moving_parts"]))
     return sk.with_running_gear(contract, running_gear), running_gear
 
 
@@ -654,7 +667,7 @@ def build(job: dict, args, glb: Path, contract: dict, running_gear: int, front, 
         "parts": job.get("parts", "auto"), "part_shape_iou": job.get("part_shape_iou"),
         "turret_cut": turret_cut,
         "geometry_only": bool(delight.get("geometry_only")),
-        "open_rim_limit": open_rim_limit(kind),
+        "open_rim_limit": open_rim_limit(kind), "moving_parts": job.get("moving_parts"),
     }
     request_path = out / "blender_request.json"
     request_path.write_text(json.dumps(request), encoding="utf-8", newline="\n")

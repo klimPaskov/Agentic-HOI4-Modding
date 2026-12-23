@@ -153,11 +153,13 @@ def swing_findings(angles: Sequence[float], rule: dict = RULE) -> List[Tuple[str
     throw, cocked = float(a.max()), float(-a.min())
     if throw < rule["min_throw_degrees"]:
         found.append(("STATIC-SWING", "error", f"the arm throws {throw:.1f} degrees; at least {rule['min_throw_degrees']:.0f}"))
-    if cocked < rule["min_windup_degrees"]:
+    rests_cocked = cocked < 1.0  # a machine modelled ready to shoot: it throws from rest and is wound back slowly afterwards
+    if cocked < rule["min_windup_degrees"] and not rests_cocked:
         found.append(("STATIC-SWING", "error", f"the arm is drawn back {cocked:.1f} degrees before the shot; at least {rule['min_windup_degrees']:.0f}"))
     speed = np.abs(np.diff(a))
     peak = int(np.argmax(a))
-    wind = speed[: int(np.argmin(a))]
+    wind = speed[peak:] if rests_cocked else speed[: int(np.argmin(a))]
+    wind = wind[wind > 0.05] if rests_cocked else wind
     if len(wind) and speed.max() < rule["min_speed_ratio"] * wind.mean():
         found.append(("STATIC-SWING", "error", f"the release peaks at {speed.max():.2f} degrees a frame against a wind-up average of {wind.mean():.2f}; it must be {rule['min_speed_ratio']:.0f} times faster"))
     if speed.max() > rule["max_step_degrees"]:

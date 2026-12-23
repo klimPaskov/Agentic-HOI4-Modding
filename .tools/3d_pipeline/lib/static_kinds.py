@@ -70,6 +70,28 @@ def with_detail(contract: dict, extra: int) -> dict:
     return {**contract, "triangle_budget": {**budget, "value": budget["value"] + int(extra), "detail": int(extra), "vanilla": budget.get("vanilla", budget["value"])}}
 
 
+def with_moving_parts(contract: dict, thrower: str, axles: int = 1) -> dict:
+    """The towed-gun contract for a machine whose file names its moving nodes (a job's `moving_parts`): `thrower` is what
+    fires it, "barrel" (slides back and runs out, as vanilla's gun), "bolt" (is drawn back slowly and shoots forward) or
+    "arm" (turns about its axle, `static_swing`, checked by STATIC-SWING), and every axle past the first gets a wheel bone
+    of its own. An arm and a bolt burn no powder, so only the tyre dust stays of the gun's particles."""
+
+    if contract["kind"] != "artillery":
+        raise ValueError(f"moving_parts belongs to an artillery job, not to a {contract['kind']}")
+    if thrower not in ("barrel", "bolt", "arm"):
+        raise ValueError(f"moving_parts names a barrel, a bolt or an arm, not {thrower!r}")
+    first, body = contract["parts"]["wheels"], contract["parts"]["body"]
+    extra = [f"{first}_{k}" for k in range(2, axles + 1)]
+    out = {**contract, "thrower": thrower,
+           "skeleton": {**contract["skeleton"], "bones": contract["skeleton"]["bones"] + [{"name": b, "parent": body, "head_share": None} for b in extra]},
+           "parts": {**contract["parts"], **{f"wheels_{k + 2}": b for k, b in enumerate(extra)}},
+           "mounts": {**contract["mounts"], **{b: body for b in extra}}}
+    if thrower != "barrel" and (contract.get("entity") or {}).get("particles"):
+        particles = contract["entity"]["particles"]
+        out["entity"] = {**contract["entity"], "particles": {**particles, "states": {s: [p for p in names if "tyre_tracks" in p] for s, names in particles["states"].items()}}}
+    return out
+
+
 def with_running_gear(contract: dict, extra: int) -> dict:
     """The contract with its triangle budget raised by `extra` for a tracked vehicle's running gear (tracks, bogies and
     wheels), which a detailed model made in parts cannot fit into vanilla's budget without crumpling, or for a living
@@ -2832,12 +2854,14 @@ def _part_clips(mesh, visible, anims: Sequence[Path], contract: dict) -> List[Tu
             worst = (0, 0)
             rest = np.asarray(mesh.positions, float)
             modelled = part_crossing_masks(rest, moving_triangles, rest, base_triangles)
-            if gun and part == parts.get("barrel"):
+            if gun and part == parts.get("barrel") and contract.get("thrower") != "arm":
                 # a towed gun's barrel recoils along its own axis into its cradle, as vanilla's does
                 centre, axis, _length = barrel_axis(rest[np.unique(moving_triangles)])
                 slide = max(barrel_slide(matrices, index[part], index[body], centre, axis), 0.0)
                 seam = recoil_seam_masks(rest, moving_triangles, base_triangles, slide)
-            elif gun and part == parts.get("wheels"):
+            elif gun and part == parts.get("barrel") and contract.get("thrower") == "arm":
+                seam = arm_seam_masks(rest, moving_triangles, base_triangles, _bone_head(mesh, index[part]))
+            elif gun and part in wheel_bones(parts):
                 seam = hub_seam_masks(rest, moving_triangles, base_triangles)  # a wheel turns on its axle
             else:
                 seam = mount_seam_masks(rest, moving_triangles, base_triangles)
@@ -2917,6 +2941,34 @@ def _near_hub(points: np.ndarray, hub: np.ndarray, across: Tuple[float, float], 
     return (points[:, 0] >= across[0]) & (points[:, 0] <= across[1]) & (np.linalg.norm(points[:, 1:] - hub[1:], axis=1) <= reach)
 
 
+def wheel_bones(parts: Dict[str, str]) -> List[str]:
+    """The wheel bones of a towed gun's contract, one per axle (`with_moving_parts` adds the ones past the first)."""
+
+    return [bone for part, bone in parts.items() if part == "wheels" or part.startswith("wheels_")]
+
+
+def _bone_head(mesh, bone: int) -> np.ndarray:
+    """Where a bone rests, from its inverse bind matrix."""
+
+    return np.linalg.inv(np.asarray(mesh.inverse_bind[bone], dtype=float))[:3, 3]
+
+
+ARM_SEAT = 0.12  # of a throwing arm's reach from its axle: the axle, its bearings and the rope round it (kit rule)
+
+
+def arm_seam_masks(rest: np.ndarray, arm_triangles: np.ndarray, base_triangles: np.ndarray, pivot: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Per edge of each part (in `_edges_of` order), whether it lies at a throwing arm's axle: within `ARM_SEAT` of the
+    arm's reach of the pivot, seen from the side. The arm turns there inside its bearings."""
+
+    arm_edges, base_edges = _edges_of(arm_triangles), _edges_of(base_triangles)
+    used = np.unique(np.asarray(arm_triangles).reshape(-1))
+    if not len(used):
+        return np.zeros(len(arm_edges), dtype=bool), np.zeros(len(base_edges), dtype=bool)
+    reach = ARM_SEAT * float(np.linalg.norm(rest[used][:, 1:] - pivot[1:], axis=1).max())
+    near = lambda edges: np.linalg.norm(((rest[edges[:, 0]] + rest[edges[:, 1]]) / 2 - pivot)[:, 1:], axis=1) <= reach if len(edges) else np.zeros(0, dtype=bool)
+    return near(arm_edges), near(base_edges)
+
+
 def hub_seam_masks(rest: np.ndarray, wheel_triangles: np.ndarray, base_triangles: np.ndarray, share: float = HUB_SHARE) -> Tuple[np.ndarray, np.ndarray]:
     """Per edge of each part (in `_edges_of` order), whether it lies at a towed gun's wheel hub: within `share` of the
     wheel's radius of its axle (the line across, PDX x, through the middle of each wheel), and for the body within the
@@ -2966,6 +3018,20 @@ def _wheel_turn_findings(skinnable, roles: Dict[str, Path], body: int, wheel: in
     if travel < least:
         return [("STATIC-WHEELS", "error", f"{roles['move'].name}: the wheels' rims travel {travel:.3f} ({math.degrees(turned):.0f} degrees); a towed gun's move turns its wheels at least {least:.3f} at the rim (half of vanilla's)")]
     return []
+
+
+def _swing_findings(skinnable, roles: Dict[str, Path], body: int, arm: int) -> List[Tuple[str, str, str]]:
+    """STATIC-SWING for the attack: the arm's turn about the axle (PDX x) against the body, by `static_swing`'s rule."""
+
+    from lib import pdx_deform, static_swing
+
+    if "attack" not in roles:
+        return [("STATIC-SWING", "error", "no attack clip; a throwing arm swings in its attack")]
+    matrices = pdx_deform.skinning_matrices(skinnable, pdx_deform.load_anim(roles["attack"]))
+    relative = [np.linalg.inv(m[body]) @ m[arm] for m in matrices]
+    angles = np.degrees(np.unwrap([math.atan2(r[2, 1], r[1, 1]) for r in relative]))
+    angles = angles - angles[0]
+    return static_swing.swing_findings(angles if abs(angles.max()) >= abs(angles.min()) else -angles)
 
 
 def _recoil_findings(skinnable, roles: Dict[str, Path], body: int, barrel: int, barrel_points: np.ndarray, rule: dict, measure: float) -> List[Tuple[str, str, str]]:
@@ -3024,7 +3090,16 @@ def _gun_findings(mesh, visible, anims: Sequence[Path], contract: dict, measure:
     turn_rule, recoil_rule = rules.get("wheel_turn"), rules["recoil"]
     if wheels_ok and turn_rule:
         findings += _wheel_turn_findings(skinnable, roles, index[body], index[wheel_bone], [rest[s] for s in sides], float(turn_rule["min_rim_share"]) * measure)
-    if barrel.sum() >= 3 and barrel_bone in index:
+        for bone in wheel_bones(parts)[1:]:  # a machine on two or more axles turns them all
+            own = visible & (dominant == index[bone]) if bone in index else np.zeros(len(rest), dtype=bool)
+            both = [rest[own & (rest[:, 0] >= middle_x)], rest[own & (rest[:, 0] < middle_x)]]
+            if any(len(s) < 3 for s in both):
+                findings.append(("STATIC-WHEELS", "error", f"the {bone} bone carries no wheel on one side; the job names this axle's wheels in moving_parts"))
+            else:
+                findings += _wheel_turn_findings(skinnable, roles, index[body], index[bone], both, float(turn_rule["min_rim_share"]) * measure)
+    if barrel.sum() >= 3 and barrel_bone in index and contract.get("thrower") == "arm":
+        findings += _swing_findings(skinnable, roles, index[body], index[barrel_bone])
+    elif barrel.sum() >= 3 and barrel_bone in index:
         findings += _recoil_findings(skinnable, roles, index[body], index[barrel_bone], rest[barrel], recoil_rule, measure)
     return findings
 
@@ -3233,6 +3308,8 @@ def plan(points: np.ndarray, triangles: np.ndarray, contract: dict, front: Optio
         out["barrel_cut"] = barrel_cut(placed, out["turret_cut"]["cut_z"], contract["rules"]["barrel"])
     elif kind == "plane":
         out["propeller_cut"] = try_propeller_cut(placed, contract["rules"]["propeller"])
+    elif kind == "artillery" and contract.get("thrower"):
+        out["moving_parts"] = contract["thrower"]  # the file names them, so nothing is looked for
     elif kind == "artillery":
         out["barrel"] = gun_barrel(placed, contract["rules"]["barrel"])
         vertices = rotate_quarter_turns(np.asarray(points, dtype=float), turns) * scale + offset
