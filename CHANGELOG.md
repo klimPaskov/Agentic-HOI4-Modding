@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- In a live build the agent is reminded when the user has read nothing for five minutes. It then says what is finished, links the newest picture and names the next step.
 - A command that only waits in a loop for a helper is refused. The helper's report wakes the chat by itself, and the build goes on.
 - In a live build a helper makes the pictures. The main chat no longer waits one to two minutes for each of them.
 - Pictures are converted to DDS on a PC without `texconv` and `ffmpeg` too. Pillow, which the kit needs anyway, writes them.
