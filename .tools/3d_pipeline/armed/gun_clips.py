@@ -94,8 +94,8 @@ def inside(P, X, T):
 
 
 def clear(b, w, F, ready, how):
-    """Once for a clip: the smallest shift of the gun, away from him, to his right or up, that keeps it out of coat, legs, shoulder and cheek."""
-    gun = np.where(b.lead == b.i["Weapon"])[0][::4]; flesh = np.zeros(len(b.lead), bool); flesh[b.flesh] = True; T = b.mesh.triangles[flesh[b.mesh.triangles].all(1)]; best = None
+    """Once for a clip: the smallest shift of the gun, away from him, to his right or up, that keeps it and both hands out of coat, legs, shoulder and cheek."""
+    steel = b.lead == b.i["Weapon"]; sides_ = b.mesh.triangles[steel[b.mesh.triangles].all(1)]; points = lambda X: (lambda Q: Q[:: max(1, len(Q) // 700)])(np.vstack([X[steel], X[sides_].mean(1)])); flesh = np.zeros(len(b.lead), bool); flesh[b.flesh] = True; T = b.mesh.triangles[flesh[b.mesh.triangles].all(1)]; best = None; hands = {q: np.where(b.lead == b.i[q + "Hand"])[0][::3] for q in ("Right", "Left")}; trunk = b.mesh.triangles[(flesh & ~np.isin(b.lead, [b.i[q + x] for q in ("Right", "Left") for x in ("ForeArm", "Hand")]))[b.mesh.triangles].all(1)]
     look = [F[k] for k in np.unique(np.linspace(0, len(F) - 1, 11).astype(int)[:-1])] if how == "port" else [F[0], F[len(F) // 3], F[2 * len(F) // 3]]
     tries = sorted(((p, q, u) for p in np.arange(0, 0.076, 0.015) for q in ((0.0, 0.012, 0.024, 0.036) if how in ("fire", "aim") else (0.0, 0.012, 0.024)) for u in ((0.0, -0.02, 0.02) if how in ("fire", "aim") else (0.0, 0.02, 0.04))), key=lambda z: z[0] + 1.3 * z[1] + 1.3 * abs(z[2])); tries = [(*z, a) for z in tries for a in ((1.0, 0.5, 0.0) if how in ("fire", "aim") else (1.0,))]
     w.turns = 7; pay = lambda z: 0.3 * (1 - z[3]) + 12 * (z[0] + 1.3 * z[1] + 1.3 * abs(z[2]))
@@ -103,10 +103,10 @@ def clear(b, w, F, ready, how):
         if best is not None and pay(z) >= best[0]: continue
         w.push = np.array(z[:3]); w.tilt = z[3]; worst = 0.0; gap = 0.0; o = w.off, w.worst.copy(); w.off = 0.0; w.worst = np.zeros(2)
         for G0 in look:
-            G = [g.copy() for g in G0]; ready(G); take(b, w, G, how); X = b.skin(G); P = X[gun]
+            G = [g.copy() for g in G0]; ready(G); take(b, w, G, how); X = b.skin(G); P = points(X); all_ = len(P)  # corners and faces, as the check looks at them
             for side, m in (("Right", b.middle), ("Left", b.middle_left)): h = b.i[side + "Hand"]; c = (G[h] @ b.ib[h] @ np.append(m, 1))[:3]; P = P[np.linalg.norm(P - c, axis=1) > 0.055 * b.H]
             if how in ("fire", "aim"): h = b.i["Weapon"]; c = (G[h] @ b.ib[h] @ np.append(w.butt, 1))[:3]; gap = 100 * float(np.linalg.norm(X[b.flesh] - c, axis=1).min()) / b.H  # the butt stays at his shoulder
-            worst = max(worst, 100 * inside(P, X, T).sum() / len(gun))
+            worst = max(worst, 100 * inside(P, X, T).sum() / all_ + sum(0.4 * max(0.0, 100 * float(inside(X[h], X, trunk).mean()) - 3.0) for h in hands.values()))  # a hand may touch the coat, not dip into it
             if best is not None and max(0.0, worst - 0.3) + pay(z) + 2 * max(0.0, gap - 1.8) >= best[0]: look = [G0] + [x for x in look if x is not G0]; break  # this frame shows it: look at it first next time
         cost = max(0.0, worst - 0.3) + 0.3 * (1 - z[3]) + 2 * max(0.0, gap - 1.8) + 12 * (z[0] + 1.3 * z[1] + 1.3 * abs(z[2])) + 0.15 * max(0.0, w.worst.max() - 55) + 300 * max(0.0, w.off - 0.004); w.off, w.worst = o
         if best is None or cost < best[0]: best = (cost, z, worst)

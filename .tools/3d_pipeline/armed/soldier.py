@@ -102,8 +102,7 @@ def build(a: argparse.Namespace, unit: Path, log: Path) -> None:
 def pictures(unit: Path, name: str, log: Path) -> None:
     out, parts = unit / "review", unit / "sep"
     out.mkdir(exist_ok=True)
-    moments = ",".join(f"{r}:{m}" for r in ROLES for m in ("first", "middle", "last"))
-    run(log, "hand_pictures.py", parts, out / "hands.png", moments, 380)
+    run(log, "hand_pictures.py", parts, out / "hands.png")
     gun = f"Weapon={parts / (name + '_weapon.mesh')}={parts / 'weapon.png'}"
     run(log, "clip_pictures.py", parts, out / "map_size.png", ",".join(ROLES), 90, 12, gun)
     for role in ROLES:

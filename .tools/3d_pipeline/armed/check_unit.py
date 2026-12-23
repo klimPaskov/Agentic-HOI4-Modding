@@ -23,7 +23,8 @@ LIMIT = dict(ground=1.0,  # body over or under the ground, in clips where he sta
              fist=1.6,  # middle of a fist to the middle of the gun: a gun is not round, sights and bolt lie on one side
              closed=8,  # of 12 sides of the gun that have hand near them
              in_arm=1.0, in_legs=2.0, in_head=4.0, in_trunk=6.0,  # share of the gun inside each, percent of its points. A cheek rests on the stock
-             butt=2.5,  # butt to the shoulder when he aims
+             butt=2.5, press=1.5,  # butt to the shoulder when he aims, and the end of the stock that may press into the cloth there
+             hand=10.0,  # share of a hand inside the rest of the body
              torn=8, joint=48.0, wrist=75.0)
 PARTS = {"legs": ("UpLeg", "Leg"), "feet": ("Foot", "ToeBase"), "arms": ("Arm", "ForeArm"), "hands": ("Hand",), "trunk": ("Hips", "Spine", "Spine01", "Spine02", "Shoulder"), "head": ("neck", "Neck", "Head")}
 PAIRED = ("legs", "feet", "arms", "hands")
@@ -50,6 +51,7 @@ class Check:
         read = lambda name: json.loads((folder / name).read_text(encoding="utf-8"))
         self.folder = folder; m = self.m = D.load_mesh(min(folder.glob("*.mesh"), key=lambda q: len(q.name))); self.P = m.positions; self.H = float(m.height); self.bones = [b.split(":")[-1] for b in m.bones]; self.bind = np.linalg.inv(m.inverse_bind); self.lead = m.joints[np.arange(len(self.P)), m.weights.argmax(1)]; self.name = np.array(self.bones)[self.lead]
         self.grips, self.told, self.gun = read("grips.json"), read("class_clips.json"), read("weapon.json"); self.on = self.name == "Weapon"; self.body = ~np.isin(self.name, ["Weapon", "Shield"]); T = m.triangles; self.skin_t = T[self.body[T].all(1)]; self.gun_t = T[self.on[T].all(1)]
+        line = unit(np.array(self.gun["line"])); s = np.concatenate([self.P[self.on], self.P[self.gun_t].mean(1)]) @ line; self.from_butt = (s - s.min()) / self.H * 100
         self.of = {k: np.array([base(n) in v for n in self.name]) & self.body for k, v in PARTS.items()}; self.faults, self.seen, self.note = [], {}, {}
 
     def bad(self, role, what, value, frame): self.seen.setdefault((role, what), []).append((float(value), int(frame)))
@@ -123,7 +125,9 @@ class Check:
                 if a > LIMIT["wrist"]: self.bad(r.name, f"{s.lower()} wrist bent, degrees", a, k)
 
     def gun_in_body(self, r, k):
-        X = r.skin[k]; W = np.vstack([X[self.on], X[self.gun_t].mean(1)]); W = W[self.outside_fists(r.M[k], W)]; W = W[:: max(1, len(W) // 500)]
+        X = r.skin[k]; W = np.vstack([X[self.on], X[self.gun_t].mean(1)]); free = self.outside_fists(r.M[k], W)
+        if r.name in ("attack", "defend"): free &= self.from_butt > LIMIT["press"]
+        W = W[free]; W = W[:: max(1, len(W) // 500)]
         if not len(W): return
         inside = cc.points_inside_mesh(W, X[self.skin_t])
         if not inside.any(): return
@@ -131,6 +135,11 @@ class Check:
         for part, lim in (("arms", LIMIT["in_arm"]), ("hands", 3 * LIMIT["in_arm"]), ("legs", LIMIT["in_legs"]), ("feet", LIMIT["in_arm"]), ("head", LIMIT["in_head"]), ("trunk", LIMIT["in_trunk"])):
             v = 100 * sum(base(x) in PARTS[part] for x in who) / len(W); self.keep(f"Weapon in {part} %", v)
             if v > lim: self.bad(r.name, f"the gun runs through his {part}, percent of it", v, k)
+
+    def hands_in_body(self, r, k):
+        for s in SIDES:
+            own = self.name == s + "Hand"; rest = self.body & ~np.isin(self.name, [s + "Hand", s + "ForeArm"]); v = 100 * float(cc.points_inside_mesh(r.skin[k][own], r.skin[k][self.skin_t[rest[self.skin_t].all(1)]]).mean()); self.keep(f"{s.lower()} hand in body %", v)
+            if v > LIMIT["hand"]: self.bad(r.name, f"his {s.lower()} hand is inside his body or gear, percent of it", v, k)
 
     def butt_at_shoulder(self, r, k):
         c = (r.M[k][self.bones.index("Weapon")] @ np.append(np.array(self.gun["butt"]), 1))[:3]; d = float(cKDTree(r.skin[k][self.of["trunk"] | self.of["arms"]]).query(c)[0] / self.H * 100); self.keep("butt to shoulder", d)
@@ -162,7 +171,7 @@ class Check:
             for k in r.held[::3]: self.fist_holds(r, s, k)
         self.wrists(r)
         for k in r.held[::4]:
-            self.gun_in_body(r, k)
+            self.gun_in_body(r, k); self.hands_in_body(r, k)
             if name in ("attack", "defend"): self.butt_at_shoulder(r, k)
         self.torn_skin(r); self.jerks(r)
 
