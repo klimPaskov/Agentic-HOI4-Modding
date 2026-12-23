@@ -1269,11 +1269,18 @@ def agent_tools_down_line(failure: str) -> str:
 		"not run. A raw file read or a local check never replaces it and is never reported as that check passing.")
 
 
+def running_helpers(payload: Dict[str, Any]) -> List[str]:
+	"""The ids of the subagents this chat waits for. A server or a watcher in the background is not one of them."""
+	tasks = payload.get("background_tasks")
+	return sorted(str(task.get("id")) for task in tasks if isinstance(task, dict) and task.get("type") in ("subagent", "workflow")
+		and task.get("status") in ("running", "pending")) if isinstance(tasks, list) else []
+
+
 def hook_stop(root: Path, payload: Dict[str, Any]) -> int:
 	"""Claude Code `Stop` hook: block with a reason while the gate fails, within the caps."""
 	answer = stop_answer(root, payload)
 	blocked = answer is not None and answer.get("decision") == "block"
-	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "open" if blocked else "ended")
+	mod_plan.mark_turn(root, str(payload.get("session_id") or ""), "open" if blocked or running_helpers(payload) else "ended")
 	if answer is not None:
 		print(json.dumps(answer))
 	return 0
@@ -1348,6 +1355,28 @@ def stop_answer(root: Path, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]
 		record.update(blocks=0, idle=0)
 		save_state(root, state, "checks", session=session)
 		return None
+	if running_helpers(payload):
+		return while_helpers_work(root, state, session, running_helpers(payload))
+	return keep_building(root, state, session, gate)
+
+
+def while_helpers_work(root: Path, state: Dict[str, Any], session: str, helpers: List[str]) -> Optional[Dict[str, Any]]:
+	"""One reminder for each new helper, then the chat may rest: the end of a helper wakes it by itself. An agent that was not allowed to
+	rest invented loops that only slept."""
+	record = state["sessions"][session]
+	new = set(helpers) - set(record.get("helpers") or [])
+	record["helpers"] = helpers
+	save_state(root, state, "checks", session=session)
+	if not new:
+		return None
+	return {"decision": "block", "reason": f"{len(helpers)} helper(s) are still working. If a piece of the plan is left that touches none of "
+		"their files, build it now. If not, end your turn: their reports wake you by themselves. Do not poll, do not start a loop that "
+		"waits, and do not write that you are waiting."}
+
+
+def keep_building(root: Path, state: Dict[str, Any], session: str, gate: Gate) -> Dict[str, Any]:
+	"""Block the stop with the open features, within the caps."""
+	record = state["sessions"][session]
 	total, idle_limit = gate_limits(gate.ledger)
 	mark = fingerprint(root)
 	record["idle"] = int(record.get("idle", 0)) + 1 if mark == record.get("mark") else 0
