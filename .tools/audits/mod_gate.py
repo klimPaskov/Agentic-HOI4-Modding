@@ -1713,7 +1713,8 @@ def set_state(root: Path, action: str, value: Optional[str]) -> int:
 					return 1
 		mod_plan.claim_build(root)
 		ledger["awaiting_user"] = {"question": value or "", "since": now()}
-		message = "the next stop is allowed; the user's next message clears the wait"
+		message = ("the stop is recorded. The user does not see this command: your last message has to hold the whole question, with every option, "
+			"the pictures as links and your suggestion. Send it, then end the turn. The user's next message clears the wait")
 	elif action == "pause":
 		ledger.update(state="paused", pause_reason=value or "the user asked to stop", paused_at=now())
 		message = "paused; the gate stays open until `python -B .tools/check.py gate --resume`"

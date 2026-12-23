@@ -9,7 +9,7 @@ A short request ("Make me a highland league mod.") does not say how much mod the
 1. `python -B .tools/check.py plan --depth ask` prints the question with the four levels and records the stop. Send it in the user's language, with one line on what you understood, and end the turn.
 2. Record the answer: `python -B .tools/check.py plan --depth quick|live|solid|thorough --user-said "<their words>"`. "Use your suggestions" means `solid`.
 
-Skip the question when the request already answers it ("a quick try", "as complete as you can"): record it with those words. At the autonomous level choose it yourself with `--reason`.
+Skip the question when the request already answers it ("a quick try", "let us build it together now", "as complete as you can"): record it with those words. At the autonomous level choose it yourself with `--reason`.
 
 | Level | What the user gets |
 | --- | --- |
@@ -28,7 +28,7 @@ The user watches and takes part. Two things count: the first playable version co
 
 **First version, one phase.** The land, the tag with its states, one leader, one spirit, a focus tree of 10 to 15 focuses with one real choice, two events, one division template with a few divisions, enough manpower to train more. Focus icons, buttons and event pictures come from the installed game. Own pictures: the flag and the leader, asked for at the start so that they are ready in time. Nothing else belongs into this phase.
 
-- Research is a handful of lookups, not a study. Offer three directions in two sentences each, with your suggestion first.
+- Research is a handful of lookups, not a study. Offer three directions in two sentences each, with your suggestion first. One message holds all questions of the start. After it choose what can be changed later (outline, names, colours) yourself and show it.
 - The map comes first, because it takes longest. Draw it with `preview: true`, show the picture, change it once if the user wants, then write it once with all islands in one call. While that call runs, a `hoi4-feature-builder` makes the focus tree and another the events and texts, in one message.
 - At the `playable` stop show the map, the tree and one event as pictures, say how to start the country, and ask which piece comes next.
 
