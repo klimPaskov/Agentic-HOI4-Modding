@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A soldier with a rifle is made with one command, without Blender: `armed/soldier.py` takes a rigged body and a gun and writes two models, six clips, textures, muzzle flash and game text. It measures every clip and copies the unit into the mod only when it passes. A soldier and a rifle to try it with are included. See [An armed soldier](docs/3d-armed-soldier.md).
 - Load rules: an own equipment file that the game reads before the base file it builds on crashes the game before the main menu, and is now an error with the new name to use. A script constant in a field that takes plain numbers only is an error too.
 - The completion gate lets the building chat rest while its helpers work. It reminds once of pieces that can be built meanwhile. Before, it asked for more work at every stop, and agents filled the time with loops that only slept, up to five minutes each.
 - A mod is no longer shown as playable while its mechanic is not switched on. The new rules `LOAD-NEVER-STARTED` and `LOAD-FLAG-NEVER-SET` follow every effect, event and flag of the mod from what the game starts by itself. A whole new mod does not pass the stop `playable` while something is never started, nor `release` while a flag is never set. Existing mods get warnings only.

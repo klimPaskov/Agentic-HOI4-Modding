@@ -944,6 +944,8 @@ The map-read rules for animations (TRIPO-MAP-READ, TRIPO-MAP-ALIKE, TRIPO-MAP-PO
 
 ## Armed units
 
+For a rifleman, take [the one command](3d-armed-soldier.md) first: it needs no Blender and no weapon work by hand. The rest of this section is for every other weapon.
+
 Tripo's rig bends a weapon modelled into the hand, and Tripo's clips animate an empty-handed body. So the body is modelled with empty hands, the weapon is its own model, and the kit puts the weapon in the hand, closes the fingers around it (`tripo/grip_weapon.py`) and keeps it out of the body by turning the wrist. An orc with a poleaxe passed two fresh reviews this way in November 2026, and a dwarf with a glaive and a shield passed too (it counts after a run from its full picture, see the top of this page). No weaker model has run the armed route from the card alone yet.
 
 **The armed route, in order.** `tripo/make_card.py` writes these steps into the card with the job's names filled in.
