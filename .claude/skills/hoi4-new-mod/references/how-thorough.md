@@ -29,12 +29,12 @@ The user watches and takes part. Two things count: the first playable version co
 **First version, one phase.** The land, the tag with its states, one leader, one spirit, a focus tree of 10 to 15 focuses with one real choice, two events, one division template with a few divisions, enough manpower to train more. Focus icons, buttons and event pictures come from the installed game. Own pictures: the flag and the leader, asked for at the start so that they are ready in time. Nothing else belongs into this phase.
 
 - Research is a handful of lookups, not a study. Offer three directions in two sentences each, with your suggestion first. One message holds all questions of the start. After it choose what can be changed later (outline, names, colours) yourself and show it.
-- The map comes first, because it takes longest. Draw it with `preview: true`, show the picture, change it once if the user wants, then write it once with all islands in one call. While that call runs, a `hoi4-feature-builder` makes the focus tree and another the events and texts, in one message.
+- The map comes first, because it takes longest. Draw two or three outlines with `.tools/preview/island.py` (seconds each, `hoi4-map-states/references/island-from-a-picture.md`), let the user pick or change one, check it once with `preview: true`, then write it once with all islands in one call. While that call runs, a `hoi4-feature-builder` makes the focus tree and another the events and texts, in one message.
 - At the `playable` stop show the map, the tree and one event as pictures, say how to start the country, and ask which piece comes next.
 
 **Then one piece at a time, in the order the user picks.** Suggest this one: the country's own window with its mechanic (mockup picture, the user's changes, then the working window of `hoi4-scripted-gui/references/own-window.md`), the history with its first event, named divisions and ships, own equipment with pictures. Each piece is one phase: finished, checked and shown before the next one starts.
 
-**What the user sees.** After every step a picture made without the game: `hoi4_map_inspect` or the map preview, `hoi4.focus_render`, `hoi4.gui_render`, `hoi4.event_render`. Open it yourself, name it in one sentence, and give its path as a link. Before a step that takes minutes, say what is being made and how long the last one like it took. A wish the user throws in goes into the current piece when it is small, otherwise into the list of next pieces.
+**What the user sees.** After every step a picture made without the game: `.tools/preview/island.py` for land, `hoi4.focus_render` (with the titles in the localisation first, or it shows raw ids), `hoi4.gui_render`, `hoi4.event_render`. Open it yourself, name it in one sentence, and give its path as a link. Before a step that takes minutes, say what is being made and how long the last one like it took. A wish the user throws in goes into the current piece when it is small, otherwise into the list of next pieces.
 
 ## The package of a very thorough country
 
@@ -70,7 +70,7 @@ A very thorough mod is built in phases, each playable: `land`, `cities`, `histor
 
 At the `ledger` checkpoint the user sees the mod before it is built, not a list of files. For a mod with new land or a focus tree, show:
 
-- **The land:** a `preview: true` call of `hoi4_map_rewrite` draws the new land without writing it. Existing states: a render of them (`hoi4_map_inspect`).
+- **The land:** `.tools/preview/island.py` draws the new land in seconds without writing it. Existing states: a render of them (`hoi4_map_inspect`).
 - **The tree:** a draft of the focus tree with real titles, icons and positions, rendered with `hoi4.focus_render`. Effects come with the build.
 - **The systems:** one line each, in the player's words, in the order they will be able to play them.
 

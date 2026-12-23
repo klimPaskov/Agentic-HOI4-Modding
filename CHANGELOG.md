@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New land is shown as a real map picture in seconds: `.tools/preview/island.py` draws the outline on the game's own sea beside its neighbours, before the map call that takes minutes, and gives straight edges a natural coast.
 - When the agent waits for an answer but never sent the question itself, the turn does not end until the user has the question, the options and the pictures.
 - The planning round of a new mod does not open the user's other mods unless they name one.
 - Portraits on RunPod: the agent now makes a whole list itself with `hoi4-imagegen comfy batch`, after it named the price and the user agreed to an amount. The machine is terminated at the end. Before, the guidance left every step to the user.
