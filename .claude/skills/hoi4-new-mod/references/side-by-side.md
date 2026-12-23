@@ -46,7 +46,7 @@ A feature of a later phase may start early when nothing it needs is missing. Set
 ## 4. Join, check once, review once
 
 - Join shared files yourself, then run the slow checks once for the whole group of finished parts: `check.py quick`, the script validation, renders, `hoi4.mod_health`. They are the real queue. A run per part costs more time than the building.
-- Start the specialist audits of the group at the same time, one per part. A second audit of a part only when the first found a serious fault.
+- Start the specialist audits of the group at the same time, one per part (in a live build not here: they run once, at the end). A second audit of a part only when the first found a serious fault.
 - Send a fault back to the builder that made it, with the finding. Fix a one-line fault yourself.
 - Set `passes` with the evidence, commit each feature on its own, and go on until the ledger is done.
 
