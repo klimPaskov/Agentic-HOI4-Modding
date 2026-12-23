@@ -1,12 +1,17 @@
 """Load rules for the first hour of a new game: what starts at all, and whether the country has men left.
 
-Both were found by loading an agent-built island country in the game. Every other check passed, and the game named only the first.
+All were found by loading an agent-built island country in the game, where every other check passed.
 
 - `LOAD-STARTUP-SCOPE` (error): `on_startup` in `common/on_actions/` uses a country trigger or effect without a country around it.
   `on_startup` runs on no country, so `limit = { tag = KSM }` is never true and everything behind it is skipped: the mechanic of the mod
   never starts. The game logs `tag: Invalid Scope ... provided: None`. Write `KSM = { ... }` around the block instead.
 - `LOAD-START-ARMY-MANPOWER` (warning): the divisions of a new country's start order of battle need more men than its conscription law gives.
   The game starts with 0 manpower, so the player cannot train a division for years. It logs nothing.
+- `LOAD-EQUIPMENT-ORDER` (error): an equipment file names an `archetype` or `parent` that stands in a file read later. The game reads
+  `common/units/equipment/` in ASCII order of the file names, capital letters before small ones, so `KSM_guns.txt` comes before the game's
+  `infantry.txt`. It logs `Malformed token: infantry_equipment` and crashes before the main menu. The same file named `zz_KSM_guns.txt` loads.
+- `LOAD-CONSTANT-FIELD` (error): a `constant:` value in a field the game reads as a plain number only. It logs `Malformed token: constant:...`
+  and drops the effect. `NUMBER_ONLY` lists the fields seen in the game's log.
 """
 
 from __future__ import annotations
@@ -19,7 +24,8 @@ from lib import clausewitz
 from lib.report import Finding, PathFilter
 
 CHECK = "load-rules"
-LEVELS = {"LOAD-STARTUP-SCOPE": "error", "LOAD-START-ARMY-MANPOWER": "warning"}
+LEVELS = {"LOAD-STARTUP-SCOPE": "error", "LOAD-START-ARMY-MANPOWER": "warning", "LOAD-EQUIPMENT-ORDER": "error", "LOAD-CONSTANT-FIELD": "error"}
+NUMBER_ONLY = {"damage_building": "damage", "add_doctrine_cost_reduction": "cost_reduction"}
 # Blocks that keep the scope of the block around them.
 SAME_SCOPE = {"if", "else_if", "else", "limit", "and", "or", "not", "hidden_effect", "effect", "hidden_trigger", "trigger", "count_triggers"}
 COUNTRY_ONLY = {"tag", "original_tag", "is_ai", "has_government", "has_country_flag", "set_country_flag", "clr_country_flag", "has_idea",
@@ -105,5 +111,56 @@ def scan_start_army(root: Path, selector: PathFilter, game: object) -> List[Find
 	return findings
 
 
+def scan_constants(root: Path, selector: PathFilter) -> List[Finding]:
+	findings: List[Finding] = []
+
+	def walk(nodes: Sequence[clausewitz.Node], where: str) -> None:
+		for key, _op, body, _line in nodes:
+			if not isinstance(body, list):
+				continue
+			for field, _o, value, line in body:
+				if field == NUMBER_ONLY.get(key) and str(value).startswith("constant:"):
+					findings.append(Finding(CHECK, "LOAD-CONSTANT-FIELD", "error", where, line,
+						f"`{field}` of `{key}` takes a plain number only. The game cannot read `{value}` and drops the effect. Write the number."))
+			walk(body, where)
+
+	for folder in ("common", "events", "history"):
+		for path in country_rules.folder_files(root, folder):
+			where = country_rules.shown(root, path)
+			text = country_rules.read(path) if selector.matches(where) else ""
+			if "constant:" in text and any(key in text for key in NUMBER_ONLY):
+				walk(clausewitz.parse(text), where)
+	return findings
+
+
+def equipment_in(path: Path) -> List[clausewitz.Node]:
+	return [node for key, _op, body, _line in clausewitz.parse(country_rules.read(path)) if key == "equipments" and isinstance(body, list) for node in body]
+
+
+def scan_equipment_order(root: Path, selector: PathFilter, game: object) -> List[Finding]:
+	folder = "common/units/equipment"
+	own = {path.name: path for path in country_rules.folder_files(root, folder) if path.parent == root / folder}
+	base = Path(str(game)) / folder if game else None
+	if not own or base is None or not base.is_dir():
+		return []
+	files = {**{path.name: path for path in base.glob("*.txt")}, **own}  # a mod file of the same name replaces the game's
+	home: Dict[str, str] = {}
+	for name in sorted(files):
+		for key, _op, _body, _line in equipment_in(files[name]):
+			home.setdefault(key, name)
+	findings: List[Finding] = []
+	for name, path in own.items():
+		if (base / name).is_file() or not selector.matches(country_rules.shown(root, path)):
+			continue
+		for key, _op, body, line in equipment_in(path):
+			for word in ("archetype", "parent") if isinstance(body, list) else ():
+				later = [home[str(v)] for v in values(body, word) if home.get(str(v), "") > name]
+				if later:
+					findings.append(Finding(CHECK, "LOAD-EQUIPMENT-ORDER", "error", country_rules.shown(root, path), line,
+						f"`{key}` builds on a {word} of `{later[0]}`, which the game reads after `{name}`. The game reads these files in ASCII order, "
+						f"capital letters first, and crashes before the main menu. Rename the file to `zz_{name}`."))
+	return findings
+
+
 def scan(root: Path, game: object, selector: PathFilter) -> List[Finding]:
-	return scan_startup(root, selector) + scan_start_army(root, selector, game)
+	return scan_startup(root, selector) + scan_start_army(root, selector, game) + scan_equipment_order(root, selector, game) + scan_constants(root, selector)

@@ -40,7 +40,7 @@ Rules, under the `.tools/lib/report.py` contract:
   (found by loading a benchmark proof mod in game 1.20.1: `supported_version="1.*"`, `hidden = yes` in an idea, a new
   country without a name list and without a bookmark entry).
 
-- `LOAD-STARTUP-SCOPE` and `LOAD-START-ARMY-MANPOWER`: see `start_rules.py`.
+- `LOAD-STARTUP-SCOPE`, `LOAD-START-ARMY-MANPOWER`, `LOAD-EQUIPMENT-ORDER` and `LOAD-CONSTANT-FIELD`: see `start_rules.py`.
 - `LOAD-NEVER-STARTED` and `LOAD-FLAG-NEVER-SET`: see `wiring_rules.py`.
 
 Files named `hoi4ms_*` are Setup components and are skipped.

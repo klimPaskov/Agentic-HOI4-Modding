@@ -55,6 +55,26 @@ class StartRulesTest(unittest.TestCase):
 		self.write("history/countries/KSM - Kessmark.txt", 'capital = 9\noob = "KSM_1936"\nadd_ideas = { limited_conscription }\n')
 		self.assertEqual(self.found(), [], "3,450 men of 5,000")
 
+	def test_own_equipment_is_read_after_what_it_builds_on(self) -> None:
+		game = tempfile.TemporaryDirectory()
+		self.addCleanup(game.cleanup)
+		base = Path(game.name) / "common/units/equipment"
+		base.mkdir(parents=True)
+		(base / "infantry.txt").write_text("equipments = {\n\trifle = { is_archetype = yes }\n\trifle_0 = { archetype = rifle }\n}\n", encoding="utf-8")
+		own = "equipments = {\n\tKSM_rifle = {\n\t\tarchetype = rifle\n\t\tparent = rifle_0\n\t}\n}\n"
+		rules = lambda: [(item.rule, item.line) for item in start_rules.scan(self.root, Path(game.name), PathFilter([]))]
+		self.write("common/units/equipment/KSM_guns.txt", own)
+		self.assertEqual(rules(), [("LOAD-EQUIPMENT-ORDER", 2)] * 2, "a capital letter comes before every small one")
+		(self.root / "common/units/equipment/KSM_guns.txt").rename(self.root / "common/units/equipment/zz_KSM_guns.txt")
+		self.assertEqual(rules(), [])
+		self.write("common/units/equipment/KSM_new.txt", "equipments = {\n\tKSM_a = { is_archetype = yes }\n\tKSM_b = { archetype = KSM_a }\n}\n")
+		self.assertEqual(rules(), [], "an own archetype in the same file")
+
+	def test_a_constant_in_a_field_that_takes_numbers_only(self) -> None:
+		self.write("common/decisions/a.txt", "a = {\n\tb = {\n\t\ttimeout_effect = { 9 = { damage_building = {\n\t\t\ttype = infrastructure\n"
+			"\t\t\tdamage = constant:ksm.harm\n\t\t} } }\n\t\tcomplete_effect = { army_experience = constant:ksm.xp }\n\t}\n}\n")
+		self.assertEqual(self.found(), [("LOAD-CONSTANT-FIELD", 5)])
+
 
 if __name__ == "__main__":
 	unittest.main()

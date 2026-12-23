@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Load rules: an own equipment file that the game reads before the base file it builds on crashes the game before the main menu, and is now an error with the new name to use. A script constant in a field that takes plain numbers only is an error too.
 - The completion gate lets the building chat rest while its helpers work. It reminds once of pieces that can be built meanwhile. Before, it asked for more work at every stop, and agents filled the time with loops that only slept, up to five minutes each.
 - A mod is no longer shown as playable while its mechanic is not switched on. The new rules `LOAD-NEVER-STARTED` and `LOAD-FLAG-NEVER-SET` follow every effect, event and flag of the mod from what the game starts by itself. The stops `playable` and `release` refuse a mod with an open one.
 - Two new load rules, found by starting an agent-built country in the game: `LOAD-STARTUP-SCOPE` (`on_startup` runs on no country, so `limit = { tag = X }` there never starts the mechanic behind it) and `LOAD-START-ARMY-MANPOWER` (start divisions that use up every man, so the player begins with 0 manpower).
