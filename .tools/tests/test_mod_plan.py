@@ -29,7 +29,8 @@ RESEARCH = """# Research
 - [docs] The map documentation says how a new landmass needs provinces, states and strategic regions (where: map docs)
 - [mod] A reference mod adds a fictional island country with its own states (where: an approved reference mod)
 - [art] Art deco travel posters give a 1930s maritime palette (where: museum collections)
-"""
+""" + "".join(f"- [{kind}] Another named fact of the league and its use (where: a book)\n" for kind in ("art", "myth", "history", "vanilla", "game") for _ in range(2))
+IDENTITY = "\n".join(f"## {part}\n" + "\n".join(f"- {name}: a line that is filled in" for name in names) for part, names in mod_plan.IDENTITY_LINES.items())
 
 DIRECTION = """## Direction {letter}: {name}
 - Gameplay: {gameplay}
@@ -140,6 +141,33 @@ class PlanTest(unittest.TestCase):
 		self.assertEqual(self.plan("--depth", "quick", "--user-said", "a quick try of a highland league")[0], 0)
 		self.assertEqual(mod_plan.tier_of(self.ledger()), "light")
 
+	def test_a_mod_needs_facts_an_own_mechanic_and_a_passed_swap_test(self):
+		self.say("Make me a highland league mod.")
+		self.assertIn("four research helpers", self.plan("--start", "mod", "--name", "Kessmark")[1])
+		self.assertEqual(mod_plan.identity_research_problems(self.root, self.ledger()), [], "the first question comes before the facts")
+		self.answer_depth("live", "Together please, I stay here.")
+		ledger = self.ledger()
+		self.assertIn("four helpers", mod_plan.identity_research_problems(self.root, ledger)[0])
+		self.write("docs/mod/research.md", "\n".join(f"- [{kind}] a named fact and its use (source: a book)" for kind in ("myth", "history", "art", "vanilla") for _ in range(4)))
+		self.assertEqual(mod_plan.identity_research_problems(self.root, ledger), [])
+		self.assertIn("Signature mechanic: Win big", mod_plan.identity_problems(self.root, ledger)[0])
+		self.assertIn("identity.md", self.plan("--checkpoint", "ledger", "--shown", "the plan")[1])
+		self.write("docs/mod/identity.md", IDENTITY)
+		self.assertEqual(mod_plan.identity_problems(self.root, ledger), [])
+		ledger["scope"]["phases"] = [{"id": "first"}, {"id": "later"}]
+		ledger["features"] = [{"id": "a", "phase": "first"}, {"id": "m", "phase": "later", "covers": ["mechanic"]}]
+		self.assertIn("first phase", mod_plan.identity_problems(self.root, ledger)[0])
+		self.assertEqual(self.plan("--checkpoint", "playable", "--shown", "it")[0], 1)
+		self.write("docs/mod/audits/identity.md", "- flag: own, a sign of the source\n- leader: generic, any man in a coat\n- mechanic: own\n- event: own\nJudge: x\nVerdict: pass\n")
+		self.assertIn("for leader", mod_plan.swap_problems(self.root, ledger)[0])
+		self.write("docs/mod/audits/identity.md", "- flag: own\n- leader: own\n- mechanic: own\n- event: own\nJudge: x\nVerdict: pass\n")
+		self.assertEqual(self.plan("--checkpoint", "playable", "--shown", "it")[0], 0)
+
+	def test_a_quick_try_and_an_older_mod_need_no_identity_page(self):
+		for planning in ({"identity": True, "depth": {"choice": "quick"}}, {"depth": {"choice": "live"}}):
+			ledger = {"planning": planning}
+			self.assertEqual(mod_plan.identity_research_problems(self.root, ledger) + mod_plan.identity_problems(self.root, ledger) + mod_plan.swap_problems(self.root, ledger), [])
+
 	def test_a_live_build_is_audited_once_at_the_end(self):
 		tree = {"id": "tree", "passes": True, "surfaces": ["focus_tree"]}
 		for depth, features, wanted in (("live", [tree, {"id": "window"}], 0), ("live", [tree], 1), ("solid", [tree, {"id": "window"}], 1)):
@@ -178,6 +206,7 @@ class PlanTest(unittest.TestCase):
 		self.write("docs/mod/ledger.json", json.dumps(ledger))
 		for name in ("land", "tree"):
 			self.write(f"docs/mod/plan/{name}.png", "x")
+		self.write("docs/mod/identity.md", IDENTITY)
 		self.assertEqual(self.plan("--checkpoint", "ledger", "--shown", "the plan")[0], 0)
 
 	def test_the_guide_describes_every_row_of_the_package(self):
