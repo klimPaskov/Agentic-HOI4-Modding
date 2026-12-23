@@ -357,7 +357,7 @@ py -3.13 -B .tools/3d_pipeline/tripo/make_card.py --jobs-config <your 3d_jobs.js
 
 It fills `.tools/3d_pipeline/tripo/CARD_TEMPLATE.md` from the job entry and its preset into `<job folder>/CARD.md`: the preset, the picture, the Sources row, every Tripo setting, the candidate presets for each role, the file name to save under and the kit commit it was written from. An armed unit's card also has the weapon picture, the weapon model and the grip step, with the hand and the file names filled in. It refuses, and lists what to add, an entry that would leave a step open: no `reference_sources`, an armed unit type without `tripo.weapon`, a weapon without `hand`, `name` or `grip_options`, or a unit without `tripo.posture`. If you pull a newer kit during a run, write the card again. In the by-hand mode you follow it. In the by-agent mode the agent follows it.
 
-### 3. Model (Tripo, 30 credits)
+### 3. Model (Tripo, 30 credits, for a unit with legs. A static model's price and settings are on its card)
 
 In Tripo Studio open **Model**, **HD Model**, add the picture, reset every setting to the card and check that **Generate** shows 30 (see [Tripo settings](#tripo-settings)), then generate. One good picture is enough. Look at the result from all sides before you pay for the rig.
 
@@ -1561,7 +1561,7 @@ The agent's guide is the skill's [live authoring reference](../.claude/skills/ho
 
 ## Static and rigid-part models
 
-Buildings, landmarks, ships, tanks, planes and towed guns have their own route. Tripo makes a plain textured model (no rig and no clips, 30 credits: HD Model, PBR on, 20,000 triangles, Generate in Parts off, or on for a subject with small detailed pieces, see **Parts** below). One free script turns it into HOI4 files, and a second renders the review sheets:
+Buildings, landmarks, ships, tanks, planes and towed guns have their own route. Tripo makes a plain textured model (no rig and no clips) with the HD Model H3.5 from one picture: PBR and Remove Lighting on, Generate in Parts off, 55 credits with a 4K texture or 45 with 2K, 10,000 triangles for a gun, plane or ship and 6,000 for a building. A tank takes three more views and 15,000 triangles. The card names every setting for its kind. A Tripo export the user already has is used as it is: check that it shows the subject from every side, save it as `<job folder>/inbox/<name>.glb`, write in the job's ledger line that its credits were spent before, and go on with the script. One free script turns it into HOI4 files, and a second renders the review sheets:
 
 ```
 py -3.13 -B .tools/3d_pipeline/tripo/static_model.py <inbox>/<name>.json --out <job folder>

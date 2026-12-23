@@ -352,7 +352,7 @@
       "asks": [],
       "picture": {
         "pose": "Three-quarter front view from slightly above, wings level, the whole plane in frame, plain light grey background, even soft lighting with no cast shadows.",
-        "rules": ["Made from real reference photos of the aircraft (public-domain or openly licensed) when it is a real aircraft.", "Every propeller stands still with the same number of whole blades, evenly spaced, and no blur or ghost of a turning blade: Tripo copies an uneven propeller as it is drawn.", "Cockpit glass reads as dark panes in a clear frame."]
+        "rules": ["Made from real reference photos of the aircraft (public-domain or openly licensed) when it is a real aircraft.", "Every propeller stands still with the same number of whole blades, evenly spaced, and no blur or ghost of a turning blade: Tripo copies an uneven propeller as it is drawn.", "Cockpit glass reads as dark panes in a clear frame.", "Wheels up: the game shows its planes in flight, so the landing gear and its doors are closed, unless the user wants it down."]
       },
       "tripo_steps": ["picture", "hd_picture", "export_model"],
       "checks": ["static_model", "check_unit_files", "static_sheets", "review"],
