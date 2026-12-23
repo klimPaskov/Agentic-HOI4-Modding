@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "65720df5e9f90ce11f20a3bbd0a43a3599f304bb",
+  "generated_for_revision": "c6ef49cabe6dd8cd257efd96db17f83adfb8a127",
   "repository": {
     "provider": "github",
     "owner": "hoops-mccann-dev",
@@ -13404,7 +13404,7 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_agent_tools.py",
-          "sha256": "0c28c34d507c187c815fbbe53e67a5e2ab281f4a664c1cea160207bcce56eca5",
+          "sha256": "2fe1a513408e7e613318631295ebeca343ff7fb9932aa925bb3db40c861e66d4",
           "size": 45297
         }
       ]
@@ -13662,7 +13662,7 @@
       "expected_files": [
         {
           "path": "docs/systems/hoi4_agent_tools_mcp_integration.md",
-          "sha256": "0d53d96d447ab98ee9d8382a410c2578d505c1441ef0eed236c6aa217f5e00ee",
+          "sha256": "d46707e6f03cbc98efcac96cf504b7d78e48b3d7f9f0d00a9e76ab85320cb63b",
           "size": 33677
         }
       ]
