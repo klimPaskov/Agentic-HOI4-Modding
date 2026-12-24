@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "8ffa6f92364a2951b50770063f895b3e8663fc78",
+  "generated_for_revision": "cb1330aa90253749be6f3fb1c62f4eb6461ef557",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -2338,8 +2338,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "ba4d2ab07963cdbf911025430842c2518456aefef15326fed565bcaa2ff71761",
-          "size": 10114
+          "sha256": "026517044498263e7242870b68ce94ba784c4f07cdf3d572df43465c38da327a",
+          "size": 10293
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -7907,8 +7907,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "ba4d2ab07963cdbf911025430842c2518456aefef15326fed565bcaa2ff71761",
-          "size": 10114
+          "sha256": "026517044498263e7242870b68ce94ba784c4f07cdf3d572df43465c38da327a",
+          "size": 10293
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -13993,6 +13993,11 @@
       ],
       "expected_files": [
         {
+          "path": "docs/3d-armed-soldier.md",
+          "sha256": "e394953c1eefeca3e113e80f8071fde8c074a8293837ec6d48b08dfbd09293f7",
+          "size": 6528
+        },
+        {
           "path": "docs/3d-canvas.md",
           "sha256": "a94a24d15c1376d2c8957f9654bfe369ba6e5dc49a0d227eb3dfb193b7cd2ef1",
           "size": 8479
@@ -14009,8 +14014,8 @@
         },
         {
           "path": "docs/3d-resources.md",
-          "sha256": "05b843e0cffc0793a8bb380e0eab4d57904b91d5a45b65585fa05faf54e947b9",
-          "size": 4605
+          "sha256": "df52ba36a2a2592acad5e7b3979f69f467fc329cfb35cb8c99d79f9c277a0f2e",
+          "size": 4708
         },
         {
           "path": "docs/3d-setup.md",
@@ -14019,8 +14024,8 @@
         },
         {
           "path": "docs/3d-units.md",
-          "sha256": "40481f9443c450bdc1dcb6a3cb76c974c4f4aa7b61159de0788c509d7ac1160d",
-          "size": 421988
+          "sha256": "cdee492eb5fbed3bfe0880d9c8cfc9b42007f448911b699dc40683ecd698e962",
+          "size": 422156
         }
       ]
     },
@@ -15798,6 +15803,156 @@
           "size": 2571
         },
         {
+          "path": ".tools/3d_pipeline/armed/add_bones.py",
+          "sha256": "6b89217e9acc5e7f9686af15c92a17970b80af5e1ee3bff70b2981dcbab6f7cd",
+          "size": 1823
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/check_unit.py",
+          "sha256": "801d9a82430235be18c835bb5e0f2bc39d3726a46de65d1430ba51de276ece55",
+          "size": 14594
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/class_clips.py",
+          "sha256": "a1d0658c51df957402e7fbc3ed7523e5b265f075add239fa03340feb4db26642",
+          "size": 29641
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/clip_pictures.py",
+          "sha256": "44bc5b14012bf2865a2a8c1ff8caa2aa4f51575b7f643ab30979e871c501f938",
+          "size": 2605
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/clips/README.md",
+          "sha256": "7b6adf1d1afe714366b0fd224309371c9eb63046b18f50390050551691babacb",
+          "size": 468
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/clips/crouch-idle.glb",
+          "sha256": "2d313173f1f48c0ac1e616d3743a256f8e15b4d91e90c41fc1f1042e63cbf555",
+          "size": 77972
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/clips/death-a.glb",
+          "sha256": "cb7297c71f2b8b92188a421b91bab1c3a8226f33228de8cc92c5cd8231aa555a",
+          "size": 88748
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/clips/rifle-fire.glb",
+          "sha256": "8a883b982ff4b96f93d740b00105f2cd54fb51de806d09984a0feab2b91f371d",
+          "size": 69576
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/clips/rifle-idle.glb",
+          "sha256": "8d1ab5e96bc260309f9aad3c4cdb2ddb0f5100b3c85abb135a9065011234caa6",
+          "size": 68120
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/clips/rifle-run.glb",
+          "sha256": "155e9c86384d5797619edc2dabdc6d1b2e459b2421eb3c25255c21c64c5c43a6",
+          "size": 67216
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/clips/walk.glb",
+          "sha256": "65a6e614d9a8c2b3a750839b0664d107e47e63419cc434d12f8abe12a91f613a",
+          "size": 73252
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/example/README.md",
+          "sha256": "39b32313542e264495a337b8a5ad76edb858637fdc87e9c22152749de00f6ad0",
+          "size": 553
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/example/rifle.glb",
+          "sha256": "c1494bae7b4ae92ce016337c9f23d11940b18b8417e1bd76826095ecbf08c426",
+          "size": 136720
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/example/soldier.glb",
+          "sha256": "548fd0af144ccddfdc999d67486e3e17c6f88f3a7a5bb98cafb1819d20684d23",
+          "size": 1280868
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/fit_fist.py",
+          "sha256": "23963dd5eb21fcac3fa39959fa67cf212cf548bdaf005aca48a5f63037e6f94d",
+          "size": 16460
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/fit_pack.py",
+          "sha256": "29149e0f2705520b1cb38ec252e3a6bd79a188db5cbc851f52aaa97046a2cf1c",
+          "size": 4083
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/give_weapon.py",
+          "sha256": "936900ceb1c2905da775c3373842d90b7885ef0f66ca704723ad6dc73aa2a4d5",
+          "size": 16668
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/glb_to_mesh.py",
+          "sha256": "b747f4725f3f150d89553ee66a9833ede86a2cddd7f64f6c070c612f9ca5b9cf",
+          "size": 15172
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/gun_clips.py",
+          "sha256": "008f1c2b5f844e11597339bbd9915bc88c4b21885b5037a31e994cf39c158a8c",
+          "size": 13735
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/gun_nodes.py",
+          "sha256": "388f55257d58f56e28e21cd3af89f4fbb9717c9c2c961e9788bdb982210e0dd0",
+          "size": 1378
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/hand_pictures.py",
+          "sha256": "0766fe3b6abb7531219bd0757de2acc8370871d6b282d05ad3313125a1a415b5",
+          "size": 3232
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/loose.py",
+          "sha256": "976e2b90cb16c3854b3e70675150ed4f936c4cad5412903fe9cffb30dc7c361b",
+          "size": 2739
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/raster.py",
+          "sha256": "139c3fca9ef320c36a87294991cdf4ecb6e6fec80813c1c08a16f81835169d6b",
+          "size": 3599
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/separate.py",
+          "sha256": "3a6817b54969e6713d56a8020e449ff47f0171357f2618049e3e06471b21fbfd",
+          "size": 5095
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/slim_legs.py",
+          "sha256": "4800851a9fc880ff6a10001152b329b1b9fe73f7c15b62a80cc95646bdd92c67",
+          "size": 2628
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/small_pieces.py",
+          "sha256": "c120c5ddbd0415ef39960f4708351b87bdef43d641e755a1cda0ef27c69f796b",
+          "size": 6231
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/soft_cloth.py",
+          "sha256": "ce90e866f204c14796cc2e870d4dabaebae6e4f638e1834e89d6d404791bb388",
+          "size": 4179
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/soft_wrist.py",
+          "sha256": "8198675e4d9b43fe3fc8fd62258032990b48b533fa3298767a96f1adb0fb540c",
+          "size": 1757
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/soldier.py",
+          "sha256": "7eaba502b93f53004975bea06e6081432df7dab59ca066b4f8a740add5a93fd7",
+          "size": 7988
+        },
+        {
+          "path": ".tools/3d_pipeline/armed/wire.py",
+          "sha256": "5143402e77015bc9362d875231c0a034dff61ab4d0f805c86363446e6822572e",
+          "size": 8045
+        },
+        {
           "path": ".tools/3d_pipeline/assets/motion/.gitignore",
           "sha256": "c25fd5aac5fac8b0818b8d13ee8b35aef7eb6d9565c25a366ccbb8955e43b6c8",
           "size": 10
@@ -17221,6 +17376,11 @@
           "path": ".tools/3d_pipeline/tests/test_animation_retarget.py",
           "sha256": "8bb220f255f13a086c2121e49c788274238fb2693b9e61ada57ce83fa0cd2bd7",
           "size": 4541
+        },
+        {
+          "path": ".tools/3d_pipeline/tests/test_armed_soldier.py",
+          "sha256": "81ef750bb4834fc34fefc8ea7c352f4d1c89ed6305bde0545c830d0e34e1cfe9",
+          "size": 2530
         },
         {
           "path": ".tools/3d_pipeline/tests/test_assemble_separate.py",
@@ -21499,8 +21659,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "ba4d2ab07963cdbf911025430842c2518456aefef15326fed565bcaa2ff71761",
-          "size": 10114
+          "sha256": "026517044498263e7242870b68ce94ba784c4f07cdf3d572df43465c38da327a",
+          "size": 10293
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -27056,8 +27216,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "ba4d2ab07963cdbf911025430842c2518456aefef15326fed565bcaa2ff71761",
-          "size": 10114
+          "sha256": "026517044498263e7242870b68ce94ba784c4f07cdf3d572df43465c38da327a",
+          "size": 10293
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -32613,8 +32773,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "ba4d2ab07963cdbf911025430842c2518456aefef15326fed565bcaa2ff71761",
-          "size": 10114
+          "sha256": "026517044498263e7242870b68ce94ba784c4f07cdf3d572df43465c38da327a",
+          "size": 10293
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
