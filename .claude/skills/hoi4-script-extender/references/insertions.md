@@ -16,7 +16,7 @@ in name = "global_alerticon_window"
 find
 	spriteType = "GFX_global_alert_icons"
 replace
-	spriteType = "GFX_my_alerts"
+	spriteType = "GFX_global_alert_icons_no_backgrounds"
 end
 ```
 
@@ -29,18 +29,20 @@ end
 In interface files name the element instead of quoting lines. Such a change also fits a mod that rebuilt the window, as long as the element is still there.
 
 ```
-file interface/battleplantools.gui
-of my_button
-move 105 0
-of some_window
-of some_icon
+file interface/alerts.gui
+of global_alerticon_window
+of red_alert_glow
+move 4 3
+of global_alerticon_window
+of red_alert_glow
 set scale = 0.8
-of some_window
+of global_alerticon_window
 add
 	iconType = {
-		name = "my_icon"
-		spriteType = "GFX_my_icon"
-		position = { x = 10 y = 10 }
+		name = "vrn_signal_stack"
+		spriteType = "GFX_global_alert_stack"
+		position = { x = -3 y = -2 }
+		alwaystransparent = yes
 	}
 end
 ```
