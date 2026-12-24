@@ -1388,8 +1388,9 @@ def while_helpers_work(root: Path, state: Dict[str, Any], session: str, helpers:
 			"files of their own: two or three with a helper each, one yourself. They need no accepted neighbour, only its names and ids. What "
 			"waits for pictures alone gets pictures of the base game first. Then show the user what is finished. Do not poll or wait."}
 	return {"decision": "block", "reason": f"{len(helpers)} helper(s) are still working. If a piece of the plan is left that touches none of "
-		"their files, build it now. A new map only decides state and province ids: leaders, spirits, the focus tree, decisions, events, the "
-		"window and the code of the mechanic need none, and each has a localisation file of its own. If nothing is left, end your turn: "
+		"their files, build it now. Leaders, spirits, the focus tree, decisions, events, the window and the code of the mechanic need no "
+		"new state or province. While a map call runs, only `map/`, `history/states/`, `localisation/`, `common/bookmarks/`, `common/terrain/`, "
+		"`common/buildings/` and `descriptor.mod` stay untouched: write the texts right after its report. If nothing is left, end your turn: "
 		"their reports wake you by themselves. Do not poll, do not start a loop that waits, and do not write that you are waiting."}
 
 

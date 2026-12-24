@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- In a live build a helper makes new land in the background. The building chat is refused that call, because it could neither build nor answer for the minutes it takes. Two guides disagreed on this, and now say the same.
 - While helpers work, the building chat hears by name which features of the plan nobody builds yet although their groundwork is there. Before, a feature counted as possible only when everything before it was accepted, so a live build stood still for up to half an hour.
 - New load rule `LOAD-TIMED-IDEA-VALUE`: `add_timed_idea` takes no `value`, only a timed flag does. `--fix` removes it.
 - A command that deletes a whole folder of the mod (`rm -rf history`, `git clean -fd`, `git reset --hard`) is refused, with the way to undo only the own files. A helper that undid its own map took the finished country file of another one with it.

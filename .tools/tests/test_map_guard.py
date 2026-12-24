@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -40,6 +41,21 @@ class MapGuardTest(unittest.TestCase):
 		self.assertIsNone(decision({"preview": True, "operations": [{"kind": "add_landmass"}]}))
 		self.assertIsNone(decision({"operations": [{"kind": "create_world", "reference": {"imagePath": "w.png"}}]}))
 		self.assertEqual(decision({"operations": [{"kind": "create_world"}, {"kind": "split_state"}]})["permissionDecision"], "deny")
+
+	def test_in_a_live_build_a_helper_makes_the_land(self):
+		def answer(depth, **payload):
+			with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()) as out:
+				ledger = Path(folder) / map_guard.mod_plan.LEDGER
+				ledger.parent.mkdir(parents=True)
+				ledger.write_text(json.dumps({"planning": {"depth": {"choice": depth}}}), encoding="utf-8")
+				map_guard.hook_pre_tool({"tool_name": TOOL, "tool_input": {"operations": [{"kind": kind}], "baselineFingerprint": FINGERPRINT}, **payload}, Path(folder))
+			return out.getvalue()
+		kind = "add_landmass"
+		self.assertIn("hoi4-feature-builder", answer("live"))
+		self.assertEqual(answer("live", agent_id="a1"), "", "the helper's own call passes")
+		self.assertEqual(answer("solid"), "", "nobody waits beside it")
+		kind = "update_state"
+		self.assertEqual(answer("live"), "", "a short call stays with the chat")
 
 	def test_other_tools_are_left_alone(self):
 		self.assertIsNone(decision({"operations": []}, tool_name="mcp__hoi4_agent_tools__hoi4_map_inspect"))
