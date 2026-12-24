@@ -7,6 +7,7 @@ import tempfile
 import unittest
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "preview"))
 
@@ -55,6 +56,17 @@ class IslandPicture(unittest.TestCase):
 		self.assertGreater(len(ring), 30)
 		self.assertFalse(island.tangled(ring))
 		self.assertTrue(all(0.3 < x < 0.7 and 0.25 < y < 0.75 for x, y in ring))
+
+	def test_the_named_seed_gives_green_land_where_the_default_gives_desert(self):
+		"""An island west of the Azores: a real `add_landmass` call with the default seed 1 made 54 of its 55 flat provinces desert."""
+		size = SimpleNamespace(width=5632, height=2048)
+		ring = [(x * size.width, y * size.height) for x, y in ((0.4024, 0.288), (0.425, 0.288), (0.425, 0.337), (0.4024, 0.337))]
+		places = [(x, y) for x in range(2270, 2390, 10) for y in range(592, 688, 10)]
+
+		def share(seed, dry):
+			return sum((island.moisture(seed, x, y, size.width / 6 * 0.8) < 0.42) == dry for x, y in places) / len(places)
+		self.assertGreater(share(1, True), 0.9)
+		self.assertEqual(share(island.green_seed([ring], size), False), 1)
 
 
 if __name__ == "__main__":

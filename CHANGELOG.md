@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A new island no longer comes out as desert by chance. `add_landmass` rolls the ground from its `seed` and the place, whatever `look` says, and with the default seed whole stretches of the Atlantic become desert. `island.py` now names a seed that gives plains and forests at the place of the island.
 - While a helper builds the land, the building chat is told which parts of a country need no state or province: leaders, spirits, focus tree, decisions, events, the window and the mechanic. Before, it could rest until the map was done. The island guide names every setting of `add_landmass`, so the land is right in one call.
 - Preview tools started with a Python that lacks Pillow go on with the mod's own Python by themselves. The guides of the picture tools name `sh .tools/py.sh`, which finds it. On Ubuntu 23.04 or newer, Debian 12 and with Homebrew they stopped with "No module named PIL" before.
 - A soldier with a rifle is made with one command, without Blender: `armed/soldier.py` takes a rigged body and a gun and writes two models, six clips, textures, muzzle flash and game text. It measures every clip and copies the unit into the mod only when it passes. A soldier and a rifle to try it with are included. See [An armed soldier](docs/3d-armed-soldier.md).
