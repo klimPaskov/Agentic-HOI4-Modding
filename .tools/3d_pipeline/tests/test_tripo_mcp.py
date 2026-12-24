@@ -206,12 +206,15 @@ class Plan(unittest.TestCase):
         # the job's raise keeps the model at the preset's polycount: the kind's 3,948 plus the raise
         self.assertGreaterEqual(3948 + job["running_gear_triangles"], polycount - 500)
 
-    def test_the_other_static_kinds_still_use_smart_mesh(self) -> None:
-        preset = {"name": "plane", **tripo_presets.get("plane")}
-        plan = tripo_mcp.build_plan("p", spec_for("plane"), preset, polycount=7000)
-        mesh = next(item for item in plan["steps"] if item["step"] == "smart_mesh")["calls"][0]
-        self.assertEqual(mesh["arguments"]["family"], "smart_mesh")
-        self.assertFalse(mesh["arguments"]["texture"])
+    def test_the_other_static_kinds_take_one_picture(self) -> None:
+        for name in ("plane", "artillery", "ship", "building"):
+            preset = {"name": name, **tripo_presets.get(name)}
+            plan = tripo_mcp.build_plan("p", spec_for(name), preset, polycount=7000)
+            call = [c for item in plan["steps"] if item["step"] == "hd_picture" for c in item["calls"]][0]
+            self.assertEqual(call["arguments"]["model_version"], "v3.5-20261108")
+            self.assertEqual(call["arguments"]["face_limit"], 7000)
+            self.assertTrue(call["arguments"]["texture"])
+            self.assertEqual(plan["total"], 45)
 
     def test_every_preset_has_a_plan_and_every_step_a_mapping(self) -> None:
         config = tripo_mcp.load()

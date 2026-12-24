@@ -186,6 +186,9 @@ def write_status(run: Path, unit: str, manifest: Dict[str, dict], next_step: Opt
     (run / "STATUS.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
+RUNNING = "_running"  # the state's record of the step in progress: left behind only when the run was killed
+
+
 def run_steps(run: Path, unit: str, steps: Sequence[Step], manifest: Dict[str, dict], gate: Sequence[str] = (),
               runner: Callable[..., int] = None, again: Sequence[str] = (), log: Callable[[str], None] = print) -> int:
     """Run the steps whose key is not recorded as finished, in order. Returns 0 when every step finished, else the failed step's code."""
@@ -193,6 +196,15 @@ def run_steps(run: Path, unit: str, steps: Sequence[Step], manifest: Dict[str, d
     runner = runner or _subprocess_runner
     keys = step_keys(steps, manifest)
     state = load_state(run)
+    killed = state.pop(RUNNING, None)
+    if killed:
+        # The last start never recorded an exit for this step: its process was ended from outside (a stopped session, a killed tree, a restart).
+        note = (f"Step `{killed['step']}` (pid {killed['pid']}, started {killed['started']}) ended with no exit recorded: it was killed from "
+                f"outside, not failed by a check. It runs again now.")
+        log(f"unit run: {note}")
+        (run / "logs").mkdir(parents=True, exist_ok=True)
+        with (run / "logs" / "killed.log").open("a", encoding="utf-8") as handle:
+            handle.write(note + "\n")
     names = [step.name for step in steps]
     if again:
         unknown = sorted(set(again) - set(names))
@@ -212,6 +224,8 @@ def run_steps(run: Path, unit: str, steps: Sequence[Step], manifest: Dict[str, d
         save_state(run, state)
         write_status(run, unit, manifest, step.name)
         started = time.time()
+        state[RUNNING] = {"step": step.name, "pid": os.getpid(), "started": time.strftime("%Y-%m-%d %H:%M:%S")}
+        save_state(run, state)
         log(f"unit run: {step.name} starting")
         if step.action is not None:
             step.action()
@@ -219,6 +233,8 @@ def run_steps(run: Path, unit: str, steps: Sequence[Step], manifest: Dict[str, d
         else:
             command = (list(gate) if step.heavy else []) + step.command
             code = runner(command, cwd=step.cwd, log_path=run / "logs" / f"{step.name}.log", env=step.env)
+        state.pop(RUNNING, None)
+        save_state(run, state)
         finished = code == 0 or (code == FINDINGS_EXIT and step.name in CHECK_STEPS)
         if not finished:
             log(f"unit run: {step.name} failed with exit {code} (log: logs/{step.name}.log). The next start runs it again.")
@@ -232,9 +248,16 @@ def run_steps(run: Path, unit: str, steps: Sequence[Step], manifest: Dict[str, d
 
 
 def _subprocess_runner(command: Sequence[str], cwd: Optional[Path], log_path: Path, env: Dict[str, str]) -> int:
+    """Run one step into its log. The log opens with a start line and closes with the exit, so a log with no exit line is a killed step."""
+
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("w", encoding="utf-8") as handle:
-        return subprocess.run(list(command), cwd=cwd, stdout=handle, stderr=subprocess.STDOUT, env={**os.environ, **env}).returncode
+        handle.write(f"unit run: started {time.strftime('%Y-%m-%d %H:%M:%S')} by pid {os.getpid()}\n")
+        handle.flush()
+        code = subprocess.run(list(command), cwd=cwd, stdout=handle, stderr=subprocess.STDOUT, env={**os.environ, **env}).returncode
+    with log_path.open("a", encoding="utf-8") as handle:
+        handle.write(f"unit run: exit {code} at {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+    return code
 
 
 def build_steps(args: argparse.Namespace, run: Path, manifest: Dict[str, dict]) -> List[Step]:

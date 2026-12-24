@@ -1293,7 +1293,7 @@ def export_glb(c):
         action.use_fake_user = True
     use_action(arm, bpy.data.actions[0])
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in (arm, c.body, c.weapon):
+    for obj in (arm, c.body, c.weapon, *getattr(c, "extra_objects", ())):
         obj.select_set(True)
     bpy.context.view_layer.objects.active = arm
     args.out.parent.mkdir(parents=True, exist_ok=True)

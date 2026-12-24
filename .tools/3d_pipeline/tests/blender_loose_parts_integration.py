@@ -83,6 +83,17 @@ def main() -> None:
             weights = {names[item.group]: item.weight for item in vertex.groups if item.weight > 0}
             expect(weights == {"Hips": 1.0}, f"prop vertex {vertex.index} weights {weights}")
         expect(len(unit.data.vertices) == 16, "binding keeps every vertex")
+        bpy.ops.wm.open_mainfile(filepath=str(job / "unit.blend"))
+        followed = run(job, "followed.blend", [{"action": "follow", "box": between_feet}])
+        expect(followed["edited_parts"][0]["action"] == "follow", "the prop must follow the body")
+        bpy.ops.wm.open_mainfile(filepath=str(job / "followed.blend"))
+        unit = bpy.data.objects["test_unit"]
+        names = {group.index: group.name for group in unit.vertex_groups}
+        for vertex in unit.data.vertices[BODY_VERTICES:]:
+            weights = {names[item.group]: item.weight for item in vertex.groups if item.weight > 0}
+            expect(weights == {"Hips": 1.0}, f"a following vertex takes the nearest body vertex's weights: {vertex.index} {weights}")
+        expect(len(unit.data.vertices) == 16, "following keeps every vertex")
+        bpy.ops.wm.open_mainfile(filepath=str(job / "unit.blend"))
         dropped = run(job, "dropped.blend", [{"action": "drop", "box": between_feet}])
         expect(dropped["edited_parts"][0]["action"] == "drop", "the prop must be dropped")
         bpy.ops.wm.open_mainfile(filepath=str(job / "dropped.blend"))

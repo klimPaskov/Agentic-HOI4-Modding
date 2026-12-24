@@ -41,6 +41,7 @@ COLUMN_STEP = 2  # pixels between measured columns
 BLADE_BASE_STEP = 1.0  # pixels a blade's base narrows toward the socket over BLADE_BASE_SPAN columns
 BLADE_BASE_SPAN = 4
 RING_TOLERANCE = 1.5  # pixels the model's outline may differ from the picture's between kept rings (the picture's own edge is about this soft)
+MAX_RING_GAP = 0.03  # share of the prop's length between rings at most: the grip stage measures the haft from the vertices near the grip
 EDGE_FILL = 12  # passes that spread the prop's colours over the background around it
 
 
@@ -90,7 +91,10 @@ def _largest(mask: np.ndarray) -> np.ndarray:
     return labels == best
 
 
-def measure(path: Path, tolerance: float = BACKGROUND_TOLERANCE) -> Profile:
+def measure(path: Path, tolerance: float = BACKGROUND_TOLERANCE, round_head: bool = False) -> Profile:
+    """The prop's outline from the butt to the head. `round_head` keeps every column round (a club, a mace's haft, a torch): a wide
+    head is then a swelling of the shaft, not a flat blade."""
+
     image = Image.open(path).convert("RGBA")
     rgb = np.asarray(image.convert("RGB"), dtype=float)
     mask = _mask(rgb, tolerance)
@@ -120,7 +124,7 @@ def measure(path: Path, tolerance: float = BACKGROUND_TOLERANCE) -> Profile:
         xs, centre, width = xs[::-1], centre[::-1], width[::-1]
     flat = np.zeros(len(xs), dtype=bool)
     wide = width > FLAT_RATIO * shaft
-    if wide.any():
+    if wide.any() and not round_head:
         # the blade runs from the head end inward to the first column (from the shaft side) of the last wide run
         index = len(xs) - 1
         while index >= 0 and not wide[index]:
@@ -184,9 +188,9 @@ def build(profile: Profile, length: float) -> Dict[str, np.ndarray]:
 
 def kept_columns(profile: Profile) -> np.ndarray:
     """The columns that get a ring: the fewest whose straight lines between them keep the outline's width and centre within RING_TOLERANCE
-    pixels of the picture's (Douglas and Peucker's rule), and both sides of every change between round and blade. A straight stretch of
-    shaft needs no rings between its ends: the shape is the same within the picture's own accuracy, and the texture's projection runs
-    linearly along it."""
+    pixels of the picture's (Douglas and Peucker's rule), both sides of every change between round and blade, and enough rings between
+    those that no gap is longer than MAX_RING_GAP of the length, because the grip stage measures the haft from the vertices near the
+    grip point."""
 
     xs = profile.xs.astype(float)
     keep = np.zeros(len(xs), dtype=bool)
@@ -209,6 +213,14 @@ def kept_columns(profile: Profile) -> np.ndarray:
                 middle = a + 1 + worst
                 keep[middle] = True
                 stack += [(a, middle), (middle, b)]
+    # A straight shaft keeps no rings between its ends under that rule, and the grip stage then finds no vertices near the grip point
+    # to measure the haft (tripo_grip.haft_radius). Add rings so that no gap is longer than MAX_RING_GAP of the length.
+    span = max(xs[-1] - xs[0], 1e-9)
+    kept = list(np.nonzero(keep)[0])
+    for a, b in zip(kept[:-1], kept[1:]):
+        pieces = int(np.ceil((xs[b] - xs[a]) / (MAX_RING_GAP * span)))
+        for k in range(1, pieces):
+            keep[int(np.argmin(np.abs(xs - (xs[a] + k * (xs[b] - xs[a]) / pieces))))] = True
     return np.nonzero(keep)[0]
 
 

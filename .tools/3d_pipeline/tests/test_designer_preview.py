@@ -189,6 +189,42 @@ class DesignerPreview(unittest.TestCase):
         self.assertEqual(Path(maps["diffuse"]["*"]).name, "western_europe_infantry_diffuse.dds")
         self.assertEqual(Path(maps["specular"]["*"]).name, "western_europe_infantry_spec.dds")
 
+    def test_a_vanilla_reference_stands_in_the_idle_the_game_gives_its_mesh(self):
+        sys.path.insert(0, str(PIPELINE / "tripo"))
+        import tempfile
+
+        import weapon_sheets
+
+        with tempfile.TemporaryDirectory() as temp:
+            units, entities = Path(temp) / "gfx/models/units", Path(temp) / "gfx/entities"
+            units.mkdir(parents=True)
+            entities.mkdir(parents=True)
+            entities.joinpath("infantry.gfx").write_text(
+                'pdxmesh = { name = "other" file = "gfx/models/units/other.mesh" animation = { id = "idle" type = "other_idle" } }\n'
+                'pdxmesh = {\n name = "a_mesh"\n file = "gfx/models/units/a.mesh"\n animation = { id = "idle"\t\ttype = "a_idle" }\n}\n', encoding="utf-8")
+            units.joinpath("animation.asset").write_text('animation = {\n name = "a_idle"\n file = "a_stand.anim"\n}\n', encoding="utf-8")
+            self.assertIsNone(weapon_sheets.reference_idle(units / "a.mesh"))  # the file it names is not there
+            units.joinpath("a_stand.anim").write_bytes(b"")
+            self.assertEqual(weapon_sheets.reference_idle(units / "a.mesh"), units / "a_stand.anim")
+            self.assertIsNone(weapon_sheets.reference_idle(units / "unknown.mesh"))
+
+    def test_the_preview_sheet_puts_vanilla_beside_the_idle_and_gives_the_death_its_own_frame(self):
+        """The reference stood alone in its rest pose above the clips, and a dropped shield was cut off by the designer's frame."""
+
+        sys.path.insert(0, str(PIPELINE / "tripo"))
+        import weapon_sheets
+
+        clip = lambda name: {"name": name, "rows": [{"frame": 1, "tiles": {"designer": f"{name}_d.png", "whole": f"{name}_w.png"}}]}
+        index = {"clips": [clip("rest"), clip("tcm_orc_attack"), clip("tcm_orc_death"), clip("tcm_orc_idle")]}
+        rows = weapon_sheets.preview_rows(index, {"clips": [clip("rest"), clip("idle")]}, Path("ref"))["clips"]
+        self.assertEqual([row["name"] for row in rows], ["tcm_orc_idle", "tcm_orc_attack", "tcm_orc_death"])
+        self.assertEqual([row["frame"] for row in rows[0]["rows"]], ["vanilla", 1])
+        self.assertEqual(Path(rows[0]["rows"][0]["tiles"]["designer"]).name, "idle_d.png")
+        self.assertEqual(rows[1]["rows"][0]["tiles"]["designer"], "tcm_orc_attack_d.png")
+        self.assertEqual(rows[2]["rows"][0]["tiles"]["designer"], "tcm_orc_death_w.png")
+        rest = weapon_sheets.preview_rows(index, {"clips": [clip("rest")]}, Path("ref"))["clips"]
+        self.assertEqual(Path(rest[0]["rows"][0]["tiles"]["designer"]).name, "rest_d.png")
+
     def test_the_preview_sheet_is_a_sheet_choice_and_the_review_prompt_judges_clips_there(self):
         sys.path.insert(0, str(PIPELINE / "tripo"))
         import weapon_sheets

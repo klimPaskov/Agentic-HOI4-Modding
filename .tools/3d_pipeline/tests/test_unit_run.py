@@ -64,10 +64,14 @@ class Resume(unittest.TestCase):
             U.run_steps(self.run, "u", steps(), manifest, runner=first, log=lambda _l: None)
         self.assertEqual(names(first), ["intake", "pilot", "tripo_checks"])
         state = json.loads((self.run / U.STATE).read_text(encoding="utf-8"))
-        self.assertEqual(sorted(state), ["intake", "pilot"], "the killed step is never recorded as finished")
+        self.assertEqual(sorted(state), [U.RUNNING, "intake", "pilot"], "the killed step is never recorded as finished")
+        self.assertEqual(state[U.RUNNING]["step"], "tripo_checks", "the step in progress is recorded, so a kill can be told from a failure")
         self.assertIn("next step `tripo_checks`", (self.run / "STATUS.md").read_text(encoding="utf-8"))
-        second = FakeRunner()
-        self.assertEqual(U.run_steps(self.run, "u", steps(), manifest, runner=second, log=lambda _l: None), 0)
+        second, said = FakeRunner(), []
+        self.assertEqual(U.run_steps(self.run, "u", steps(), manifest, runner=second, log=said.append), 0)
+        self.assertTrue(any("killed from outside" in line and "tripo_checks" in line for line in said))
+        self.assertIn("tripo_checks", (self.run / "logs" / "killed.log").read_text(encoding="utf-8"))
+        self.assertNotIn(U.RUNNING, json.loads((self.run / U.STATE).read_text(encoding="utf-8")))
         self.assertEqual(names(second), ["tripo_checks", "preview"])
         self.assertIn("State: finished", (self.run / "STATUS.md").read_text(encoding="utf-8"))
 

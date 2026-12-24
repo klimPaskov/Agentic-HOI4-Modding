@@ -675,7 +675,7 @@ GUN_TUBE, GUN_CARRIAGE = "barrel_end", "orient_base"  # the tube the muzzle loca
 # - a towed gun has no track run: the wheel rule's track length is out of reach (a long trail leg is not a track).
 BARREL_GROWTH = 2.0
 RECOIL_RETURN = 0.1
-RECOIL_BARREL_SHARE = 0.5
+RECOIL_BARREL_SHARE = 0.3
 NO_TRACKS = 2.0
 
 

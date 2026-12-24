@@ -20,7 +20,8 @@ from vanilla files by `calibrate_static_kinds.py`:
 - the role clips: vanilla's own clip of the kind (read from the installed game) retargeted onto the model's pivots,
   plus a plane's propeller spin and a towed gun's recoil along its own bore. A tank is one rigid body on the hull bone
   unless its job sets `"turret_cut": true`, which cuts the turret and barrel free so the death throws the turret. A job
-  may set `texture_size` (the tank preset sets 1024).
+  may set `texture_size` (the tank preset sets 1024). A tank, plane or gun texture darker than the darker quarter of the vanilla models
+  of its kind is brightened to it, unless the job sets `"keep_brightness": true` (a unit meant to be black).
 
 It writes a small mod tree under `<out>/mod`: `gfx/models/<folder>/<name>/` (the `.mesh`, the `.anim` per role, the
 three DXT5 textures) and `gfx/entities/<name>.asset` (the `pdxmesh`, the `animation` blocks and the entity, made from
@@ -34,6 +35,7 @@ import argparse
 import importlib.util
 import io
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -45,7 +47,7 @@ from PIL import Image
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from lib import glb_atlas, heavy_job, model_dds, pdx_deform, static_delight, static_parts
+from lib import glb_atlas, heavy_job, model_dds, pdx_deform, static_delight, static_parts, static_swing
 from lib import static_kinds as sk
 from lib.texture_lineage import embedded_images
 from pack_pdx_material import remap_gloss_table
@@ -173,6 +175,38 @@ def contrasted(source: Image.Image, glb: Path, contract: dict, front: Optional[s
     return fixed if found["spread_after"] != found["spread_before"] else source
 
 
+BRIGHTENED_KINDS = ("vehicle", "plane", "artillery", "ship")  # seen on open ground or water beside vanilla's own units
+
+
+def brightened(source: Image.Image, glb: Path, contract: dict, game: Optional[Path], report: dict) -> Image.Image:
+    """The colour map no darker than the darker quarter of the reference models of its kind (lib/static_delight.brightness_lift), or as it is
+    for the other kinds and for a job that sets `"keep_brightness": true` (a unit meant to be black)."""
+
+    if contract["kind"] not in BRIGHTENED_KINDS or game is None or contract.get("keep_brightness"):
+        return source
+    values = []
+    for rel in contract.get("references", []):
+        mesh = game / rel
+        try:
+            _p, uv, triangles = static_delight.mesh_uv_geometry(mesh)
+            with Image.open(mesh.with_name(mesh.stem + "_diffuse.dds")) as opened:
+                values.append(static_delight.texture_luma(opened, uv, triangles))
+        except (OSError, KeyError, ValueError):
+            continue
+    if not values:
+        report["brightness"] = {"skipped": "no vanilla texture to measure"}
+        return source
+    try:
+        _positions, uv, triangles = static_delight.glb_uv_geometry(glb)
+        fixed, found = static_delight.brightness_lift(source, uv, triangles, float(np.percentile(values, 25)))
+    except (KeyError, ValueError) as error:
+        report["brightness"] = {"skipped": str(error)}
+        return source
+    found["vanilla_luma"] = [round(v, 1) for v in sorted(values)]
+    report["brightness"] = found
+    return fixed
+
+
 def hole_texel(glb: Path, colour: Path) -> Optional[dict]:
     """The atlas texel a blown-open turret ring takes (lib/static_delight.hole_uv), from the packed colour map and the
     faces the GLB's UVs cover, or None when the GLB has no UVs."""
@@ -205,7 +239,8 @@ def pack_textures(glb: Path, contract: dict, name: str, files: Path, work: Path,
     if images["diffuse"]:
         lifted = delighted(Image.open(io.BytesIO(images["diffuse"][0])).convert("RGB"), glb, found)
         lifted = ring_seamed(lifted, glb, contract, front, found) if turret_cut else lifted
-        colour = _resize(contrasted(lifted, glb, contract, front, game, found).convert("RGBA"), size)
+        even = contrasted(lifted, glb, contract, front, game, found)
+        colour = _resize(brightened(even, glb, contract, game, found).convert("RGBA"), size)
     else:
         found["geometry_only"] = True
         colour = Image.new("RGBA", (size, size), (*GEOMETRY_ONLY_GREY, 255))
@@ -394,6 +429,8 @@ def registration(name: str, kind: str, contract: dict, roles: list, nodes: list,
         # the reference entity's particles are set to the ones most vanilla entities of the kind fire (GER's light tank fires
         # the infantry rifle flash; six of vanilla's eight light tanks fire the light-tank barrel flash and smoke)
         entity_block, _changes = sk.conform_particles(entity_block, entity["particles"]["states"])
+        if contract.get("shot_seconds"):  # an arm is heard when its stone leaves, not when it starts to turn
+            entity_block = re.sub(r"event = \{ time = 0 (sound = \{ soundeffect = artillery)", f"event = {{ time = {contract['shot_seconds']:.2f} \\1", entity_block)
     if "death" in roles:
         # vanilla's light tank has no death state, so without one the model's death clip never plays (and wire_unit refuses the
         # effects' death sound)
@@ -422,11 +459,34 @@ def registration(name: str, kind: str, contract: dict, roles: list, nodes: list,
 STATIC_CHECKS = "Static checks:"  # the registration.md line that hands wire_unit.py the static checks' arguments
 
 
+def moving_kind(moving: dict) -> tuple:
+    """What throws (barrel, bolt or arm) and how many axles, from a job's `moving_parts`: {"arm": "<node>", "wheels":
+    ["<node of the first axle>", ...]}, the names the GLB's nodes carry. `swing` may set static_swing.RULE's numbers.
+    An arm may name a `sling` and a `load` (the stone) beside it, `throw` sets static_swing.RIDER_RULE's numbers.
+    A bolt may name its two `bow` arms and the two halves of its `cord`, `shot` sets static_swing.BOW_RULE's numbers. A `winch`
+    and its `haul` ropes (one list of equal pieces per rope) draw the arm or the cord back."""
+
+    named = [k for k in ("barrel", "bolt", "arm") if moving.get(k)]
+    if len(named) != 1 or not moving.get("wheels"):
+        raise SystemExit("moving_parts names one of barrel, bolt or arm and the wheels of each axle, as the GLB's nodes are called")
+    ropes = moving.get("haul") or []
+    return named[0], len(moving["wheels"]), [r for r in ("sling", "load", "weight", "bow") if moving.get(r)], (len(ropes), len(ropes[0]) if ropes else 0)
+
+
+def moving_argument(moving: dict) -> str:
+    """check_unit_files.py's --moving-parts for a job's `moving_parts`: "arm:2", or "arm:2:sling+load"."""
+
+    thrower, axles, riders, haul = moving_kind(moving)
+    return f"{thrower}:{axles}" + (f":{'+'.join(riders)}" if riders or haul[0] else "") + (f":{haul[0]}x{haul[1]}" if haul[0] else "")
+
+
 def check_args(kind: str, job: dict, running_gear: int) -> List[str]:
     """check_unit_files.py's arguments for this static model: its kind's rules, sized as the route sizes it."""
 
     return (["--model-kind", kind] + (["--running-gear-triangles", str(running_gear)] if running_gear else [])
-            + (["--size-reference", str(job["size_reference"])] if job.get("size_reference") else []))
+            + (["--detail-triangles", str(int(job["detail_triangles"]))] if job.get("detail_triangles") else [])
+            + (["--size-reference", str(job["size_reference"])] if job.get("size_reference") else [])
+            + (["--moving-parts", moving_argument(job["moving_parts"])] if job.get("moving_parts") else []))
 
 
 def write_registration(out: Path, files: Path, written: Dict[str, str], name: str, kind: str, checks: Sequence[str] = ()) -> None:
@@ -466,14 +526,20 @@ def open_rim_limit(kind: str) -> Optional[int]:
 
 
 def job_contract(job: dict) -> tuple:
-    """The kind's contract for this job and the job's raise for a tank's running gear (`running_gear_triangles`), sized
+    """The kind's contract for this job and the job's raise for a tank's running gear
+    (`running_gear_triangles`) or a living flyer (`creature_triangles`, plane kind), sized
     to the vanilla model the job names (`size_reference`, sk.with_size_reference) when it names one."""
 
-    running_gear = int(job.get("running_gear_triangles") or 0)
+    running_gear = int(job.get("creature_triangles" if job["model_kind"] == "plane" else "running_gear_triangles") or 0)
     contract = sk.with_size_reference(sk.kind_contract(job["model_kind"]), job.get("size_reference"))
+    contract = sk.with_detail(contract, int(job.get("detail_triangles") or 0))
+    if job.get("keep_brightness"):
+        contract = dict(contract, keep_brightness=True)
     if job.get("texture_size"):
         # a job may ask for larger maps than the kind's vanilla models (a close-up unit); the game takes any power of two
         contract = dict(contract, texture_size=int(job["texture_size"]))
+    if job.get("moving_parts"):
+        contract = sk.with_moving_parts(contract, *moving_kind(job["moving_parts"]))
     return sk.with_running_gear(contract, running_gear), running_gear
 
 
@@ -604,6 +670,8 @@ def build(job: dict, args, glb: Path, contract: dict, running_gear: int, front, 
     textures = pack_textures(glb, contract, name, files, out / "textures", delight, front, game, geometry_only=args.geometry_only,
                              turret_cut=turret_cut)
     motion, barrel_length = clip_motion(game, contract) if contract.get("clips") else ({}, None)
+    if job.get("moving_parts") and "attack" in motion:
+        contract = {**contract, "shot_seconds": static_swing.shot_seconds(motion["attack"]["frames"], job["moving_parts"])}
     hole = hole_texel(glb, out / "textures" / f"{name}_diffuse.png") if kind == "vehicle" else None
     request = {
         "glb": str(glb), "name": name, "out": str(files), "contract": contract, "front": front,
@@ -615,7 +683,7 @@ def build(job: dict, args, glb: Path, contract: dict, running_gear: int, front, 
         "parts": job.get("parts", "auto"), "part_shape_iou": job.get("part_shape_iou"),
         "turret_cut": turret_cut,
         "geometry_only": bool(delight.get("geometry_only")),
-        "open_rim_limit": open_rim_limit(kind),
+        "open_rim_limit": open_rim_limit(kind), "moving_parts": job.get("moving_parts"),
     }
     request_path = out / "blender_request.json"
     request_path.write_text(json.dumps(request), encoding="utf-8", newline="\n")

@@ -92,7 +92,7 @@ def build_entry(preset_name: str, slug: str, sources: List[str], brief: str, ans
     return entry
 
 
-STATIC_JOB_FIELDS = ("running_gear_triangles", "part_shape_iou", "texture_size", "turret_cut", "size_reference", "parts", "front")
+STATIC_JOB_FIELDS = ("running_gear_triangles", "creature_triangles", "detail_triangles", "keep_brightness", "part_shape_iou", "texture_size", "turret_cut", "size_reference", "parts", "front", "moving_parts")
 """The job fields static_model.py reads, carried from the preset and the answers into the static job file."""
 
 

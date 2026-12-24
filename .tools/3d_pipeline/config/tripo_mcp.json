@@ -134,6 +134,10 @@
       "credits": 30,
       "source": "HD v3.1 base 15, 2K texture 10, PBR 5 (Tripo skill, credit rules): the same 30 as the website"
     },
+    "hd_picture": {
+      "credits": 45,
+      "source": "The website reads 45 with a 2K texture and 55 with 4K for H3.5 with PBR. The MCP charge was not read (it has no balance tool)"
+    },
     "smart_mesh": {
       "credits": 100,
       "source": "Smart Mesh P2 base 100, paid plans only (Tripo skill, credit rules). The live schema has no variant count: one call gives one model, where the website gives four variants for one press"
@@ -245,6 +249,21 @@
           },
           "price": "hd_model",
           "fetch": "weapon"
+        }
+      ]
+    },
+    "hd_picture": {
+      "calls": [
+        {
+          "tool": "tripo_image_to_model",
+          "arguments": {
+            "image_key": "<object_key of the picture upload>",
+            "@settings": "hd_static",
+            "face_limit": "@polycount"
+          },
+          "price": "hd_picture",
+          "fetch": "model",
+          "note": "HD v3.5 makes the mesh at the face limit with its texture and PBR in one call. The website's three free retries are not on the MCP, so use the website when the account has it."
         }
       ]
     },

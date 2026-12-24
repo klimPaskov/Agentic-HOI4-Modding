@@ -245,6 +245,47 @@ def provenance(path: Path, data: bytes, **changes) -> None:
     path.with_name(path.stem + E.LEDGER_SUFFIX).write_text(json.dumps(record), encoding="utf-8")
 
 
+class BladeGlow(unittest.TestCase):
+    """The glow of a held blade (`blade_glow`): a light at the centre of the cut-out weapon's own part, on its own `Weapon` bone."""
+
+    def setUp(self) -> None:
+        import test_tripo_pose_upper as P
+
+        saved = list(TD.BONES)
+        TD.BONES[:] = P.BONES
+        self.addCleanup(lambda: TD.BONES.__setitem__(slice(None), saved))
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+        positions, triangles, owner = [], [], []
+        for index, (_name, _parent, position) in enumerate(P.BONES):
+            corners, tris = TD.tetrahedron(position, 0.05)
+            triangles += [tuple(len(positions) + i for i in tri) for tri in tris]
+            positions += corners
+            owner += [index] * 4
+        TD.write_mesh(self.folder / "unit.mesh", positions, triangles, owner)
+        for role in ("idle", "move", "attack", "death"):
+            TD.write_anim(self.folder / f"unit_{role}.anim", 10, lambda frame: {})
+        self.weapon = [name for name, _p, _x in P.BONES].index("Weapon")
+        self.weapon_at = P.BONES[self.weapon][2]
+
+    def test_the_profile_is_the_armed_humanoids_and_needs_magic(self) -> None:
+        presets = json.loads((PIPELINE / "config" / "tripo_presets.json").read_text(encoding="utf-8"))["presets"]
+        self.assertIn("blade_glow", presets["armed_humanoid"]["effects"])
+        problems = E.fit_problems(["blade_glow"], ["gunpowder"], E.load())
+        self.assertTrue(problems and "magic" in problems[0])
+        self.assertEqual(E.fit_problems(["blade_glow"], ["magic"], E.load(), allowed=presets["armed_humanoid"]["effects"]), [])
+
+    def test_the_light_sits_on_the_weapon_bone_and_burns_in_every_state_but_death(self) -> None:
+        plan = E.make_plan(self.folder, "unit", {"profiles": ["blade_glow"], "setting": ["magic"]})
+        (locator,) = plan["locators"]
+        self.assertEqual((locator["name"], locator["bone"]), ("glow_blade", "Weapon"))
+        self.assertTrue(np.allclose(locator["rest"], self.weapon_at, atol=0.06), "the centre of the weapon's own part")
+        self.assertEqual({e["role"] for e in plan["events"]}, {"idle", "move", "attack", "defend", "support_attack"}, "no retreat clip, so no retreat, and never death")
+        self.assertTrue(all(e["loop"] and e["frame"] == 0 for e in plan["events"]))
+        self.assertEqual(E.findings(self.folder, "unit", plan), [])
+
+
 class Feathers(WingedBiped):
     def setUp(self) -> None:
         super().setUp()

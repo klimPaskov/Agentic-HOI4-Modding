@@ -746,6 +746,9 @@ class SurfaceCleanupTests(unittest.TestCase):
         self.assertEqual(count, 1)
         self.assertEqual(loops, list(range(first[5], first[6])) + list(range(first[7], first[8])))
         self.assertEqual(webs, [len(triangles) - 1])
+        # an oar's blade far outside the hull hangs on its shaft and stays
+        oar, board = rope_mesh([(0.5, 0.9, 1.0), (0.5, 2.2, 0.7), (0.5, 3.4, 0.4)]), box_mesh([0.4, 3.39, 0.36], [0.6, 3.7, 0.44])
+        self.assertEqual(sk.rigging_defects(*assemble([hull, mast, oar, board])), ([], [], 0))
         # the same wide face lying on the deck is part of the ship (a keel or a plank), not a web
         deck_rope = rope_mesh([(-3.9, 0.5, 1.0), (0, 0.5, 1.0), (3.9, 0.5, 1.0)])
         points, triangles = assemble([hull, mast, deck_rope])
@@ -1178,6 +1181,22 @@ class TowedGunTests(unittest.TestCase):
         contract = sk.with_size_reference(sk.kind_contract("artillery"), "ENG_artillery")
         self.assertEqual(contract["size"]["basis"], "footprint")
         self.assertGreater(contract["size"]["runtime"], 0)
+
+    def test_wheels_of_a_gun_in_one_skin_are_found_by_their_circle(self):
+        parts = [box_mesh([-0.35, -0.6, 0.6], [0.35, 0.6, 1.2]),
+                 box_mesh([-0.62, -0.04, 0.51], [0.62, 0.04, 0.59]),
+                 box_mesh([-0.36, 0.6, 0.0], [-0.24, 3.2, 0.4]), box_mesh([0.24, 0.6, 0.0], [0.36, 3.2, 0.4]),
+                 disc_mesh([-0.75, 0.0, 0.55], 0.55, 0.12, sides=72), disc_mesh([0.75, 0.0, 0.55], 0.55, 0.12, sides=72)]
+        points, triangles = assemble(parts)
+        # one skin: a strip of triangles joins every part to the carriage, as an HD model comes welded
+        first = np.cumsum([0] + [len(p[0]) for p in parts[:-1]])
+        triangles = np.vstack([triangles] + [[[0, 1, int(k)]] for k in first[1:]])
+        wheels = sk.gun_wheels(points, triangles, self.RULE["wheels"])
+        self.assertEqual([w.get("fused") for w in wheels], [True, True])
+        for wheel, x in zip(wheels, (0.75, -0.75)):
+            np.testing.assert_allclose(wheel["centre"], [x, 0.0, 0.55], atol=0.03)
+            self.assertAlmostEqual(wheel["radius"], 0.55, delta=0.02)
+            self.assertAlmostEqual(abs(wheel["inner"]), 0.69, delta=0.03)
 
     def test_the_wheel_ground_finding_names_the_wheels(self):
         finding = sk.track_ground_findings([0.0, 0.2, 0.0], 0.0, 1.0, 0.0606, "x_move.anim", wheels=True)

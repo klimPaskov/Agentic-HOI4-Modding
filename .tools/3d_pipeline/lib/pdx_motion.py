@@ -713,6 +713,23 @@ def _own_limb_skin(mesh: SkinnedMesh, part: np.ndarray, sample: np.ndarray, othe
     return mine if near / height <= OWN_LIMB_CONTACT else others
 
 
+def _anchor_vertices(mesh: SkinnedMesh, labels: np.ndarray, used: np.ndarray, in_group: np.ndarray, members: Sequence[int],
+                     candidates: Sequence[int], rigid_props: Sequence[str]) -> np.ndarray:
+    """The vertices a loose part is measured against: every other part, but not a part that follows a released bone wholly (a weapon or
+    shield the unit lets go of). An arm guard resting on the shield read as drifting off the body when the shield fell in the death
+    (the levy, 19 Dec 2026)."""
+
+    others = used[~in_group & (labels[used] != -1)]
+    released = set(rigid_props)
+    if not released:
+        return others
+    dropped = [int(part) for part in candidates
+               if (lambda bone: bone >= 0 and mesh.bones[bone] in released)(rigid_bone(mesh, used[labels[used] == part]))]
+    if dropped and not set(members) <= set(dropped):
+        others = others[~np.isin(labels[others], dropped)]
+    return others
+
+
 def loose_parts(mesh: SkinnedMesh, clips: Dict[str, Animation], rigid_props: Sequence[str] = ()) -> List[LoosePart]:
     """Every part but the largest, with its skinning and its distance from the rest of the unit per frame.
 
@@ -748,7 +765,7 @@ def loose_parts(mesh: SkinnedMesh, clips: Dict[str, Animation], rigid_props: Seq
     for key, members in groups.items():
         in_group = np.isin(labels[used], members)
         mine = used[in_group]
-        others = used[~in_group & (labels[used] != -1)]
+        others = _anchor_vertices(mesh, labels, used, in_group, members, [part for part in parts if part not in (main, -1)], rigid_props)
         if not len(mine) or not len(others):
             continue
         triangles = sum(triangle_count[member] for member in members)

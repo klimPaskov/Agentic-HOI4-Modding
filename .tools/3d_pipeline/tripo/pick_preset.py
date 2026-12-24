@@ -94,8 +94,9 @@ def sentence(name: str, answers: Dict[str, Any]) -> str:
     armed = bool(answers.get("weapon"))
     cost = costs(name, armed)
     subject = answers.get("name") or "This model"
-    return (f"{subject}: {preset['label'].lower()} (preset {name}). The card costs {credits_text(cost['card'])} credits, the Canvas "
-            f"workflow {cost['canvas_workflow']} {credits_text(cost['canvas'])}, cap {cost['cap']}. {preset['proven']} Right?")
+    canvas = (f", or {credits_text(cost['canvas'])} on Tripo's Canvas" if cost["canvas"] else "")
+    return (f"{subject}: {preset['label'].lower()} (preset {name}). It costs {credits_text(cost['card'])} Tripo credits{canvas}, and never more than "
+            f"{cost['cap']} without a new yes. {preset['proven']} Right?")
 
 
 def new_job_command(name: str, answers: Dict[str, Any], references: List[str], slug: str, private: List[str]) -> str:

@@ -167,7 +167,7 @@ class CardFromPreset(unittest.TestCase):
                 self.assertEqual(TAG.findall(text), [])
                 route = P.get(name)["route"]
                 self.assertEqual("## 3. Rig" in text, route == "tripo_rig")
-                self.assertEqual("Smart Mesh" in text, route == "static")
+                self.assertEqual("AI model **H3.5**" in text, route == "static")
                 self.assertEqual(f"inbox/t_{name}__model.glb" in text, route == "kit_rig")
                 self.assertEqual("## 1. Weapon picture" in text, bool(entry(name).get("tripo", {}).get("weapon")))
                 self.assertIn(P.get(name)["picture"]["pose"], text)
@@ -186,8 +186,7 @@ class CardFromPreset(unittest.TestCase):
 
     def test_a_static_card_names_its_polycount_kind_and_folder(self):
         text = card("ship")
-        budget = json.loads((PIPELINE_ROOT / "config" / "static_kinds.json").read_text(encoding="utf-8"))["kinds"]["ship"]["triangle_budget"]
-        self.assertIn(f"polycount {budget['value']:,}", text)
+        self.assertIn("polycount 10,000", text)
         self.assertIn("mod/gfx/models/units/ships/t_ship", text)
         self.assertIn("polycount 15,000", card("tank"))
 
@@ -224,7 +223,7 @@ class NewJobCommand(unittest.TestCase):
                 self.assertEqual(new_job.main(["--jobs-config", str(registry), "--preset", "tank", "orc"]), 2)
                 self.assertEqual(new_job.main(["--jobs-config", str(registry), "--preset", "ship", "galley", "--source", "a photo"]), 0)
                 static = json.loads((root / "galley" / "inbox" / "galley.json").read_text(encoding="utf-8"))
-                self.assertEqual(static, {"name": "galley", "model_kind": "ship"})
+                self.assertEqual(static, {"name": "galley", "model_kind": "ship", "texture_size": 2048})
                 code = new_job.main(["--jobs-config", str(registry), "--preset", "tank", "m2a4", "--source", "a photo",
                                      "--set", 'size_reference="USA_tank_light"'])
                 self.assertIn(code, (0, 3))

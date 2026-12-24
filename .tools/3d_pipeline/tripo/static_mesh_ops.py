@@ -24,7 +24,7 @@ PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 if str(PIPELINE_ROOT) not in sys.path:
     sys.path.insert(0, str(PIPELINE_ROOT))
 
-from lib import static_deck
+from lib import static_deck, static_parts
 from lib import static_kinds as sk
 
 CARD_GROUP = 0  # the vertex group index that marks thickened cards until the last reduction
@@ -195,6 +195,7 @@ def hull_crumpled_pieces(bm, wheel_rule=None):
     is_moving = _gear_test(points, triangles, wheel_rule)
     faces = list(bm.faces)
     uv_layer = bm.loops.layers.uv.active
+    part_layer = bm.faces.layers.int.get(static_parts.PART_LAYER)
     replaced = []
     groups = [[faces[i] for i in piece] for piece in sk.small_pieces(points, triangles, HULL_PIECE_SHARE)]
     for group in groups:
@@ -228,6 +229,7 @@ def hull_crumpled_pieces(bm, wheel_rule=None):
         if low <= ratio <= high:
             continue
         samples = [(f.calc_center_median().copy(), f.normal.copy(), np.mean([l[uv_layer].uv[:] for l in f.loops], axis=0) if uv_layer else None) for f in group]
+        part = max((f[part_layer] for f in group), default=0) if part_layer is not None else 0
         bmesh.ops.delete(bm, geom=group, context="FACES_ONLY")
         flat = bool(extent.min() < HULL_PLATE_FLAT * extent.max())
         boxed = bool((fill < HULL_BOX_FILL or (flat and fill < HULL_PLATE_FILL)) and obb_volume <= HULL_BOX_GROWTH * own_volume and not moving)
@@ -239,6 +241,9 @@ def hull_crumpled_pieces(bm, wheel_rule=None):
         bmesh.ops.delete(bm, geom=[g for g in made["geom_interior"] if isinstance(g, bmesh.types.BMVert)], context="VERTS")
         bmesh.ops.delete(bm, geom=[e for e in {e for v in verts if v.is_valid for e in v.link_edges} if not e.link_faces], context="EDGES")
         _nearest_uv({f for v in verts if v.is_valid for f in v.link_faces}, samples, uv_layer)
+        if part_layer is not None:  # the new faces move with the part the piece belonged to (a wheel's rivets stayed behind)
+            for f in {f for v in verts if v.is_valid for f in v.link_faces}:
+                f[part_layer] = part
         replaced.append({"triangles": len(group), "volume_share": round(float(ratio), 3), "box": boxed, "hull_volume": float(hull_volume), "obb_volume": obb_volume, "own_volume": float(own_volume), "centre": centre_at, "extent": [round(float(x), 4) for x in extent]})
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return {"pieces": len(replaced), "replaced": replaced}

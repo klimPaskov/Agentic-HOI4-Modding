@@ -53,13 +53,36 @@ class TurnedProp(unittest.TestCase):
         self.assertLess(np.ptp(blade[:, 2]), 0.5 * np.ptp(blade[:, 1]))  # flat: thinner than it is wide
         self.assertAlmostEqual(float(np.ptp(shaft[:, 1])), float(np.ptp(shaft[:, 2])), delta=0.01)  # round
 
+    def test_a_round_prop_keeps_its_wide_head_round(self) -> None:
+        # A club's swollen head is wider than FLAT_RATIO times the handle, so without `round_head` it became a flat leaf.
+        with tempfile.TemporaryDirectory() as folder:
+            picture = Path(folder) / "club.png"
+            image = Image.new("RGB", (900, 300), (190, 190, 190))
+            draw = ImageDraw.Draw(image)
+            draw.rectangle((100, 140, 500, 160), fill=(120, 70, 40))
+            draw.ellipse((450, 100, 800, 200), fill=(130, 75, 45))
+            image.save(picture)
+            self.assertTrue(turned_prop.measure(picture).flat.any())
+            profile = turned_prop.measure(picture, round_head=True)
+            self.assertFalse(profile.flat.any())
+            positions = turned_prop.build(profile, 1.6)["positions"]
+        head = positions[positions[:, 0] > 1.2]
+        self.assertAlmostEqual(float(np.ptp(head[:, 1])), float(np.ptp(head[:, 2])), delta=0.01)  # round, not flat
+
+    def test_a_straight_shaft_has_rings_near_any_grip_point(self) -> None:
+        # The grip stage measures the haft from the vertices near the grip (tripo_grip.haft_radius). A straight shaft once kept rings
+        # only at its ends, and the grip stage refused the spear ("too few weapon vertices near the grip point").
+        _, mesh, _, _ = self.build()
+        along = np.unique(np.round(mesh["positions"][:, 0], 6))
+        self.assertLessEqual(float(np.diff(along).max()), 1.1 * turned_prop.MAX_RING_GAP * 3.0)  # within one measured column of the gap
+
     def test_the_size_follows_the_length_and_the_picture(self) -> None:
         _, mesh, points, triangles = self.build()
         positions = mesh["positions"]
         self.assertAlmostEqual(float(np.ptp(positions[:, 0])), 3.0, places=3)
         self.assertAlmostEqual(float(np.ptp(positions[:, 1])), 3.0 * 41 / 711, delta=0.02)  # the head's width
         self.assertEqual(len(points), len(positions))
-        self.assertLess(len(triangles), 600)  # rings only where the outline changes
+        self.assertLess(len(triangles), 1200)  # rings where the outline changes, and along a straight shaft only every MAX_RING_GAP
 
     def test_a_head_on_the_left_and_a_tilted_picture_give_the_same_prop(self) -> None:
         _, plain, _, _ = self.build()

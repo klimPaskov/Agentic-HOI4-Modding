@@ -298,6 +298,36 @@ def load_calibration(group: str = "organic", path: Optional[Path] = None) -> Opt
     return {measure: float(entry["value"]) for measure, entry in measures.items()} if measures else None
 
 
+def _surface_rules(mesh, mesh_path, surface, limits, add) -> None:
+    """UNIT-HOLE, UNIT-WINDING and UNIT-INSIDE-OUT: rules of the rest geometry alone, which no weight or clip stage changes."""
+
+    from lib import pdx_deform
+
+    edges = max(len(pdx_deform.mesh_edges(mesh)), 1)
+    if surface.largest_open_loop > limits["largest_open_loop"] or surface.open_edges / edges > limits["open_edge_share"]:
+        add("UNIT-HOLE", "error", mesh_path, f"{surface.open_edges} open edges ({surface.open_edges / edges:.2%} of all edges) in {len(surface.open_loops)} loops, the largest {surface.largest_open_loop} edges; vanilla units reach {limits['open_edge_share']:.2%} and loops of {limits['largest_open_loop']:.0f}")
+    if surface.winding_flips > limits["winding_flips"]:
+        add("UNIT-WINDING", "error", mesh_path, f"{surface.winding_flips} edges between triangles facing opposite ways; the game culls back faces, so one side shows as a hole")
+    if sum(surface.inside_out_parts) > limits["inside_out_triangles"]:
+        add("UNIT-INSIDE-OUT", "error", mesh_path, f"{len(surface.inside_out_parts)} closed part(s) face inward ({sum(surface.inside_out_parts)} triangles); the game culls their outside")
+
+
+def geometry_errors(mesh_path: Path, unit_type: Optional[dict], limits: Optional[Dict[str, float]] = None) -> List[Finding]:
+    """The rest-geometry errors of a repaired mesh (UNIT-HOLE, UNIT-WINDING, UNIT-INSIDE-OUT), for a run to stop on right after its repair
+    instead of at its final check: the weight fit, the clip stages and the grounding never change the triangles."""
+
+    from lib import pdx_deform
+
+    findings: List[Finding] = []
+    limits = limits or load_calibration((unit_type or {}).get("calibration_group", "organic"))
+    if limits is None:
+        return findings
+    mesh = pdx_deform.load_mesh(mesh_path)
+    _surface_rules(mesh, mesh_path, pdx_deform.surface_report(mesh), limits,
+                   lambda rule, severity, path, message: findings.append(Finding(rule, severity, path.as_posix(), message)))
+    return [finding for finding in findings if finding.severity == "error"]
+
+
 def _check_deformation(mesh_path, folder, stem, stems, add, facts, limits, seated=False, group="organic", weapon_bones=(), vanilla_same=()):
     """The surface, bridge and per-frame deformation rules, against the vanilla limits. A seated rider skips the ground rule."""
 
@@ -315,12 +345,7 @@ def _check_deformation(mesh_path, folder, stem, stems, add, facts, limits, seate
     bridges = pdx_deform.bridge_edges(mesh)
     facts["surface"][mesh_path.name] = {**asdict(surface), "open_loops": surface.open_loops[:10], "bridge_edges": bridges.edges, "bridge_pairs": dict(list(bridges.pairs.items())[:6])}
     edges = max(len(pdx_deform.mesh_edges(mesh)), 1)
-    if surface.largest_open_loop > limits["largest_open_loop"] or surface.open_edges / edges > limits["open_edge_share"]:
-        add("UNIT-HOLE", "error", mesh_path, f"{surface.open_edges} open edges ({surface.open_edges / edges:.2%} of all edges) in {len(surface.open_loops)} loops, the largest {surface.largest_open_loop} edges; vanilla units reach {limits['open_edge_share']:.2%} and loops of {limits['largest_open_loop']:.0f}")
-    if surface.winding_flips > limits["winding_flips"]:
-        add("UNIT-WINDING", "error", mesh_path, f"{surface.winding_flips} edges between triangles facing opposite ways; the game culls back faces, so one side shows as a hole")
-    if sum(surface.inside_out_parts) > limits["inside_out_triangles"]:
-        add("UNIT-INSIDE-OUT", "error", mesh_path, f"{len(surface.inside_out_parts)} closed part(s) face inward ({sum(surface.inside_out_parts)} triangles); the game culls their outside")
+    _surface_rules(mesh, mesh_path, surface, limits, add)
     if bridges.edges > limits["bridge_edges"]:
         pairs = ", ".join(f"{pair} {count}" for pair, count in list(bridges.pairs.items())[:4])
         add("UNIT-BRIDGE", "error", mesh_path, f"{bridges.edges} edges join body parts that move apart ({pairs}); cut the join before rigging or the clips tear it")
@@ -812,13 +837,20 @@ def model_kind_type(kind: str) -> dict:
             "vanilla_clips": (contract.get("rules") or {}).get("vanilla_clips") or {}}
 
 
-def model_kind_findings(folder: Path, kind: str, stem: Optional[str] = None, running_gear: int = 0, size_reference: Optional[str] = None) -> List[Finding]:
+def model_kind_findings(folder: Path, kind: str, stem: Optional[str] = None, running_gear: int = 0, size_reference: Optional[str] = None, detail: int = 0,
+                        moving: Optional[str] = None) -> List[Finding]:
     """The STATIC-* rules of `lib/static_kinds.kind_findings` on each mesh of the folder (`running_gear`: the job's
-    raise of the triangle budget for a tracked vehicle's running gear, `static_kinds.with_running_gear`)."""
+    raise of the triangle budget for a tracked vehicle's running gear, `static_kinds.with_running_gear`, `detail`: the
+    raise for detail, `static_kinds.with_detail`, `moving`: "arm:2" or "arm:2:sling+load", what throws, how many axles it stands on and what rides on the arm,
+    `static_kinds.with_moving_parts`)."""
 
     from lib import static_kinds
 
-    contract = static_kinds.with_running_gear(static_kinds.with_size_reference(static_kinds.kind_contract(kind), size_reference), running_gear)
+    contract = static_kinds.with_running_gear(static_kinds.with_detail(static_kinds.with_size_reference(static_kinds.kind_contract(kind), size_reference), detail), running_gear)
+    if moving:
+        thrower, axles, riders, haul = (moving.split(":") + ["", "", ""])[:4]
+        contract = static_kinds.with_moving_parts(contract, thrower, int(axles or 1), [r for r in riders.split("+") if r],
+                                                    tuple(int(n) for n in haul.split("x")) if haul else (0, 0))
     findings = []
     for mesh_path in sorted(folder.glob("*.mesh")):
         if stem and mesh_path.stem != stem:
@@ -948,7 +980,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--size-reference", metavar="MODEL",
                         help="with --model-kind: the vanilla model the job is sized to (its size.per_model path or file stem), instead of the median")
     parser.add_argument("--running-gear-triangles", type=int, default=0, metavar="N",
-                        help="with --model-kind vehicle: the job's raise of the triangle budget for the running gear (warns STATIC-TRIANGLES-RAISED)")
+                        help="with --model-kind vehicle or plane: the job's raise of the triangle budget for the running gear or a living flyer (warns STATIC-TRIANGLES-RAISED)")
+    parser.add_argument("--detail-triangles", type=int, default=0, metavar="N",
+                        help="with --model-kind artillery, plane or vehicle: the job's raise of the triangle budget for detail (warns STATIC-TRIANGLES-RAISED)")
+    parser.add_argument("--moving-parts", metavar="THROWER:AXLES[:RIDERS[:HAUL]]",
+                        help="with --model-kind artillery: the job names its moving nodes, for example arm:2 (a throwing arm on two axles), arm:2:sling+load (with a sling and a stone), bolt:1:bow (with bow arms and a cord), arm:2:load:1x6 (drawn by one rope of six pieces), bolt:1 or barrel:1")
     parser.add_argument("--mod-root", type=Path, help="also check the mod's registration of the unit, and compare its clips with the mod's other units")
     parser.add_argument("--compare-units", type=Path, help="compare the unit's clips with every unit under this folder (default with --mod-root: <mod-root>/gfx/models/units)")
     parser.add_argument("--reskin-of", action="append", default=[], metavar="UNIT", help="a unit folder or mesh stem this unit reskins; it may share that unit's clips (repeatable)")
@@ -982,7 +1018,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         unit_type = dict(unit_type or {}, fps=args.fps)
     findings, facts = check_files(folder, unit_type, profile, args.stem, weapon_bones=args.weapon_bone)
     if args.model_kind:
-        findings.extend(model_kind_findings(folder, args.model_kind, args.stem, args.running_gear_triangles, args.size_reference))
+        findings.extend(model_kind_findings(folder, args.model_kind, args.stem, args.running_gear_triangles, args.size_reference, args.detail_triangles, args.moving_parts))
     if args.mod_root:
         findings.extend(registration_findings(folder, args.mod_root, unit_type, args.model_kind))
     units_root = args.compare_units or (args.mod_root / "gfx" / "models" / "units" if args.mod_root else None)

@@ -53,19 +53,82 @@ def kind_contract(kind: str, path: Optional[Path] = None) -> dict:
     return kinds[kind]
 
 
+DETAIL_KINDS = ("artillery", "plane", "vehicle")
+
+
+def with_detail(contract: dict, extra: int) -> dict:
+    """The contract with its triangle budget raised by `extra` (a job's `detail_triangles`) for a gun, plane or tank whose
+    source model carries more shape than vanilla's budget holds: a field gun of 10,000 triangles taken to vanilla's 2,669
+    lost the spokes of its wheels and the edge of its trails. Every other rule of the kind stays, a plane's propeller too.
+    STATIC-TRIANGLES-RAISED warns, as for `with_running_gear`."""
+
+    if not extra:
+        return contract
+    if extra < 0 or contract["kind"] not in DETAIL_KINDS:
+        raise ValueError(f"detail_triangles is a positive raise for {', '.join(DETAIL_KINDS)}, not {extra!r} for a {contract['kind']}")
+    budget = contract["triangle_budget"]
+    return {**contract, "triangle_budget": {**budget, "value": budget["value"] + int(extra), "detail": int(extra), "vanilla": budget.get("vanilla", budget["value"])}}
+
+
+def with_moving_parts(contract: dict, thrower: str, axles: int = 1, riders: Sequence[str] = (), haul: Tuple[int, int] = (0, 0)) -> dict:
+    """The towed-gun contract for a machine whose file names its moving nodes (a job's `moving_parts`): `thrower` is what
+    fires it, "barrel" (slides back and runs out, as vanilla's gun), "bolt" (is drawn back slowly and shoots forward) or
+    "arm" (turns about its axle, `static_swing`, checked by STATIC-SWING), and every axle past the first gets a wheel bone
+    of its own. An arm and a bolt burn no powder, so only the tyre dust stays of the gun's particles. `riders` hang on an
+    arm: "sling" (whips out at the release) and "load" (the stone, which leaves it: `static_swing.rider_poses`),
+    "weight" (a hinged counterweight that stays upright: `static_swing.weight_poses`), "bow" on a bolt.
+    `haul` is how many ropes run from a winch to what it draws, and of how many pieces each (`static_swing.haul_poses`)."""
+
+    if contract["kind"] != "artillery":
+        raise ValueError(f"moving_parts belongs to an artillery job, not to a {contract['kind']}")
+    if thrower not in ("barrel", "bolt", "arm"):
+        raise ValueError(f"moving_parts names a barrel, a bolt or an arm, not {thrower!r}")
+    allowed = {"arm": {"sling", "load", "weight"}, "bolt": {"bow"}}.get(thrower, set())
+    if set(riders) - allowed:
+        raise ValueError(f"a sling, a load and a weight ride on an arm, a bow shoots a bolt: {', '.join(riders)} on a {thrower}")
+    first, body = contract["parts"]["wheels"], contract["parts"]["body"]
+    hung, base = {}, contract["parts"]["barrel"]
+    for rider in ("sling", "load"):  # the stone lies in the sling where there is one
+        if rider in riders:
+            hung[rider] = base
+            base = f"arm_{rider}"
+    if "weight" in riders:
+        hung["weight"] = contract["parts"]["barrel"]
+    if "bow" in riders:  # two bow arms in the carriage, half a cord on each
+        hung = {"bow_1": body, "bow_2": body, "cord_1": "arm_bow_1", "cord_2": "arm_bow_2"}
+    extra = [f"{first}_{k}" for k in range(2, axles + 1)]
+    if haul[0]:
+        hung = {**hung, "winch": body, **{f"haul_{r}_{i}": body for r in range(1, haul[0] + 1) for i in range(1, haul[1] + 1)}}
+    out = {**contract, "thrower": thrower,
+           "skeleton": {**contract["skeleton"], "bones": contract["skeleton"]["bones"] + [{"name": b, "parent": body, "head_share": None} for b in extra]
+                        + [{"name": f"arm_{r}", "parent": p, "head_share": None} for r, p in hung.items()]},
+           "parts": {**contract["parts"], **{f"wheels_{k + 2}": b for k, b in enumerate(extra)}, **{r: f"arm_{r}" for r in hung}},
+           "mounts": {**contract["mounts"], **{b: body for b in extra}, **{f"arm_{r}": p for r, p in hung.items()}},
+           "thrown": [f"arm_{r}" for r in hung if r == "load"] + ([contract["parts"]["barrel"]] if "bow" in riders else [])}
+    if thrower != "barrel" and (contract.get("entity") or {}).get("particles"):
+        particles = contract["entity"]["particles"]
+        out["entity"] = {**contract["entity"], "particles": {**particles, "states": {s: [p for p in names if "tyre_tracks" in p] for s, names in particles["states"].items()}}}
+    return out
+
+
 def with_running_gear(contract: dict, extra: int) -> dict:
     """The contract with its triangle budget raised by `extra` for a tracked vehicle's running gear (tracks, bogies and
-    wheels), which a detailed model made in parts cannot fit into vanilla's budget without crumpling. The raise stays
+    wheels), which a detailed model made in parts cannot fit into vanilla's budget without crumpling, or for a living
+    flyer on the plane kind (`creature_triangles`: a dragon or a griffin has wings, claws and a neck that vanilla's
+    2,252 triangles for an aircraft wear away). The raise stays
     visible: STATIC-TRIANGLES-RAISED warns on every check, because the model then has more triangles than any vanilla
     model of its kind and the user decides whether to accept that."""
 
     if not extra:
         return contract
-    if extra < 0 or not (contract.get("rules", {}).get("tracks")):
-        raise ValueError(f"running_gear_triangles is a positive raise for a tracked vehicle kind, not {extra!r} for a {contract['kind']}")
+    if extra < 0 or not (contract.get("rules", {}).get("tracks") or contract["kind"] == "plane"):
+        raise ValueError(f"running_gear_triangles is a positive raise for a tracked vehicle kind (creature_triangles for a plane), "
+                         f"not {extra!r} for a {contract['kind']}")
     raised = dict(contract)
     raised["triangle_budget"] = {**contract["triangle_budget"], "value": contract["triangle_budget"]["value"] + int(extra),
                                  "running_gear": int(extra), "vanilla": contract["triangle_budget"]["value"]}
+    if contract["kind"] == "plane":
+        raised["rules"] = {**contract["rules"], "propeller": None}
     return raised
 
 
@@ -310,12 +373,17 @@ def _slice_widths(points: np.ndarray, along: int, across: int, edges: np.ndarray
     return widths
 
 
+SHIP_TIP_SHARE = 0.04  # of the hull's length at either end: where the bow is told from the stern
+
+
 def facing_quarter_turns(points: np.ndarray, kind: str, rule: Optional[dict] = None) -> int:
     """How many quarter turns about z (counter-clockwise seen from above) put the model's front toward -y.
 
     - vehicle: the long horizontal axis is the hull; the front is the end the turret (`turret_cut` with `rule`, the
       contract's turret rule) reaches further past its own middle: the barrel.
-    - ship: the long horizontal axis is the hull; the bow is the end whose last 15 % is narrower (stern wider).
+    - ship: the long horizontal axis is the hull; the bow is the end whose last 4 % is narrower (a
+      stern is cut square). Over a longer stretch a bow gun or a stern mast decides instead: the last 15 % by width times
+      height turned 6 of 29 vanilla ships round, this turns 2.
     - plane: the long horizontal axis is the wingspan, so the fuselage runs across it; the nose is the end
       nearer the wing (the slab of greatest span), as on every single-engine fighter.
     - artillery: the long horizontal axis runs from the muzzle to the trail; the front is the end whose last 15 %
@@ -342,10 +410,10 @@ def facing_quarter_turns(points: np.ndarray, kind: str, rule: Optional[dict] = N
         middle = float(np.median(top[:, along]))
         front_is_low = (middle - top[:, along].min()) > (top[:, along].max() - middle)
     elif kind == "ship":
-        length = np.ptp(points[:, along])
-        low_end = points[points[:, along] < points[:, along].min() + 0.15 * length]
-        high_end = points[points[:, along] > points[:, along].max() - 0.15 * length]
-        front_is_low = _extent(low_end, across) * _extent(low_end, 2) < _extent(high_end, across) * _extent(high_end, 2)
+        low, high = float(points[:, along].min()), float(points[:, along].max())
+        tip = SHIP_TIP_SHARE * (high - low)
+        low_width, high_width = _slice_widths(points, along, across, np.array([low, low + tip, high - tip, high + 1e-9]))[[0, 2]]
+        front_is_low = low_width < high_width
     else:
         edges = np.linspace(points[:, along].min(), points[:, along].max(), 41)
         widths = _slice_widths(points, along, across, edges)
@@ -711,6 +779,8 @@ def try_propeller_cut(points: np.ndarray, rule: dict) -> Optional[dict]:
     jet or a glazed nose has none. Vanilla's planes have no propeller part at all (their only bone is `root`), so such a plane stays
     one rigid body, and the propeller bone the contract asks for sits at the nose with no vertices."""
 
+    if not rule:  # a living flyer (`with_running_gear` on the plane kind): its head is no blade disc
+        return None
     try:
         return propeller_cut(points, rule)
     except ValueError:
@@ -856,6 +926,83 @@ def gun_wheels(points: np.ndarray, triangles: np.ndarray, rule: dict) -> List[di
         on_side = [w for w in found if np.sign(w["centre"][0] - middle) == side]
         if on_side:
             wheels.append(max(on_side, key=lambda w: w["radius"]))
+    return wheels if len(wheels) == 2 else fused_gun_wheels(points, triangles) or wheels
+
+
+FUSED_SLAB_SHARE = 0.15  # of the half-width: the outer slab a fused wheel's outline is read from
+FUSED_RIM = (0.86, 1.04)  # the tyre lies between these shares of the radius
+FUSED_GAP = 0.05  # of the radius: how far a wheel cut off one skin stands clear of the carriage
+FUSED_PRESS = 0.12  # of the radius: a carriage part reaching no further than this into the drum is pressed back to the cut
+FUSED_SECTORS = 11  # of twelve round the axle: how many the outer slab's tyre must reach
+
+
+def _sectors(points: np.ndarray, centre: np.ndarray, radius: float) -> int:
+    """How many of the twelve sectors round the axle (side view) hold a point on the tyre."""
+
+    offset = points[:, 1:] - centre[1:]
+    radial = np.linalg.norm(offset, axis=1)
+    rim = offset[(radial > FUSED_RIM[0] * radius) & (radial < FUSED_RIM[1] * radius)]
+    return len(set(((np.arctan2(rim[:, 1], rim[:, 0]) + np.pi) / (2 * np.pi) * 12).astype(int) % 12))
+
+
+def _pieces(count: int, triangles: np.ndarray) -> np.ndarray:
+    """Per vertex the number of its index-connected piece."""
+
+    label = np.arange(count)
+    while True:
+        low = label[triangles].min(axis=1)
+        new = label.copy()
+        for k in range(3):
+            np.minimum.at(new, triangles[:, k], low)
+        new = new[new]
+        if (new == label).all():
+            return np.unique(label, return_inverse=True)[1]
+        label = new
+
+
+def fused_gun_wheels(points: np.ndarray, triangles: np.ndarray) -> List[dict]:
+    """The two road wheels of a gun made as one closed skin (an HD model), or an empty list. On each outer side the slab's
+    pieces along the gun are tried as a circle standing on the ground (a trail's spade or a shield can reach as far out).
+    The tyre's depth is how far its free top reaches in. The wheel is every vertex inside that drum, so its faces come off
+    along the tyre's inner edge, where the axle and the carriage meet it."""
+
+    points = np.asarray(points, dtype=float)
+    low, high = points.min(axis=0), points.max(axis=0)
+    middle, half, floor, run = (low[0] + high[0]) / 2, (high[0] - low[0]) / 2, low[2], high[1] - low[1]
+    wheels = []
+    for side in (1.0, -1.0):
+        out = side * (points[:, 0] - middle)
+        slab = points[out > half * (1 - FUSED_SLAB_SHARE)]
+        along = np.sort(slab[:, 1])
+        cuts = [-np.inf, *((along[1:] + along[:-1]) / 2)[np.diff(along) > 0.02 * run], np.inf]
+        best = None
+        for start, stop in zip(cuts, cuts[1:]):
+            piece = slab[(slab[:, 1] > start) & (slab[:, 1] <= stop)]
+            if len(piece) < 24 or np.ptp(piece[:, 1]) < 0.08 * run:
+                continue
+            radius = float(np.ptp(piece[:, 1]) / 2)
+            centre = np.array([0.0, piece[:, 1].min() + radius, floor + radius])
+            reached = _sectors(piece, centre, radius)
+            if reached >= FUSED_SECTORS and (best is None or reached > best[0]):
+                best = (reached, centre, radius)
+        if best is None:
+            return []
+        _reached, centre, radius = best
+        radial = np.linalg.norm(points[:, 1:] - centre[1:], axis=1)
+        top = out[(radial > FUSED_RIM[0] * radius) & (radial < FUSED_RIM[1] * radius) & (points[:, 2] > centre[2] + 0.3 * radius) & (out > 0.35 * half)]
+        depths = np.sort(top)[::-1]
+        breaks = np.nonzero((-np.diff(depths) > 0.08 * half) & (depths[:-1] < half * 0.96))[0]  # a tyre of two bare rings has a gap in itself
+        inner = float(depths[breaks[0]]) if len(breaks) else float(np.percentile(top, 4))
+        mask = (radial < FUSED_RIM[1] * radius) & (out >= inner - 2e-3 * run)
+        # once the wheel is cut off (static_model_blender) it is a piece of its own: then only that piece, not the axle's cap beside it
+        faces = np.asarray(triangles, dtype=np.int64)
+        label = _pieces(len(points), faces)
+        outside = np.zeros(label.max() + 1, dtype=bool)
+        outside[label[~mask]] = True
+        whole = mask & ~outside[label]
+        vertices = np.nonzero(whole if whole.sum() >= 0.5 * mask.sum() else mask)[0]
+        centre[0] = middle + side * (inner + half) / 2
+        wheels.append({"centre": centre, "radius": radius, "vertices": vertices, "inner": middle + side * inner, "fused": True})
     return wheels
 
 
@@ -1492,6 +1639,7 @@ def _surface_points(points: np.ndarray, triangles: np.ndarray, per_triangle: int
 ROPE_WIDTH = 0.005    # a face no wider than this is part of a thin strand (a rope tube)
 STRAND_SPAN = 0.08    # a strand with a smaller box diagonal is a fitting, not a rope
 LOOSE_OUTSIDE = 0.04  # a strand that swings this far outside the outline of everything else
+LOOSE_TOUCH = 0.006   # a small fitting this near to a piece that is kept hangs on it
 LOOSE_BOW = 0.01      # and bends this far off its own straight axis holds nothing: a loose loop
 WEB_LENGTH = 0.25     # a face of a rope at least this long
 WEB_WIDTH = 5.0       # and this many times wider than the rope's other faces
@@ -1572,7 +1720,8 @@ def rigging_defects(points: np.ndarray, triangles: np.ndarray) -> Tuple[List[int
     The points are z-up.
 
     The ship's outline is the convex outline of everything but its strands and any small fitting that floats wholly outside
-    the box of the larger pieces (hull, spars, sails): that fitting is cut too, with the loops. A loose loop is a strand of thin faces that swings out past the
+    the box of the larger pieces (hull, spars, sails): that fitting is cut too, with the loops,
+    unless it touches a piece that stays (an oar's blade on its shaft). A loose loop is a strand of thin faces that swings out past the
     outline and is bent: rigging that holds something runs within that outline (stays, shrouds, taut sheets) or straight to its end
     (a bowsprit stay, a yard). A slack bight is a loose loop too, inside the outline or out: a single rope (no side
     branch) that leaves the line between its own ends in a deep curve, hangs below it, and bows through free air. A web is one very long, much wider face stretched between a rope's strands in free air (a
@@ -1625,6 +1774,23 @@ def rigging_defects(points: np.ndarray, triangles: np.ndarray) -> Tuple[List[int
             own = points[np.unique(triangles[faces])]
             if len(faces) and bool(np.any(np.all(own < low, axis=0) | np.all(own > high, axis=0))):
                 floating[faces] = True
+        # what touches a kept piece hangs on it, piece by piece out from the hull: an oar's blade on its shaft
+        waiting = [int(k) for k in np.unique(pieces[floating])]
+        spacing = LOOSE_TOUCH * size
+        kept = _grid_points(points, triangles[~floating], spacing) if waiting else np.zeros((0, 3))
+        while waiting and len(kept):
+            held = []
+            for k in waiting:
+                own = _grid_points(points, triangles[pieces == k], spacing)
+                near = kept[np.all((kept >= own.min(axis=0) - spacing) & (kept <= own.max(axis=0) + spacing), axis=1)]
+                if len(near) and any(float(np.min(np.linalg.norm(near - q, axis=1))) <= spacing for q in own):
+                    held.append((k, own))
+            if not held:
+                break
+            for k, own in held:
+                floating[pieces == k] = False
+                waiting.remove(k)
+            kept = np.vstack([own for _k, own in held])
     loops.extend(np.flatnonzero(floating).tolist())
     rest = points[np.unique(triangles[~in_strand & ~floating])]
     if strands and len(rest):
@@ -2092,6 +2258,10 @@ def conform_particles(entity: str, majority: Dict[str, List[str]]) -> Tuple[str,
                 done.add(particle)
                 changes.append(f"{state}: + {particle}")
             changes.append(f"{state}: - {fired.group(1)}")
+            sound = re.search(r"sound\s*=\s*\{[^{}]*\}", line)
+            if sound and not missing:  # the particle goes, the shot is still heard (a throwing arm has no powder smoke)
+                time = re.search(r"time\s*=\s*[\d.]+", line)
+                out.append(f"\t\tevent = {{ {time.group(0) if time else 'time = 0'} {sound.group(0)} }}")
         else:
             out.append(line)
         if state is not None:
@@ -2221,8 +2391,12 @@ def kind_findings(mesh_path: Path, contract: dict, anims: Sequence[Path] = ()) -
     if contract["triangle_budget"].get("running_gear"):
         vanilla = contract["triangle_budget"]["vanilla"]
         findings.append(("STATIC-TRIANGLES-RAISED", "warning",
-                         f"{triangles} triangles against a budget raised by {contract['triangle_budget']['running_gear']} for the running gear; "
+                         f"{triangles} triangles against a budget raised by {contract['triangle_budget']['running_gear']} for the {'creature' if kind == 'plane' else 'running gear'}; "
                          f"the most detailed vanilla {kind} has {vanilla}. Ask the user before shipping a model over vanilla's budget"))
+    elif contract["triangle_budget"].get("detail"):
+        findings.append(("STATIC-TRIANGLES-RAISED", "warning",
+                         f"{triangles} triangles against a budget raised by {contract['triangle_budget']['detail']} for detail; the most detailed vanilla {kind} has "
+                         f"{contract['triangle_budget']['vanilla']}. Fine for a unit a few divisions use, too much for one that fills the map"))
     findings += _structure(summary, contract)
     findings += _surface_findings(mesh_path, mesh, visible, kind)
     if contract.get("rigid") and mesh.skinned:
@@ -2425,7 +2599,7 @@ def _part_gaps(mesh, visible, anims: Sequence[Path], contract: dict, measure: fl
         matrices = pdx_deform.skinning_matrices(skinnable, anim)
         worst = (0.0, "", 0)
         for part, base in mounts.items():
-            if part not in index or base not in index:
+            if part not in index or base not in index or part in contract.get("thrown", ()):  # (a stone leaves its cup)
                 continue
             a = visible & (dominant == index[part])
             b = visible & (dominant == index[base])
@@ -2703,12 +2877,16 @@ def _part_clips(mesh, visible, anims: Sequence[Path], contract: dict) -> List[Tu
             worst = (0, 0)
             rest = np.asarray(mesh.positions, float)
             modelled = part_crossing_masks(rest, moving_triangles, rest, base_triangles)
-            if gun and part == parts.get("barrel"):
+            if gun and part == parts.get("barrel") and contract.get("thrower") != "arm":
                 # a towed gun's barrel recoils along its own axis into its cradle, as vanilla's does
                 centre, axis, _length = barrel_axis(rest[np.unique(moving_triangles)])
                 slide = max(barrel_slide(matrices, index[part], index[body], centre, axis), 0.0)
                 seam = recoil_seam_masks(rest, moving_triangles, base_triangles, slide)
-            elif gun and part == parts.get("wheels"):
+            elif gun and part == parts.get("barrel") and contract.get("thrower") == "arm":
+                seam = arm_seam_masks(rest, moving_triangles, base_triangles, _bone_head(mesh, index[part]))
+            elif part in (parts.get("bow_1"), parts.get("bow_2")):
+                seam = bow_seam_masks(rest, moving_triangles, base_triangles, _bone_head(mesh, index[part]))  # it turns in its spring
+            elif gun and part in wheel_bones(parts) + [parts.get("winch")]:
                 seam = hub_seam_masks(rest, moving_triangles, base_triangles)  # a wheel turns on its axle
             else:
                 seam = mount_seam_masks(rest, moving_triangles, base_triangles)
@@ -2773,11 +2951,12 @@ def recoil_seam_masks(rest: np.ndarray, moving_triangles: np.ndarray, base_trian
     breech, radius = float(along.min()), float(np.percentile(radial, 99))
     margin = RECOIL_SEAM_MARGIN * length
     middle = lambda edges: (rest[edges[:, 0]] + rest[edges[:, 1]]) / 2 if len(edges) else np.zeros((0, 3))
-    m, b = middle(moving_edges), middle(base_edges)
-    m_along = (m - centre) @ axis
+    b = middle(base_edges)
     b_along = (b - centre) @ axis
     b_radial = np.linalg.norm(b - centre - np.outer(b_along, axis), axis=1)
-    return (m_along <= breech + slide + margin,
+    # (a barrel edge counts from its end nearer the breech: an HD barrel's edges run up to a third of its length)
+    m_low = np.minimum((rest[moving_edges[:, 0]] - centre) @ axis, (rest[moving_edges[:, 1]] - centre) @ axis)
+    return (m_low <= breech + slide + margin,
             (b_along >= breech - slide - margin) & (b_along <= breech + margin) & (b_radial <= BARREL_REACH * radius + margin))
 
 
@@ -2785,6 +2964,50 @@ def _near_hub(points: np.ndarray, hub: np.ndarray, across: Tuple[float, float], 
     """Which points lie within the wheel's width (`across`, PDX x) and within `reach` of its axle (seen from the side)."""
 
     return (points[:, 0] >= across[0]) & (points[:, 0] <= across[1]) & (np.linalg.norm(points[:, 1:] - hub[1:], axis=1) <= reach)
+
+
+def wheel_bones(parts: Dict[str, str]) -> List[str]:
+    """The wheel bones of a towed gun's contract, one per axle (`with_moving_parts` adds the ones past the first)."""
+
+    return [bone for part, bone in parts.items() if part == "wheels" or part.startswith("wheels_")]
+
+
+def _bone_head(mesh, bone: int) -> np.ndarray:
+    """Where a bone rests, from its inverse bind matrix."""
+
+    return np.linalg.inv(np.asarray(mesh.inverse_bind[bone], dtype=float))[:3, 3]
+
+
+ARM_SEAT = 0.12  # of a throwing arm's reach from its axle: the axle, its bearings and the rope round it (kit rule)
+
+
+def arm_seam_masks(rest: np.ndarray, arm_triangles: np.ndarray, base_triangles: np.ndarray, pivot: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Per edge of each part (in `_edges_of` order), whether it lies at a throwing arm's axle: within `ARM_SEAT` of the
+    arm's reach of the pivot, seen from the side. The arm turns there inside its bearings."""
+
+    arm_edges, base_edges = _edges_of(arm_triangles), _edges_of(base_triangles)
+    used = np.unique(np.asarray(arm_triangles).reshape(-1))
+    if not len(used):
+        return np.zeros(len(arm_edges), dtype=bool), np.zeros(len(base_edges), dtype=bool)
+    reach = ARM_SEAT * float(np.linalg.norm(rest[used][:, 1:] - pivot[1:], axis=1).max())
+    near = lambda edges: np.linalg.norm(((rest[edges[:, 0]] + rest[edges[:, 1]]) / 2 - pivot)[:, 1:], axis=1) <= reach if len(edges) else np.zeros(0, dtype=bool)
+    return near(arm_edges), near(base_edges)
+
+
+BOW_SEAT = 0.17  # of a bow arm's reach from where it turns: the skein of rope its root runs through (kit rule)
+
+
+def bow_seam_masks(rest: np.ndarray, arm_triangles: np.ndarray, base_triangles: np.ndarray, pivot: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Per edge of each part (in `_edges_of` order), whether it lies in a bow arm's spring: its middle within `BOW_SEAT` of the
+    arm's reach of the pivot. The arm turns a few degrees inside the twisted rope."""
+
+    arm_edges, base_edges = _edges_of(arm_triangles), _edges_of(base_triangles)
+    used = np.unique(np.asarray(arm_triangles).reshape(-1))
+    if not len(used):
+        return np.zeros(len(arm_edges), dtype=bool), np.zeros(len(base_edges), dtype=bool)
+    reach = BOW_SEAT * float(np.linalg.norm(rest[used] - pivot, axis=1).max())
+    near = lambda edges: np.linalg.norm((rest[edges[:, 0]] + rest[edges[:, 1]]) / 2 - pivot, axis=1) <= reach if len(edges) else np.zeros(0, dtype=bool)
+    return near(arm_edges), near(base_edges)
 
 
 def hub_seam_masks(rest: np.ndarray, wheel_triangles: np.ndarray, base_triangles: np.ndarray, share: float = HUB_SHARE) -> Tuple[np.ndarray, np.ndarray]:
@@ -2835,6 +3058,36 @@ def _wheel_turn_findings(skinnable, roles: Dict[str, Path], body: int, wheel: in
     travel = turned * float(np.mean(radii))
     if travel < least:
         return [("STATIC-WHEELS", "error", f"{roles['move'].name}: the wheels' rims travel {travel:.3f} ({math.degrees(turned):.0f} degrees); a towed gun's move turns its wheels at least {least:.3f} at the rim (half of vanilla's)")]
+    return []
+
+
+def _swing_findings(skinnable, roles: Dict[str, Path], body: int, arm: int) -> List[Tuple[str, str, str]]:
+    """STATIC-SWING for the attack: the arm's turn about the axle (PDX x) against the body, by `static_swing`'s rule."""
+
+    from lib import pdx_deform, static_swing
+
+    if "attack" not in roles:
+        return [("STATIC-SWING", "error", "no attack clip; a throwing arm swings in its attack")]
+    matrices = pdx_deform.skinning_matrices(skinnable, pdx_deform.load_anim(roles["attack"]))
+    relative = [np.linalg.inv(m[body]) @ m[arm] for m in matrices]
+    angles = np.degrees(np.unwrap([math.atan2(r[2, 1], r[1, 1]) for r in relative]))
+    angles = angles - angles[0]
+    return static_swing.swing_findings(angles if abs(angles.max()) >= abs(angles.min()) else -angles)
+
+
+def _shot_findings(skinnable, roles: Dict[str, Path], body: int, bolt: int, points: np.ndarray, measure: float) -> List[Tuple[str, str, str]]:
+    """STATIC-SHOT for the attack of a bolt thrower with a bow: the bolt leaves forward along its own line by at least its
+    length, is never pulled back behind where it lies, and lies on the rail again at the end."""
+
+    from lib import pdx_deform
+
+    if "attack" not in roles:
+        return [("STATIC-SHOT", "error", "no attack clip; a bolt thrower shoots in its attack")]
+    matrices = pdx_deform.skinning_matrices(skinnable, pdx_deform.load_anim(roles["attack"]))
+    centre, axis, length = barrel_axis(points)
+    back = barrel_recoil(matrices, bolt, body, centre, axis)
+    if -min(back) < length or max(back) > 0.02 * length or abs(back[-1]) > 0.02 * length:
+        return [("STATIC-SHOT", "error", f"{roles['attack'].name}: the bolt goes {-min(back):.3f} forward and {max(back):.3f} back and ends {back[-1]:.3f} off its rest; it flies at least its length ({length:.3f}) and lies on the rail again")]
     return []
 
 
@@ -2894,7 +3147,18 @@ def _gun_findings(mesh, visible, anims: Sequence[Path], contract: dict, measure:
     turn_rule, recoil_rule = rules.get("wheel_turn"), rules["recoil"]
     if wheels_ok and turn_rule:
         findings += _wheel_turn_findings(skinnable, roles, index[body], index[wheel_bone], [rest[s] for s in sides], float(turn_rule["min_rim_share"]) * measure)
-    if barrel.sum() >= 3 and barrel_bone in index:
+        for bone in wheel_bones(parts)[1:]:  # a machine on two or more axles turns them all
+            own = visible & (dominant == index[bone]) if bone in index else np.zeros(len(rest), dtype=bool)
+            both = [rest[own & (rest[:, 0] >= middle_x)], rest[own & (rest[:, 0] < middle_x)]]
+            if any(len(s) < 3 for s in both):
+                findings.append(("STATIC-WHEELS", "error", f"the {bone} bone carries no wheel on one side; the job names this axle's wheels in moving_parts"))
+            else:
+                findings += _wheel_turn_findings(skinnable, roles, index[body], index[bone], both, float(turn_rule["min_rim_share"]) * measure)
+    if barrel.sum() >= 3 and barrel_bone in index and contract.get("thrower") == "arm":
+        findings += _swing_findings(skinnable, roles, index[body], index[barrel_bone])
+    elif barrel.sum() >= 3 and barrel_bone in index and barrel_bone in contract.get("thrown", ()):
+        findings += _shot_findings(skinnable, roles, index[body], index[barrel_bone], rest[barrel], measure)
+    elif barrel.sum() >= 3 and barrel_bone in index:
         findings += _recoil_findings(skinnable, roles, index[body], index[barrel_bone], rest[barrel], recoil_rule, measure)
     return findings
 
@@ -3103,6 +3367,8 @@ def plan(points: np.ndarray, triangles: np.ndarray, contract: dict, front: Optio
         out["barrel_cut"] = barrel_cut(placed, out["turret_cut"]["cut_z"], contract["rules"]["barrel"])
     elif kind == "plane":
         out["propeller_cut"] = try_propeller_cut(placed, contract["rules"]["propeller"])
+    elif kind == "artillery" and contract.get("thrower"):
+        out["moving_parts"] = contract["thrower"]  # the file names them, so nothing is looked for
     elif kind == "artillery":
         out["barrel"] = gun_barrel(placed, contract["rules"]["barrel"])
         vertices = rotate_quarter_turns(np.asarray(points, dtype=float), turns) * scale + offset

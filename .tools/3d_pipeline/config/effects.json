@@ -169,6 +169,17 @@
    ],
    "scale": 0.15
   },
+"blade_glow": {
+   "from": "lamp_red_particle",
+   "standin": "spell",
+   "duration_s": "loop",
+   "colour": [
+    80,
+    160,
+    255
+   ],
+   "scale": 0.45
+  },
   "spell_swirl": {
    "from": "flamethrower_particle",
    "standin": "spell",
@@ -689,6 +700,32 @@
     }
    ],
    "vanilla": "vanilla's map lamp (lamp_red_particle, one pulsing glow kept at its locator, local_space on), recoloured purple and small, kept looping, as vanilla's infantry keeps cigarette smoke at its head locator in idle"
+  },
+  "blade_glow": {
+   "label": "a held blade that glows by its own nature (a light kept at the blade's bone in every state but death)",
+   "needs": [
+    "magic"
+   ],
+   "slots": [
+    {
+     "locator": "glow_blade",
+     "spot": "bone_centre",
+     "bone": "Weapon",
+     "roles": [
+      "idle",
+      "move",
+      "attack",
+      "defend",
+      "retreat",
+      "support_attack"
+     ],
+     "frame": "start",
+     "particles": [
+      "blade_glow"
+     ]
+    }
+   ],
+   "vanilla": "vanilla's map lamp (lamp_red_particle), recoloured and small, kept looping at the centre of the cut-out weapon's own part (the `Weapon` bone of the split route), as eye_glow keeps it at the eyes"
   },
   "spell_cast": {
    "label": "a spell: a coloured swirl with dark wisps from the raised casting hand at the attack (purple by default, the job sets the colour)",
