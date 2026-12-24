@@ -344,7 +344,9 @@ def swap_problems(root: Path, ledger: Dict[str, Any]) -> List[str]:
 		return []
 	text = read(root / AUDITS / "identity.md")
 	own = {match.lower() for match in re.findall(r"^\s*-\s*(\w+):\s*own\b", text, re.MULTILINE | re.IGNORECASE)}
-	missing = [piece for piece in SWAP_PIECES if piece not in own]
+	taken = {piece.lower() for piece, words in re.findall(r"^\s*-\s*(\w+):\s*accepted\b[^\"\n]*\"([^\"\n]+)\"", text, re.MULTILINE | re.IGNORECASE)
+		if said_by_user(root, words)}  # the user looked at it and keeps it, which no judge overrules
+	missing = [piece for piece in SWAP_PIECES if piece not in own | taken]
 	if not missing and re.search(r"^\s*Judge:\s*\S", text, re.MULTILINE) and re.search(r"^\s*Verdict:\s*pass\b", text, re.MULTILINE | re.IGNORECASE):
 		return []
 	return [f"{(AUDITS / 'identity.md').as_posix()}: the swap test has not passed" + (f" for {', '.join(missing)}" if missing else "")
