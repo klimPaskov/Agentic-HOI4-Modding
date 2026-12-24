@@ -27201,6 +27201,47 @@
       ]
     },
     {
+      "id": "runtime.grok.script_extender_skill",
+      "display_name": "Grok Build copy of the Script Extender skill",
+      "description": "Install the Codex copy only when the matching optional workflow is selected.",
+      "category": "environment",
+      "coding_environment": "grok_build",
+      "optional": true,
+      "platforms": [
+        "windows"
+      ],
+      "source": {
+        "kind": "tree",
+        "path": ".claude/skills",
+        "include": [
+          "hoi4-script-extender/**"
+        ],
+        "exclude": [
+          "**/.DS_Store"
+        ]
+      },
+      "destination": {
+        "path": ".grok/skills/",
+        "ownership": "managed",
+        "outside_project": false
+      },
+      "dependencies": [
+        "runtime.grok.skills",
+        "workflow.script_extender"
+      ],
+      "conflicts": [
+        "existing Grok Build copy of the script extender skill"
+      ],
+      "conflict_policy": "replace_if_unmodified",
+      "validation": [],
+      "update": {
+        "strategy": "replace_if_unmodified",
+        "remove_obsolete": true,
+        "preserve_local_additions": true
+      },
+      "expected_files": []
+    },
+    {
       "id": "runtime.grok.live_tools_skill",
       "display_name": "Grok Build copy of the live-playtest skill",
       "description": "Install the Codex copy only when the matching optional workflow is selected.",
@@ -32759,6 +32800,47 @@
       ]
     },
     {
+      "id": "runtime.kiro.script_extender_skill",
+      "display_name": "Kiro copy of the Script Extender skill",
+      "description": "Install the Codex copy only when the matching optional workflow is selected.",
+      "category": "environment",
+      "coding_environment": "kiro",
+      "optional": true,
+      "platforms": [
+        "windows"
+      ],
+      "source": {
+        "kind": "tree",
+        "path": ".claude/skills",
+        "include": [
+          "hoi4-script-extender/**"
+        ],
+        "exclude": [
+          "**/.DS_Store"
+        ]
+      },
+      "destination": {
+        "path": ".kiro/skills/",
+        "ownership": "managed",
+        "outside_project": false
+      },
+      "dependencies": [
+        "runtime.kiro.skills",
+        "workflow.script_extender"
+      ],
+      "conflicts": [
+        "existing Kiro copy of the script extender skill"
+      ],
+      "conflict_policy": "replace_if_unmodified",
+      "validation": [],
+      "update": {
+        "strategy": "replace_if_unmodified",
+        "remove_obsolete": true,
+        "preserve_local_additions": true
+      },
+      "expected_files": []
+    },
+    {
       "id": "runtime.kiro.live_tools_skill",
       "display_name": "Kiro copy of the live-playtest skill",
       "description": "Install the Codex copy only when the matching optional workflow is selected.",
@@ -38315,6 +38397,47 @@
           "size": 4633
         }
       ]
+    },
+    {
+      "id": "runtime.qwen.script_extender_skill",
+      "display_name": "Qwen Code copy of the Script Extender skill",
+      "description": "Install the Codex copy only when the matching optional workflow is selected.",
+      "category": "environment",
+      "coding_environment": "qwen_code",
+      "optional": true,
+      "platforms": [
+        "windows"
+      ],
+      "source": {
+        "kind": "tree",
+        "path": ".claude/skills",
+        "include": [
+          "hoi4-script-extender/**"
+        ],
+        "exclude": [
+          "**/.DS_Store"
+        ]
+      },
+      "destination": {
+        "path": ".qwen/skills/",
+        "ownership": "managed",
+        "outside_project": false
+      },
+      "dependencies": [
+        "runtime.qwen.skills",
+        "workflow.script_extender"
+      ],
+      "conflicts": [
+        "existing Qwen Code copy of the script extender skill"
+      ],
+      "conflict_policy": "replace_if_unmodified",
+      "validation": [],
+      "update": {
+        "strategy": "replace_if_unmodified",
+        "remove_obsolete": true,
+        "preserve_local_additions": true
+      },
+      "expected_files": []
     },
     {
       "id": "runtime.qwen.live_tools_skill",
