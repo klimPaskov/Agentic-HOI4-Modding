@@ -76,6 +76,14 @@ class StartRulesTest(unittest.TestCase):
 		self.write("common/units/equipment/KSM_new.txt", "equipments = {\n\tKSM_a = { is_archetype = yes }\n\tKSM_b = { archetype = KSM_a }\n}\n")
 		self.assertEqual(rules(), [], "an own archetype in the same file")
 
+	def test_the_army_and_its_names_are_written_as_the_game_reads_them(self) -> None:
+		self.write("history/countries/KSM - Kessmark.txt", 'if = {\n\tlimit = { has_dlc = "Man the Guns" }\n\toob = "KSM_1936"\n}\nelse = {\n\tset_oob = "KSM_old"\n}\n'
+			'1939.1.1 = {\n\toob = "KSM_1939"\n}\n')
+		self.assertEqual(self.found(), [("LOAD-OOB-IN-IF", 3)], "a date block may hold it")
+		self.write("history/countries/KSM - Kessmark.txt", 'oob = "KSM_1936"\n')
+		self.write("common/units/names_divisions/k.txt", 'KSM_INF = {\n\tname = "Levy"\n\tunordered = { "Bresal\'s Men" }\n\tordered = { 1 = { "%dst Levy" } }\n}\n')
+		self.assertEqual(self.found(), [("LOAD-NAME-LIST", 3)])
+
 	def test_a_constant_in_a_field_that_takes_numbers_only(self) -> None:
 		self.write("common/decisions/a.txt", "a = {\n\tb = {\n\t\ttimeout_effect = { 9 = { damage_building = {\n\t\t\ttype = infrastructure\n"
 			"\t\t\tdamage = constant:ksm.harm\n\t\t} } }\n\t\tcomplete_effect = { army_experience = constant:ksm.xp }\n\t}\n}\n")

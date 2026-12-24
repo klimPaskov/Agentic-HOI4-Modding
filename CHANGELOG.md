@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Two new load rules, found by starting an agent-built country in the game: `LOAD-OOB-IN-IF` (`oob` inside an `if` of a history file, so the country has no army) and `LOAD-NAME-LIST` (an `unordered` list of division names, which the game cannot read).
 - The swap test asks for one repair of a picture. After that the user decides and their answer counts (`- leader: accepted "<their words>"`). Before, a strict judge could send a flag and a portrait through three rounds while the user waited.
 - In a live build a helper makes new land in the background. The building chat is refused that call, because it could neither build nor answer for the minutes it takes. Two guides disagreed on this, and now say the same.
 - While helpers work, the building chat hears by name which features of the plan nobody builds yet although their groundwork is there. Before, a feature counted as possible only when everything before it was accepted, so a live build stood still for up to half an hour.
