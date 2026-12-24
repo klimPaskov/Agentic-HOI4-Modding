@@ -12,13 +12,17 @@ An optional `in` line tells the extender where to start searching. Use `before` 
 
 ```
 file interface/alerts.gui
-in name = "alert_entry"
+in name = "global_alerticon_window"
 find
 	spriteType = "GFX_global_alert_icons"
 replace
 	spriteType = "GFX_my_alerts"
 end
 ```
+
+`in` and `find` compare whole lines, not parts of a line. Spaces do not matter, a comment on the same line does. `in` lines count for one piece only.
+
+**One wrong line leaves out the whole insertion file.** The log then says `insertions: left out, <file> line <n>: <reason>`. Write no comment behind a command, and never mix `in` and `of` before one piece.
 
 ## Changing a window by the name of an element
 
@@ -43,7 +47,7 @@ end
 
 | Line | What it does | When the element is not there |
 |---|---|---|
-| `of name` | Names the element. Several lines lead from an element to one inside it. A part without a name, such as `background = { ... }`, is the last step by its key | |
+| `of name` | Names the element for the ONE `set`, `move` or `add` that follows. Repeat all `of` lines before the next one, also for the same element. Several lines lead from an element to one inside it. A part without a name, such as `background = { ... }`, is the last step by its key | |
 | `set key = value` | Gives it a value, new or changed | nothing to change, not missing |
 | `move x y` | Moves it from where it is now | nothing to change, not missing |
 | `add` to `end` | Puts new elements inside. An identical group of named elements goes in once. If some names are taken or a definition differs, the group counts as missing | counts as missing |
@@ -61,6 +65,6 @@ end
 
 Beside another mod a piece may find no place. The mod stays on, and it can say so.
 
-1. Write `part my_window` before the pieces that belong together.
-2. Ship `common/scripted_triggers/hse_missing_my_window.txt` with `hse_missing_my_window = { hidden_trigger = { always = no } }`.
-3. When a piece of that part is lost, the trigger says yes. Show one short event at the start of a campaign that names the part in plain words.
+1. Write `part vrn_window` before the pieces that belong together, in lower case and with your mod's prefix, because all mods share these names. It holds for every piece after it until the next `part` line.
+2. Ship `common/scripted_triggers/hse_missing_vrn_window.txt` with `hse_missing_vrn_window = { hidden_trigger = { always = no } }`.
+3. When a piece of that part is lost, the trigger says yes. Show one short event at the start of a campaign that names the part in plain words. Without the extender this trigger says no although the whole change is missing, so ask `NOT = { hse_feature_insertions = yes }` as well.

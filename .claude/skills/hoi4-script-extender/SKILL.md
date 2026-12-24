@@ -15,8 +15,8 @@ Ask this in the first consultation of a feature that would use it, with the othe
 
 | Answer | What it means for the mod |
 |---|---|
-| Optional (suggest this) | Every use has a fallback in normal script. Players on macOS, Linux, another game build or in multiplayer get the fallback. |
-| Required | The mod says so in its description and shows one short event at the start when `hse_present` is not true. |
+| Optional (suggest this) | Every use has a fallback in normal script. Players on macOS, Linux or another game build, and players without the extender, get the fallback. A player who has it installed in multiplayer gets neither the ability nor the fallback, so the mod's description says to remove it before multiplayer. |
+| Required | The mod says so in its description and shows one short event at the start when any `hse_feature_` trigger it needs is not true. `hse_present` alone is not enough: it stays yes when a single ability is off. |
 | Not at all | Plain script only. Do not mention the extender in the mod. |
 
 Reach for normal script first. Use the extender where the game has no effect, trigger or on action for the wish, and say in the plan which piece needs it. Never promise an ability that is not in the [ability list](references/abilities.md).
@@ -45,6 +45,8 @@ hse_feature_battles = {
 
 One trigger per file, the file named like the trigger, nothing else in it. Without the file the trigger is unknown to the game and the block that asks it breaks. Several mods may ship the same file.
 
+Ship the mod as a folder, never as a zip. In a zipped mod every `hse_` trigger stays "no" while the moments still fire, so a guarded stand-in counts twice. Insertions do not load there either.
+
 ## Write it with a fallback
 
 A change to the map, in an event, focus or decision:
@@ -66,10 +68,19 @@ on_actions = {
 	hse_on_battle_won = {
 		effect = { add_to_variable = { vrn_victories = 1 } }
 	}
+	# Only with the user's permission for on_weekly
+	on_weekly = {
+		effect = {
+			if = {
+				limit = { NOT = { hse_feature_battles = yes } has_war = yes }
+				add_to_variable = { vrn_victories = 0.25 }
+			}
+		}
+	}
 }
 ```
 
-- The stand-in may not count twice. Guard it with `NOT = { hse_feature_battles = yes }`.
+- The stand-in may not count twice. Guard it with `NOT = { hse_feature_... = yes }`, as above.
 - A stand-in on `on_weekly`, `on_daily` or `on_monthly` needs the user's explicit permission, as everywhere in this project. Prefer an on action, event, focus or decision that the game already runs.
 - The fallback is a real choice, not an empty `else`. Its tooltip describes what happens for this player, so use the same trigger in the localisation (scripted localisation or `custom_effect_tooltip` in both branches).
 - Never build a victory path, a focus reward or the start of the mod's main mechanic on a moment alone.
@@ -94,10 +105,12 @@ on_actions = {
 
 ## Test it in the game
 
-Test only as the recorded in-game testing answer allows (`hoi4-live-playtest`). Test twice: with the extender and without it.
+Test only as the recorded in-game testing answer allows (`hoi4-live-playtest`). Test twice: with the extender, and without it. For the second run ask the user to remove it in Setup under **Add or remove parts** and to add it again afterwards. In that run `hse.log` still shows the previous start, so check its date.
 
 - Read `%LOCALAPPDATA%\hoi4-script-extender\hse.log` yourself after the start. `ON: game version ...` means that it works. `OFF: ...` gives the reason, usually another game build. `<module> stays off: ...` names one missing ability.
-- Let at least one hour pass, then look for the line of your ability, such as `map: state 64 is closed` or `insertions: 2 pieces in interface/alerts.gui`.
+- For flags and moments let at least one hour pass, then look for the line of your ability, such as `map: state 64 is closed` or `hse_on_battle_won: [Country(..), ..]`.
+- Insertions are logged when the game reads the file: `insertions: 2 pieces in ...\interface\alerts.gui`. `0 pieces`, `conflicts or finds no place`, `nothing to change` and `left out` mean that a change is missing.
+- `<trigger>: expected a single fallback trigger` means that the trigger file is not exact.
 - `Single player not detected` means that the hourly abilities are off.
 - Say plainly which abilities you saw working. "Tested without the game" in the list means that nobody has seen that ability in a running game yet: tell the user before you build a feature on it, and test it first.
 
