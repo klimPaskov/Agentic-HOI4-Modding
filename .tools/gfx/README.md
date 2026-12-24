@@ -1,7 +1,8 @@
 # Shared sprite QA and alpha repair
 
 Run from the mod root with Python 3.9 or later.
-Install dependencies with `python -m pip install -r .tools/gfx/requirements.txt`.
+When this Python lacks the kit's packages (`No module named PIL`), start the same line with `sh .tools/py.sh` in place of `python -B`: it finds the mod's own Python.
+Without any such Python run `python -B .tools/check.py setup`, which installs them.
 The repair and conversion tools operate only on explicitly selected paths; there is no implicit repository-wide mutation. The conformance checks below read the repository and write nothing.
 All repair and conversion outputs go to a separate directory for review before the asset owner installs them.
 

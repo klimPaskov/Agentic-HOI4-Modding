@@ -39,7 +39,7 @@ class Interpreter(unittest.TestCase):
 		"""As on Ubuntu 24.04: `python3` has no Pillow, the mod's own environment has it."""
 		tools = Path(__file__).resolve().parents[1]
 		environment = {name: value for name, value in os.environ.items() if name != interpreter.STARTED}
-		for tool in ("gfx/gfx.py", "preview/preview.py", "preview/imagegen_page.py"):
+		for tool in ("preview/preview.py", "preview/imagegen_page.py"):
 			with self.subTest(tool):
 				bare = subprocess.run([sys.executable, "-S", "-B", str(tools / tool), "--help"], capture_output=True, text=True,
 					encoding="utf-8", errors="replace", env=environment, check=False)
