@@ -2297,6 +2297,7 @@
           "hoi4-comfyui*/**",
           "hoi4-live-playtest/**",
           "hoi4-portrait-production*/**",
+          "hoi4-script-extender/**",
           "hoi4-super-events*/**"
         ]
       },
@@ -7883,6 +7884,7 @@
           "hoi4-comfyui*/**",
           "hoi4-live-playtest/**",
           "hoi4-portrait-production*/**",
+          "hoi4-script-extender/**",
           "hoi4-super-events*/**"
         ]
       },
@@ -13488,6 +13490,53 @@
       ]
     },
     {
+      "id": "runtime.codex.script_extender_skill",
+      "display_name": "Shared .agents/skills copy of the Script Extender skill",
+      "description": "Install the Codex copy only when the matching optional workflow is selected.",
+      "category": "environment",
+      "coding_environment": "codex",
+      "optional": true,
+      "platforms": [
+        "windows"
+      ],
+      "source": {
+        "kind": "tree",
+        "path": ".claude/skills",
+        "include": [
+          "hoi4-script-extender/**"
+        ],
+        "exclude": [
+          "**/.DS_Store"
+        ]
+      },
+      "destination": {
+        "path": ".agents/skills/",
+        "ownership": "managed",
+        "outside_project": false
+      },
+      "dependencies": [
+        "runtime.codex.skills",
+        "workflow.script_extender"
+      ],
+      "conflicts": [
+        "existing codex copy of the script extender skill"
+      ],
+      "conflict_policy": "replace_if_unmodified",
+      "validation": [],
+      "update": {
+        "strategy": "replace_if_unmodified",
+        "remove_obsolete": true,
+        "preserve_local_additions": true
+      },
+      "expected_files": [],
+      "shared_coding_environments": [
+        "gemini_cli",
+        "antigravity",
+        "kilo_code",
+        "devin_desktop"
+      ]
+    },
+    {
       "id": "runtime.codex.live_tools_skill",
       "display_name": "Shared .agents/skills copy of the live-playtest skill",
       "description": "Install the Codex copy only when the matching optional workflow is selected.",
@@ -18665,6 +18714,51 @@
       ]
     },
     {
+      "id": "workflow.script_extender",
+      "display_name": "Script Extender guidance",
+      "description": "Teaches the coding agent the abilities of the HOI4 Script Extender. HOI4 Agentic Setup 1.0.4 or newer installs the extender itself with the same switch.",
+      "category": "workflow",
+      "optional": true,
+      "platforms": [
+        "windows"
+      ],
+      "source": {
+        "kind": "tree",
+        "path": ".claude/skills",
+        "include": [
+          "hoi4-script-extender/**"
+        ],
+        "exclude": [
+          "**/.DS_Store"
+        ]
+      },
+      "destination": {
+        "path": ".claude/skills/",
+        "ownership": "managed",
+        "outside_project": false
+      },
+      "dependencies": [
+        "core.skills"
+      ],
+      "conflicts": [
+        "existing Script Extender skill with the same path"
+      ],
+      "conflict_policy": "replace_if_unmodified",
+      "validation": [],
+      "update": {
+        "strategy": "replace_if_unmodified",
+        "remove_obsolete": true,
+        "preserve_local_additions": true
+      },
+      "capabilities": [
+        "HOI4 Script Extender abilities",
+        "window and file insertions",
+        "fallbacks for players without the extender"
+      ],
+      "notes": [],
+      "expected_files": []
+    },
+    {
       "id": "workflow.super_events",
       "display_name": "Super Events workflow",
       "description": "Install a reusable HOI4 Super Events runtime, editable templates, example registration, and implementation guidance.",
@@ -21635,6 +21729,7 @@
           "hoi4-comfyui*/**",
           "hoi4-live-playtest/**",
           "hoi4-portrait-production*/**",
+          "hoi4-script-extender/**",
           "hoi4-super-events*/**"
         ]
       },
@@ -27192,6 +27287,7 @@
           "hoi4-comfyui*/**",
           "hoi4-live-playtest/**",
           "hoi4-portrait-production*/**",
+          "hoi4-script-extender/**",
           "hoi4-super-events*/**"
         ]
       },
@@ -32749,6 +32845,7 @@
           "hoi4-comfyui*/**",
           "hoi4-live-playtest/**",
           "hoi4-portrait-production*/**",
+          "hoi4-script-extender/**",
           "hoi4-super-events*/**"
         ]
       },
