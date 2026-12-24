@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "7799abe23ffec7390d9f1722c1f3da7e738e539b",
+  "generated_for_revision": "afc2bac49914b6020ce96f7236680268128f3715",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -278,8 +278,8 @@
         },
         {
           "path": ".tools/audits/mod_plan.py",
-          "sha256": "33a9c5f7296b3fd38743248b2726cb8bcbc27c09cf3980b43b244cb9a62cd7c4",
-          "size": 67471
+          "sha256": "13dbbb8211faad39a6e83d37ff9bbb6da966639a93ffbffa4a75eed65b1c7d44",
+          "size": 67720
         },
         {
           "path": ".tools/audits/model_ceiling.py",
@@ -903,8 +903,8 @@
         },
         {
           "path": ".tools/tests/test_mod_plan.py",
-          "sha256": "d0c9c8f2c0f0b2986edd21e623795f10639d928ba6dec2986c62cd2b0fe54d14",
-          "size": 44312
+          "sha256": "b74103e00f719d61c66769a45f636b235ed7034cb4db004ab9e85f2965d10d60",
+          "size": 44761
         },
         {
           "path": ".tools/tests/test_model_ceiling.py",
@@ -7203,8 +7203,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
-          "sha256": "bddf73625b13e48c9ad9f3ef16edf46936faaacaef44eddb23fd370f6fe7d7b1",
-          "size": 5028
+          "sha256": "fd020548c8d8a19e74daece411337d121e5b07f0a18b10c668e759448379a802",
+          "size": 5279
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -12772,8 +12772,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
-          "sha256": "bddf73625b13e48c9ad9f3ef16edf46936faaacaef44eddb23fd370f6fe7d7b1",
-          "size": 5028
+          "sha256": "fd020548c8d8a19e74daece411337d121e5b07f0a18b10c668e759448379a802",
+          "size": 5279
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -26524,8 +26524,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
-          "sha256": "bddf73625b13e48c9ad9f3ef16edf46936faaacaef44eddb23fd370f6fe7d7b1",
-          "size": 5028
+          "sha256": "fd020548c8d8a19e74daece411337d121e5b07f0a18b10c668e759448379a802",
+          "size": 5279
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -32081,8 +32081,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
-          "sha256": "bddf73625b13e48c9ad9f3ef16edf46936faaacaef44eddb23fd370f6fe7d7b1",
-          "size": 5028
+          "sha256": "fd020548c8d8a19e74daece411337d121e5b07f0a18b10c668e759448379a802",
+          "size": 5279
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
@@ -37638,8 +37638,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
-          "sha256": "bddf73625b13e48c9ad9f3ef16edf46936faaacaef44eddb23fd370f6fe7d7b1",
-          "size": 5028
+          "sha256": "fd020548c8d8a19e74daece411337d121e5b07f0a18b10c668e759448379a802",
+          "size": 5279
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/mod-consultation.md",
