@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "606bd2ef93710c761d036d35b64c02a46acf28d5",
+  "generated_for_revision": "5bf232e983e7aec66eb316675c37f48d6addd5f3",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -58,8 +58,8 @@
       "expected_files": [
         {
           "path": "AGENTS_template.md",
-          "sha256": "d9c0242b19db67f84dae0761d8a13436a5bd03cf6f7928e907acb135a1975423",
-          "size": 16000
+          "sha256": "19d2d7765fdfdefcdb0fe0d9c1cf06738bf1ca64fb0981a5f8a33546ba2fa973",
+          "size": 15990
         }
       ]
     },
@@ -108,8 +108,8 @@
       "expected_files": [
         {
           "path": "CLAUDE_template.md",
-          "sha256": "358cf25c6420f07fc9d091145cfd30bba1a0509d5917abdd55543a904242bc6b",
-          "size": 16000
+          "sha256": "7ec02d50f3c696de705b795b1509709fe0a93f4a41b8024df016d985178b906c",
+          "size": 15990
         }
       ]
     },
@@ -373,8 +373,18 @@
         },
         {
           "path": ".tools/learn/learn.py",
-          "sha256": "c75ecdf79f7cf01a8473c8d4ebc35a9bb656da837256548ff3b2337fb42a0533",
-          "size": 93737
+          "sha256": "ce2649eba043af081c6627bd42f2b81116dd57d8afad670761bcf7b25ec4a82f",
+          "size": 94333
+        },
+        {
+          "path": ".tools/learn/news.py",
+          "sha256": "f605fd9a8fcda60be52aa564a611276ed127fa8589a878d6ef23e042c8439b59",
+          "size": 7018
+        },
+        {
+          "path": ".tools/learn/news.sh",
+          "sha256": "546fcf034b00b3c0a9fe686d2d4b3f9f93fcbc7e3f6e49e271404dbe8e57e178",
+          "size": 1046
         },
         {
           "path": ".tools/lib/__init__.py",
@@ -917,6 +927,11 @@
           "size": 3568
         },
         {
+          "path": ".tools/tests/test_news.py",
+          "sha256": "cecdc8e329784b8028a0ca4b2a7e6759d0a33c6bdc697c218806c06420e95264",
+          "size": 5665
+        },
+        {
           "path": ".tools/tests/test_no_benchmark_leak.py",
           "sha256": "9c2dbea4e3f74936cc6cff53e791d5eda957bd8c12ebccc55d856a3c3d7e2914",
           "size": 1726
@@ -1193,8 +1208,8 @@
         },
         {
           "path": ".claude/settings.json",
-          "sha256": "e73247cae14f5425ad647a65715a2bf71052b37720e19529fd469beb7afc2a91",
-          "size": 5266
+          "sha256": "3e6d0b6972b67e8e0ea9495133ab9a78e0477239d11c7a251ff7c5611bd94767",
+          "size": 6337
         }
       ]
     },
@@ -7363,8 +7378,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/SKILL.md",
-          "sha256": "b337d49c554b5138c903ce340a371ee716666febcb8bb7df3a7e9f997d2d10a4",
-          "size": 12247
+          "sha256": "061ddf38e69759b68095ab08d7ae8ecd33d1b13f7b51d0590129f26ed2f6af71",
+          "size": 12532
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/3d-model-production.md",
@@ -7387,6 +7402,11 @@
           "size": 4008
         },
         {
+          "path": ".claude/skills/hoi4-subagents/references/brief.md",
+          "sha256": "7f94da0bb772cb72ffa4344358abccb317a905630d1c13ec30d58bb667f88ff0",
+          "size": 2671
+        },
+        {
           "path": ".claude/skills/hoi4-subagents/references/mcp-evidence-in-handoffs.md",
           "sha256": "4b0852dc648a25c3b72b8b8f6d0d90bac9c7d6f305a7d2d9101ab25b21018f77",
           "size": 5635
@@ -7405,6 +7425,16 @@
           "path": ".claude/skills/hoi4-subagents/references/spawn-gates.md",
           "sha256": "89ec7ed80f32330d02da18e2ea078e93cff552d4905a65d190845f3270348718",
           "size": 3676
+        },
+        {
+          "path": ".claude/skills/hoi4-talk/SKILL.md",
+          "sha256": "2d50a8c9817292feb8227db794ac2182605ac0ee6983a541128f4bef30d16b25",
+          "size": 3447
+        },
+        {
+          "path": ".claude/skills/hoi4-talk/references/hand-over.md",
+          "sha256": "90078a80f29bc8e0fcececd7ce2c28f595fdd9f92f7c10dcb7b69daa2533a11d",
+          "size": 1759
         },
         {
           "path": ".claude/skills/hoi4-technology-doctrines/SKILL.md",
@@ -12932,8 +12962,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/SKILL.md",
-          "sha256": "b337d49c554b5138c903ce340a371ee716666febcb8bb7df3a7e9f997d2d10a4",
-          "size": 12247
+          "sha256": "061ddf38e69759b68095ab08d7ae8ecd33d1b13f7b51d0590129f26ed2f6af71",
+          "size": 12532
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/3d-model-production.md",
@@ -12956,6 +12986,11 @@
           "size": 4008
         },
         {
+          "path": ".claude/skills/hoi4-subagents/references/brief.md",
+          "sha256": "7f94da0bb772cb72ffa4344358abccb317a905630d1c13ec30d58bb667f88ff0",
+          "size": 2671
+        },
+        {
           "path": ".claude/skills/hoi4-subagents/references/mcp-evidence-in-handoffs.md",
           "sha256": "4b0852dc648a25c3b72b8b8f6d0d90bac9c7d6f305a7d2d9101ab25b21018f77",
           "size": 5635
@@ -12974,6 +13009,16 @@
           "path": ".claude/skills/hoi4-subagents/references/spawn-gates.md",
           "sha256": "89ec7ed80f32330d02da18e2ea078e93cff552d4905a65d190845f3270348718",
           "size": 3676
+        },
+        {
+          "path": ".claude/skills/hoi4-talk/SKILL.md",
+          "sha256": "2d50a8c9817292feb8227db794ac2182605ac0ee6983a541128f4bef30d16b25",
+          "size": 3447
+        },
+        {
+          "path": ".claude/skills/hoi4-talk/references/hand-over.md",
+          "sha256": "90078a80f29bc8e0fcececd7ce2c28f595fdd9f92f7c10dcb7b69daa2533a11d",
+          "size": 1759
         },
         {
           "path": ".claude/skills/hoi4-technology-doctrines/SKILL.md",
@@ -26684,8 +26729,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/SKILL.md",
-          "sha256": "b337d49c554b5138c903ce340a371ee716666febcb8bb7df3a7e9f997d2d10a4",
-          "size": 12247
+          "sha256": "061ddf38e69759b68095ab08d7ae8ecd33d1b13f7b51d0590129f26ed2f6af71",
+          "size": 12532
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/3d-model-production.md",
@@ -26708,6 +26753,11 @@
           "size": 4008
         },
         {
+          "path": ".claude/skills/hoi4-subagents/references/brief.md",
+          "sha256": "7f94da0bb772cb72ffa4344358abccb317a905630d1c13ec30d58bb667f88ff0",
+          "size": 2671
+        },
+        {
           "path": ".claude/skills/hoi4-subagents/references/mcp-evidence-in-handoffs.md",
           "sha256": "4b0852dc648a25c3b72b8b8f6d0d90bac9c7d6f305a7d2d9101ab25b21018f77",
           "size": 5635
@@ -26726,6 +26776,16 @@
           "path": ".claude/skills/hoi4-subagents/references/spawn-gates.md",
           "sha256": "89ec7ed80f32330d02da18e2ea078e93cff552d4905a65d190845f3270348718",
           "size": 3676
+        },
+        {
+          "path": ".claude/skills/hoi4-talk/SKILL.md",
+          "sha256": "2d50a8c9817292feb8227db794ac2182605ac0ee6983a541128f4bef30d16b25",
+          "size": 3447
+        },
+        {
+          "path": ".claude/skills/hoi4-talk/references/hand-over.md",
+          "sha256": "90078a80f29bc8e0fcececd7ce2c28f595fdd9f92f7c10dcb7b69daa2533a11d",
+          "size": 1759
         },
         {
           "path": ".claude/skills/hoi4-technology-doctrines/SKILL.md",
@@ -32241,8 +32301,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/SKILL.md",
-          "sha256": "b337d49c554b5138c903ce340a371ee716666febcb8bb7df3a7e9f997d2d10a4",
-          "size": 12247
+          "sha256": "061ddf38e69759b68095ab08d7ae8ecd33d1b13f7b51d0590129f26ed2f6af71",
+          "size": 12532
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/3d-model-production.md",
@@ -32265,6 +32325,11 @@
           "size": 4008
         },
         {
+          "path": ".claude/skills/hoi4-subagents/references/brief.md",
+          "sha256": "7f94da0bb772cb72ffa4344358abccb317a905630d1c13ec30d58bb667f88ff0",
+          "size": 2671
+        },
+        {
           "path": ".claude/skills/hoi4-subagents/references/mcp-evidence-in-handoffs.md",
           "sha256": "4b0852dc648a25c3b72b8b8f6d0d90bac9c7d6f305a7d2d9101ab25b21018f77",
           "size": 5635
@@ -32283,6 +32348,16 @@
           "path": ".claude/skills/hoi4-subagents/references/spawn-gates.md",
           "sha256": "89ec7ed80f32330d02da18e2ea078e93cff552d4905a65d190845f3270348718",
           "size": 3676
+        },
+        {
+          "path": ".claude/skills/hoi4-talk/SKILL.md",
+          "sha256": "2d50a8c9817292feb8227db794ac2182605ac0ee6983a541128f4bef30d16b25",
+          "size": 3447
+        },
+        {
+          "path": ".claude/skills/hoi4-talk/references/hand-over.md",
+          "sha256": "90078a80f29bc8e0fcececd7ce2c28f595fdd9f92f7c10dcb7b69daa2533a11d",
+          "size": 1759
         },
         {
           "path": ".claude/skills/hoi4-technology-doctrines/SKILL.md",
@@ -37798,8 +37873,8 @@
         },
         {
           "path": ".claude/skills/hoi4-subagents/SKILL.md",
-          "sha256": "b337d49c554b5138c903ce340a371ee716666febcb8bb7df3a7e9f997d2d10a4",
-          "size": 12247
+          "sha256": "061ddf38e69759b68095ab08d7ae8ecd33d1b13f7b51d0590129f26ed2f6af71",
+          "size": 12532
         },
         {
           "path": ".claude/skills/hoi4-subagents/references/3d-model-production.md",
@@ -37822,6 +37897,11 @@
           "size": 4008
         },
         {
+          "path": ".claude/skills/hoi4-subagents/references/brief.md",
+          "sha256": "7f94da0bb772cb72ffa4344358abccb317a905630d1c13ec30d58bb667f88ff0",
+          "size": 2671
+        },
+        {
           "path": ".claude/skills/hoi4-subagents/references/mcp-evidence-in-handoffs.md",
           "sha256": "4b0852dc648a25c3b72b8b8f6d0d90bac9c7d6f305a7d2d9101ab25b21018f77",
           "size": 5635
@@ -37840,6 +37920,16 @@
           "path": ".claude/skills/hoi4-subagents/references/spawn-gates.md",
           "sha256": "89ec7ed80f32330d02da18e2ea078e93cff552d4905a65d190845f3270348718",
           "size": 3676
+        },
+        {
+          "path": ".claude/skills/hoi4-talk/SKILL.md",
+          "sha256": "2d50a8c9817292feb8227db794ac2182605ac0ee6983a541128f4bef30d16b25",
+          "size": 3447
+        },
+        {
+          "path": ".claude/skills/hoi4-talk/references/hand-over.md",
+          "sha256": "90078a80f29bc8e0fcececd7ce2c28f595fdd9f92f7c10dcb7b69daa2533a11d",
+          "size": 1759
         },
         {
           "path": ".claude/skills/hoi4-technology-doctrines/SKILL.md",
