@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "cb1330aa90253749be6f3fb1c62f4eb6461ef557",
+  "generated_for_revision": "9382d437bf02098486bbaaa21daed9d16ee4dafe",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -343,8 +343,8 @@
         },
         {
           "path": ".tools/gfx/gfx.py",
-          "sha256": "3b4c835fc55be5f6827ff8100e74b5069856ae1ee17a4bf90933823b3eb51c0d",
-          "size": 56063
+          "sha256": "99dd3e541935fecf1c72961f6d8365f8f247771182126dbf837b3ea7bbca1bcc",
+          "size": 56233
         },
         {
           "path": ".tools/gfx/profiles.json",
@@ -398,8 +398,8 @@
         },
         {
           "path": ".tools/lib/interpreter.py",
-          "sha256": "8d4f3f7fbd0ac8674149b4b6c6a0074932bc7fdcd40fbb68db70e7b0af00445b",
-          "size": 1964
+          "sha256": "bc9ca15f97862ae8c15178c8d8984b824a6c0fc305d1ca997255425fc3adaea8",
+          "size": 2199
         },
         {
           "path": ".tools/lib/kit_identity.py",
@@ -438,8 +438,8 @@
         },
         {
           "path": ".tools/preview/imagegen_page.py",
-          "sha256": "d6d283d762a3eb8393ad3f6ba67b9468fea7e89fef33fcafbee925deed7440f3",
-          "size": 27937
+          "sha256": "4e47ed51f94eb4e340b8ea9f1ae514f1cfc13948732cd9a96c6c80c2ec4a2853",
+          "size": 28055
         },
         {
           "path": ".tools/preview/island.py",
@@ -453,8 +453,8 @@
         },
         {
           "path": ".tools/preview/preview.py",
-          "sha256": "a999de331714c24e9bcc0fb3dc52400d467e0da43f89473ea03317a2520b5efa",
-          "size": 57713
+          "sha256": "8f2bab5322b3833fc72b586a063b860e170dacfe818e381e2f9939c25011653d",
+          "size": 57831
         },
         {
           "path": ".tools/preview/prototype.py",
@@ -868,8 +868,8 @@
         },
         {
           "path": ".tools/tests/test_interpreter.py",
-          "sha256": "54166712866ee8916351cdbe114db78ee66dbdeb3c1a1c8b446f4468b1bd2575",
-          "size": 2226
+          "sha256": "e97f5da49d4d257cab92f5ff20a59dc628b2f9d04ef03f853eb42b026b8d162f",
+          "size": 2877
         },
         {
           "path": ".tools/tests/test_island_picture.py",
@@ -6778,8 +6778,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/README.md",
-          "sha256": "ef69913ce377eafe28db762092c1fbb704a4e148398968dd4ccbcdce5394d64d",
-          "size": 7082
+          "sha256": "343cd6dc8fe5358695aac701d0f65b38db5c929d6bc4a591a7ff8ee076f65cbf",
+          "size": 7299
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/convert_to_dds.py",
@@ -12347,8 +12347,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/README.md",
-          "sha256": "ef69913ce377eafe28db762092c1fbb704a4e148398968dd4ccbcdce5394d64d",
-          "size": 7082
+          "sha256": "343cd6dc8fe5358695aac701d0f65b38db5c929d6bc4a591a7ff8ee076f65cbf",
+          "size": 7299
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/convert_to_dds.py",
@@ -26099,8 +26099,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/README.md",
-          "sha256": "ef69913ce377eafe28db762092c1fbb704a4e148398968dd4ccbcdce5394d64d",
-          "size": 7082
+          "sha256": "343cd6dc8fe5358695aac701d0f65b38db5c929d6bc4a591a7ff8ee076f65cbf",
+          "size": 7299
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/convert_to_dds.py",
@@ -31656,8 +31656,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/README.md",
-          "sha256": "ef69913ce377eafe28db762092c1fbb704a4e148398968dd4ccbcdce5394d64d",
-          "size": 7082
+          "sha256": "343cd6dc8fe5358695aac701d0f65b38db5c929d6bc4a591a7ff8ee076f65cbf",
+          "size": 7299
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/convert_to_dds.py",
@@ -37213,8 +37213,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/README.md",
-          "sha256": "ef69913ce377eafe28db762092c1fbb704a4e148398968dd4ccbcdce5394d64d",
-          "size": 7082
+          "sha256": "343cd6dc8fe5358695aac701d0f65b38db5c929d6bc4a591a7ff8ee076f65cbf",
+          "size": 7299
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/convert_to_dds.py",
