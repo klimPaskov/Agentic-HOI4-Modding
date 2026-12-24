@@ -15,12 +15,15 @@ import sys
 import tempfile
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union, cast
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / '.tools'))
+if __name__ == '__main__':  # before the packages: a system Python without them hands over to the mod's own
+    from lib.interpreter import restart
+    restart(__file__)
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import binary_dilation, distance_transform_edt, binary_erosion, label
-
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / '.tools'))
 from lib.game import game_dir
 from lib.report import (
     Finding, PathFilter, add_arguments, exit_code, merge_json, print_findings, requested_paths,
