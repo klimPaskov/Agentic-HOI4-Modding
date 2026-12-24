@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "a7b6cb9af5128140c735320f2fdc93fb4094ab5e",
+  "generated_for_revision": "c5a0459abedc055807fc973e1a3482e8b53378ef",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -443,8 +443,8 @@
         },
         {
           "path": ".tools/preview/island.py",
-          "sha256": "4cf90c277da113711f061457ab14ca985b53e427be9e101a2e298ce6ff90b9de",
-          "size": 12716
+          "sha256": "05cb6716db4133c8b03930436466f2f540056c0a45d6d4280279d95b4d5f0467",
+          "size": 14942
         },
         {
           "path": ".tools/preview/layout_check.py",
@@ -873,8 +873,8 @@
         },
         {
           "path": ".tools/tests/test_island_picture.py",
-          "sha256": "83b105b4fcad4c6190ca89f4d6903bfbedb16aa929f1743bc80afe6761b9d59d",
-          "size": 2555
+          "sha256": "33c9d90276e88c5b0fb84a74a7080d07ab6474219f870af181e6ad5f4b17f228",
+          "size": 3304
         },
         {
           "path": ".tools/tests/test_learn.py",
@@ -7113,8 +7113,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/island-from-a-picture.md",
-          "sha256": "3205814668d32a006776e53f3f0a199dd84a65b6a63bcb081db5d8348b2ddcff",
-          "size": 6503
+          "sha256": "832a272e0935933332ce16566fb49fa3011fe53d40788e9256040f75c546e521",
+          "size": 6758
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
@@ -12682,8 +12682,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/island-from-a-picture.md",
-          "sha256": "3205814668d32a006776e53f3f0a199dd84a65b6a63bcb081db5d8348b2ddcff",
-          "size": 6503
+          "sha256": "832a272e0935933332ce16566fb49fa3011fe53d40788e9256040f75c546e521",
+          "size": 6758
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
@@ -26434,8 +26434,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/island-from-a-picture.md",
-          "sha256": "3205814668d32a006776e53f3f0a199dd84a65b6a63bcb081db5d8348b2ddcff",
-          "size": 6503
+          "sha256": "832a272e0935933332ce16566fb49fa3011fe53d40788e9256040f75c546e521",
+          "size": 6758
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
@@ -31991,8 +31991,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/island-from-a-picture.md",
-          "sha256": "3205814668d32a006776e53f3f0a199dd84a65b6a63bcb081db5d8348b2ddcff",
-          "size": 6503
+          "sha256": "832a272e0935933332ce16566fb49fa3011fe53d40788e9256040f75c546e521",
+          "size": 6758
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
@@ -37548,8 +37548,8 @@
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/island-from-a-picture.md",
-          "sha256": "3205814668d32a006776e53f3f0a199dd84a65b6a63bcb081db5d8348b2ddcff",
-          "size": 6503
+          "sha256": "832a272e0935933332ce16566fb49fa3011fe53d40788e9256040f75c546e521",
+          "size": 6758
         },
         {
           "path": ".claude/skills/hoi4-map-states/references/map-folder-and-mcp-tools.md",
