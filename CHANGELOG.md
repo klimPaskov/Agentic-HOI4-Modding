@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New load rule `LOAD-CONSTANT-KEY`: an `@CONSTANT` as the weight of a `random_list` row, which the game cannot read, so the whole list does nothing.
 - Two new load rules, found by starting an agent-built country in the game: `LOAD-OOB-IN-IF` (`oob` inside an `if` of a history file, so the country has no army) and `LOAD-NAME-LIST` (an `unordered` list of division names, which the game cannot read).
 - The swap test asks for one repair of a picture. After that the user decides and their answer counts (`- leader: accepted "<their words>"`). Before, a strict judge could send a flag and a portrait through three rounds while the user waited.
 - In a live build a helper makes new land in the background. The building chat is refused that call, because it could neither build nor answer for the minutes it takes. Two guides disagreed on this, and now say the same.
