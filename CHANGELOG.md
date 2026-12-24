@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A command that deletes a whole folder of the mod (`rm -rf history`, `git clean -fd`, `git reset --hard`) is refused, with the way to undo only the own files. A helper that undid its own map took the finished country file of another one with it.
 - A new island no longer comes out as desert by chance. `add_landmass` rolls the ground from its `seed` and the place, whatever `look` says, and with the default seed whole stretches of the Atlantic become desert. `island.py` now names a seed that gives plains and forests at the place of the island.
 - While a helper builds the land, the building chat is told which parts of a country need no state or province: leaders, spirits, focus tree, decisions, events, the window and the mechanic. Before, it could rest until the map was done. The island guide names every setting of `add_landmass`, so the land is right in one call.
 - Preview tools started with a Python that lacks Pillow go on with the mod's own Python by themselves. The guides of the picture tools name `sh .tools/py.sh`, which finds it. On Ubuntu 23.04 or newer, Debian 12 and with Homebrew they stopped with "No module named PIL" before.
