@@ -40,7 +40,7 @@ Blocks wrapped in `<!-- HOI4_MOD_SETUP:COMPONENT:<component>:START -->` and the 
 
 Repo skills are required implementation guidance. Open the matching one before the work it names:
 
-- Plan and verify: `hoi4-new-mod` (a whole mod from a short idea, or any big request), `hoi4-feature-planning`, `hoi4-improvement-loop`, `hoi4-investigate` (any bug or "done" report), `hoi4-save-inspection`, `hoi4-subagents`.
+- Plan and verify: `hoi4-new-mod` (a whole mod or big request), `hoi4-talk`, `hoi4-feature-planning`, `hoi4-improvement-loop`, `hoi4-investigate` (any bug or "done" report), `hoi4-save-inspection`, `hoi4-subagents`.
 - Content: `hoi4-events`, `hoi4-focus-trees`, `hoi4-decisions-missions`, `hoi4-native-raids`, `hoi4-super-events`, `hoi4-scripted-gui`, `hoi4-mtth`.
 - Systems: `hoi4-equipment`, `hoi4-technology-doctrines`, `hoi4-units-divisions`, `hoi4-characters-leaders`, `hoi4-ideas-modifiers`, `hoi4-map-states`, `hoi4-diplomacy-war`, `hoi4-ai-strategies`, `hoi4-localisation`, `hoi4-on-actions`, `hoi4-ideologies`, `hoi4-scripted-triggers-effects`.
 - Assets: `hoi4-imagegen` (any 2D asset), `hoi4-feature-assets`, `hoi4-frame-animation`, `hoi4-3d-model-pipeline`, `hoi4-text-audio-research`, `xlsx`.
