@@ -1,18 +1,18 @@
 {
  "model": "haiku",
- "date": "2026-12-19",
- "passed": 31,
- "total": 40,
+ "date": "2026-12-24",
+ "passed": 35,
+ "total": 44,
  "failed": [
   "h04",
-  "h05",
-  "h08",
   "h10",
-  "h14",
+  "h19",
+  "h21",
+  "h22",
   "t08",
-  "t14",
-  "t18",
-  "t19"
+  "t19",
+  "t21",
+  "t22"
  ],
  "descriptions": {
   "hoi4-3d-model-pipeline": "44b982f0b3c700ac103cf41e358d1d7d05fa59d74f422713f5c7320f5d9177c2",
@@ -51,6 +51,7 @@
   "hoi4-shared-git-commit": "50619857fbe07df6de52d7624b7a2958c14f84138bf75768f2a363baaa173001",
   "hoi4-subagents": "e4b4555a8e074beaa85644e9069cac75012049d6d41f78b60e7d3497f303ae8d",
   "hoi4-super-events": "4ed4280e871fd13c07d9cfe6621f6c6563f32556f62ae086ec910f55c3eb8217",
+  "hoi4-talk": "634ff33447997eb9556fb931995cd585ac9e6cbf68a45d72fc15d20b045d7400",
   "hoi4-technology-doctrines": "e436e0562fed918671028358e60ac255cf107bd19e04c12e583bfd4d7d606c19",
   "hoi4-text-audio-research": "547b9c2845a82837d99e7ca9eab07d9db5a77ff35d97579f2524d83470017cc9",
   "hoi4-units-divisions": "99fc14733cabaf88303d9b397968dea5ad4d8ea2cd6a3999a1b4d3d013d4e4fb",

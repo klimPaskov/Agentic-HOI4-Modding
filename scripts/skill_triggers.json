@@ -1,6 +1,10 @@
 {
   "about": "Prompts a modder types, with the skills that may load first. Run with scripts/skill_trigger_eval.py. Names and places are invented.",
   "prompts": [
+    {"id": "h22", "set": "holdout", "prompt": "Would it be too much if Varn also had its own navy? I am not sure it fits.", "accept": ["hoi4-talk"], "reject": ["hoi4-new-mod"]},
+    {"id": "t21", "set": "tune", "prompt": "I don't know, the harbour thing feels boring. What if the merchants had their own say in it? Just thinking out loud.", "accept": ["hoi4-talk"], "reject": ["hoi4-new-mod"]},
+    {"id": "t22", "set": "tune", "prompt": "How far is the mod by now, and what is still missing for Varn?", "accept": ["hoi4-talk"], "reject": ["hoi4-new-mod"]},
+    {"id": "h21", "set": "holdout", "prompt": "This is annoying, Varn starts dead every time I open it and the capital is in the wrong place again. Pass that on to the chat that builds.", "accept": ["hoi4-talk"], "reject": ["hoi4-new-mod"]},
     {"id": "t01", "set": "tune", "prompt": "Add a news event that fires when the capital of Varn falls.", "accept": ["hoi4-events"], "reject": ["hoi4-new-mod"]},
     {"id": "t02", "set": "tune", "prompt": "The VRN_industry focus is placed on top of another focus in the tree. Fix the layout.", "accept": ["hoi4-focus-trees", "hoi4-investigate"], "reject": ["hoi4-new-mod", "hoi4-debug-playtest"]},
     {"id": "t03", "set": "tune", "prompt": "Make a decision category for Varn's harbour projects with three decisions that cost political power.", "accept": ["hoi4-decisions-missions"], "reject": ["hoi4-new-mod"]},

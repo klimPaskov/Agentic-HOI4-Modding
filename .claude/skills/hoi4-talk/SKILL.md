@@ -1,6 +1,6 @@
 ---
 name: hoi4-talk
-description: Use when the user only talks, with ideas, doubts, complaints or progress questions.
+description: Use when the user thinks out loud, asks "what if", doubts, complains, or asks how far the mod is.
 ---
 
 # Talk chat
