@@ -18,6 +18,8 @@ Rules, under the `.tools/lib/report.py` contract:
   `Set-Content -Encoding UTF8` add one). Localisation `.yml` files need the mark.
 - `LOAD-TIMED-FLAG-VALUE` (error): `set_country_flag = { flag = X days = 30 }` is never set in the game, the same line with
   `value = 1` is. The same for state and global flags. The game logs nothing. `--fix` adds the value.
+- `LOAD-TIMED-IDEA-VALUE` (error): `add_timed_idea` takes no `value`. The line is copied from a timed flag, which needs one. The game logs
+  `Invalid effect 'value'`. `--fix` removes it.
 - `LOAD-SCRIPT-ARGUMENTS` (error): a scripted effect or trigger takes arguments. Either its definition holds a `$NAME$`
   placeholder outside a comment, or a mod-defined effect or trigger is called with a block (`my_effect = { AMOUNT = 5 }`
   instead of `my_effect = yes`). The game logs `Invalid effect 'AMOUNT'`, drops the whole decision, focus, event or effect
@@ -71,7 +73,7 @@ import wiring_rules  # is every effect, event and flag of the mod reached from w
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECK = "load-rules"
 LEVELS = {"LOAD-SCRIPT-BOM": "error", "LOAD-SCRIPT-ARGUMENTS": "error", "LOAD-LEADER-ID": "error",
-	"LOAD-TIMED-FLAG-VALUE": "error", "LOAD-FLEET-PRIDE": "error", "LOAD-AIR-BASE": "error", **country_rules.LEVELS, **start_rules.LEVELS, **wiring_rules.LEVELS}
+	"LOAD-TIMED-FLAG-VALUE": "error", "LOAD-TIMED-IDEA-VALUE": "error", "LOAD-FLEET-PRIDE": "error", "LOAD-AIR-BASE": "error", **country_rules.LEVELS, **start_rules.LEVELS, **wiring_rules.LEVELS}
 BOM = b"\xef\xbb\xbf"
 SCRIPT_SUFFIXES = (".txt", ".gui", ".gfx", ".asset", ".mod")
 SCRIPT_FOLDERS = ("common", "events", "history", "interface")
@@ -86,6 +88,7 @@ DEFINITION = re.compile(r"^([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*\{")
 TIMED_FLAG = re.compile(r"\bset_\w+_flag\s*=\s*\{([^{}]*)\}")
 DAYS = re.compile(r"\bdays\s*=\s*[^\s{}]+")
 COMMENT = re.compile(r"#[^\n]*")
+TIMED_IDEA_VALUE = re.compile(r"(\badd_timed_idea\s*=\s*\{[^{}#]*?)\s\bvalue\s*=\s*[^\s{}]+")
 
 
 def timed_flags(text: str) -> List[re.Match[str]]:
@@ -107,7 +110,9 @@ def add_flag_values(text: str) -> str:
 def scan_timed_flags(root: Path, path: Path, text: str) -> List[Finding]:
 	return [Finding(CHECK, "LOAD-TIMED-FLAG-VALUE", "error", shown(root, path), text.count("\n", 0, m.start()) + 1,
 		f"`{' '.join(m.group(0).split())}` is never set in the game without a value; add `value = 1`, or run this check with --fix")
-		for m in timed_flags(text)]
+		for m in timed_flags(text)] + [Finding(CHECK, "LOAD-TIMED-IDEA-VALUE", "error", shown(root, path), text.count("\n", 0, m.start()) + 1,
+		"`add_timed_idea` takes no `value`, only a timed flag does; remove it, or run this check with --fix")
+		for m in TIMED_IDEA_VALUE.finditer(COMMENT.sub(lambda c: " " * len(c.group(0)), text))]
 
 
 def fix_timed_flags(root: Path, paths: Iterable[str] = ()) -> None:
@@ -116,10 +121,10 @@ def fix_timed_flags(root: Path, paths: Iterable[str] = ()) -> None:
 		if path.suffix.lower() != ".txt" or path.name.startswith(COMPONENT_PREFIX) or not selector.matches(shown(root, path)):
 			continue
 		before = path.read_bytes().decode("latin-1")  # latin-1 keeps every byte as it is, whatever the file's encoding
-		after = add_flag_values(before)
+		after = TIMED_IDEA_VALUE.sub(r"\1", add_flag_values(before))
 		if after != before:
 			path.write_bytes(after.encode("latin-1"))
-			print(f"fixed {shown(root, path)}: {len(timed_flags(before))} timed flag(s)")
+			print(f"fixed {shown(root, path)}: {len(timed_flags(before))} timed flag(s), {len(TIMED_IDEA_VALUE.findall(before))} timed spirit(s)")
 
 
 def strip_comment(line: str) -> str:
@@ -302,7 +307,7 @@ def main() -> int:
 	parser.add_argument("--json", type=Path, help="also write the findings as JSON")
 	parser.add_argument("--root", type=Path, default=REPO_ROOT, help=argparse.SUPPRESS)
 	parser.add_argument("--game", type=Path, help="base game folder (default: found like the other checks; it only sharpens the country rules)")
-	parser.add_argument("--fix", action="store_true", help="add `value = 1` to every timed flag without a value")
+	parser.add_argument("--fix", action="store_true", help="add `value = 1` to every timed flag without a value and remove it from timed spirits")
 	add_arguments(parser)
 	arguments = parser.parse_args()
 	if arguments.fix:
