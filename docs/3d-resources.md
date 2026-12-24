@@ -10,6 +10,7 @@ Start here when you want to make a 3D unit for Hearts of Iron IV, or when you he
 | Go from a picture to a unit in the game, in one page | [3D quick start](3d-quick-start.md) |
 | Know every step, the unit types, what is proven and what to do when something fails | [3D units](3d-units.md) |
 | Run the route on Tripo's Agentic Canvas | [3D units on the Agentic Canvas](3d-canvas.md) |
+| Give a soldier a rifle with one command, without Blender | [An armed soldier](3d-armed-soldier.md) |
 | Add particles, smoke and other effects to a unit | [3D effects](3d-effects.md) |
 | Choose how the agent reaches Tripo (your Chrome, by hand or the API) | [Reaching Tripo](3d-setup.md#reaching-tripo) |
 

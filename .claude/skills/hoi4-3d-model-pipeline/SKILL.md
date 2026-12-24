@@ -61,7 +61,9 @@ Each gate is defined once in the guide:
   type of a mod has its own clips: claim them with `tripo/anim_claims.py`
   as soon as they are picked. An armed unit names
   `tripo.weapon.hand` by the rig's side and gets its weapon from
-  `tripo/arm_unit.py`. An unarmed soldier-sized
+  `tripo/arm_unit.py`. A soldier with a rifle takes `armed/soldier.py` in its
+  place (body with closed empty fists, `docs/3d-armed-soldier.md`), then look at
+  `hands.png` and `map_size.png` yourself. An unarmed soldier-sized
   unit takes `infantry_unarmed`. Every command that starts Blender waits for
   the machine first (`lib/heavy_job.py`). Never type the user's password. What is proven and what is not
   is the table at the top of `docs/3d-units.md`, written once from the presets
