@@ -76,6 +76,10 @@ class StartRulesTest(unittest.TestCase):
 		self.write("common/units/equipment/KSM_new.txt", "equipments = {\n\tKSM_a = { is_archetype = yes }\n\tKSM_b = { archetype = KSM_a }\n}\n")
 		self.assertEqual(rules(), [], "an own archetype in the same file")
 
+	def test_a_constant_cannot_be_the_weight_of_a_row(self) -> None:
+		self.write("common/scripted_effects/k.txt", "@A = 3\nksm_roll = {\n\trandom_list = {\n\t\t@A = { set_variable = { x = @A } }\n\t\t2 = { ksm_stop = yes }\n\t}\n}\n")
+		self.assertEqual(self.found(), [("LOAD-CONSTANT-KEY", 4)])
+
 	def test_the_army_and_its_names_are_written_as_the_game_reads_them(self) -> None:
 		self.write("history/countries/KSM - Kessmark.txt", 'if = {\n\tlimit = { has_dlc = "Man the Guns" }\n\toob = "KSM_1936"\n}\nelse = {\n\tset_oob = "KSM_old"\n}\n'
 			'1939.1.1 = {\n\toob = "KSM_1939"\n}\n')

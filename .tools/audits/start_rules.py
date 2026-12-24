@@ -12,6 +12,8 @@ All were found by loading an agent-built island country in the game, where every
   `infantry.txt`. It logs `Malformed token: infantry_equipment` and crashes before the main menu. The same file named `zz_KSM_guns.txt` loads.
 - `LOAD-CONSTANT-FIELD` (error): a `constant:` value in a field the game reads as a plain number only. It logs `Malformed token: constant:...`
   and drops the effect. `NUMBER_ONLY` lists the fields seen in the game's log.
+- `LOAD-CONSTANT-KEY` (error): an `@NAME` on the left of a block, as the weight of a `random_list` row. The game reads it as a second definition of
+  the constant, logs `unexpected token` and `Variable name ... is already taken`, and the list never does anything.
 - `LOAD-OOB-IN-IF` (error): `oob = "..."` inside an `if` or `else` of a country's history file. It is a line of the file itself, not an
   effect. The game logs `Invalid effect 'oob'` and the country starts without an army. The effect is `set_oob`.
 - `LOAD-NAME-LIST` (error): a division name group with an `unordered` list. The base game's file header still describes it, but the game logs
@@ -29,7 +31,7 @@ from lib.report import Finding, PathFilter
 
 CHECK = "load-rules"
 LEVELS = {"LOAD-STARTUP-SCOPE": "error", "LOAD-START-ARMY-MANPOWER": "warning", "LOAD-EQUIPMENT-ORDER": "error", "LOAD-CONSTANT-FIELD": "error",
-	"LOAD-OOB-IN-IF": "error", "LOAD-NAME-LIST": "error"}
+	"LOAD-OOB-IN-IF": "error", "LOAD-NAME-LIST": "error", "LOAD-CONSTANT-KEY": "error"}
 NUMBER_ONLY = {"damage_building": "damage", "add_doctrine_cost_reduction": "cost_reduction"}
 # Blocks that keep the scope of the block around them.
 SAME_SCOPE = {"if", "else_if", "else", "limit", "and", "or", "not", "hidden_effect", "effect", "hidden_trigger", "trigger", "count_triggers"}
@@ -142,13 +144,17 @@ def scan_constants(root: Path, selector: PathFilter) -> List[Finding]:
 				if field == NUMBER_ONLY.get(key) and str(value).startswith("constant:"):
 					findings.append(Finding(CHECK, "LOAD-CONSTANT-FIELD", "error", where, line,
 						f"`{field}` of `{key}` takes a plain number only. The game cannot read `{value}` and drops the effect. Write the number."))
+				if str(field).startswith("@") and isinstance(value, list):
+					findings.append(Finding(CHECK, "LOAD-CONSTANT-KEY", "error", where, line,
+						f"`{field}` cannot stand on the left of a block, so the game drops this row of `{key}`. Write the number, or set the chance with "
+						"`modifier = { factor = ... }` in the row."))
 			walk(body, where)
 
 	for folder in ("common", "events", "history"):
 		for path in country_rules.folder_files(root, folder):
 			where = country_rules.shown(root, path)
 			text = country_rules.read(path) if selector.matches(where) else ""
-			if "constant:" in text and any(key in text for key in NUMBER_ONLY):
+			if "@" in text or ("constant:" in text and any(key in text for key in NUMBER_ONLY)):
 				walk(clausewitz.parse(text), where)
 	return findings
 
