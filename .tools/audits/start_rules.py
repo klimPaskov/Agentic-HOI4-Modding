@@ -12,6 +12,10 @@ All were found by loading an agent-built island country in the game, where every
   `infantry.txt`. It logs `Malformed token: infantry_equipment` and crashes before the main menu. The same file named `zz_KSM_guns.txt` loads.
 - `LOAD-CONSTANT-FIELD` (error): a `constant:` value in a field the game reads as a plain number only. It logs `Malformed token: constant:...`
   and drops the effect. `NUMBER_ONLY` lists the fields seen in the game's log.
+- `LOAD-OOB-IN-IF` (error): `oob = "..."` inside an `if` or `else` of a country's history file. It is a line of the file itself, not an
+  effect. The game logs `Invalid effect 'oob'` and the country starts without an army. The effect is `set_oob`.
+- `LOAD-NAME-LIST` (error): a division name group with an `unordered` list. The base game's file header still describes it, but the game logs
+  `unexpected token` at its first name. No file of the base game uses it.
 """
 
 from __future__ import annotations
@@ -24,7 +28,8 @@ from lib import clausewitz
 from lib.report import Finding, PathFilter
 
 CHECK = "load-rules"
-LEVELS = {"LOAD-STARTUP-SCOPE": "error", "LOAD-START-ARMY-MANPOWER": "warning", "LOAD-EQUIPMENT-ORDER": "error", "LOAD-CONSTANT-FIELD": "error"}
+LEVELS = {"LOAD-STARTUP-SCOPE": "error", "LOAD-START-ARMY-MANPOWER": "warning", "LOAD-EQUIPMENT-ORDER": "error", "LOAD-CONSTANT-FIELD": "error",
+	"LOAD-OOB-IN-IF": "error", "LOAD-NAME-LIST": "error"}
 NUMBER_ONLY = {"damage_building": "damage", "add_doctrine_cost_reduction": "cost_reduction"}
 # Blocks that keep the scope of the block around them.
 SAME_SCOPE = {"if", "else_if", "else", "limit", "and", "or", "not", "hidden_effect", "effect", "hidden_trigger", "trigger", "count_triggers"}
@@ -177,5 +182,30 @@ def scan_equipment_order(root: Path, selector: PathFilter, game: object) -> List
 	return findings
 
 
+def scan_history_and_names(root: Path, selector: PathFilter) -> List[Finding]:
+	findings: List[Finding] = []
+
+	def inside(nodes: Sequence[clausewitz.Node], where: str, conditional: bool) -> None:
+		for key, _op, value, line in nodes:
+			if isinstance(value, list):
+				inside(value, where, str(key).lower() in ("if", "else_if", "else"))
+			elif key == "oob" and conditional:
+				findings.append(Finding(CHECK, "LOAD-OOB-IN-IF", "error", where, line,
+					f"`oob` is no effect, so the country starts without an army. Inside an `if` write `set_oob = {value}`."))
+
+	for path in country_rules.folder_files(root, "history/countries"):
+		where = country_rules.shown(root, path)
+		if selector.matches(where):
+			inside(clausewitz.parse(country_rules.read(path)), where, False)
+	for path in country_rules.folder_files(root, "common/units/names_divisions"):
+		where = country_rules.shown(root, path)
+		for _key, _op, group, _line in clausewitz.parse(country_rules.read(path)) if selector.matches(where) else []:
+			findings += [Finding(CHECK, "LOAD-NAME-LIST", "error", where, line,
+				"the game cannot read an `unordered` list and stops at its first name. Give these names numbers in `ordered`.")
+				for key, _o, _names, line in (group if isinstance(group, list) else []) if key == "unordered"]
+	return findings
+
+
 def scan(root: Path, game: object, selector: PathFilter) -> List[Finding]:
-	return scan_startup(root, selector) + scan_start_army(root, selector, game) + scan_equipment_order(root, selector, game) + scan_constants(root, selector)
+	return scan_startup(root, selector) + scan_start_army(root, selector, game) + scan_equipment_order(root, selector, game) + scan_constants(root, selector) \
+		+ scan_history_and_names(root, selector)

@@ -35,6 +35,16 @@ class Interpreter(unittest.TestCase):
 			os.environ.pop(interpreter.STARTED, None)
 			self.assertIsNone(interpreter.hand_over("check.py", ["setup"]))
 
+	def test_a_tool_started_directly_works_without_the_packages(self):
+		"""As on Ubuntu 24.04: `python3` has no Pillow, the mod's own environment has it."""
+		tools = Path(__file__).resolve().parents[1]
+		environment = {name: value for name, value in os.environ.items() if name != interpreter.STARTED}
+		for tool in ("preview/preview.py", "preview/imagegen_page.py"):
+			with self.subTest(tool):
+				bare = subprocess.run([sys.executable, "-S", "-B", str(tools / tool), "--help"], capture_output=True, text=True,
+					encoding="utf-8", errors="replace", env=environment, check=False)
+				self.assertEqual(bare.returncode, 0, bare.stderr)
+
 	def test_the_search_skips_a_python_that_fails_the_probe(self):
 		with mock.patch.object(interpreter, "candidates", return_value=[["old"], ["good"]]), mock.patch.object(interpreter.shutil, "which", return_value="x"), \
 				mock.patch.object(interpreter.subprocess, "run", side_effect=lambda command, **_: subprocess.CompletedProcess(command, command[0] == "old")):

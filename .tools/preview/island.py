@@ -140,6 +140,47 @@ def noise(seed: int) -> Any:
 	return at
 
 
+def signed(value: int) -> int:
+	value &= 0xFFFFFFFF
+	return value - (1 << 32) if value >> 31 else value
+
+
+def lattice(seed: int, x: int, y: int) -> float:
+	mixed = signed(signed(x * 374761393) + signed(y * 668265263) + signed(seed * 982451653))
+	mixed = signed((mixed ^ ((mixed & 0xFFFFFFFF) >> 13)) * 1274126177)
+	return ((mixed ^ ((mixed & 0xFFFFFFFF) >> 16)) & 0xFFFFFFFF) / 4294967296
+
+
+def moisture(seed: int, x: float, y: float, wave: float) -> float:
+	"""How wet `add_landmass` makes a map pixel. It depends on the seed and the place alone, not on `look`."""
+	total, weight = 0.0, 0.0
+	for octave in range(4):
+		part, step = 0.5 ** octave, 2 ** octave / wave
+		i, j = math.floor(x * step), math.floor(y * step)
+		u, v = x * step - i, y * step - j
+		u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+		a, b, c, d = (lattice(seed + 7919 + octave * 101, i + di, j + dj) for di, dj in ((0, 0), (1, 0), (0, 1), (1, 1)))
+		total += part * ((a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v)
+		weight += part
+	return total / weight
+
+
+def green_seed(rings: Sequence[Sequence[Point]], size: Bitmap) -> int:
+	"""The first `seed` of `add_landmass` that gives plains and forests side by side: below 0.42 it makes desert, above 0.5 forest."""
+	xs, ys = [x for ring in rings for x, _ in ring], [y for ring in rings for _, y in ring]
+	left, top, step = math.floor(min(xs)), math.floor(min(ys)), 6
+	columns, rows = math.ceil(max(xs)) - left + 1, math.ceil(max(ys)) - top + 1
+	mask = filled(rings, left, top, 1, columns, rows)
+	places = [(left + x, top + y) for y in range(0, rows, step) for x in range(0, columns, step) if mask[y][x]] or [(xs[0], ys[0])]
+	wave = max(size.width, size.height) / 6 * 0.8
+
+	def distance(seed: int) -> float:
+		values = [moisture(seed, x, y, wave) for x, y in places]
+		dry, woods = sum(value < 0.43 for value in values) / len(values), sum(value > 0.5 for value in values) / len(values)
+		return dry * 10 + abs(woods - 0.45)
+	return min(range(1, 41), key=distance)
+
+
 def shade(colors: Sequence[Tuple[int, int, int]], position: float, light: float) -> bytes:
 	position = min(max(position, 0.0), 0.999) * (len(colors) - 1)
 	low, part = colors[int(position)], position - int(position)
@@ -244,6 +285,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 	arguments.out.write_bytes(png(draw(maps, rings, area, max(1, arguments.scale), arguments.seed)))
 	print(f"{arguments.out.as_posix()}: {max(xs) - min(xs):.0f} by {max(ys) - min(ys):.0f} map pixels, {len(rings)} pieces of land. "
 		"A sketch of place, size and shape: the hills are invented, provinces and states come from the map call.")
+	print(f"For green land with plains and forests here, put \"seed\": {green_seed(rings, size)} into the `add_landmass` operation. "
+		"Without it the tool rolls the ground for the place, and a whole island can come out as desert.")
 	return 0
 
 

@@ -938,6 +938,19 @@ def ready_features(ledger: Ledger) -> List[Dict[str, Any]]:
 		if row.get("passes") is not True and not row.get("blocker") and all(d in passed for d in dependencies(row))]
 
 
+def not_begun(root: Path, ledger: Ledger) -> List[str]:
+	"""Open features without a file of their own yet, whose groundwork is there. In a live build hardly anything has passed while helpers
+	still work, so `ready_features` was empty and the chat rested for half an hour with decisions, AI and world events still to build."""
+	def begun(row: Dict[str, Any]) -> bool:
+		paths = [str(check["path"]) for check in row.get("checks") or [] if isinstance(check, dict) and check.get("path")]
+		return row.get("passes") is True or not paths or any(next(iter(root.glob(path)), None) for path in paths)
+	rows = features_of(ledger)
+	stands = {str(row.get("id")) for row in rows if begun(row)}
+	art = {str(row.get("id")) for row in rows if row.get("surfaces") == ["art"]}
+	return [str(row.get("id")) for row in rows
+		if str(row.get("id")) not in stands | art and not row.get("blocker") and all(d in stands | art for d in dependencies(row))]
+
+
 def next_feature(ledger: Ledger) -> Optional[Dict[str, Any]]:
 	ready = ready_features(ledger)
 	return ready[0] if ready else None
@@ -1356,22 +1369,29 @@ def stop_answer(root: Path, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]
 		save_state(root, state, "checks", session=session)
 		return None
 	if running_helpers(payload):
-		return while_helpers_work(root, state, session, running_helpers(payload))
+		return while_helpers_work(root, state, session, running_helpers(payload), not_begun(root, gate.ledger) if gate.ledger else [])
 	return keep_building(root, state, session, gate)
 
 
-def while_helpers_work(root: Path, state: Dict[str, Any], session: str, helpers: List[str]) -> Optional[Dict[str, Any]]:
-	"""One reminder for each new helper, then the chat may rest: the end of a helper wakes it by itself. An agent that was not allowed to
+def while_helpers_work(root: Path, state: Dict[str, Any], session: str, helpers: List[str], waiting: Sequence[str] = ()) -> Optional[Dict[str, Any]]:
+	"""One reminder for each new helper and each feature that became possible, then the chat may rest: the end of a helper wakes it by itself. An agent that was not allowed to
 	rest invented loops that only slept."""
 	record = state["sessions"][session]
-	new = set(helpers) - set(record.get("helpers") or [])
-	record["helpers"] = helpers
+	new = set(helpers) - set(record.get("helpers") or []) or set(waiting) - set(record.get("offered") or [])
+	record["helpers"], record["offered"] = helpers, sorted(waiting)
 	save_state(root, state, "checks", session=session)
 	if not new:
 		return None
+	if waiting:
+		names = ", ".join(f"`{name}`" for name in waiting[:4])
+		return {"decision": "block", "reason": f"{len(helpers)} helper(s) are still working, and nobody builds these yet: {names}. Start them now, in "
+			"files of their own: two or three with a helper each, one yourself. They need no accepted neighbour, only its names and ids. What "
+			"waits for pictures alone gets pictures of the base game first. Then show the user what is finished. Do not poll or wait."}
 	return {"decision": "block", "reason": f"{len(helpers)} helper(s) are still working. If a piece of the plan is left that touches none of "
-		"their files, build it now. If not, end your turn: their reports wake you by themselves. Do not poll, do not start a loop that "
-		"waits, and do not write that you are waiting."}
+		"their files, build it now. Leaders, spirits, the focus tree, decisions, events, the window and the code of the mechanic need no "
+		"new state or province. While a map call runs, only `map/`, `history/states/`, `localisation/`, `common/bookmarks/`, `common/terrain/`, "
+		"`common/buildings/` and `descriptor.mod` stay untouched: write the texts right after its report. If nothing is left, end your turn: "
+		"their reports wake you by themselves. Do not poll, do not start a loop that waits, and do not write that you are waiting."}
 
 
 def keep_building(root: Path, state: Dict[str, Any], session: str, gate: Gate) -> Dict[str, Any]:

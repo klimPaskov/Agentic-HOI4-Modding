@@ -99,6 +99,19 @@ class GateTest(unittest.TestCase):
 		self.assertIn("not finished", self.stop_with({"background_tasks": [helper("s", "shell")]})["reason"], "a server in the background is no helper")
 		self.assertIn("not finished", self.stop_with({"background_tasks": []})["reason"], "nobody works any more, so the build goes on")
 
+	def test_the_chat_hears_which_features_nobody_builds(self):
+		row = lambda name, path, *needs, **more: {"id": name, "title": name, "phase": "core", "surfaces": ["country"], "passes": False,
+			"depends_on": list(needs), "checks": [{"kind": "exists", "path": path}], **more}
+		self.ledger([row("style", "gfx/flags/ISL*.tga", surfaces=["art"], blocker={"needs": "credential", "reason": "signed out"}), row("land", "history/states/*.txt"),
+			row("tree", "common/national_focus/isl_*.txt", "land", "style"), row("decisions", "common/decisions/isl_*.txt", "tree"),
+			row("ai", "common/ai_strategy/isl_*.txt", "land"), row("news", "events/isl_news*.txt", "ai")])
+		self.write("history/states/900-Isle.txt", "state = {}\n")
+		task = {"background_tasks": [{"id": "a", "type": "subagent", "status": "running", "description": "x"}]}
+		self.assertIn("nobody builds these yet: `tree`, `ai`.", self.stop_with(task)["reason"], "the land stands, the pictures can wait")
+		self.assertEqual(self.stop_with(task), {}, "said once")
+		self.write("common/national_focus/isl_tree.txt", "focus_tree = {}\n")
+		self.assertIn("`decisions`, `ai`", self.stop_with(task)["reason"], "the tree has begun, so the decisions can start")
+
 	def test_no_ledger_is_silent(self):
 		self.assertEqual(self.stop(), {})
 		self.assertEqual(self.run_main("--hook", "session-start")[1], "")

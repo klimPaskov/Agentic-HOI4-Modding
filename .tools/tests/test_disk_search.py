@@ -41,6 +41,14 @@ class DiskSearchTest(unittest.TestCase):
 		answer = json.loads(out.getvalue())["hookSpecificOutput"]
 		self.assertEqual((answer["permissionDecision"], answer["permissionDecisionReason"]), ("deny", disk_search.REASON))
 
+	def test_an_undo_takes_only_the_own_files(self):
+		for command in ("rm -rf map history localisation/english/map_landmass_l_english.yml && git status --short", "rm -r ./common/", "cd C:/mods/isle && rm -rf history/countries",
+				"Remove-Item -Recurse -Force events", "git clean -fd", "git reset --hard HEAD~1", "git checkout -- .", "rm -rf ."):
+			self.assertEqual(disk_search.refusal(command), disk_search.UNDO, command)
+		for command in ("rm -rf .tmp/map", "cd .tmp/trial && rm -rf map history", "rm history/countries/ISL.txt", "rm -rf gfx/interface/isle_window", "git checkout -- common/ideas/isle.txt",
+				"git reset -q", "git stash list", "rm -f map/isle.bmp && ls history", "grep -r map history"):
+			self.assertEqual(disk_search.refusal(command), "", command)
+
 
 if __name__ == "__main__":
 	unittest.main()

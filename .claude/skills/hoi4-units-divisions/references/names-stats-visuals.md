@@ -14,7 +14,6 @@ MY_INF_01 = {
 	division_types = { "infantry" }
 	fallback_name = "%d. Division"
 	link_numbering_with = { OTHER_GROUP }
-	unordered = { "Name without a number" }
 	ordered = {
 		1 = { "%d. Division" "optional localisable description" }
 		2 = { "%s. Division" }
@@ -24,6 +23,7 @@ MY_INF_01 = {
 
 - `%d` inserts a decimal number, `%s` a Roman numeral. Numbers must start at 1, cannot repeat inside one group and may have gaps.
 - `for_countries` empty or missing means all countries; `can_use` is a country-scope trigger; `division_types` is only a hint for automatic choice (the template needs at least one of the listed types).
+- No `unordered` list, although the header of the base game file describes one: the game logs `unexpected token` at its first name. Give such names a number in `ordered`.
 - Redefining the same group id and number in a later file overrides the earlier name.
 - A template without `division_names_group` gets one chosen from its sub-units (wiki). The reaction to a group id that does not exist is undocumented; verify every referenced id exists.
 - Character names for generated leaders live in `common/names/` and portraits in `portraits/`; see `hoi4-characters-leaders`.

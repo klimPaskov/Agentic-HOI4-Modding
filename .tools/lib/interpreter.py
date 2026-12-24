@@ -48,3 +48,10 @@ def hand_over(script: str, arguments: List[str]) -> Optional[int]:
 		return None
 	sys.stdout.flush()
 	return subprocess.call([*command, "-B", script, *arguments], env={**os.environ, STARTED: "1"})
+
+
+def restart(script: str) -> None:
+	"""For a tool that is started directly: leave with the exit code of the better Python, or go on when there is none."""
+	code = hand_over(script, sys.argv[1:])
+	if code is not None:
+		sys.exit(code)

@@ -131,6 +131,12 @@ class LoadRulesTest(unittest.TestCase):
 		self.assertIn("days = @WAIT value = 1 # a } here", fixed)
 		self.assertEqual(self.found("events/x.txt"), [])
 
+	def test_a_timed_spirit_takes_no_value(self):
+		self.write("events/x.txt", "a = {\n\tadd_timed_idea = { idea = wax value = 1 days = var:wax_days }\n\tadd_timed_idea = { idea = wax days = 30 }\n}\n")
+		self.assertEqual(self.found("events/x.txt"), [("LOAD-TIMED-IDEA-VALUE", "events/x.txt", 2)])
+		rules.fix_timed_flags(self.root)
+		self.assertIn("{ idea = wax days = var:wax_days }", (self.root / "events/x.txt").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
 	unittest.main()

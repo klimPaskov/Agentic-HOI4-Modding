@@ -6,7 +6,7 @@ A ledger is not worked off in a row. You make what everything stands on alone, t
 
 ## 1. The common base, by you alone
 
-Nothing else starts before this is done:
+In a live build the order of "Together, live" in [how-thorough.md](how-thorough.md) counts instead: a helper makes the map while you build. For every other mod nothing else starts before this is done:
 
 1. The map: land, states, provinces and cities. Map tools change shared files and need much memory, so one map call runs at a time and nothing runs beside it.
 2. The country tag, colours, name list, history file and party names, so that the country loads.

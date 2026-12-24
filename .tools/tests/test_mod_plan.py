@@ -160,6 +160,11 @@ class PlanTest(unittest.TestCase):
 		self.assertEqual(self.plan("--checkpoint", "playable", "--shown", "it")[0], 1)
 		self.write("docs/mod/audits/identity.md", "- flag: own, a sign of the source\n- leader: generic, any man in a coat\n- mechanic: own\n- event: own\nJudge: x\nVerdict: pass\n")
 		self.assertIn("for leader", mod_plan.swap_problems(self.root, ledger)[0])
+		page = "- flag: own\n- leader: accepted \"%s\"\n- mechanic: own\n- event: own\nJudge: x\nVerdict: pass\n"
+		self.write("docs/mod/audits/identity.md", page % "I like the leader as he is")
+		self.assertIn("for leader", mod_plan.swap_problems(self.root, ledger)[0], "nobody said that")
+		self.say("I like the leader as he is, go on.")
+		self.assertEqual(mod_plan.swap_problems(self.root, ledger), [], "the user keeps the picture, so no third round")
 		self.write("docs/mod/audits/identity.md", "- flag: own\n- leader: own\n- mechanic: own\n- event: own\nJudge: x\nVerdict: pass\n")
 		self.assertEqual(self.plan("--checkpoint", "playable", "--shown", "it")[0], 0)
 
