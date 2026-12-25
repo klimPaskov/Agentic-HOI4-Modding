@@ -217,6 +217,8 @@ class Rounds(unittest.TestCase):
 
     def test_a_reply_must_answer_every_checklist_item(self) -> None:
         self.assertEqual(review_unit.parse_verdict(PASS_REPLY + CHECKED, checklist=True)["verdict"], "pass")
+        mixed = PASS_REPLY + CHECKED.replace("6: ok", "6: defects")
+        self.assertEqual(review_unit.parse_verdict(mixed, checklist=True)["verdict"], "fail")
         partial = PASS_REPLY + "\nCHECKLIST:\n1: ok\n2: ok\n3: ok\n"
         result = review_unit.parse_verdict(partial, checklist=True)
         self.assertEqual((result["verdict"], result["checklist_missing"]), ("fail", [4, 5, 6, 7]))

@@ -276,7 +276,8 @@ def build_sheets(render_dir: Path, sheet_dir: Path, labels: Optional[Dict[str, D
     for clip in index["clips"]:
         why = (labels or {}).get(clip["name"], {})
         views = list(clip["rows"][0]["tiles"])
-        width, height = Image.open(render_dir / clip["rows"][0]["tiles"][views[0]]).size
+        with Image.open(render_dir / clip["rows"][0]["tiles"][views[0]]) as first:
+            width, height = first.size
         for page, start in enumerate(range(0, len(clip["rows"]), SHEET_ROWS)):
             rows = clip["rows"][start:start + SHEET_ROWS]
             sheet = Image.new("RGB", (width * len(views), (height + LABEL_HEIGHT) * len(rows)), (30, 30, 30))
@@ -303,7 +304,8 @@ def build_diagnostic_sheet(render_dir: Path, sheet_dir: Path, clip: dict) -> Pat
 
     rows = clip["diagnostic_rows"]
     views = list(rows[0]["tiles"])
-    width, height = Image.open(render_dir / rows[0]["tiles"][views[0]]).size
+    with Image.open(render_dir / rows[0]["tiles"][views[0]]) as first:
+        width, height = first.size
     top = LABEL_HEIGHT
     sheet = Image.new("RGB", (max(width * len(views), 8 * len(LEGEND)), top + (height + LABEL_HEIGHT) * len(rows)), (30, 30, 30))
     draw = ImageDraw.Draw(sheet)
@@ -411,6 +413,7 @@ def parse_verdict(reply: str, checklist: bool = False) -> dict:
         result["checklist"] = {str(number): answers[number] for number in sorted(answers)}
         if missing:
             result["checklist_missing"] = missing
+        if missing or any(answer != "ok" for answer in answers.values()):
             result["verdict"] = "fail"
     return result
 
