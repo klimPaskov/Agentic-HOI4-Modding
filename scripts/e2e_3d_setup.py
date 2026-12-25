@@ -1,5 +1,6 @@
 """A real 3D setup on a fresh machine, started the way HOI4 Agentic Setup starts it: a private copy of the script, `python -I` and only a
 few environment variables. It downloads Blender, installs the two add-ons and runs a second time. For throwaway machines only."""
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -13,6 +14,15 @@ PASSED = ("PATH SystemRoot TEMP TMP TMPDIR HOME USERPROFILE SystemDrive HOMEDRIV
           "BLENDER_EXE BLENDER_USER_RESOURCES DISPLAY XDG_RUNTIME_DIR XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME").split()
 
 
+def write_reviewed_config(mod: Path) -> None:
+    """The client configuration with the Blender route, which the app writes before it starts the script."""
+    spec = importlib.util.spec_from_file_location("bootstrap", KIT / ".tools/3d_pipeline/bootstrap_3d_workflow.py")
+    bootstrap = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bootstrap)
+    bootstrap.materialize_config(mod, None, with_meshy=False)
+    bootstrap.verify_reviewed_config(mod, with_meshy=False)
+
+
 def main() -> int:
     if os.environ.get("GITHUB_ACTIONS") != "true":
         print("This installs Blender and its add-ons for the current user, so it runs only on a GitHub machine.")
@@ -20,12 +30,24 @@ def main() -> int:
     work = Path(tempfile.mkdtemp(prefix="kit-3d-"))
     mod = work / "mods" / "fresh_mod"
     shutil.copytree(KIT / ".tools", mod / ".tools")
+    write_reviewed_config(mod)
     private = work / "private.py"
     shutil.copyfile(KIT / ".tools/3d_pipeline/bootstrap_3d_workflow.py", private)
     environment = {name: os.environ[name] for name in PASSED if name in os.environ}
     if os.name != "nt":
         environment["PATH"] = "/usr/bin:/bin"
-    command = [sys.executable, "-I", str(private), "--project-root", str(mod), "--quiet", "--motion-library"]
+    # The app passes Windows paths in their long form.
+    long = "\\\\?\\" if os.name == "nt" else ""
+    command = [long + sys.executable, "-I", long + str(private), "--project-root", long + str(mod), "--verify-reviewed-config", "--quiet",
+               "--motion-library"]
+    if "--moved-profile" in sys.argv:
+        # Blender on Windows ignores APPDATA and always writes to the real user folder, so a moved one must name Blender's folder too.
+        moved = work / "profile"
+        environment.update(APPDATA=str(moved / "config"), LOCALAPPDATA=str(moved / "data"), USERPROFILE=str(moved / "home"))
+        for folder in ("config", "data", "home", "blender"):
+            (moved / folder).mkdir(parents=True)
+        if "--name-blender-folder" in sys.argv:
+            environment["BLENDER_USER_RESOURCES"] = str(moved / "blender")
     for turn in ("first", "second"):
         done = subprocess.run(command, cwd=mod, env=environment, capture_output=True, encoding="utf-8", errors="replace", timeout=1800)
         print(f"--- {turn} run: exit {done.returncode}\n{done.stdout[-4000:]}\n{done.stderr[-8000:]}", flush=True)

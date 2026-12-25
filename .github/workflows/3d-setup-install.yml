@@ -22,13 +22,17 @@ concurrency:
 
 jobs:
   install:
-    name: 3D setup (${{ matrix.os }})
+    name: 3D setup (${{ matrix.os }}${{ matrix.options }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-24.04]
+        options: [""]
+        include:
+          - { os: windows-latest, options: " --moved-profile" }
+          - { os: windows-latest, options: " --moved-profile --name-blender-folder" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,4 +41,4 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install Blender, the add-ons and the adapter, twice
-        run: python -B scripts/e2e_3d_setup.py
+        run: python -B scripts/e2e_3d_setup.py${{ matrix.options }}
