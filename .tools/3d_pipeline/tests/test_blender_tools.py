@@ -67,6 +67,7 @@ class BlenderToolsTests(unittest.TestCase):
         if "addon_enable" in command[-1] and self.blender_works:
             self.enabled = True
         return f"{bootstrap.ADDON_ENABLED_MARK}{int(self.enabled)}\n{self.refusal}"
+
     def ensure(self) -> dict:
         data = package()
         pin = {"url": "https://github.com/x.zip", "version": "0.1.0", "sha256": hashlib.sha256(data).hexdigest(), "size": len(data),

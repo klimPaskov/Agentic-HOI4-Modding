@@ -144,7 +144,8 @@ def run(command: list[str], *, cwd: Path | None = None, doing: str = "") -> str:
     completed = subprocess.run(
         command,
         cwd=str(cwd) if cwd else None,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         check=False,
@@ -358,7 +359,8 @@ def shortcut_target(shortcut: Path) -> Path | None:
     )
     completed = subprocess.run(
         [powershell, "-NoProfile", "-NonInteractive", "-Command", expression],
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         check=False,
@@ -717,7 +719,7 @@ def install_pinned_blender(pipeline_root: Path = PIPELINE_ROOT) -> Optional[Path
     if not executable.is_file():
         raise SetupError(f"Blender {version} was unpacked to {target}, but its executable is missing. Delete that folder and run the 3D setup again.")
     cache.unlink(missing_ok=True)  # the unpacked copy is kept; the archive is not needed again
-    probe = subprocess.run([str(executable), "--version"], capture_output=True, text=True, check=False, timeout=300)
+    probe = subprocess.run([str(executable), "--version"], capture_output=True, encoding="utf-8", errors="replace", check=False, timeout=300)
     if probe.returncode != 0 or "Blender" not in probe.stdout:
         reason = (probe.stderr or probe.stdout).strip().splitlines()[-1:] or ["no output"]
         hint = (
@@ -777,7 +779,7 @@ def ensure_host_packages(pipeline_root: Path, uv_executable: Path) -> dict:
     install = [str(uv_executable), "pip", "install", "--python", str(venv_python), "--require-hashes", "-r", str(lock)]
     run(install, doing="install the kit's Python packages")
     probe = subprocess.run(
-        [str(venv_python), "-c", "import numpy, PIL, scipy"], capture_output=True, text=True, timeout=120
+        [str(venv_python), "-c", "import numpy, PIL, scipy"], capture_output=True, encoding="utf-8", errors="replace", timeout=120
     )
     if probe.returncode != 0:
         raise SetupError(f"The kit's Python packages did not install: {last_line(probe.stderr)}")
@@ -1929,12 +1931,13 @@ def register_claude_routes(root: Path, config_path: Path) -> str:
             "args": args,
             "env": {name: "${" + name + "}" for name in route.get("env_vars", [])},
         }
-        subprocess.run([claude, "mcp", "remove", "--scope", "local", route_id], cwd=root, capture_output=True, text=True, timeout=60)
+        subprocess.run([claude, "mcp", "remove", "--scope", "local", route_id], cwd=root, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
         result = subprocess.run(
             [claude, "mcp", "add-json", "--scope", "local", route_id, json.dumps(definition)],
             cwd=root,
             capture_output=True,
-            text=True,
+        encoding="utf-8",
+        errors="replace",
             timeout=60,
         )
         if result.returncode != 0:
@@ -2075,7 +2078,7 @@ def ensure_motion_library(pipeline_root: Path, root: Path) -> dict:
 
     manifest = json.loads((pipeline_root / "assets/motion/humanoid.json").read_text(encoding="utf-8"))
     tool = pipeline_root / "tripo/motion_library.py"
-    result = subprocess.run([sys.executable, "-B", str(tool), "fetch"], cwd=str(root), capture_output=True, text=True, timeout=600)
+    result = subprocess.run([sys.executable, "-B", str(tool), "fetch"], cwd=str(root), capture_output=True, encoding="utf-8", errors="replace", timeout=600)
     if result.returncode != 0:
         raise SetupError(f"the humanoid motion library could not be fetched: {last_line(result.stdout + result.stderr)}\n"
                          f"{(result.stdout + result.stderr).strip()[-600:]}\nFrom {manifest['url']}. Fix the network or proxy, then run "
@@ -2136,7 +2139,7 @@ def fetch_motion_library(pipeline_root: Path) -> None:
     """Download the humanoid motion library with the project's own tool, which needs the standard library only."""
 
     tool = pipeline_root / "tripo" / "motion_library.py"
-    done = subprocess.run([sys.executable, "-B", str(tool), "fetch"], capture_output=True, text=True, timeout=600)
+    done = subprocess.run([sys.executable, "-B", str(tool), "fetch"], capture_output=True, encoding="utf-8", errors="replace", timeout=600)
     if done.returncode != 0:
         output = (done.stdout + done.stderr).strip()
         raise SetupError(f"The motion library could not be installed: {last_line(output)}\n{output[-400:]}")
