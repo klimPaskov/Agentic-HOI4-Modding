@@ -94,6 +94,21 @@ For how the setup app, the kit, the tools and ChaosX Bot fit together, see [How 
 
 In the game: the War-Brood of the Chaos Redux mod, made with the kit's 3D workflow, among the armies on the map. See [3D units](docs/3d-units.md) for the route and what is proven.
 
+## More HOI4 Factory tools
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3><a href="https://github.com/hoopsmc/hoi4-script-extender">HOI4 Script Extender</a></h3>
+      Lets mods react to battles, close borders and change the ground with ordinary script. Windows, open beta 1.20.3.
+    </td>
+    <td width="50%" valign="top">
+      <h3><a href="https://github.com/hoopsmc/hoi4-blender-tools">HOI4 Blender Tools</a></h3>
+      Open, edit, check and export the game's models and animations in Blender.
+    </td>
+  </tr>
+</table>
+
 ## Repository layout
 
 | Path | Contents |
