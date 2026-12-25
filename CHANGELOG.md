@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The super-event helper takes its ID from a variable (`set_variable = { global.<mod_prefix>_super_event_id = 2 }`, then `<mod_prefix>_show_super_event = yes`), because the game takes no arguments for a scripted effect. A mod with the earlier package moves its callers and localisation branches together: see [Super Events](docs/super_events/README.md#from-an-earlier-package).
+- Manual setup says where the Agent Tools server gets the game folder (`HOI4_GAME_ROOT`) and which command Linux and macOS register, and the kit's tool tests skip what a manual install does not have.
 - A 3D setup problem now ends in one plain line that says what to do, the setup no longer waits for free memory, and it switches HOI4 Blender Tools on again when it was off.
 - The 3D setup also installs HOI4 Blender Tools 0.1.0 in your Blender (pinned, checked against its SHA-256). You can open a finished unit, see it at map size, change it and export a copy. A damaged copy is repaired by the next setup run, and a newer version you installed yourself stays.
 - The unit check lets HOI4 Blender Tools read every finished mesh and clip a second time (`UNIT-SECOND-READER`). It finds faults that the kit's own check missed, such as skin weights that do not add up to one.

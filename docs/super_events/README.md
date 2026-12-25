@@ -44,4 +44,8 @@ The hidden example event opens the default Super Event. Closing it clears the vi
 7. Validate the GUI, GFX, scripted localisation, caller, assets, and close
    cleanup as one package.
 
+## From an earlier package
+
+Earlier packages passed the ID in a block (`<mod_prefix>_show_super_event = { SUPER_EVENT_ID = 2 }`) and the localisation read it as the value of the visibility flag. An update replaces only files you have not edited, and keeps an edited file as it is, so check all of them. Change these together: every caller, and the branches in all five `defined_text` blocks of `common/scripted_localisation/<mod_prefix>_super_events.txt`, from `has_global_flag = { flag = <mod_prefix>_super_event_visible value = 2 }` to `check_variable = { global.<mod_prefix>_super_event_id = 2 }`. The helper, the close action and the smoke event must be the new ones as well. One old part beside a new one shows the default texts.
+
 Never reuse an ID for a different moment. Keep audio optional until a track has verified source and usage rights; a missing track must not break the visual Super Event.
