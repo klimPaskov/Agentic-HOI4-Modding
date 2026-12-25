@@ -1,6 +1,6 @@
-"""separate.py <unit folder with .mesh and .anim> <out folder>: one model becomes body and gun, each its own .mesh.
+"""separate.py <unit folder with .mesh and .anim> <out folder>: export the body and its rigid attachments.
 
-The gun is written in the space of its bone, so an entity attached to bone Weapon sits where the single model had it. Checks every clip."""
+Each prop is written in its own bone space. Reattach it and compare with the original on every frame."""
 
 import copy
 import shutil
@@ -11,8 +11,9 @@ import numpy as np
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
 from lib import pdx_binary as B, pdx_deform as D, pdx_write as W
+from lib.skin_normals import outward, tangents
 
-BONE = "Weapon"
+PROPS = ("Weapon", "Shield")
 floats = lambda x: [float(v) for v in np.asarray(x).ravel()]
 
 
@@ -46,38 +47,105 @@ def bounds(node):
     if box: box.properties["min"] = floats(q.min(0)); box.properties["max"] = floats(q.max(0))
 
 
-def part(root, full, path, gun):
-    """Writes the gun, or everything but the gun."""
-    tree = copy.deepcopy(root); objects = tree.child("object"); total = across = 0
+def shading(node):
+    """Rebuild the tangent frame where fitting a hand or garment turned a normal inwards."""
+    data = node.properties
+    points = np.asarray(data["p"]).reshape(-1, 3)
+    faces = np.asarray(data["tri"]).reshape(-1, 3)
+    old = np.asarray(data["n"]).reshape(-1, 3)
+    normals = outward(points, old, faces)
+    if not np.array_equal(old, normals):
+        data["n"] = floats(normals)
+        if "u0" in data and "ta" in data:
+            data["ta"] = floats(tangents(points, normals, np.asarray(data["u0"]).reshape(-1, 2), faces))
+
+
+def part(root, full, path, bone=None):
+    """Write one rigid attachment, or the body with all attachments removed."""
+    tree = copy.deepcopy(root)
+    objects = tree.child("object")
+    total = across = 0
     for shape in list(objects.children):
-        skeleton = shape.child("skeleton"); local = {int(j.properties["ix"][0]): j.name for j in skeleton.children}
+        skeleton = shape.child("skeleton")
+        local = {int(j.properties["ix"][0]): j.name for j in skeleton.children}
         for node in [x for x in shape.children if x.name == "mesh"]:
-            count, mixed = keep_triangles(node, (leading(node, local) == BONE) == gun); total += count; across += mixed
-            if not count: shape.children.remove(node); continue
-            if gun: into_bone(node, full.inverse_bind[full.bones.index(BONE)])
+            owner = leading(node, local)
+            include = owner == bone if bone else ~np.isin(owner, PROPS)
+            count, mixed = keep_triangles(node, include)
+            total += count
+            across += mixed
+            if not count:
+                shape.children.remove(node)
+                continue
+            if bone:
+                into_bone(node, full.inverse_bind[full.bones.index(bone)])
+            shading(node)
             bounds(node)
-        if gun: shape.children.remove(skeleton); shape.name = path.stem
-        if not any(x.name == "mesh" for x in shape.children): objects.children.remove(shape)
-    if gun and tree.child("locator"): tree.child("locator").children.clear()
-    W.write(path, tree); return total, across
+        if bone:
+            shape.children.remove(skeleton)
+            shape.name = path.stem
+        if not any(x.name == "mesh" for x in shape.children):
+            objects.children.remove(shape)
+    if bone and tree.child("locator"):
+        tree.child("locator").children.clear()
+    if not total:
+        sys.exit(f"no faces on {bone or 'the body'}. Check the weapon and hand bindings")
+    W.write(path, tree)
+    return total, across
 
 
-def apart(src, full, gun):
-    """How far the attached gun lies from the gun of the single model, at worst in any clip, in heights of the body."""
-    i = full.bones.index(BONE); lead = full.joints[np.arange(len(full.joints)), full.weights.argmax(1)]; used = np.unique(full.triangles[(lead == i)[full.triangles].all(1)]); q = np.array(D.load_mesh(gun).positions); worst = 0.0
+def apart(src, full, pieces):
+    """Maximum deviation of the detached props as a share of the body's height."""
+    lead = D.dominant_bones(full)
+    attachments = []
+    for bone, path in pieces.items():
+        i = full.bones.index(bone)
+        used = np.unique(full.triangles[(lead == i)[full.triangles].all(1)])
+        vertices = D.load_mesh(path).positions
+        if len(used) != len(vertices):
+            sys.exit(f"vertex count changed when detaching {bone}")
+        attachments.append((i, np.linalg.inv(full.inverse_bind[i]), used, vertices))
+    worst = 0.0
     for clip in sorted(src.glob("*.anim")):
-        M = D.skinning_matrices(full, D.load_anim(clip))
-        for k in range(0, len(M), max(1, len(M) // 12)): bone = M[k][i] @ np.linalg.inv(full.inverse_bind[i]); worst = max(worst, float(np.abs(q @ bone[:3, :3].T + bone[:3, 3] - D.skin(full, M[k])[used]).max()))
+        for pose in D.skinning_matrices(full, D.load_anim(clip)):
+            points = D.skin(full, pose)
+            for i, bind, used, vertices in attachments:
+                bone = pose[i] @ bind
+                moved = vertices @ bone[:3, :3].T + bone[:3, 3]
+                worst = max(worst, float(np.abs(moved - points[used]).max()))
     return worst / full.height
 
 
 def main():
-    src, out = Path(sys.argv[1]), Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True); path = next(src.glob("*.mesh")); full = D.load_mesh(path); root = B.read(path); gun = out / f"{path.stem}_weapon.mesh"
-    body, across = part(root, full, out / path.name, False); steel, _ = part(root, full, gun, True); print(f"triangles: body {body}, gun {steel}, of {len(full.triangles)}, across the cut {across}")
+    src, out = Path(sys.argv[1]), Path(sys.argv[2])
+    out.mkdir(parents=True, exist_ok=True)
+    path = next(src.glob("*.mesh"))
+    full, root = D.load_mesh(path), B.read(path)
+    body, across = part(root, full, out / path.name)
+    lead = D.dominant_bones(full)
+    pieces = {}
+    total = body
+    for bone in PROPS:
+        if bone not in full.bones or not (lead == full.bones.index(bone)).any():
+            continue
+        pieces[bone] = out / f"{path.stem}_{bone.lower()}.mesh"
+        count, mixed = part(root, full, pieces[bone], bone)
+        total += count
+        across += mixed
+        print(f"{bone}: {count} triangles")
+    if "Weapon" not in pieces:
+        sys.exit("no weapon geometry. Bind the weapon to the Weapon bone before separating it")
+    if across or total != len(full.triangles):
+        sys.exit("a triangle bridges two pieces. Separate the body, weapon and shield in the source")
     for pattern in ("*.anim", "*.dds", "*.png"):
-        for f in src.glob(pattern): shutil.copyfile(f, out / f.name)
-    worst = apart(src, full, gun); print("worst distance between the attached gun and the single model, share of height: %.6f" % worst)
-    if across or body + steel != len(full.triangles) or worst > 1e-4: sys.exit("body and gun do not come apart cleanly")
+        for f in src.glob(pattern):
+            shutil.copyfile(f, out / f.name)
+    worst = apart(src, full, pieces)
+    print(f"triangles: body {body}, total {total}, across the cut {across}")
+    print(f"worst distance between attached props and the single model, share of height: {worst:.6f}")
+    if not np.isfinite(worst) or worst > 1e-4:
+        sys.exit("a prop moved after separation. Bind it wholly to its own bone")
 
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    main()

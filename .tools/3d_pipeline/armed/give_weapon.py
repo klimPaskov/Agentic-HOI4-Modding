@@ -2,10 +2,12 @@
 
 The old weapon leaves the model. What its cut took along of the hand goes back to the hand's own bone. The new weapon is its own stream on bone
 `Weapon`, its haft where the old one was, held near its butt (or at its `grip` point when the file has one)."""
-import copy,shutil,sys; from pathlib import Path; import numpy as np
+import copy,json,shutil,sys; from pathlib import Path; import numpy as np
 K=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(K),str(K/"tripo")]
-from lib import pdx_deform as D, pdx_binary as B, pdx_write as W, clip_transfer as CT; from lib.tripo_arm_seat import get
-import io; from PIL import Image
+from lib import pdx_deform as D, pdx_binary as B, pdx_write as W
+from lib.tripo_arm_seat import get, read_glb
+from armed.equip import material, texture
+from PIL import Image
 shield="--shield" in sys.argv; src,wf,out=Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]); out.mkdir(parents=True,exist_ok=True); mp=next(src.glob("*.mesh")); m=D.load_mesh(mp); H=m.height; bn=[b.split(":")[-1] for b in m.bones]; bi=np.linalg.inv(m.inverse_bind)
 FIST=0.040; wi=bn.index("Weapon"); hi=m.parents[wi]; side=bn[hi]; hand=bi[hi][:3,3]; lead=m.joints[np.arange(len(m.positions)),m.weights.argmax(1)]; w=m.positions[lead==wi]
 empty=len(w)<20  # a body modelled with an empty closed fist
@@ -31,15 +33,28 @@ for x in [q for q in sh.children if q.name=="mesh"] if not (empty or shield) els
         if k_=="tri": pr[k_]=[int(v) for v in re_[T].ravel()]
         elif k_!="boundingsphere": pr[k_]=[float(v) for v in np.array(v_).reshape(n,-1)[used].ravel()]
     sp["ix"]=[int(v) for v in ix[used].ravel()]; sp["w"]=[float(v) for v in ww[used].ravel()]
-gf=src/"grips.json"; held=json.loads(gf.read_text(encoding="utf-8"))[side.replace("Hand","")] if (json:=__import__("json")) and gf.is_file() and not shield else None
+gf=src/"grips.json"; held=json.loads(gf.read_text(encoding="utf-8"))[side.replace("Hand","")] if gf.is_file() and not shield else None
 if held: fist=c=np.array(held["middle"]); ax=np.array(held["line"])  # the tunnel of this very hand, measured
 # the weapon file, read as one mesh in its own space
-g=CT.Rig(wf) if False else None; import json,struct; raw=wf.read_bytes(); jl=struct.unpack("<I",raw[12:16])[0]; doc=json.loads(raw[20:20+jl]); blob=bytearray(raw[28+jl:]); prim=doc["meshes"][0]["primitives"][0]; at=prim["attributes"]
-V=np.asarray(get(doc,blob,at["POSITION"])).astype(float); T=np.asarray(get(doc,blob,prim["indices"])).astype(int).reshape(-1,3); uv=np.asarray(get(doc,blob,at["TEXCOORD_0"])).astype(float); grip=next((np.array(x.get("translation",[0,0,0]),float) for x in doc["nodes"] if x.get("name")=="grip"),None)
-u_=np.unique(T); r_=np.full(len(V),-1); r_[u_]=np.arange(len(u_)); V,uv,T=V[u_],uv[u_],r_[T]  # points of the weapon file that no face uses
-if "--thick" in sys.argv:  # a weapon seen from a rider's distance: thicker across, as long as before
-    low_=V[V[:,1]<V[:,1].min()+0.45*np.ptp(V[:,1])]; mid_=np.array([np.median(low_[:,0]),0,np.median(low_[:,2])]); V=(V-mid_)*[float(sys.argv[sys.argv.index("--thick")+1]),1,float(sys.argv[sys.argv.index("--thick")+1])]+mid_
-N=np.zeros_like(V); f=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); [np.add.at(N,T[:,i],f) for i in range(3)]; N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12)
+doc, blob = read_glb(wf)
+prim = doc["meshes"][0]["primitives"][0]
+at = prim["attributes"]
+colour = texture(doc, blob, material(doc).get("pbrMetallicRoughness", {}).get("baseColorTexture"))
+V = np.asarray(get(doc, blob, at["POSITION"]), float)
+T = np.asarray(get(doc, blob, prim["indices"]), int).reshape(-1, 3)
+uv = np.asarray(get(doc, blob, at["TEXCOORD_0"]), float)
+markers = {node["name"]: np.array(node.get("translation", [0, 0, 0]), float) for node in doc["nodes"]
+           if node.get("name") in ("grip", "fore", "butt", "muzzle")}
+used, compact = np.unique(T, return_inverse=True)
+V, uv, T = V[used], uv[used], compact.reshape(-1, 3)
+if "--thick" in sys.argv:
+    across = float(sys.argv[sys.argv.index("--thick") + 1])
+    low = V[V[:, 1] < V[:, 1].min() + .45 * np.ptp(V[:, 1])]
+    centre = np.array([np.median(low[:, 0]), 0, np.median(low[:, 2])])
+    scale = np.array([across, 1., across])
+    V = (V - centre) * scale + centre
+    markers = {name: (p - centre) * scale + centre for name, p in markers.items()}
+grip = markers.get("grip")
 L=float(np.ptp(V[:,1])); unit_m=H/float(sys.argv[sys.argv.index("--body-metres")+1]) if "--body-metres" in sys.argv else 7.35/1.8; y0=V[:,1].min(); q=V[V[:,1]<y0+0.45*L]; hx,hz=np.median(q[:,0]),np.median(q[:,2])
 if grip is None: grip=np.array([hx,y0+(0.10 if L<1.1 else 0.10*L),hz])
 if held and not any(x.get("name")=="fore" for x in doc["nodes"]):  # the haft is as thick as this hand can close round, wherever it may be held: the head keeps its size
@@ -49,14 +64,28 @@ if held and not any(x.get("name")=="fore" for x in doc["nodes"]):  # the haft is
     fac=np.array(fac); good_=np.isfinite(fac); fac=np.interp(np.arange(len(fac)),np.where(good_)[0],fac[good_]) if good_.any() else np.ones(len(fac)); k_=np.interp(V[:,1],edges_+0.015,fac)*np.clip((top_-V[:,1])/0.06,0,1)+1.0*(1-np.clip((top_-V[:,1])/0.06,0,1)); V[:,0]=hx+(V[:,0]-hx)*k_; V[:,2]=hz+(V[:,2]-hz)*k_
 e=V[V[:,1]>y0+0.65*L].mean(0)-[hx,0,hz]; edge=np.array([np.sign(e[0]) or 1,0,0]) if abs(e[0])>0.01*L else np.array([1.0,0,0]); front=fa.copy() if empty or held else np.array([0,0,-1.0]); front=front-(front@ax)*ax; front/=np.linalg.norm(front)
 S=np.stack([edge,[0,1,0],np.cross(edge,[0,1,0])],1); E=np.stack([front,ax,np.cross(front,ax)],1); mirror=-1  # the game's space is mirrored against the file's
-gun={x.get("name"):np.array(x.get("translation",[0,0,0]),float) for x in doc["nodes"] if x.get("name") in ("grip","fore","butt")} if any(x.get("name")=="fore" for x in doc["nodes"]) else None
+gun = markers if "fore" in markers else None
 if gun: S=np.eye(3)[:,[2,1,0]]; S[:,2]=np.cross(S[:,0],S[:,1])  # sights +Z, muzzle +Y
 if gun and held:  # a gun is slimmer where a hand closes on it: the neck of the stock, and the wood under the barrel
-    both_=json.loads(gf.read_text(encoding="utf-8")); grip_=gun["grip"]; fore_=gun["fore"]
-    for s_,a_,b_ in ((side,grip_[1]-0.045,grip_[1]+0.035),(side.replace("Right","#").replace("Left","Right").replace("#","Left"),grip_[1]+0.52*(fore_[1]-grip_[1]),fore_[1]+0.05)):
-        rr_=both_[s_.replace("Hand","")]["radius"]*H/unit_m; ys_=np.linspace(a_,b_,7); fc_=[]
-        mid_=grip_ if s_==side else fore_; line_=lambda y_,s_=s_:grip_+(fore_-grip_)*((y_-grip_[1])/(fore_[1]-grip_[1]))[:,None] if s_!=side else np.tile(grip_,(len(y_),1))*[1,0,1]
-        z_=V[(V[:,1]>a_-0.03)&(V[:,1]<b_+0.03)]; q_=z_-line_(z_[:,1]); k0_=max(0.76,rr_/max(float(np.percentile(np.linalg.norm(q_[:,[0,2]],axis=1),85)),1e-6)); k0_=min(1.0,k0_); w_=np.clip(np.minimum(V[:,1]-a_+0.05,b_+0.05-V[:,1])/0.05,0,1); w_=w_*w_*(3-2*w_); c_=line_(V[:,1]); V[:,[0,2]]=c_[:,[0,2]]+(V[:,[0,2]]-c_[:,[0,2]])*(1-w_*(1-k0_))[:,None]; print("gun at the",s_,"%.0f %% of its thickness"%(100*k0_))
+    from armed.stock_fit import index_reach, narrow_stock, stock_grip
+    hand_width = index_reach(m.positions[lead == hi], fist, ax, unit_m)
+    seat = stock_grip(V, T, grip, hand_width)
+    if seat is grip:
+        print("Kept the grip marker. Check the firing hand in review/hands.png and move grip if the index misses the trigger.")
+    grip = gun["grip"] = seat
+    print("Index at %.1f mm, rear grip at %.1f mm" % (1000 * hand_width, 1000 * grip[1]))
+    both = json.loads(gf.read_text(encoding="utf-8"))
+    other_hand = "LeftHand" if side == "RightHand" else "RightHand"
+    for hand in (side, other_hand):
+        radius = both[hand.removesuffix("Hand")]["radius"] * H / unit_m
+        ratio = narrow_stock(V, T, grip, gun["fore"], radius, hand != side)
+        print(f"gun at the {hand} {100 * ratio:.0f} % of its thickness")
+# Recompute the lighting normals on the fitted surface after shrinking a grip or straightening a haft.
+N = np.zeros_like(V)
+area = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+for indices in T.T:
+    np.add.at(N, indices, area)
+N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1.e-12)
 E[:,2]*=mirror; R=E@S.T; P=(V-grip)@R.T*unit_m+fist; Nn=N@R.T; Tn=T[:,[0,2,1]] if np.linalg.det(R)<0 else T
 gj_=json.loads(gf.read_text(encoding="utf-8")) if shield and gf.is_file() else None
 if gj_:  # strapped: the back lies against forearm and fist, the fist holds a bar, a strap goes over the forearm
@@ -68,7 +97,8 @@ if gj_:  # strapped: the back lies against forearm and fist, the fist holds a ba
         if c_<best_[0]: best_=(c_,a_)
     a_=np.radians(best_[1]); u2=u*np.cos(a_)+n_*np.sin(a_); n2=n_*np.cos(a_)-u*np.sin(a_); off_=float((A_[A_@u>-0.80*long_]@n2).max())+0.0015*H; centre=mid_-u2*0.42*long_; centre=centre+n2*(off_-(centre-mid_)@n2)
     E=np.stack([np.cross(l_,n2)*mirror,l_,n2],1); R=E; P=V@R.T*unit_m+centre; Nn=N@R.T; Tn=T[:,[0,2,1]] if np.linalg.det(R)<0 else T; wn=next(b for b in m.bones if b.split(":")[-1]=="Shield")
-    pic=np.asarray(Image.open(io.BytesIO(bytes(blob[(o_:=doc["bufferViews"][doc["images"][0]["bufferView"]]).get("byteOffset",0):o_.get("byteOffset",0)+o_["byteLength"]]))).convert("RGB").resize((256,256),Image.BOX)).astype(float); from scipy.ndimage import uniform_filter as uf
+    from scipy.ndimage import uniform_filter as uf
+    pic = np.asarray(colour.resize((256, 256), Image.BOX), dtype=float)
     m1=np.stack([uf(pic[:,:,k],9) for k in range(3)],2); v1=sum(uf(pic[:,:,k]**2,9)-m1[:,:,k]**2 for k in range(3)); y1,x1=np.unravel_index((np.linalg.norm(m1-[84,56,38],axis=2)+0.05*np.sqrt(np.maximum(v1,0))).argmin(),v1.shape); leather=np.array([(x1+0.5)/256,(y1+0.5)/256])
     def tube(way,ra,rb,flat):  # a closed bent rod or band: `ra` across along `flat`, `rb` the other way
         k_=8; vs,ns,ts=[],[],[]
@@ -93,8 +123,17 @@ mid=(P.min(0)+P.max(0))/2; new.child("aabb").properties.update(min=[float(v) for
 assert any(q.name=="mesh" for q in sh.children); W.write(out/mp.name,root)
 for d in [*src.glob("*.dds"),*src.glob("*.png"),*src.glob("grips.json")]:
     if src!=out: shutil.copyfile(d,out/d.name)
-im=doc["images"][0]; bv=doc["bufferViews"][im["bufferView"]]; o=bv.get("byteOffset",0); Image.open(io.BytesIO(bytes(blob[o:o+bv["byteLength"]]))).convert("RGB").save(out/("shield.png" if shield else "weapon.png"))
-if not shield: to=lambda q_:[float(v) for v in (np.asarray(q_)-grip)@R.T*unit_m+fist]; (out/"weapon.json").write_text(json.dumps({"edge":[float(v) for v in E[:,0]],"file":wf.name,**({"line":[float(v) for v in E[:,1]],"top":[float(v) for v in E[:,0]],"grip":to(gun["grip"]),"fore":to(gun["fore"]),"butt":to(gun["butt"])} if gun else {})}),encoding="utf-8")
+colour.save(out / ("shield.png" if shield else "weapon.png"))
+if not shield:
+    def to(q_):
+        return [float(v) for v in (np.asarray(q_) - grip) @ R.T * unit_m + fist]
+    info = {"edge": E[:, 0].tolist(), "file": wf.name}
+    if gun:
+        info.update(line=E[:, 1].tolist(), top=E[:, 0].tolist(), grip=to(gun["grip"]),
+                    fore=to(gun["fore"]), butt=to(gun["butt"]), units_per_metre=unit_m)
+        if "muzzle" in gun:
+            info["muzzle"] = to(gun["muzzle"])
+    (out / "weapon.json").write_text(json.dumps(info), encoding="utf-8")
 if shield: (out/"shield.json").write_text(json.dumps({"up":[float(v) for v in E[:,1]],"long":float(np.ptp(V[:,1])/max(np.ptp(V[:,0]),1e-9)),"strapped":bool(gj_)}),encoding="utf-8")
 q_=D.load_mesh(out/mp.name); assert len(np.unique(q_.triangles))==len(q_.positions),"points without a face"
 print("empty fist" if empty else "old weapon taken out",side,"old haft radius %.4f"%(haft/H),"| triangles given back to the hand",back,"| weapon",n,"vertices, length %.2f of the body"%(L*unit_m/H),"| haft inside the fist %.4f"%(np.median(np.linalg.norm(q[:,[0,2]]-[hx,hz],axis=1))*unit_m/H))

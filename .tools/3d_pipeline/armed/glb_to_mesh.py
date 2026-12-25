@@ -2,13 +2,16 @@
 
 One .mesh with the body and its textures. Finger and end joints give their weight to the hand, foot or head they hang on, each point keeps its
 four strongest joints, the figure is scaled to `height` units and stands on the ground at the origin, facing -Z, as the game's infantry."""
-import argparse,io,json,struct,sys; from pathlib import Path; import numpy as np; from PIL import Image
+import argparse,json,sys; from pathlib import Path; import numpy as np; from PIL import Image
 K=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(K)]
-from lib import pdx_binary as B, pdx_write as W, pdx_deform as D; from lib.tripo_arm_seat import get
+from lib import pdx_binary as B, pdx_write as W, pdx_deform as D; from lib.tripo_arm_seat import get, read_glb
+from armed.equip import material, texture
+from lib.model_dds import dxt5_bytes
 KEEP=["Hips","LeftUpLeg","LeftLeg","LeftFoot","LeftToeBase","RightUpLeg","RightLeg","RightFoot","RightToeBase","Spine","Spine1","Spine2","LeftShoulder","LeftArm","LeftForeArm","LeftHand","Neck","Head","RightShoulder","RightArm","RightForeArm","RightHand","Weapon","Shield"]
 OUT={"Spine1":"Spine01","Spine2":"Spine02","Neck":"neck"}  # the names the kit's exports use
 ap=argparse.ArgumentParser(); ap.add_argument("glb",type=Path); ap.add_argument("out",type=Path); ap.add_argument("stem"); ap.add_argument("--height",type=float,default=7.35); ap.add_argument("--texture",type=int,default=1024); ap.add_argument("--without",nargs="*",default=[],help="names of meshes to leave out, such as a weapon that came with the body"); a=ap.parse_args(); a.out.mkdir(parents=True,exist_ok=True)
-raw=a.glb.read_bytes(); jl=struct.unpack("<I",raw[12:16])[0]; doc=json.loads(raw[20:20+jl]); blob=bytearray(raw[28+jl:]); N=doc["nodes"]; sk=doc["skins"][0]; J=sk["joints"]; short=lambda i:N[i].get("name","").split(":")[-1]
+doc, blob = read_glb(a.glb)
+N=doc["nodes"]; sk=doc["skins"][0]; J=sk["joints"]; short=lambda i:N[i].get("name","").split(":")[-1]
 ib=np.asarray(get(doc,blob,sk["inverseBindMatrices"])).astype(float).reshape(-1,4,4).transpose(0,2,1); rest={j:np.linalg.inv(m) for j,m in zip(J,ib)}; up={c:i for i,n in enumerate(N) for c in n.get("children",[])}
 def home(j):  # the kept joint a finger, toe end or head end belongs to
     while j in up and short(j) not in KEEP: j=up[j]
@@ -112,14 +115,19 @@ shape.children.append(skel); obj.children=[shape]; root.children=[obj,node("loca
 import re; fj={short(j):(A[:3,:3]@rest[j][:3,3]+A[:3,3]).tolist() for j in J}; (a.out/"hands.json").write_text(json.dumps({sd:{m_.group(1):v for k,v in fj.items() if (m_:=re.fullmatch(sd+"Hand([A-Z][a-z]+[1-4])",k))} for sd in ("Left","Right")}),encoding="utf-8")  # where the finger joints lie: they say how a fist holds
 np.save(a.out/"fingers.npy",np.vstack(fingers).astype(np.float32))
 if "pack_told" in globals(): import json; (a.out/"pack.json").write_text(json.dumps(pack_told),encoding="utf-8")
-mat=doc["materials"][0]; pbr=mat["pbrMetallicRoughness"]
+mat = material(doc)
+pbr = mat["pbrMetallicRoughness"]
 def image(ref):
     if ref is None: return None
-    t=doc["textures"][ref["index"]]; i=doc["images"][t.get("source",t.get("extensions",{}).get("EXT_texture_webp",{}).get("source"))]; v=doc["bufferViews"][i["bufferView"]]; o=v.get("byteOffset",0); im=Image.open(io.BytesIO(bytes(blob[o:o+v["byteLength"]]))).convert("RGB"); return im.resize((a.texture,a.texture),Image.LANCZOS)
+    return texture(doc, blob, ref).resize((a.texture, a.texture), Image.LANCZOS)
 col,nor,rm=image(pbr.get("baseColorTexture")),image(mat.get("normalTexture")),image(pbr.get("metallicRoughnessTexture"))
 if col is None or nor is None: raise SystemExit("the export has no colour map or no normal map: press PBR in Tripo and export again")
-gloss=[round(x) for x in np.interp(np.linspace(0,255,256),[0,255],[0,255])]; z=Image.new("L",col.size,0); r,g_,_=nor.split(); Image.merge("RGBA",(z,r,z,g_)).save(a.out/f"{a.stem}_normal.dds",pixel_format="DXT5"); col.convert("RGBA").save(a.out/f"{a.stem}_diffuse.dds",pixel_format="DXT5")
+z=Image.new("L",col.size,0)
+r,g_,_=nor.split()
+(a.out/f"{a.stem}_normal.dds").write_bytes(dxt5_bytes(Image.merge("RGBA",(z,r,z,g_))))
+(a.out/f"{a.stem}_diffuse.dds").write_bytes(dxt5_bytes(col))
 if rm is not None: q=np.asarray(rm).astype(float); gl=np.clip((255-q[:,:,1])*1.0,0,None); p95=np.percentile(gl,95); gl=gl*min(1,110/max(p95,1)) if p95>0 else gl; mt=q[:,:,2]*0.3; al=Image.fromarray(np.uint8(np.clip(gl,0,255))); me=Image.fromarray(np.uint8(np.clip(mt,0,255)))
 else: al,me=Image.new("L",col.size,80),z
-Image.merge("RGBA",(z,Image.new("L",col.size,56),me,al)).save(a.out/f"{a.stem}_specular.dds",pixel_format="DXT5")
+specular=Image.merge("RGBA",(z,Image.new("L",col.size,56),me,al))
+(a.out/f"{a.stem}_specular.dds").write_bytes(dxt5_bytes(specular))
 m=D.load_mesh(a.out/f"{a.stem}.mesh"); print(f"{a.stem}: {len(m.triangles)} triangles, {len(m.positions)} points, {len(m.bones)} bones, height {m.height:.2f}, joints on one point {most} (four are kept), points untied from a limb they only lay beside {strays}, tied to the back {globals().get('loose_',0)}, joined at the waist {globals().get('seam_n',0)}, points without a face {len(m.positions)-len(np.unique(m.triangles))}")

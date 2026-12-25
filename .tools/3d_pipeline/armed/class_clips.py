@@ -34,7 +34,6 @@ RENAMED = {"Spine01": "Spine1", "Spine02": "Spine2", "neck": "Neck"}
 ARM = ("Shoulder", "Arm", "ForeArm", "Hand")
 FPS = 30.0
 TURN_CAP = 33.0  # degrees a frame: the fastest joint of the game's own infantry turns 37. Faster moments are stretched, the rest keeps its time
-DROP_SECONDS = 0.42
 
 
 def unit(v): return v / max(float(np.linalg.norm(v)), 1e-12)
@@ -172,7 +171,13 @@ def lay_legs(b, F):
     """A dead man lies on his chest: the feet stretch out, then knees, feet, elbows and hands come down to where the chest lies, not the chest up
     to where the toes stand."""
     chest = np.array([G[b.i["Neck"]][1, 3] for G in F]); share = smooth((((chest[0] - chest) / max(chest[0] - chest[-1], 1e-9)) - 0.72) / 0.26); out = 0.0; H = b.H
-    limb = [b.i[s + x] for s in ("Left", "Right") for x in ("Leg", "Foot", "ToeBase", "Arm", "ForeArm", "Hand") if s + x in b.i]; trunk = b.flesh & ~np.isin(b.lead, limb); P = b.skin(F[-1]); base = float(np.partition(P[trunk, 1], 12)[12])
+    loose = [b.i[s + x] for s in ("Left", "Right")
+             for x in ("Leg", "Foot", "ToeBase", "Arm", "ForeArm", "Hand") if s + x in b.i]
+    # The helmet can touch before the shoulders. Its brim must not determine
+    # the landing plane for the whole body. Rest on the pelvis, coat or back.
+    trunk = b.flesh & ~np.isin(b.lead, [*loose, b.i["Head"], b.i["Neck"]])
+    P = b.skin(F[-1])
+    base = float(P[trunk, 1].min())
     if P[b.flesh, 1].max() - base > 0.45 * H: return -1  # he does not lie
     # hips and coat may lie lower than the chest: then the back bends until the chest lies too, and the head comes down after it
     chest_ = np.isin(b.lead, [b.i[x] for x in ("Spine1", "Spine2", "Spine01", "Spine02", "LeftShoulder", "RightShoulder") if x in b.i]) & b.flesh; head_ = b.lead == b.i["Head"]
@@ -274,7 +279,10 @@ def lock_feet(b, F):
 def frames_of(b, src, spec, note):
     """The library's clip on this body, frame by frame, slower where a joint would turn too fast."""
     seconds = spec.get("seconds") or src["body"].T; n = int(round(seconds * FPS)) + 1; lo, hi = spec.get("play", (0.0, 1.0)); S = lo + (hi - lo) * np.linspace(0, 1, n)
-    first = lambda c: c.rest("Hips")[:3, 3]; frame = lambda x: pose(b, src, dict.fromkeys(("body", "right", "left"), x), first); F = [frame(x) for x in S]
+    def frame(x):
+        arm = spec.get("arm_pose", x)
+        return pose(b, src, {"body": x, "right": arm, "left": arm}, lambda c: c.rest("Hips")[:3, 3])
+    F = [frame(x) for x in S]
     if spec.get("feet"):  # a walk or a run goes round: the library's last frame is one step before its first, not the same moment
         r_ = 1.0 + (1.0 / 24) / src["body"].T; f0, f1 = frame(0.0), frame(1.0); return [frame(x) if x <= 1 else mix(b, f1, f0, (x - 1) / (r_ - 1)) for x in np.linspace(0, r_, n)]
     for _ in range(2):
@@ -318,7 +326,7 @@ def make(b, lib, role, spec):
     note = {}; F = frames_of(b, {p: lib[spec[p]] for p in ("body", "right", "left")}, spec, note)
     if role != "death": in_place(b, F)
     liven(b, F, spec)
-    if spec.get("feet"):
+    if spec.get("feet") and not spec.get("field_run"):  # the rifle retreat plants its own footfalls
         if spec["body"] == "walk": note["toes_raised_pct"] = round(100 * no_dip(b, F), 2)
         note["feet_moved_pct"] = round(100 * max(lock_feet(b, F) for _ in range(3)), 2)  # three passes: the moved leg changes which frames stand
     return F, note
@@ -352,20 +360,6 @@ def retime(b, F, cap):
     return F, went
 
 
-def drop(b, F, go):
-    """The weapon leaves the hands at frame `go`, falls in the time of a fall and lies flat beside where the body comes to rest."""
-    H = b.H; end = b.skin(F[-1])[b.flesh]; c = end.mean(0); fl = end[:, [0, 2]] - c[[0, 2]]; long2 = np.linalg.svd(fl, full_matrices=False)[2][0]; lon = np.array([long2[0], 0, long2[1]]); lat = np.cross(Y, lon); n = len(F); steps = max(8, int(round(DROP_SECONDS * FPS)))
-    q = b.i["Weapon"]; M0 = F[go - 1][q] @ b.ib[q]; pts = b.P[b.lead == q]; R0 = M0[:3, :3]; p0 = R0 @ pts.mean(0) + M0[:3, 3]; flat = b.shaft[1]
-    want = unit((R0 @ flat) * [1, 0, 1]); want = unit(lon * (np.sign(want @ lon) or 1.0)); R1 = arc(R0 @ flat, want) @ R0; w = pts - pts.mean(0)
-    low = lambda R: -float((w @ R.T)[:, 1].min()); turns = [(low(Ro.from_rotvec(want * np.radians(d_)).as_matrix() @ R1), abs(d_), d_) for d_ in range(-90, 91, 5)]; best_ = min(x[0] for x in turns)  # it does not stay on its edge: it rolls over until its middle lies low
-    if low(R1) > best_ + 0.03 * H: R1 = Ro.from_rotvec(want * np.radians(min((x for x in turns if x[0] < best_ + 0.004 * H), key=lambda x: x[1])[2])).as_matrix() @ R1
-    L = w @ R1.T; s = float(np.sign((p0 - c) @ lat) or 1.0); reach = np.abs(fl @ np.array([lat[0], lat[2]])).max() + np.abs(L @ lat).max() + 0.02 * H
-    p1 = c + lat * s * reach + lon * float(np.clip((p0 - c) @ lon, -0.3 * H, 0.3 * H)); p1[1] = -L[:, 1].min() + 0.004 * H
-    for k in range(go, n):
-        x = min(1.0, (k - go + 1) / steps); h = x * x; R = slerp(R0, R1, float(smooth(x))); y_ = 1 - (1 - x) ** 2.4; p = p0 + (p1 - p0) * [y_, 0, y_]; p[1] = p0[1] + (p1[1] - p0[1]) * h; low_ = (w @ R.T)[:, 1].min(); p[1] = max(p[1], -low_ + 0.002 * H)
-        M = np.eye(4); M[:3, :3] = R; M[:3, 3] = p - R @ pts.mean(0); F[k][q] = M @ b.rest[q]
-
-
 def write(b, F, path):
     m = b.mesh; n = len(F); ch = {x: {"t": np.zeros((n, 3)), "q": np.zeros((n, 4)), "s": np.ones(n)} for x in m.bones}
     for k, G in enumerate(F):
@@ -376,15 +370,23 @@ def write(b, F, path):
 
 
 def side_by_side(a, roles):
-    """Each clip in a process of its own, four at a time or CLIP_JOBS: a minute instead of three."""
-    todo, run, rep = list(roles), [], {}; base = [sys.executable, "-B", str(Path(__file__).resolve()), str(a.mesh), "--clips", str(a.clips), "--out", str(a.out), "--stem", a.stem]
+    """Build the independent actions with at most CLIP_JOBS Python processes."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    base = [sys.executable, "-B", str(Path(__file__).resolve()), str(a.mesh),
+            "--clips", str(a.clips), "--out", str(a.out), "--stem", a.stem]
+    threads = int(os.environ.get("CLIP_JOBS", 4))
     with tempfile.TemporaryDirectory() as tmp:
-        while todo or run:
-            while todo and len(run) < int(os.environ.get("CLIP_JOBS", 4)): r_ = todo.pop(0); run.append((r_, subprocess.Popen([*base, "--roles", r_, "--report", f"{tmp}/{r_}.json"], stdout=subprocess.DEVNULL, env={**os.environ, "OPENBLAS_NUM_THREADS": "2"})))
-            r_, q_ = run.pop(0)
-            if q_.wait(): [x.kill() for _, x in run]; raise SystemExit(f"clip {r_} failed")
-            rep[r_] = json.loads(Path(f"{tmp}/{r_}.json").read_text(encoding="utf-8"))[r_]
-    return rep
+        def clip(role):
+            report = Path(tmp) / f"{role}.json"
+            done = subprocess.run([*base, "--roles", role, "--report", str(report)], stdout=subprocess.DEVNULL,
+                                  env={**os.environ, "OPENBLAS_NUM_THREADS": "1"})
+            if done.returncode:
+                raise SystemExit(f"clip {role} failed")
+            return role, json.loads(report.read_text(encoding="utf-8"))[role]
+
+        with ThreadPoolExecutor(max_workers=min(len(roles), threads)) as pool:
+            return dict(pool.map(clip, roles))
 
 
 def one_role(a, b, gun, lib, role):
@@ -398,7 +400,10 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("mesh", type=Path); ap.add_argument("--clips", type=Path, required=True); ap.add_argument("--out", type=Path, required=True); ap.add_argument("--stem", required=True); ap.add_argument("--roles", nargs="*"); ap.add_argument("--report", type=Path)
     a = ap.parse_args(); t0 = time.time(); a.out.mkdir(parents=True, exist_ok=True); gun = __import__("gun_clips")
     if a.roles:
-        b = Body(a.mesh); lib = {c: Clip(a.clips / f"{c}.glb") for c in {s[p] for s in gun.ROLES.values() for p in ("body", "right", "left")}}; rep = {r: one_role(a, b, gun, lib, r) for r in a.roles}
+        b = Body(a.mesh)
+        needed = {gun.ROLES[role][part] for role in a.roles for part in ("body", "right", "left")}
+        lib = {name: Clip(a.clips / f"{name}.glb") for name in needed}
+        rep = {role: one_role(a, b, gun, lib, role) for role in a.roles}
     else: rep = side_by_side(a, gun.ROLES)
     num = lambda o: o.item() if hasattr(o, "item") else str(o)
     if a.report: a.report.write_text(json.dumps(rep, default=num), encoding="utf-8"); return

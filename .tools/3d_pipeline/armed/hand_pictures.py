@@ -1,48 +1,98 @@
-"""hand_pictures.py <folder with body and gun apart> <out.png> [size]: both hands with the gun, from four sides round it, in every clip.
+"""Inspect both grips from four sides of the actual exported rifle.
 
-Only the hand, its cuff and the gun are drawn, so nothing stands in front. A fist is closed when fingers and thumb go round the wood in the four views
-together: one view alone always shows a side where the fingers only begin."""
+    python hand_pictures.py FOLDER OUT.png [SIZE]
+
+Keep the connected sleeve at the wrist. Cutting at a dominant bone
+boundary leaves holes that can look like the gun piercing the hand.
+"""
 
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
-sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
-import raster as RA
-from lib import pdx_binary as B, pdx_deform as D
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from armed import raster
+from lib import pdx_binary, pdx_deform
 
 ROLES = ("idle", "move", "attack", "defend", "retreat", "death")
 SIDES = ("Right", "Left")
-FLIP = np.array([1, 1, -1])  # the game's space is mirrored
+FLIP = np.array([1., 1., -1.])
+LABEL = 24
 
 
 def load(path, picture):
-    mesh = D.load_mesh(path); uv = np.vstack([np.array(x.properties["u0"]).reshape(-1, 2) for s in B.read(path).child("object").children for x in s.children if x.name == "mesh"]); V = mesh.positions * FLIP
-    return mesh, (uv, RA.shrink(Image.open(picture), 2048), RA.winding(V - V.mean(0), mesh.triangles))
+    mesh = pdx_deform.load_mesh(path)
+    uv = np.vstack([np.asarray(x.properties["u0"]).reshape(-1, 2)
+                    for shape in pdx_binary.read(path).child("object").children
+                    for x in shape.children if x.name == "mesh"])
+    points = mesh.positions * FLIP
+    with Image.open(picture) as image:
+        texture = raster.shrink(image, 1536)
+    return mesh, (uv, texture, raster.winding(points - points.mean(0), mesh.triangles))
 
 
 def views(hand, gun, middle, along, arm, size, wide):
-    """Four pictures round the gun, the first one from where the forearm comes."""
-    along = along / np.linalg.norm(along); first = arm - (arm @ along) * along; first /= np.linalg.norm(first); second = np.cross(along, first)
-    for a in np.radians((45, 135, 225, 315)):
-        z = first * np.cos(a) + second * np.sin(a); R = np.stack([np.cross(along, z), along, z])
-        yield RA.raster([((V - middle) @ R.T + [0, wide * 0.5, 0], *rest) for V, *rest in (hand, gun)], 0.0, size, wide, 1.0)
+    """Four pictures around the bore, starting on the forearm side."""
+    along = along / np.linalg.norm(along)
+    first = arm - (arm @ along) * along
+    first /= max(np.linalg.norm(first), 1e-8)
+    second = np.cross(along, first)
+    for angle in np.radians((45, 135, 225, 315)):
+        z = first * np.cos(angle) + second * np.sin(angle)
+        rotation = np.stack([np.cross(along, z), along, z])
+        scene = [((points - middle) @ rotation.T + [0, wide * .43, 0], *surface)
+                 for points, *surface in (hand, gun)]
+        yield raster.raster(scene, 0., size, wide, 1., back=(90, 101, 87))
 
 
 def main():
-    folder, size = Path(sys.argv[1]), int(sys.argv[3]) if len(sys.argv) > 3 else 260; path = min(folder.glob("*.mesh"), key=lambda f: len(f.name)); m, (uv, tex, way) = load(path, folder / f"{path.stem}_diffuse.dds"); g, gun = load(folder / f"{path.stem}_weapon.mesh", folder / "weapon.png")
-    bones = [b.split(":")[-1] for b in m.bones]; bind = np.linalg.inv(m.inverse_bind); lead = np.array(bones)[m.joints[np.arange(len(m.positions)), m.weights.argmax(1)]]; iw = bones.index("Weapon")
-    sheet = Image.new("RGB", (size * 8, (size + 16) * len(ROLES))); pen = ImageDraw.Draw(sheet)
+    folder = Path(sys.argv[1])
+    size = int(sys.argv[3]) if len(sys.argv) > 3 else 260
+    path = min(folder.glob("*.mesh"), key=lambda f: len(f.name))
+    body, paint = load(path, folder / f"{path.stem}_diffuse.dds")
+    texture = folder / f"{path.stem}_weapon_diffuse.dds"
+    gun, metal = load(folder / f"{path.stem}_weapon.mesh", texture if texture.is_file() else folder / "weapon.png")
+    bones = [name.split(":")[-1] for name in body.bones]
+    bind = np.linalg.inv(body.inverse_bind)
+    lead = np.array(bones)[body.joints[np.arange(len(body.positions)), body.weights.argmax(1)]]
+    weapon = bones.index("Weapon")
+    # Use a single barrel direction for the whole sheet. A PCA sign can
+    # otherwise flip the gun between a standing pose and a crouched one.
+    axis = np.linalg.svd(gun.positions - gun.positions.mean(0), full_matrices=False)[2][0]
+    offset = gun.positions @ axis
+    if abs(offset.min()) > abs(offset.max()):
+        axis = -axis
+    sheet = Image.new("RGB", (size * 8, (size + LABEL) * len(ROLES)), (26, 34, 36))
+    pen = ImageDraw.Draw(sheet)
+    font = ImageFont.load_default(size=min(14, size // 15))
     for row, role in enumerate(ROLES):
-        M = D.skinning_matrices(m, D.load_anim(folder / f"{path.stem}_{role}.anim"))[0]; X = D.skin(m, M) * FLIP; hang = M[iw] @ bind[iw]; W = (g.positions @ hang[:3, :3].T + hang[:3, 3]) * FLIP; along = np.linalg.svd(W - W.mean(0), full_matrices=False)[2][0]
-        at = lambda bone, M=M: (M[bones.index(bone)] @ bind[bones.index(bone)])[:3, 3] * FLIP
+        clip = pdx_deform.load_anim(folder / f"{path.stem}_{role}.anim")
+        matrix = pdx_deform.skinning_matrices(body, clip)[0]
+        skin = pdx_deform.skin(body, matrix) * FLIP
+        world = matrix @ bind
+        hang = world[weapon]
+        rifle = (gun.positions @ hang[:3, :3].T + hang[:3, 3]) * FLIP
+        along = (hang[:3, :3] @ axis) * FLIP
         for h, side in enumerate(SIDES):
-            own = lead == side + "Hand"; T = m.triangles[own[m.triangles].all(1)]; hand = (X, T, uv, tex, way)
-            for v, picture in enumerate(views(hand, (W, g.triangles, *gun), np.median(X[own], 0), along, at(side + "ForeArm") - at(side + "Hand"), size, 0.12 * m.height)):
-                x, y = (h * 4 + v) * size, row * (size + 16); sheet.paste(picture, (x, y + 16)); pen.text((x + 4, y + 2), f"{role}, {side.lower()} hand, side {v + 1} of 4", fill=(255, 255, 120))
-    sheet.save(sys.argv[2]); print(sys.argv[2], sheet.size)
+            palm = bones.index(side + "Hand")
+            elbow = bones.index(side + "ForeArm")
+            arm = (world[elbow][:3, 3] - world[palm][:3, 3]) * FLIP
+            middle = np.median(skin[lead == side + "Hand"], axis=0)
+            sleeve = np.isin(lead, [side + "Hand", side + "ForeArm"])
+            hand = (skin, body.triangles[sleeve[body.triangles].all(1)], *paint)
+            pictures = views(hand, (rifle, gun.triangles, *metal), middle, along, arm, size, .12 * body.height)
+            for i, picture in enumerate(pictures):
+                x, y = (h * 4 + i) * size, row * (size + LABEL)
+                sheet.paste(picture, (x, y + LABEL))
+                label = f"{role.capitalize()}    |    {side} hand    |    {i + 1} of 4"
+                pen.text((x + 7, y + 5), label, font=font, fill=(248, 226, 151))
+                if x:
+                    pen.line((x, y, x, y + LABEL + size - 1), fill=(42, 55, 55))
+    sheet.save(sys.argv[2])
+    print(sys.argv[2], sheet.size)
 
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    main()

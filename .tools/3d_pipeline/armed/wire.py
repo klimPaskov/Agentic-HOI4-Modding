@@ -6,7 +6,16 @@ import argparse,re,shutil,sys; from pathlib import Path; import numpy as np
 from PIL import Image
 K=Path(__file__).resolve().parents[1]; sys.path[:0]=[str(K)]
 from lib import pdx_deform as D, pdx_binary as B
-ap=argparse.ArgumentParser(); ap.add_argument("src",type=Path); ap.add_argument("slug"); ap.add_argument("out",type=Path); ap.add_argument("--scale",type=float,default=0.8); ap.add_argument("--under",default="custom"); ap.add_argument("--sounds",default="infantry_move_animation,metal_impact,impact_low"); ap.add_argument("--shot",default="infantry_rifle_attack"); ap.add_argument("--table",type=Path); ap.add_argument("--gun",type=Path,help="weapon.json of a unit with a gun: flash and sound at its muzzle"); ap.add_argument("--country",help="tag of a country whose infantry wears this model"); a=ap.parse_args()
+from lib.model_dds import dxt5_bytes
+from lib import unit_roster
+ap=argparse.ArgumentParser(); ap.add_argument("src",type=Path); ap.add_argument("slug"); ap.add_argument("out",type=Path); ap.add_argument("--scale",type=float,default=0.8); ap.add_argument("--under",default="custom"); ap.add_argument("--sounds",default="infantry_move_animation,metal_impact,impact_low"); ap.add_argument("--shot",default="infantry_rifle_attack"); ap.add_argument("--table",type=Path); ap.add_argument("--gun",type=Path,help="weapon.json of a unit with a gun: flash and sound at its muzzle"); ap.add_argument("--country",help="tag of a country whose infantry wears this model")
+ap.add_argument("--land-seconds", type=float, help="impact in the combined rider and horse scene, in seconds")
+ap.add_argument("--game", type=Path, help="game folder for country variants and reserved names")
+a = ap.parse_args()
+try:
+    roster = unit_roster.plan(a.slug, a.country, "infantry", unit_roster.game_folder(a.game))
+except ValueError as error:
+    sys.exit(str(error))
 u=a.slug; meshes=sorted(a.src.glob("*.mesh"),key=lambda f:len(f.name)); old=meshes[0].stem; dst=a.out/"gfx/models/units"/a.under/u; dst.mkdir(parents=True,exist_ok=True); ent=a.out/"gfx/entities"; ent.mkdir(parents=True,exist_ok=True)
 roles=[r for r in ("idle","move","attack","defend","retreat","death") if (a.src/f"{old}_{r}.anim").is_file()]; parts=[""]+[f"_{f.stem[len(old)+1:]}" for f in meshes[1:]]
 for p in parts: shutil.copyfile(a.src/f"{old}{p}.mesh",dst/f"{u}{p}.mesh")
@@ -16,21 +25,48 @@ own={}
 for p in parts[1:]:  # a weapon or shield file brings its own paint: colour from its picture, a flat normal map, the even gloss of worn wood and iron
     q=a.src/f"{p[1:]}.png"
     if q.is_file():
-        im=Image.open(q).convert("RGB"); side=min(1024,max(128,2**round(np.log2(max(im.size))))); im=im.resize((side,side),Image.LANCZOS); own[p]=f"{u}{p}"; im.convert("RGBA").save(dst/f"{u}{p}_diffuse.dds",pixel_format="DXT5")
-        for t,c in (("normal",(0,127,0,127)),("specular",(0,56,0,90))): Image.new("RGBA",(64,64),c).save(dst/f"{u}{p}_{t}.dds",pixel_format="DXT5")
+        im=Image.open(q).convert("RGB")
+        side=min(1024,max(128,2**round(np.log2(max(im.size)))))
+        own[p]=f"{u}{p}"
+        (dst/f"{u}{p}_diffuse.dds").write_bytes(dxt5_bytes(im.resize((side,side),Image.LANCZOS)))
+        for t,c in (("normal",(0,127,0,127)),("specular",(0,56,0,90))):
+            (dst/f"{u}{p}_{t}.dds").write_bytes(dxt5_bytes(Image.new("RGBA",(64,64),c)))
 m=D.load_mesh(meshes[0]); names=[b.split(":")[-1] for b in m.bones]; bind=np.linalg.inv(m.inverse_bind)
 def track(role,bone):
     an=D.load_anim(a.src/f"{old}_{role}.anim"); M=D.skinning_matrices(m,an); i=names.index(bone); return an,np.array([(x[i]@bind[i])[:3,3] for x in M])
 an,h=track("attack","Weapon"); strike=int(np.argmin(h[:,2]))/an.fps
 if "String" in names: q_=np.linalg.norm(track("attack","String")[1]-track("attack","Shield")[1],axis=1); strike=int(np.where(q_>0.9*q_.max())[0].max())/an.fps  # the moment the string is let go
 an,h=track("death","Head"); low=h[:,1]; land=int(np.argmax(low<low[-1]+0.06*(low[0]-low[-1])))/an.fps
-shots=[]
-if a.gun:  # the muzzle is a named point on the weapon's bone, as on the game's own rifles, where it lies in front of the barrel, looking along -Z
-    j_=__import__("json").loads(a.gun.read_text(encoding="utf-8")); wm=D.load_mesh(a.src/f"{old}_weapon.mesh"); I_=m.inverse_bind[names.index("Weapon")]; R_=I_[:3,:3]/np.cbrt(abs(np.linalg.det(I_[:3,:3]))); d_=R_@np.array(j_["line"]); d_/=np.linalg.norm(d_); t_=R_@np.array(j_["top"]); t_-=(t_@d_)*d_; t_/=np.linalg.norm(t_); s_=wm.positions@d_; tip=wm.positions[s_>s_.max()-0.01*m.height]; tip=(tip.max(0)+tip.min(0))/2; tip+=d_*(s_.max()+0.004*m.height-tip@d_)
-    from scipy.spatial.transform import Rotation as Ro
-    X_=np.stack([np.cross(t_,-d_),t_,-d_],1); q_=Ro.from_matrix(X_).as_quat(); body=dst/f"{u}.mesh"; root=B.read(body); loc=root.child("locator")
-    if loc is None: loc=B.PdxNode("locator",1,{},[]); root.children.append(loc)
-    loc.children.append(B.PdxNode("muzzle",2,{"p":[float(v) for v in tip],"q":[float(v) for v in q_],"pa":["Weapon"]},[])); from lib import pdx_write as W_; W_.write(body,root); an=D.load_anim(a.src/f"{old}_attack.anim"); shots=[x*(an.frames-1)/an.fps for x in (0.10,0.43,0.76)]
+if a.land_seconds is not None:
+    if not 0 <= a.land_seconds <= (an.frames - 1) / an.fps:
+        ap.error("--land-seconds must fall within the death clip")
+    land = a.land_seconds
+shots = []
+if a.gun:
+    import json
+    from armed.gun_clips import SHOTS
+    from armed.stock_fit import muzzle_frame
+    from lib import pdx_write
+
+    info = json.loads(a.gun.read_text(encoding="utf-8"))
+    prop = D.load_mesh(a.src / f"{old}_weapon.mesh")
+    inverse = m.inverse_bind[names.index("Weapon")]
+    try:
+        tip, quaternion = muzzle_frame(prop.positions, inverse, info, m.height)
+    except ValueError as error:
+        ap.error(str(error))
+    body = dst / f"{u}.mesh"
+    root = B.read(body)
+    loc = root.child("locator")
+    if loc is None:
+        loc = B.PdxNode("locator", 1, {}, [])
+        root.children.append(loc)
+    point = {"p": tip.tolist(), "q": quaternion.tolist(), "pa": ["Weapon"]}
+    loc.children.append(B.PdxNode("muzzle", 2, point, []))
+    pdx_write.write(body, root)
+    an = D.load_anim(a.src / f"{old}_attack.anim")
+    shots = [x * (an.frames - 1) / an.fps for x in SHOTS]
+    print("Muzzle from", "marker" if "muzzle" in info else "barrel tip", tip.round(4).tolist())
 flash="".join(f'\n\t\tevent = {{ time = {x:.2f} node = "muzzle" particle = "rifle_muzzle_particle" keep_particle = yes light = "muzzle_flash" sound = {{ soundeffect = "infantry_rifle_attack" }} }}' for x in shots)+"\n\t" if shots else ""
 g=["# Mesh, weapon and shield of one unit. The entity hangs the weapon and the shield on the body's own bones.","objectTypes = {"]
 for p in parts:
@@ -49,9 +85,14 @@ e+=["entity = {",f'\tname = "{u}_entity"',f'\tpdxmesh = "{u}_mesh"','\tdefault_s
 e+=[f'\tattach = {{ name = "{p[1:]}" {p[1:].capitalize()} = "{u}{p}_entity" }}' for p in parts[1:]]+[f"\tscale = {a.scale}","}"]
 if a.country:  # the game looks for a country's own infantry under this name
     k_=len(e)-1-e[::-1].index(f'\tname = "{u}_entity"')-1; e+=["",*e[k_:]]; e[len(e)-1-e[::-1].index(f'\tname = "{u}_entity"')]=f'\tname = "{a.country}_infantry_entity"'
-(ent/f"{u}.asset").write_text("\n".join(e)+"\n",encoding="utf-8",newline="\n")
+(ent / roster.filename).write_text(roster.variants("\n".join(e)), encoding="utf-8", newline="\n")
+roster.verify(a.out)
+if review := roster.report():
+    print(review)
 (a.out/"CREDITS.md").write_text("# Credits for the animations\n\nThe unit animations use and change clips from these free collections, all released under CC0:\n\n- Mesh2Motion by Scott Petrovic, https://github.com/Mesh2Motion/mesh2motion-app\n- Universal Animation Library by Quaternius, https://quaternius.com\n- KayKit Character Pack Adventurers by Kay Lousberg, https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0\n",encoding="utf-8",newline="\n")
 if a.table: shutil.copyfile(a.table,a.out/"ANIMATION-SOURCES.md")
 for f in [*ent.glob("*"),dst/f"{u}.asset"]: t=re.sub(r'"[^"]*"|#.*','',f.read_text(encoding="utf-8")); assert t.count("{")==t.count("}"),f
 used=set(re.findall(r'"(gfx/[^"]+)"',(ent/f"{u}.gfx").read_text(encoding="utf-8"))); assert all((a.out/x).is_file() for x in used),used
-print("strike at %.2f s, body lands at %.2f s"%(strike,land)); print("\n".join(sorted(str(x.relative_to(a.out)) for x in a.out.rglob("*") if x.is_file())))
+print("shots at " + ", ".join(f"{time:.2f} s" for time in shots) if shots else f"strike at {strike:.2f} s")
+print(f"body lands at {land:.2f} s")
+print("\n".join(sorted(str(x.relative_to(a.out)) for x in a.out.rglob("*") if x.is_file())))

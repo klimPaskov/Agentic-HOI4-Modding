@@ -8,112 +8,85 @@ the unit into the mod only after a PASS. Without --mod it stops after the pictur
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import re
 import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from armed.equip import Stop, finish, prepare, run, source, weapon_class
+from lib.map_scale import MAP_TILE
+from lib import unit_roster
+from lib.unit_output import install
+
 ROLES = ("idle", "move", "attack", "defend", "retreat", "death")
 CREDIT = """# Where the clips come from
 
 The movements are made by code from six clips of Mesh2Motion (https://github.com/Mesh2Motion/mesh2motion-app), CC0:
-`rifle-idle`, `walk`, `rifle-fire`, `crouch-idle`, `rifle-run` and `death-a`. `walk` is by Quaternius (https://quaternius.com), CC0.
+`rifle-idle`, `walk`, `rifle-fire`, `crouch-idle`, `rifle-run` and `death-b`. `walk` is by Quaternius (https://quaternius.com), CC0.
 """
 
 
-class Stop(Exception):
-    """A plain reason why nothing was built or copied."""
-
-
-def run(log: Path, script: str, *args: object) -> str:
-    """One step of the build in its own process. Its output goes into the log, a failure stops the command."""
-
-    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
-    done = subprocess.run([sys.executable, "-B", str(HERE / script), *map(str, args)], capture_output=True, text=True, encoding="utf-8", env=env)
-    with log.open("a", encoding="utf-8", newline="\n") as out:
-        out.write(f"== {script}\n{done.stdout}{done.stderr}")
-    if done.returncode:
-        last = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no message"]
-        raise Stop(f"{script} failed: {last[0]} (full text in {log})")
-    return done.stdout
-
-
 def check_input(a: argparse.Namespace) -> None:
-    for path in (a.body, a.gun):
-        if not path.is_file():
-            raise Stop(f"no such file: {path}")
     if not re.fullmatch(r"[a-z][a-z0-9_]*", a.name):
         raise Stop(f"the name takes small letters, digits and underscores: {a.name}")
     if a.country and not re.fullmatch(r"[A-Z][A-Z0-9]{2}", a.country):
-        raise Stop(f"the country is a tag of three capitals: {a.country}")
+        raise Stop(f"the country is a tag of three capitals, for example FRA: {a.country}")
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*", a.under):
+        raise Stop("use a folder below gfx/models/units for --under, for example custom")
+    for option in ("metres", "height", "scale", "thick"):
+        value = getattr(a, option)
+        if not math.isfinite(value) or value <= 0:
+            raise Stop(f"give a positive finite number for --{option}")
+    jobs = os.environ.get("CLIP_JOBS", "4")
+    if not jobs.isdecimal() or int(jobs) < 1:
+        raise Stop("set CLIP_JOBS to a positive integer such as 1, or leave it unset")
+    if a.videos and not shutil.which("ffmpeg"):
+        raise Stop("install ffmpeg on PATH to render a video, or omit --videos for pictures only")
     if (a.work / a.name).exists():
         raise Stop(f"{a.work / a.name} exists, take another name or move it away")
-    if not a.mod:
-        return
-    if not (a.mod / "descriptor.mod").is_file():
-        raise Stop(f"no descriptor.mod in {a.mod}")
-    entities = a.mod / "gfx/entities"
-    if (entities / f"{a.name}.asset").exists():
-        raise Stop(f"{a.name} is in the mod already, take another name")
-    if a.country:
-        wanted = re.compile(rf'name\s*=\s*"{a.country}_infantry_entity"')
-        for asset in entities.glob("**/*.asset"):
-            if wanted.search(asset.read_text(encoding="utf-8-sig", errors="replace")):
-                raise Stop(f"{asset} has a model for the infantry of {a.country} already")
+    source(a.body, "soldier")
+    weapon_class(source(a.gun, "rifle")[0], "rifle")
+    if a.mod and (a.work / a.name).resolve().is_relative_to(a.mod.resolve()):
+        raise Stop("choose a --work folder outside the mod to keep build files out of the game")
+    game = unit_roster.game_folder(a.game)
+    a.roster = unit_roster.plan(a.name, a.country, "infantry", game, mod=a.mod, parts=("_weapon",))
 
 
 def build(a: argparse.Namespace, unit: Path, log: Path) -> None:
-    model, bones, armed, parts = (unit / x for x in ("model", "bones", "armed", "sep"))
-    bones.mkdir(parents=True)
-    gun = bones / "gun.glb"
-    run(log, "gun_nodes.py", a.gun, gun)
-    run(log, "glb_to_mesh.py", a.body, model, a.name, "--height", a.height)
-    for texture in model.glob("*.dds"):
-        shutil.copy(texture, bones)
-    if (model / "pack.json").is_file():
-        armed.mkdir()
-        shutil.copy(model / "pack.json", armed)
-    mesh = bones / f"{a.name}.mesh"
-    run(log, "add_bones.py", model / f"{a.name}.mesh", mesh)
-    run(log, "soft_wrist.py", mesh)
-    run(log, "slim_legs.py", mesh)
-    for name in ("hands.json", "fingers.npy"):
-        shutil.copy(model / name, bones)
-    fist = ["--right-holds", gun, "--left-holds", gun, "--body-metres", a.metres, "--thick", a.thick]
-    run(log, "fit_fist.py", bones, *fist, *(["--mirror", a.mirror] if a.mirror else []))
-    run(log, "soft_wrist.py", mesh)
-    run(log, "give_weapon.py", bones, gun, armed, "--body-metres", a.metres, "--thick", a.thick)
-    for old in armed.glob("*.anim"):
-        old.unlink()
-    run(log, "class_clips.py", armed / f"{a.name}.mesh", "--clips", HERE / "clips", "--out", armed, "--stem", a.name)
-    run(log, "fit_pack.py", armed)
-    run(log, "soft_cloth.py", armed)
-    run(log, "small_pieces.py", armed / f"{a.name}.mesh")
-    run(log, "separate.py", armed, parts)
+    body = prepare(a, unit, log, gun=a.gun)
+    armed, parts = body.parent, unit / "sep"
+    run(log, "class_clips.py", body, "--clips", HERE / "clips", "--out", armed, "--stem", a.name)
+    finish(body, log)
     country = ["--country", a.country] if a.country else []
-    run(log, "wire.py", parts, a.name, unit / "for_mod", "--scale", a.scale, "--under", a.under, "--gun", armed / "weapon.json", *country)
+    game = ["--game", a.roster.game] if a.roster.game else []
+    run(log, "wire.py", parts, a.name, unit / "for_mod", "--scale", a.scale, "--under", a.under, "--gun", armed / "weapon.json", *country, *game)
     (unit / "for_mod/CREDITS.md").write_text(CREDIT, encoding="utf-8", newline="\n")
 
 
-def pictures(unit: Path, name: str, log: Path) -> None:
-    out, parts = unit / "review", unit / "sep"
+def pictures(unit: Path, name: str, log: Path, scale: float) -> None:
+    out = unit / "review"
+    parts = next((unit / "for_mod/gfx/models/units").rglob(f"{name}.mesh")).parent
     out.mkdir(exist_ok=True)
     run(log, "hand_pictures.py", parts, out / "hands.png")
-    gun = f"Weapon={parts / (name + '_weapon.mesh')}={parts / 'weapon.png'}"
-    run(log, "clip_pictures.py", parts, out / "map_size.png", ",".join(ROLES), 90, 12, gun)
-    for role in ROLES:
-        run(log, "clip_pictures.py", parts, out / f"{role}.png", role, 260, 12, gun)
+    gun = f"Weapon={name}_weapon.mesh={name}_weapon_diffuse.dds"
+    run(log, "clip_pictures.py", parts, out / "map_size.png", ",".join(ROLES), MAP_TILE, 12, gun, "--details", f"--map-scale={scale}")
 
 
-def copy(a: argparse.Namespace, unit: Path) -> None:
-    shutil.copytree(unit / "for_mod/gfx", a.mod / "gfx", dirs_exist_ok=True)
-    docs = a.mod / "docs"
-    docs.mkdir(exist_ok=True)
-    (docs / f"CREDITS-{a.name}.md").write_text(CREDIT, encoding="utf-8", newline="\n")
+def verify(a: argparse.Namespace, unit: Path, log: Path) -> None:
+    """Check all clips and the actual game files, including separate weapons and country registration."""
+    root = unit / "for_mod"
+    a.roster.verify(root)
+    if report := a.roster.report():
+        print(report, flush=True)
+    folder = root / "gfx/models/units" / a.under / a.name
+    print(run(log, "../check_unit_files.py", folder, "--unit-type", "infantry_melee", "--stem", a.name,
+              "--mod-root", root, "--weapon-bone", "Weapon", game=a.roster.game).strip(), flush=True)
+    print(run(log, "check_unit.py", unit).strip(), flush=True)
 
 
 def main() -> int:
@@ -123,6 +96,7 @@ def main() -> int:
     ap.add_argument("gun", type=Path, help="GLB in metres, muzzle to +Y, sights to +Z, nodes grip, fore (or grip_2) and muzzle")
     ap.add_argument("--work", type=Path, required=True, help="folder for the build, outside the mod")
     ap.add_argument("--mod", type=Path, help="mod folder with a descriptor.mod, gets the unit after a PASS")
+    ap.add_argument("--game", type=Path, help="game folder for checking stock files and country sprites")
     ap.add_argument("--country", help="tag whose infantry wears the model")
     ap.add_argument("--under", default="custom", help="folder below gfx/models/units")
     ap.add_argument("--metres", type=float, default=1.8, help="how tall he is")
@@ -130,6 +104,7 @@ def main() -> int:
     ap.add_argument("--scale", type=float, default=0.8, help="scale of the entity")
     ap.add_argument("--thick", type=float, default=1.0, help="thickness of the gun where it is held")
     ap.add_argument("--mirror", choices=("Left", "Right"), help="this hand takes the mirror image of the other")
+    ap.add_argument("--videos", action="store_true", help="also export a silent motion preview with ffmpeg")
     ap.add_argument("--no-pictures", action="store_true", help="skip the review pictures")
     a = ap.parse_args()
     a.body, a.gun, a.work = a.body.resolve(), a.gun.resolve(), a.work.resolve()
@@ -141,17 +116,16 @@ def main() -> int:
         log = unit / "log.txt"
         build(a, unit, log)
         print(f"built in {time.time() - start:.0f} s: {unit / 'for_mod'}", flush=True)
+        verify(a, unit, log)
         if not a.no_pictures:
-            pictures(unit, a.name, log)
+            pictures(unit, a.name, log, a.scale)
             print(f"look at these: {unit / 'review'}", flush=True)
-        checked = subprocess.run([sys.executable, "-B", str(HERE / "check_unit.py"), str(unit)], capture_output=True, text=True, encoding="utf-8")
-        print((checked.stdout + checked.stderr).strip(), flush=True)
-        if checked.returncode:
-            raise Stop("not copied into a mod, the check above failed")
+        if a.videos:
+            print(run(log, "../preview_mobile.py", "rifleman", unit).strip(), flush=True)
         if a.mod:
-            copy(a, unit)
+            install(unit / "for_mod", a.mod, a.name)
             print(f"in the mod: {a.mod}")
-    except Stop as why:
+    except (OSError, ValueError, Stop) as why:
         print(f"STOP: {why}")
         return 1
     print(f"done in {time.time() - start:.0f} s")
