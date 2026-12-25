@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "79a54d7de98cd7bd05cad2a2d686a9d4b7a6ecaf",
+  "generated_for_revision": "04d1b037ede4db7fc3efc3489ac3119ab7e90cd1",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -13610,8 +13610,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "fc3918452b2f90e888ed44241cd2106a471585a5de937c7c548353828ad136df",
-          "size": 5271
+          "sha256": "e51a8ccd1fc869f204d1c24b556063f741c8fe4c39b72aa74a92cf0f739b3139",
+          "size": 5632
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -13909,7 +13909,8 @@
       "capabilities": [
         "pinned release download with SHA-256 verification",
         "private Python environment",
-        "per-user MCP client registration"
+        "per-user MCP client registration",
+        "linux x64"
       ],
       "notes": [
         "Windows and macOS. The reviewed action that runs this script is declared on workflow.live_tools. A client entry named hoi4-live that belongs to another program is left unchanged and reported."
@@ -13917,8 +13918,8 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_live_tools.py",
-          "sha256": "75dc3baf1c34842c14f6c44c4bccce4c305b8015c2b8309ce87061cc7ef92b43",
-          "size": 11486
+          "sha256": "19c572835cba8dc242ba364f831d64b2dbb1b5c103b212a648c314e410e862cf",
+          "size": 11790
         }
       ]
     },
@@ -14017,8 +14018,8 @@
       "expected_files": [
         {
           "path": "README.md",
-          "sha256": "94e621c077d10a38f64b7d8cd7fb2dc36ed4ddec346b5a3f00ef86801dc83395",
-          "size": 9575
+          "sha256": "276991e491a37e45a844075447a19a5186519cec70aba6fab8982a4316f09cb9",
+          "size": 9604
         }
       ]
     },
@@ -19480,8 +19481,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "fc3918452b2f90e888ed44241cd2106a471585a5de937c7c548353828ad136df",
-          "size": 5271
+          "sha256": "e51a8ccd1fc869f204d1c24b556063f741c8fe4c39b72aa74a92cf0f739b3139",
+          "size": 5632
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -19536,8 +19537,8 @@
       "expected_files": [
         {
           "path": "docs/linux.md",
-          "sha256": "456ae4b876322b7f660da32940c6561f260311c76cd42e240e588ffabcda7489",
-          "size": 8212
+          "sha256": "3c61c05686f995167fb314098a6a811289bdb91d4a2b4f91747121180de8819b",
+          "size": 8224
         }
       ]
     },
@@ -27367,8 +27368,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "fc3918452b2f90e888ed44241cd2106a471585a5de937c7c548353828ad136df",
-          "size": 5271
+          "sha256": "e51a8ccd1fc869f204d1c24b556063f741c8fe4c39b72aa74a92cf0f739b3139",
+          "size": 5632
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -32987,8 +32988,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "fc3918452b2f90e888ed44241cd2106a471585a5de937c7c548353828ad136df",
-          "size": 5271
+          "sha256": "e51a8ccd1fc869f204d1c24b556063f741c8fe4c39b72aa74a92cf0f739b3139",
+          "size": 5632
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
@@ -38607,8 +38608,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
-          "sha256": "fc3918452b2f90e888ed44241cd2106a471585a5de937c7c548353828ad136df",
-          "size": 5271
+          "sha256": "e51a8ccd1fc869f204d1c24b556063f741c8fe4c39b72aa74a92cf0f739b3139",
+          "size": 5632
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/setup.md",
