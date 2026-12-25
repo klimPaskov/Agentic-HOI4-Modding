@@ -177,7 +177,7 @@ All 22 items: `mechanic-checklist.md`.
 
 ## 4a. Deterministic Tools and Checks
 
-- Run `python -B .tools/check.py quick` on the files you changed before review, and `python -B .tools/check.py full` at the end of a large task. `.tools/README.md` lists every tool.
+- Run `python -B .tools/check.py changed --paths <your files>` on the files you changed before review, and `python -B .tools/check.py full` at the end of a large task. `.tools/README.md` lists every tool.
 - Tools never replace design, writing or review. A passing check proves only what it checks.
 - Never weaken a check, add a suppression, lower a threshold or edit a baseline to pass.
 - Keep one-off scripts in ignored `.tmp/<task>/`.

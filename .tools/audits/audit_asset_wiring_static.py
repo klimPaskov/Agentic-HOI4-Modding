@@ -119,10 +119,17 @@ from typing import Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tu
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # .tools, for the shared lib package
 from lib.game import game_dir, require_game_dir
 from lib.clausewitz import pairs, parse, unquote
+from lib.modindex import Store, files, kept, open_store, reading, tree
 from lib.report import Finding, add_arguments, exit_code, merge_json, print_findings, relative, requested_paths, select
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 VANILLA_ROOT = game_dir()
+STORE: Optional[Store] = None  # set by main(): per-file readings kept between runs (`lib/modindex.py`)
+
+
+def mod_store(root: Path) -> Optional[Store]:
+	"""The store for readings below `root`: only the audited mod has one, the game is kept as a whole."""
+	return STORE if root == REPO_ROOT else None
 
 EXCLUDED_TOP_LEVEL = {
 	".git", ".tools", ".tmp", ".agents", ".claude", ".codex", ".cursor",
@@ -158,16 +165,33 @@ def asset_search_dirs() -> Tuple[Path, ...]:
 _ASSET_INDEX: Dict[str, int] = {}
 
 
+ASSET_SUFFIXES = {".dds", ".tga", ".png", ".bmp", ".jpg", ".mesh", ".anim", ".wav", ".ogg"}
+
+
+def count_assets(roots: Sequence[Path]) -> Dict[str, int]:
+	counts: Dict[str, int] = {}
+	for root in roots:
+		if not root.is_dir():
+			continue
+		for path in root.rglob("*"):
+			if path.suffix.lower() in ASSET_SUFFIXES and path.is_file():
+				key = path.name.lower()
+				counts[key] = counts.get(key, 0) + 1
+	return counts
+
+
 def build_asset_index() -> Dict[str, int]:
 	"""Index every asset basename under the mod and vanilla asset trees."""
 	if _ASSET_INDEX:
 		return _ASSET_INDEX
-	suffixes = {".dds", ".tga", ".png", ".bmp", ".jpg", ".mesh", ".anim", ".wav", ".ogg"}
-	for root in asset_search_dirs():
-		if not root.is_dir():
-			continue
-		for path in root.rglob("*"):
-			if path.is_file() and path.suffix.lower() in suffixes:
+	roots = asset_search_dirs()
+	if STORE is None:
+		_ASSET_INDEX.update(count_assets(roots))
+		return _ASSET_INDEX
+	_ASSET_INDEX.update(kept(STORE, "game_assets", "", lambda: count_assets([r for r in roots if r.parent != REPO_ROOT])))
+	for folder in (r for r in roots if r.parent == REPO_ROOT):
+		for path in files(STORE, REPO_ROOT, folder.name):
+			if path.suffix.lower() in ASSET_SUFFIXES:
 				key = path.name.lower()
 				_ASSET_INDEX[key] = _ASSET_INDEX.get(key, 0) + 1
 	return _ASSET_INDEX
@@ -191,10 +215,18 @@ def resolve_asset(reference: str) -> bool:
 	return False
 
 
+def exists(root: Path, relative_path: str) -> bool:
+	"""`is_file`, from the shared tree for a plain path inside the audited mod."""
+	store = mod_store(root)
+	if store is not None and posixpath.normpath(relative_path) == relative_path and not relative_path.startswith(("/", "..")) and ":" not in relative_path:
+		return tree(root).has(relative_path)
+	return (root / relative_path).is_file()
+
+
 def _resolve_exact(normalised: str) -> bool:
 	if "/" in normalised:
 		for root in (REPO_ROOT, VANILLA_ROOT):
-			if (root / normalised).is_file():
+			if exists(root, normalised):
 				return True
 	basename = normalised.rsplit("/", 1)[-1].lower()
 	return build_asset_index().get(basename, 0) > 0
@@ -239,6 +271,12 @@ def read_text(path: Path) -> str:
 
 def iter_source_files(root: Path, excluded: Set[str], pattern: str) -> Iterable[Path]:
 	"""Skip excluded top-level trees before descending into their contents."""
+	store = mod_store(root)
+	if store is not None:
+		for path in files(store, root, "", pattern):
+			if path.relative_to(root).parts[0] not in excluded:
+				yield path
+		return
 	for entry in root.iterdir():
 		if entry.name in excluded:
 			continue
@@ -249,8 +287,11 @@ def iter_source_files(root: Path, excluded: Set[str], pattern: str) -> Iterable[
 			yield from entry.rglob(pattern)
 
 
-def collect_registered(root: Path, excluded: Set[str]) -> Dict[str, List[str]]:
-	"""Return GFX names registered by `.gfx` files under root."""
+def file_registrations(path: Path) -> List[str]:
+	return NAME_DEF.findall(read_text(path))
+
+
+def scan_registered(root: Path, excluded: Set[str]) -> Dict[str, List[str]]:
 	registered: Dict[str, List[str]] = defaultdict(list)
 	if not root.is_dir():
 		return registered
@@ -259,7 +300,7 @@ def collect_registered(root: Path, excluded: Set[str]) -> Dict[str, List[str]]:
 		if parts and parts[0] in excluded:
 			continue
 		try:
-			text = read_text(path)
+			names = reading(mod_store(root), "registrations", path, file_registrations)
 		except OSError:
 			continue
 		rel = str(path)
@@ -267,9 +308,22 @@ def collect_registered(root: Path, excluded: Set[str]) -> Dict[str, List[str]]:
 			rel = str(path.relative_to(REPO_ROOT))
 		except ValueError:
 			pass
-		for match in NAME_DEF.finditer(text):
-			registered[match.group(1)].append(rel)
+		for name in names:
+			registered[name].append(rel)
 	return registered
+
+
+def collect_registered(root: Path, excluded: Set[str]) -> Dict[str, List[str]]:
+	"""Return GFX names registered by `.gfx` files under root."""
+	if root == VANILLA_ROOT and root != REPO_ROOT:
+		return kept(STORE, "game_registrations", "", lambda: scan_registered(root, excluded))
+	return scan_registered(root, excluded)
+
+
+def file_references(path: Path) -> Tuple[Set[str], Set[str]]:
+	text = read_text(path)
+	defines = set(NAME_DEF.findall(text)) if path.suffix.lower() == ".gfx" else set()
+	return set(GFX_REF.findall(text)), defines
 
 
 def collect_references() -> Tuple[Dict[str, Set[str]], Set[str]]:
@@ -283,24 +337,29 @@ def collect_references() -> Tuple[Dict[str, Set[str]], Set[str]]:
 	references: Dict[str, Set[str]] = defaultdict(set)
 	defined_in: Dict[str, Set[str]] = defaultdict(set)
 	for path in iter_source_files(REPO_ROOT, EXCLUDED_TOP_LEVEL, "*"):
-		if not path.is_file():
-			continue
-		parts = path.relative_to(REPO_ROOT).parts
-		if not parts or parts[0] in EXCLUDED_TOP_LEVEL:
-			continue
 		if path.suffix.lower() not in {".txt", ".gui", ".gfx", ".asset", ".yml", ".md"}:
 			continue
+		parts = path.relative_to(REPO_ROOT).parts
+		if not parts or parts[0] in EXCLUDED_TOP_LEVEL or (STORE is None and not path.is_file()):
+			continue
 		try:
-			text = read_text(path)
+			names, defines = reading(STORE, "references", path, file_references)
 		except OSError:
 			continue
 		rel = str(path.relative_to(REPO_ROOT))
-		for match in GFX_REF.finditer(text):
-			references[match.group(0)].add(rel)
-		if path.suffix.lower() == ".gfx":
-			for match in NAME_DEF.finditer(text):
-				defined_in[match.group(1)].add(rel)
+		for name in names:
+			references[name].add(rel)
+		for name in defines:
+			defined_in[name].add(rel)
 	return references, defined_in
+
+
+def file_textures(path: Path) -> List[Tuple[bool, str]]:
+	return [(match.group(0).startswith("texture_diffuse"), match.group(1)) for match in TEXTURE_REF.finditer(read_text(path))]
+
+
+def file_meshfiles(path: Path) -> List[str]:
+	return re.findall(r'\bmeshfile\s*=\s*"([^"]+)"', read_text(path))
 
 
 def audit_definitions(findings: Findings) -> None:
@@ -310,15 +369,14 @@ def audit_definitions(findings: Findings) -> None:
 		if parts and parts[0] in EXCLUDED_TOP_LEVEL:
 			continue
 		try:
-			text = read_text(path)
+			textures = reading(STORE, "textures", path, file_textures)
 		except OSError:
 			continue
 		rel = str(path.relative_to(REPO_ROOT))
-		for match in TEXTURE_REF.finditer(text):
-			target = match.group(1)
+		for diffuse, target in textures:
 			if target.startswith(("gfx/", "GFX_")) and "/" not in target:
 				continue
-			if match.group(0).startswith("texture_diffuse") and parts[0] in MODEL_SOURCE_FOLDERS:
+			if diffuse and parts[0] in MODEL_SOURCE_FOLDERS:
 				continue  # a `meshsettings` texture of a model file: GFX-3D-TEXTURE-MISSING reports it, with its line
 			if resolve_asset(target):
 				continue
@@ -333,12 +391,11 @@ def audit_entities(findings: Findings) -> None:
 		if parts and parts[0] in EXCLUDED_TOP_LEVEL:
 			continue
 		try:
-			text = read_text(path)
+			meshfiles = reading(STORE, "meshfiles", path, file_meshfiles)
 		except OSError:
 			continue
 		rel = str(path.relative_to(REPO_ROOT))
-		for match in re.finditer(r'\bmeshfile\s*=\s*"([^"]+)"', text):
-			target = match.group(1)
+		for target in meshfiles:
 			if resolve_asset(target):
 				continue
 			findings.missing_files.append({"file": rel, "reference": target})
@@ -357,31 +414,30 @@ def audit_referenced_vanilla_definitions(
 	"""
 	if not VANILLA_ROOT.is_dir() or not referenced_names:
 		return
+	for file, name, targets in kept(STORE, "game_definitions", "", vanilla_definitions):
+		if name not in referenced_names:
+			continue
+		for target in targets:
+			if resolve_asset(target):
+				continue
+			findings.missing_vanilla_files.append({"file": file, "reference": target, "name": name})
+
+
+def vanilla_definitions() -> List[Tuple[str, str, List[str]]]:
+	"""(file, sprite name, textures it names) for every sprite the installed game declares."""
+	found: List[Tuple[str, str, List[str]]] = []
 	for path in VANILLA_ROOT.rglob("*.gfx"):
 		try:
 			text = read_text(path)
 		except OSError:
 			continue
 		matches = list(NAME_DEF.finditer(text))
-		if not matches:
-			continue
 		for index, match in enumerate(matches):
-			name = match.group(1)
-			if name not in referenced_names:
-				continue
 			end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-			definition = text[match.end():end]
-			for texture in TEXTURE_REF.finditer(definition):
-				target = texture.group(1)
-				if resolve_asset(target):
-					continue
-				findings.missing_vanilla_files.append(
-					{
-						"file": str(path.relative_to(VANILLA_ROOT)),
-						"reference": target,
-						"name": name,
-					}
-				)
+			targets = TEXTURE_REF.findall(text[match.end():end])
+			if targets:
+				found.append((str(path.relative_to(VANILLA_ROOT)), match.group(1), targets))
+	return found
 
 
 # ---------------------------------------------------------------------------
@@ -445,15 +501,21 @@ def _rel(root: Path, path: Path) -> str:
 
 def _files(root: Path, folder: str, pattern: str = "*.txt", skip_dirs: Tuple[str, ...] = ()) -> List[Path]:
 	base = root / folder
-	if not base.is_dir():
-		return []
 	result = []
-	for path in sorted(base.rglob(pattern)):
+	for path in files(mod_store(root), root, folder, pattern):
 		parts = path.relative_to(base).parts[:-1]
 		if any(part in skip_dirs for part in parts):
 			continue
 		result.append(path)
 	return result
+
+
+def per_file(root: Path, kind: str, paths: Sequence[Path], read) -> List:
+	"""The rows `read(path)` gives for every file, kept per file for the mod."""
+	rows: List = []
+	for path in paths:
+		rows.extend(reading(mod_store(root), kind, path, read))
+	return rows
 
 
 def _parsed(path: Path) -> List[Tuple[Optional[str], object]]:
@@ -496,8 +558,8 @@ def _walk_with_icon(block: object, depth: int, out: list) -> None:
 
 
 def expect_ideas(root: Path) -> List[Expectation]:
-	rows: List[Expectation] = []
-	for path in _files(root, "common/ideas"):
+	def read(path: Path) -> List:
+		rows: List = []
 		for key, value in _parsed(path):
 			if key != "ideas" or not isinstance(value, list):
 				continue
@@ -511,30 +573,36 @@ def expect_ideas(root: Path) -> List[Expectation]:
 					rows.append(_row("idea_picture", "sprite", expected, path, root, owner))
 				elif group not in HIDDEN_IDEA_GROUPS and not _never_visible(sub):
 					rows.append(_row("idea_default", "sprite", f"GFX_idea_{idea_id}", path, root, owner))
-	return rows
+		return rows
+
+	return per_file(root, "expect_ideas", _files(root, "common/ideas"), read)
 
 
 def expect_decisions(root: Path) -> List[Expectation]:
-	rows: List[Expectation] = []
-	for path in _files(root, "common/decisions", skip_dirs=("categories",)):
+	def read(path: Path) -> List:
+		rows: List = []
 		found: list = []
 		_walk_with_icon(_parsed(path), 0, found)
 		for decision_id, sub in found:
 			icon = _scalar(sub, "icon")
 			expected = icon if icon.startswith("GFX_") else f"GFX_decision_{icon}"
 			rows.append(_row("decision_icon", "sprite", expected, path, root, decision_id))
-	return rows
+		return rows
+
+	return per_file(root, "expect_decisions", _files(root, "common/decisions", skip_dirs=("categories",)), read)
 
 
 def expect_decision_categories(root: Path) -> List[Expectation]:
-	rows: List[Expectation] = []
-	for path in _files(root, "common/decisions/categories"):
+	def read(path: Path) -> List:
+		rows: List = []
 		for key, sub in _sub_blocks(_parsed_block(path)):
 			picture = _scalar(sub, "picture") or _scalar(sub, "icon")
 			if picture is not None:
 				expected = picture if picture.startswith("GFX_") else f"GFX_decision_category_{picture}"
 				rows.append(_row("category_picture", "sprite", expected, path, root, key))
-	return rows
+		return rows
+
+	return per_file(root, "expect_decision_categories", _files(root, "common/decisions/categories"), read)
 
 
 def _parsed_block(path: Path) -> list:
@@ -542,14 +610,16 @@ def _parsed_block(path: Path) -> list:
 
 
 def expect_focus_shine(root: Path) -> List[Expectation]:
-	rows: List[Expectation] = []
-	for path in _files(root, "common/national_focus"):
+	def read(path: Path) -> List:
+		rows: List = []
 		found: list = []
 		_walk_focus(_parsed(path), 0, found)
 		for focus_id, icon in found:
 			if icon.startswith("GFX_"):
 				rows.append(_row("focus_shine", "sprite", f"{icon}_shine", path, root, focus_id))
-	return rows
+		return rows
+
+	return per_file(root, "expect_focus_shine", _files(root, "common/national_focus"), read)
 
 
 def _walk_focus(block: object, depth: int, out: list) -> None:
@@ -563,8 +633,8 @@ def _walk_focus(block: object, depth: int, out: list) -> None:
 
 
 def expect_subunit_icons(root: Path) -> List[Expectation]:
-	rows: List[Expectation] = []
-	for path in _files(root, "common/units"):
+	def read(path: Path) -> List:
+		rows: List = []
 		for key, value in _parsed(path):
 			if key != "sub_units" or not isinstance(value, list):
 				continue
@@ -572,7 +642,9 @@ def expect_subunit_icons(root: Path) -> List[Expectation]:
 				sprite = _scalar(sub, "sprite")
 				if sprite is not None:
 					rows.append(_row("subunit_icon", "sprite", f"GFX_unit_{sprite}_icon_medium", path, root, unit_id))
-	return rows
+		return rows
+
+	return per_file(root, "expect_subunit_icons", _files(root, "common/units"), read)
 
 
 def expect_text_icons(root: Path) -> List[Expectation]:
@@ -580,11 +652,10 @@ def expect_text_icons(root: Path) -> List[Expectation]:
 	seen: Set[str] = set()
 	for path in _files(root, "localisation", "*.yml"):
 		try:
-			text = read_text(path)
+			names = reading(mod_store(root), "text_icons", path, lambda p: list(dict.fromkeys(TEXT_ICON.findall(read_text(p)))))
 		except OSError:
 			continue
-		for match in TEXT_ICON.finditer(text):
-			name = match.group(1)
+		for name in names:
 			if name in seen:
 				continue
 			seen.add(name)
@@ -596,14 +667,16 @@ def expect_text_icons(root: Path) -> List[Expectation]:
 def _history_tags(root: Path) -> Set[str]:
 	"""Tags that own a history/countries file. Placeholder tags in country_tags have no flag."""
 	tags: Set[str] = set()
-	base = root / "history" / "countries"
-	if not base.is_dir():
-		return tags
-	for path in base.glob("*.txt"):
+	for path in files(mod_store(root), root, "history/countries", "*.txt", recursive=False):
 		match = re.match(r"^([A-Z][A-Z0-9_]*)[ -]", path.name)
 		if match:
 			tags.add(match.group(1))
 	return tags
+
+
+def tag_keys(path: Path) -> List[str]:
+	return [key for key, value in _parsed(path)
+		if key and isinstance(value, str) and UPPER_KEY.match(key) and value.startswith("countries/")]
 
 
 def expect_flags(root: Path) -> List[Expectation]:
@@ -611,10 +684,9 @@ def expect_flags(root: Path) -> List[Expectation]:
 	tags: Dict[str, Path] = {}
 	real_tags = _history_tags(root)
 	for path in _files(root, "common/country_tags"):
-		for key, value in _parsed(path):
-			if key and isinstance(value, str) and UPPER_KEY.match(key) and value.startswith("countries/"):
-				if key in real_tags:
-					tags.setdefault(key, path)
+		for key in reading(mod_store(root), "country_tags", path, tag_keys):
+			if key in real_tags:
+				tags.setdefault(key, path)
 	# Vanilla ships ideology-suffixed flags (TAG_<ideology>.tga) for most real
 	# tags and omits the bare TAG.tga, so a real tag resolves when any of its
 	# base or ideology flag files exists in the same folder.
@@ -631,32 +703,36 @@ def expect_cosmetic_flags(root: Path) -> List[Expectation]:
 	for path in _files(root, "common/countries"):
 		if "cosmetic" not in path.name:
 			continue
-		for key, _sub in _sub_blocks(_parsed_block(path)):
+		for key in reading(mod_store(root), "cosmetic_keys", path, lambda p: [k for k, _ in _sub_blocks(_parsed_block(p))]):
 			if UPPER_KEY.match(key):
 				rows.append(_row("flag_cosmetic", "prefix", f"gfx/flags/{key}", path, root, key))
 	return rows
 
 
 def expect_achievements(root: Path) -> List[Expectation]:
-	rows: List[Expectation] = []
-	for path in _files(root, "common/achievements"):
+	def read(path: Path) -> List:
+		rows: List = []
 		for key, sub in _sub_blocks(_parsed_block(path)):
 			if not re.match(r"^[0-9A-Za-z_]+$", key) or not (_has_key(sub, "possible") or _has_key(sub, "happened")):
 				continue
 			rows.append(_row("achievement_base", "file", f"gfx/achievements/{key}.dds", path, root, key))
 			rows.append(_row("achievement_grey", "file", f"gfx/achievements/{key}_grey.dds", path, root, key))
 			rows.append(_row("achievement_not_eligible", "file", f"gfx/achievements/{key}_not_eligible.dds", path, root, key))
-	return rows
+		return rows
+
+	return per_file(root, "expect_achievements", _files(root, "common/achievements"), read)
 
 
 def expect_portrait_textures(root: Path) -> List[Expectation]:
-	rows: List[Expectation] = []
-	for path in _files(root, "common/characters"):
+	def read(path: Path) -> List:
+		rows: List = []
 		for portraits in _find_blocks(_parsed(path), "portraits"):
 			for value in _quoted_values(portraits):
 				if PORTRAIT_FILE.search(value):
 					rows.append(_row("portrait_texture", "asset", value, path, root, value))
-	return rows
+		return rows
+
+	return per_file(root, "expect_portrait_textures", _files(root, "common/characters"), read)
 
 
 def _quoted_values(block: object) -> List[str]:
@@ -670,13 +746,15 @@ def _quoted_values(block: object) -> List[str]:
 
 
 def expect_bare_event_pictures(root: Path) -> List[Dict[str, str]]:
-	rows: List[Dict[str, str]] = []
-	for path in _files(root, "events", skip_dirs=()):
+	def read(path: Path) -> List:
+		rows: List = []
 		text = read_text(path)
 		for match in BARE_EVENT_PICTURE.finditer(text):
 			if not match.group(1).startswith("GFX_"):
 				rows.append({"family": "event_bare_picture", "file": _rel(root, path), "name": match.group(1)})
-	return rows
+		return rows
+
+	return per_file(root, "expect_bare_event_pictures", _files(root, "events", skip_dirs=()), read)
 
 
 def _row(family: str, kind: str, expected: str, path: Path, root: Path, owner: str) -> Expectation:
@@ -719,10 +797,7 @@ def expectation_resolves(row: Expectation, sprites: Set[str], roots: Tuple[Path,
 def flag_prefix_exists(root: Path, prefix: str) -> bool:
 	"""True when `<prefix>.tga` or `<prefix>_<suffix>.tga` exists under root."""
 	folder, _, stem = prefix.rpartition("/")
-	base = root / folder
-	if not base.is_dir():
-		return False
-	for path in base.glob(f"{stem}*.tga"):
+	for path in files(mod_store(root), root, folder, f"{stem}*.tga", recursive=False):
 		if path.name == f"{stem}.tga" or path.name.startswith(f"{stem}_"):
 			return True
 	return False
@@ -991,17 +1066,25 @@ def _parse_source(path: Path) -> list:
 		return []
 
 
+def file_models(root: Path, path: Path) -> Tuple[Dict, Dict, Dict]:
+	part = ModelRegistry()
+	_collect_model_definitions(_parse_source(path), part, _rel(root, path), path.suffix.lower() == ".asset")
+	return part.pdxmeshes, part.animations, part.entities
+
+
 def scan_model_registry(roots: Sequence[Path]) -> ModelRegistry:
 	"""Read every `.gfx` and `.asset` file below `gfx/` and `interface/` of each root; the game keeps its models in `gfx/`."""
 	registry = ModelRegistry()
 	for root in roots:
+		store = mod_store(root)
 		for folder in MODEL_SOURCE_FOLDERS:
-			base = root / folder
-			paths = sorted(base.rglob("*")) if base.is_dir() else []
-			for path in paths:
-				suffix = path.suffix.lower()
-				if suffix in MODEL_SOURCE_SUFFIXES and path.is_file():
-					_collect_model_definitions(_parse_source(path), registry, _rel(root, path), suffix == ".asset")
+			for path in files(store, root, folder):
+				if path.suffix.lower() not in MODEL_SOURCE_SUFFIXES or (store is None and not path.is_file()):
+					continue
+				pdxmeshes, animations, entities = reading(store, "models", path, lambda p, root=root: file_models(root, p))
+				for found, known in ((pdxmeshes, registry.pdxmeshes), (animations, registry.animations), (entities, registry.entities)):
+					for name, definition in found.items():
+						known.setdefault(name, definition)
 	return registry
 
 
@@ -1021,7 +1104,10 @@ class ModelLookup:
 	def __init__(self, mod_roots: Sequence[Path], game_roots: Sequence[Path]) -> None:
 		self.roots = [*mod_roots, *game_roots]
 		self.mod = scan_model_registry(mod_roots)
-		self.game = self.mod if list(mod_roots) == list(game_roots) else scan_model_registry(game_roots)
+		if list(mod_roots) == list(game_roots):
+			self.game = self.mod
+		else:
+			self.game = kept(STORE, "game_models", "", lambda: scan_model_registry(game_roots))
 		self._objects: Dict[Path, Tuple[Optional[List[str]], str]] = {}
 
 	def pdxmesh(self, name: str) -> Optional[PdxMesh]:
@@ -1046,7 +1132,7 @@ class ModelLookup:
 		"""Return (object names, "") for a readable mesh, (None, "") for a text mesh and (None, reason) for an unreadable one."""
 		if path not in self._objects:
 			try:
-				self._objects[path] = (pdx_object_names(path.read_bytes()), "")
+				self._objects[path] = (reading(STORE, "mesh_objects", path, lambda p: pdx_object_names(p.read_bytes())), "")
 			except (OSError, ValueError, IndexError, struct.error) as error:
 				self._objects[path] = (None, str(error) or type(error).__name__)
 		return self._objects[path]
@@ -1126,15 +1212,22 @@ def check_entity(entity: ModelEntity, lookup: ModelLookup) -> List[Row]:
 def check_unit_sprites(mod_roots: Sequence[Path], lookup: ModelLookup) -> List[Row]:
 	"""Every sub-unit `sprite = x` needs an entity named `x_entity`; all 42 sprites of vanilla follow this."""
 	rows: List[Row] = []
+	def unit_sprites(path: Path) -> List[Tuple[str, Tuple[str, int]]]:
+		found = []
+		for key, _operator, value, _line in _parse_source(path):
+			if key != "sub_units" or not isinstance(value, list):
+				continue
+			for unit, _unit_operator, block, _unit_line in value:
+				sprite = _scalar_node(block, "sprite") if isinstance(block, list) else None
+				if sprite is not None:
+					found.append((unit, sprite))
+		return found
+
 	for root in mod_roots:
 		for path in _files(root, "common/units"):
-			for key, _operator, value, _line in _parse_source(path):
-				if key != "sub_units" or not isinstance(value, list):
-					continue
-				for unit, _unit_operator, block, _unit_line in value:
-					sprite = _scalar_node(block, "sprite") if isinstance(block, list) else None
-					if sprite is not None and not lookup.has_entity(f"{sprite[0]}_entity"):
-						rows.append(("GFX-3D-UNIT-ENTITY", _rel(root, path), sprite[1], f"sprite {sprite[0]} of {unit} has no entity named {sprite[0]}_entity in the mod or the installed game"))
+			for unit, sprite in reading(mod_store(root), "unit_sprites", path, unit_sprites):
+				if not lookup.has_entity(f"{sprite[0]}_entity"):
+					rows.append(("GFX-3D-UNIT-ENTITY", _rel(root, path), sprite[1], f"sprite {sprite[0]} of {unit} has no entity named {sprite[0]}_entity in the mod or the installed game"))
 	return rows
 
 
@@ -1222,6 +1315,21 @@ def normalised_findings(findings: Findings) -> List[Finding]:
 	return rows
 
 
+def prepare() -> Optional[int]:
+	"""The exit status when the game is missing, else None after opening the store of this run."""
+	global STORE
+	missing_game = require_game_dir()
+	if missing_game is None:
+		STORE = open_store(REPO_ROOT, "asset-wiring", [__file__], VANILLA_ROOT)
+	return missing_game
+
+
+def report_asset_index() -> None:
+	print("indexing asset filenames ...", file=sys.stderr)
+	index = build_asset_index()
+	print(f"  {len(index)} distinct asset filenames", file=sys.stderr)
+
+
 def main() -> int:
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("--json", type=Path, help="also write the findings as JSON")
@@ -1236,7 +1344,7 @@ def main() -> int:
 	if arguments.root:
 		global REPO_ROOT
 		REPO_ROOT = arguments.root.resolve()
-	missing_game = require_game_dir()
+	missing_game = prepare()
 	if missing_game is not None:
 		return missing_game
 	if arguments.calibrate_vanilla:
@@ -1294,9 +1402,7 @@ def main() -> int:
 			continue
 		findings.dead_definitions.append(row)
 
-	print("indexing asset filenames ...", file=sys.stderr)
-	index = build_asset_index()
-	print(f"  {len(index)} distinct asset filenames", file=sys.stderr)
+	report_asset_index()
 
 	audit_definitions(findings)
 	audit_entities(findings)

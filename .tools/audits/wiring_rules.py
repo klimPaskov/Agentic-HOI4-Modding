@@ -18,11 +18,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Dict, List, Sequence, Set, Tuple
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 import country_rules
 import start_rules
 from lib import clausewitz
+from lib.modindex import Store, files, reading
 from lib.report import Finding, PathFilter
 
 CHECK = "load-rules"
@@ -55,35 +56,52 @@ def without_skipped(nodes: Sequence[clausewitz.Node]) -> List[clausewitz.Node]:
 	return kept
 
 
-def pieces(root: Path) -> Tuple[List[str], Dict[str, Piece]]:
+def file_pieces(root: Path, folder: str, path: Path) -> Tuple[List[str], Dict[str, Piece]]:
+	"""What one file adds: script that runs by itself, and effects and triggered events that wait for a caller."""
+	roots: List[str] = []
+	named: Dict[str, Piece] = {}
+	where = country_rules.shown(root, path)
+	nodes = clausewitz.parse(country_rules.read(path))
+	for key, op, value, line in nodes:
+		if where.startswith("common/scripted_effects/") and isinstance(value, list):
+			named[key] = (written(value), where, line)
+		elif folder == "events" and isinstance(value, list) and key.endswith("_event"):
+			name = next((clausewitz.unquote(str(v)) for v in start_rules.values(value, "id")), "")
+			triggered = "yes" in [str(v) for v in start_rules.values(value, "is_triggered_only")]
+			if triggered and name:
+				named[name] = (written([node for node in value if node[0] != "id"]), where, line)
+			else:
+				roots.append(written(value))
+		elif where.startswith("common/on_actions/") and isinstance(value, list):
+			roots.append(written([(k, o, without_skipped(v) if k == "on_startup" and isinstance(v, list) else v, n) for k, o, v, n in value]))
+		else:
+			roots.append(written([(key, op, value, line)]))
+	return roots, named
+
+
+def pieces(root: Path, store: Optional[Store] = None) -> Tuple[List[str], Dict[str, Piece]]:
 	"""What runs by itself, and every effect and triggered event that something else has to start."""
 	roots: List[str] = []
 	named: Dict[str, Piece] = {}
 	for folder in ("common", "events", "history"):
-		for path in sorted((root / folder).rglob("*.txt")):
+		for path in files(store, root, folder, "*.txt"):
 			where = country_rules.shown(root, path)
 			if path.name.startswith("hoi4ms_") or where.startswith(("common/scripted_triggers/", "common/script_constants/")):
 				continue
-			nodes = clausewitz.parse(country_rules.read(path))
-			for key, op, value, line in nodes:
-				if where.startswith("common/scripted_effects/") and isinstance(value, list):
-					named[key] = (written(value), where, line)
-				elif folder == "events" and isinstance(value, list) and key.endswith("_event"):
-					name = next((clausewitz.unquote(str(v)) for v in start_rules.values(value, "id")), "")
-					triggered = "yes" in [str(v) for v in start_rules.values(value, "is_triggered_only")]
-					if triggered and name:
-						named[name] = (written([node for node in value if node[0] != "id"]), where, line)
-					else:
-						roots.append(written(value))
-				elif where.startswith("common/on_actions/") and isinstance(value, list):
-					roots.append(written([(k, o, without_skipped(v) if k == "on_startup" and isinstance(v, list) else v, n) for k, o, v, n in value]))
-				else:
-					roots.append(written([(key, op, value, line)]))
+			found_roots, found_named = reading(store, "pieces", path, lambda p, folder=folder: file_pieces(root, folder, p))
+			roots += found_roots
+			named.update(found_named)
 	return roots, named
 
 
-def scan(root: Path, game: object, selector: PathFilter) -> List[Finding]:
-	roots, named = pieces(root)
+def file_flags(path: Path) -> List[Tuple[str, str, int]]:
+	"""(has, set or modify; flag name; line) for every flag one file names outside comments."""
+	text = clausewitz.strip_comments(country_rules.read(path))
+	return [(match.group(1), match.group(2), text.count("\n", 0, match.start()) + 1) for match in FLAG.finditer(text)]
+
+
+def scan(root: Path, game: object, selector: PathFilter, store: Optional[Store] = None) -> List[Finding]:
+	roots, named = pieces(root, store)
 	running, waiting, open_text = set(), list(roots), []
 	known: Set[str] = set()
 	while waiting:
@@ -117,14 +135,13 @@ def scan(root: Path, game: object, selector: PathFilter) -> List[Finding]:
 	is_set: Set[str] = {name for word, name in FLAG.findall(live) if word != "has"}
 	set_later = built_names({name for name in is_set if "[" in name})
 	own = tuple(f"{tag}_" for tag in country_rules.own_tags(root, game))
-	triggers = [(country_rules.shown(root, p), clausewitz.strip_comments(country_rules.read(p))) for folder in ("common", "events") for p in sorted((root / folder).rglob("*.txt"))]
+	triggers = [(country_rules.shown(root, p), p) for folder in ("common", "events") for p in files(store, root, folder, "*.txt")]
 	told: Set[str] = set()
-	for where, text in triggers if own else []:
-		for match in FLAG.finditer(text):
-			name = match.group(2)
-			if match.group(1) != "has" or name in is_set or name in told or not name.upper().startswith(own) or set_later.fullmatch(name) or re.search(r"[@\[\]$]", name):
+	for where, path in triggers if own else []:
+		for word, name, line in reading(store, "flags", path, file_flags):
+			if word != "has" or name in is_set or name in told or not name.upper().startswith(own) or set_later.fullmatch(name) or re.search(r"[@\[\]$]", name):
 				continue
 			told.add(name)
-			findings.append(Finding(CHECK, "LOAD-FLAG-NEVER-SET", "warning", where, text.count("\n", 0, match.start()) + 1,
+			findings.append(Finding(CHECK, "LOAD-FLAG-NEVER-SET", "warning", where, line,
 				f"the mod asks for the flag `{name}`, but nothing that runs sets it, so what waits for it never happens. Set it where it begins, or delete the question."))
 	return [item for item in findings if selector.matches(item.path)]

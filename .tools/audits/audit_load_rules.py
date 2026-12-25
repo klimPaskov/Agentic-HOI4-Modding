@@ -65,6 +65,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # .tools, for the shared lib package
+from lib.modindex import Store, files, reading
 from lib.report import Finding, PathFilter, add_arguments, exit_code, merge_json, print_findings, requested_paths
 import country_rules  # descriptor, idea and new-country load rules (see its docstring)
 import start_rules  # what begins at the start of a game, and the men left for the player
@@ -139,15 +140,16 @@ def strip_comment(line: str) -> str:
 
 
 def shown(root: Path, path: Path) -> str:
-	return path.resolve().relative_to(root.resolve()).as_posix()
+	try:
+		return path.relative_to(root).as_posix()  # without `resolve()`, which opens every file on Windows
+	except ValueError:
+		return path.resolve().relative_to(root.resolve()).as_posix()
 
 
-def script_files(root: Path, folders: Sequence[str]) -> List[Path]:
+def script_files(root: Path, folders: Sequence[str], store: Optional[Store] = None) -> List[Path]:
 	found: List[Path] = []
 	for folder in folders:
-		base = root / folder
-		if base.is_dir():
-			found += [path for path in base.rglob("*") if path.is_file() and path.suffix.lower() in SCRIPT_SUFFIXES]
+		found += [path for path in files(store, root, folder) if path.suffix.lower() in SCRIPT_SUFFIXES and (store or path.is_file())]
 	return sorted(found)
 
 
@@ -159,22 +161,32 @@ def bom_is_an_error(name: str, path: Path) -> bool:
 	return name.startswith("interface/") and suffix in (".gfx", ".gui")
 
 
-def definitions(root: Path) -> Tuple[Dict[str, str], List[Finding]]:
+def file_definitions(root: Path, path: Path) -> Tuple[List[str], List[Finding]]:
+	names: List[str] = []
+	findings: List[Finding] = []
+	text = path.read_bytes().decode("utf-8-sig", errors="replace")
+	for number, line in enumerate(text.splitlines(), start=1):
+		code = strip_comment(line)
+		match = DEFINITION.match(code)
+		if match:
+			names.append(match.group(1))
+		for placeholder in PLACEHOLDER.findall(code):
+			findings.append(Finding(CHECK, "LOAD-SCRIPT-ARGUMENTS", "error", shown(root, path), number,
+				f"`{placeholder}` is an argument placeholder, which the game rejects. Read a variable set before the call instead."))
+	return names, findings
+
+
+def definitions(root: Path, store: Optional[Store] = None) -> Tuple[Dict[str, str], List[Finding]]:
 	"""Mod-defined scripted effect and trigger names (top-level keys), and the `$NAME$` placeholders in their files."""
 	names: Dict[str, str] = {}
 	findings: List[Finding] = []
-	for path in script_files(root, DEFINITION_FOLDERS):
+	for path in script_files(root, DEFINITION_FOLDERS, store):
 		if path.name.startswith(COMPONENT_PREFIX):
 			continue
-		text = path.read_bytes().decode("utf-8-sig", errors="replace")
-		for number, line in enumerate(text.splitlines(), start=1):
-			code = strip_comment(line)
-			match = DEFINITION.match(code)
-			if match:
-				names.setdefault(match.group(1), shown(root, path))
-			for placeholder in PLACEHOLDER.findall(code):
-				findings.append(Finding(CHECK, "LOAD-SCRIPT-ARGUMENTS", "error", shown(root, path), number,
-					f"`{placeholder}` is an argument placeholder, which the game rejects. Read a variable set before the call instead."))
+		defined, found = reading(store, "definitions", path, lambda p: file_definitions(root, p))
+		for name in defined:
+			names.setdefault(name, shown(root, path))
+		findings += found
 	return names, findings
 
 
@@ -271,9 +283,11 @@ def scan_air_bases(root: Path, path: Path, text: str, states: Dict[str, Path]) -
 def scan(root: Path, paths: Iterable[str] = (), game: Optional[Path] = None) -> List[Finding]:
 	selector = PathFilter(list(paths))
 	states = state_files(root, game)
-	names, findings = definitions(root)
+	store = Store(root, "load-rules", [__file__, Path(__file__).with_name("wiring_rules.py"), Path(__file__).with_name("country_rules.py"),
+		Path(__file__).with_name("start_rules.py"), Path(__file__).resolve().parents[1] / "lib" / "clausewitz.py"])
+	names, findings = definitions(root, store)
 	findings = [item for item in findings if selector.matches(item.path)]
-	for path in script_files(root, SCRIPT_FOLDERS):
+	for path in script_files(root, SCRIPT_FOLDERS, store):
 		name = shown(root, path)
 		if not selector.matches(name) or path.name.startswith(COMPONENT_PREFIX):
 			continue
@@ -290,7 +304,8 @@ def scan(root: Path, paths: Iterable[str] = (), game: Optional[Path] = None) -> 
 			if name.startswith("history/units/"):
 				findings += scan_fleet_pride(root, path, raw.decode("utf-8-sig", errors="replace"))
 				findings += scan_air_bases(root, path, raw.decode("utf-8-sig", errors="replace"), states)
-	findings += country_rules.scan(root, game, selector) + start_rules.scan(root, game, selector) + wiring_rules.scan(root, game, selector)
+	findings += country_rules.scan(root, game, selector) + start_rules.scan(root, game, selector) + wiring_rules.scan(root, game, selector, store)
+	store.save()
 	return sorted(findings, key=lambda f: (f.path, f.line, f.rule, f.message))
 
 

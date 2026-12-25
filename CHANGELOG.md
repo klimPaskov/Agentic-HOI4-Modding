@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The checks of a large mod no longer run for minutes: `check.py` lists the mod's files once per run, keeps what it read out of each file and reads only what changed, runs once at a time per mod (a second caller waits and takes the result) and runs at low priority. `check.py changed` also reports findings in other files that name what was changed, such as a removed text key.
 - A 3D setup problem now ends in one plain line that says what to do, the setup no longer waits for free memory, and it switches HOI4 Blender Tools on again when it was off.
 - The 3D setup also installs HOI4 Blender Tools 0.1.0 in your Blender (pinned, checked against its SHA-256). You can open a finished unit, see it at map size, change it and export a copy. A damaged copy is repaired by the next setup run, and a newer version you installed yourself stays.
 - The unit check lets HOI4 Blender Tools read every finished mesh and clip a second time (`UNIT-SECOND-READER`). It finds faults that the kit's own check missed, such as skin weights that do not add up to one.
