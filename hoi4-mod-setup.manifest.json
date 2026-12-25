@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "7cb2f9f41b31da44bdbf2e6bdd659451d687fb37",
+  "generated_for_revision": "79a54d7de98cd7bd05cad2a2d686a9d4b7a6ecaf",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -2339,8 +2339,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "026517044498263e7242870b68ce94ba784c4f07cdf3d572df43465c38da327a",
-          "size": 10293
+          "sha256": "2341047556eee6a4d29975b7cefd26bfa95a7eb6531675bebc03360b58724216",
+          "size": 10887
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -7909,8 +7909,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "026517044498263e7242870b68ce94ba784c4f07cdf3d572df43465c38da327a",
-          "size": 10293
+          "sha256": "2341047556eee6a4d29975b7cefd26bfa95a7eb6531675bebc03360b58724216",
+          "size": 10887
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -13531,8 +13531,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "af359f9af5a380de6bdbb67aa730eec87de8baada93501c92935be0536f04be2",
-          "size": 7979
+          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
+          "size": 8208
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -14017,8 +14017,8 @@
       "expected_files": [
         {
           "path": "README.md",
-          "sha256": "a000b881e97138629d98d546230a61b00009f9202968a6a207a5664a971dc61a",
-          "size": 9066
+          "sha256": "94e621c077d10a38f64b7d8cd7fb2dc36ed4ddec346b5a3f00ef86801dc83395",
+          "size": 9575
         }
       ]
     },
@@ -14089,13 +14089,13 @@
         },
         {
           "path": "docs/3d-setup.md",
-          "sha256": "c0cf23094166390a9ff7ef14a18b9af7458d3bb981344bbb46db1b23d33771a2",
-          "size": 15824
+          "sha256": "6dfffd7bde20daa78317bfb500bbce70810ffee6247572f94eee04d6003f6aa9",
+          "size": 16570
         },
         {
           "path": "docs/3d-units.md",
-          "sha256": "cdee492eb5fbed3bfe0880d9c8cfc9b42007f448911b699dc40683ecd698e962",
-          "size": 422156
+          "sha256": "b82c64252969432c61033f0d493a459fc9504b2fd6a823f51581502a1f1fb955",
+          "size": 422364
         }
       ]
     },
@@ -15543,7 +15543,7 @@
     {
       "id": "workflow.3d",
       "display_name": "3D models workflow",
-      "description": "Install the 3D unit workflow: a pinned, checksum-verified Blender (installed for the current user when no supported Blender is found), the HOI4 mesh add-on io_pdx_mesh and the kit's Blender adapter. The Tripo route needs no key: Tripo runs in the user's own browser. The optional Meshy runtime is installed only when a Meshy key is set; Tripo is recommended because it gives better, more reliable results and is tested more.",
+      "description": "Install the 3D unit workflow: a pinned, checksum-verified Blender (installed for the current user when no supported Blender is found), the HOI4 mesh add-on io_pdx_mesh, HOI4 Blender Tools and the kit's Blender adapter. The Tripo route needs no key: Tripo runs in the user's own browser. The optional Meshy runtime is installed only when a Meshy key is set; Tripo is recommended because it gives better, more reliable results and is tested more.",
       "category": "workflow",
       "optional": true,
       "platforms": [
@@ -15652,7 +15652,7 @@
               "--verify-reviewed-config",
               "--quiet"
             ],
-            "network_access": "Downloads only pinned files and checks each against its SHA-256 in config/dependencies.lock.json: Blender from download.blender.org when no supported Blender is installed, uv from github.com when UV_EXE is not set, io_pdx_mesh 0.91 from github.com, the adapter's Python packages that adapter/uv.lock pins, the tools' own Python packages (numpy, Pillow, scipy) that requirements.lock pins with hashes, installed with uv into .tools/3d_pipeline/.venv only when the running Python has none of them, and the humanoid motion library (about 6 MB) from the kit's GitHub release unless the run passes --without-motion-library. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
+            "network_access": "Downloads only pinned files and checks each against its SHA-256 in config/dependencies.lock.json: Blender from download.blender.org when no supported Blender is installed, uv from github.com when UV_EXE is not set, io_pdx_mesh 0.91 and HOI4 Blender Tools 0.1.0 from github.com, the adapter's Python packages that adapter/uv.lock pins, the tools' own Python packages (numpy, Pillow, scipy) that requirements.lock pins with hashes, installed with uv into .tools/3d_pipeline/.venv only when the running Python has none of them, and the humanoid motion library (about 6 MB) from the kit's GitHub release unless the run passes --without-motion-library. Only when a Meshy key is set: authenticate it with the bounded balance endpoint and install the exact lockfile-resolved Meshy runtime.",
             "expected_writes": [
               ".tools/3d_pipeline/adapter/.venv/**",
               ".tools/3d_pipeline/.venv/**",
@@ -15699,8 +15699,8 @@
       "expected_files": [
         {
           "path": ".tools/3d_pipeline/README.md",
-          "sha256": "fd39185cc305f4bbec13e4dbc2ef68b22800d9da5ce17f200ea0216dc3663086",
-          "size": 19898
+          "sha256": "c24c2770f04cde7240bc2f7f18dd5a7c5ba06cd256615e320a8cac0c1197faeb",
+          "size": 20019
         },
         {
           "path": ".tools/3d_pipeline/adapter/.python-version",
@@ -16079,8 +16079,8 @@
         },
         {
           "path": ".tools/3d_pipeline/bootstrap_3d_workflow.py",
-          "sha256": "1c4dbb40cd60e787b8ce9735efb0a1c53bc97a8f47f716227548e87014c5ed52",
-          "size": 101367
+          "sha256": "824da998381331470f97e3966f078b55487b14de2c7a04513194cb7820b7246b",
+          "size": 111459
         },
         {
           "path": ".tools/3d_pipeline/build_io_pdx_py313_compat.py",
@@ -16114,8 +16114,8 @@
         },
         {
           "path": ".tools/3d_pipeline/check_unit_files.py",
-          "sha256": "9cbe88610011d10e32518b49f6a976bceb69ffd7f0d127380683332ec392d5ee",
-          "size": 62527
+          "sha256": "e823bc59adbc5d1dc24496f6ecaf0609526986cdedf5ebe6111d0b18e39890ca",
+          "size": 63544
         },
         {
           "path": ".tools/3d_pipeline/config/asset_profiles.json",
@@ -16144,8 +16144,8 @@
         },
         {
           "path": ".tools/3d_pipeline/config/dependencies.lock.json",
-          "sha256": "95f927275e265a8fc2f1c69a0ad8c041ed2e1ddc1746587ea37292ab322926b1",
-          "size": 3932
+          "sha256": "76c27d07d41af22102b6583f7eb2da60cd35c45ff71272205ef54199003087d0",
+          "size": 4291
         },
         {
           "path": ".tools/3d_pipeline/config/effects.json",
@@ -16219,8 +16219,8 @@
         },
         {
           "path": ".tools/3d_pipeline/doctor.py",
-          "sha256": "892f93916302ca1dfac2aad3cc57178692a544366f8225e6710f95ef0f3bc0d0",
-          "size": 13461
+          "sha256": "7009b7a3522c67a442fb628f77fd772f2c1c87799ca3ec641c957f44bdb7fd94",
+          "size": 15885
         },
         {
           "path": ".tools/3d_pipeline/fit_prop.py",
@@ -16241,6 +16241,11 @@
           "path": ".tools/3d_pipeline/lib/anim_claims.py",
           "sha256": "334c6b9edbde2f9e006c4e21a7ec0f4693bc6809ecdc69db28879ceb18e4a2e6",
           "size": 12034
+        },
+        {
+          "path": ".tools/3d_pipeline/lib/blender_tools.py",
+          "sha256": "b2410df4ea6c3cf65e7744c8ced7ee1f5d64cb0a0c46dca652cc969252d25b21",
+          "size": 4868
         },
         {
           "path": ".tools/3d_pipeline/lib/body_measure.py",
@@ -16304,8 +16309,8 @@
         },
         {
           "path": ".tools/3d_pipeline/lib/heavy_job.py",
-          "sha256": "15265324f21be4adbd4a5f1bb5fa77c4ef08407323371a01f07c6c8aea596401",
-          "size": 11103
+          "sha256": "3f0d1bed443dcf23149befcc28aa7a1185ef8e832e226955d088f1b7eee3bc74",
+          "size": 11404
         },
         {
           "path": ".tools/3d_pipeline/lib/hold_heading.py",
@@ -17473,6 +17478,11 @@
           "size": 5776
         },
         {
+          "path": ".tools/3d_pipeline/tests/test_blender_tools.py",
+          "sha256": "804c66fdc3e64012c9a73e97f850fcbffe961ad4422c3e4ef63e0df0ca34c579",
+          "size": 10908
+        },
+        {
           "path": ".tools/3d_pipeline/tests/test_bounded_recovery_primitives.py",
           "sha256": "524ff6c9d3d7257ad6e4c52ce99b73f56c3f0e9cfa6b29a4d3082991484c439c",
           "size": 9153
@@ -17614,8 +17624,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_heavy_job.py",
-          "sha256": "309c0c7e39ae724f0e45e2188719c85316028554bfa4bce9c984577904b22752",
-          "size": 12831
+          "sha256": "81ffddab6a078c189dc08e00bcbdbacb1a005c9d9257c5956f013128db21bdea",
+          "size": 12917
         },
         {
           "path": ".tools/3d_pipeline/tests/test_hold_heading.py",
@@ -18780,8 +18790,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "af359f9af5a380de6bdbb67aa730eec87de8baada93501c92935be0536f04be2",
-          "size": 7979
+          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
+          "size": 8208
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -21796,8 +21806,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "026517044498263e7242870b68ce94ba784c4f07cdf3d572df43465c38da327a",
-          "size": 10293
+          "sha256": "2341047556eee6a4d29975b7cefd26bfa95a7eb6531675bebc03360b58724216",
+          "size": 10887
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -27284,8 +27294,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "af359f9af5a380de6bdbb67aa730eec87de8baada93501c92935be0536f04be2",
-          "size": 7979
+          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
+          "size": 8208
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -27416,8 +27426,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "026517044498263e7242870b68ce94ba784c4f07cdf3d572df43465c38da327a",
-          "size": 10293
+          "sha256": "2341047556eee6a4d29975b7cefd26bfa95a7eb6531675bebc03360b58724216",
+          "size": 10887
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -32904,8 +32914,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "af359f9af5a380de6bdbb67aa730eec87de8baada93501c92935be0536f04be2",
-          "size": 7979
+          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
+          "size": 8208
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -33036,8 +33046,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/SKILL.md",
-          "sha256": "026517044498263e7242870b68ce94ba784c4f07cdf3d572df43465c38da327a",
-          "size": 10293
+          "sha256": "2341047556eee6a4d29975b7cefd26bfa95a7eb6531675bebc03360b58724216",
+          "size": 10887
         },
         {
           "path": ".claude/skills/hoi4-3d-model-pipeline/references/live-authoring.md",
@@ -38524,8 +38534,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "af359f9af5a380de6bdbb67aa730eec87de8baada93501c92935be0536f04be2",
-          "size": 7979
+          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
+          "size": 8208
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",

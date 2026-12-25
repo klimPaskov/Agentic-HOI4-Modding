@@ -87,6 +87,11 @@ Each gate is defined once in the guide:
   new picture and model, or ask the user. See the rules in `docs/3d-units.md`.
 - **Dependencies**: every job needs the reviewed dependency lock, Blender bridge
   and pinned io_pdx_mesh export support ([Hard start gates](references/production-guide.md#hard-start-gates)).
+  The 3D setup also installs HOI4 Blender Tools in the user's Blender and switches it on (tell them to restart Blender if it was open). `check_unit_files.py` lets it read every
+  exported file as a second, independent reader (UNIT-SECOND-READER). When the user wants to look at a finished unit or
+  change it by hand, tell them: in Blender, **File → Import → Hearts of Iron IV (.mesh)**, then the panel **HOI4**
+  (key **N**), where **Map Distance** shows it at map size and **Check for HOI4** checks it before they export a copy.
+  Export the kit's own units only through the kit's route.
   A Tripo job needs no key and never stops for one. Only a Meshy job
   (a job without `"provider": "tripo"`) needs a nonblank `MESHY_API_KEY`.
 - **Credits**: one `credit_budget` per job, approved by the user once at job
