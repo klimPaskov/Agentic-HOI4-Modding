@@ -26,6 +26,24 @@ system npm executable or configuration.
 
 The source archive's raw MCP examples use `hoi4-agent-tools.cmd`. The app adapts them automatically on Linux. For manual setup, use the verified absolute native Node path as `command` and `<prefix>/lib/node_modules/hoi4-agent-tools/dist/bin/stdio.js` as its sole argument. Replace `<prefix>` with the actual absolute current-user prefix and retain each client's mod working-directory setting. Also set the environment variable `HOI4_AGENT_TOOLS_PROFILES=all` in every registration (the client's `env` or `environment` field). Without it a stdio server lists only its 13 core tools, and your agent does not see the map, advanced and newer routes. Start clients from the mod root when that client has no project working-directory field. No shell wrapper or global PATH amendment is needed.
 
+The server also needs the game, to resolve base-game commands, sprites and fonts. It looks in the usual Steam folders, and for a game anywhere else (another library, Flatpak or Snap Steam) it has no other way to know: the folder `check.py setup --save-game-dir` records is for the kit's own checks and is not passed to the server. Set `HOI4_GAME_ROOT` to the game folder in the same `env` field. It does no harm when the game is in a usual place. A complete `.mcp.json` entry:
+
+```json
+{
+  "mcpServers": {
+    "hoi4_agent_tools": {
+      "type": "stdio",
+      "command": "/usr/bin/node",
+      "args": ["<absolute entry>"],
+      "env": {
+        "HOI4_AGENT_TOOLS_PROFILES": "all",
+        "HOI4_GAME_ROOT": "<absolute game folder>"
+      }
+    }
+  }
+}
+```
+
 | Client | File | Native registration shape |
 | --- | --- | --- |
 | Claude Code | `.mcp.json` | `mcpServers.hoi4_agent_tools` has `type: "stdio"`, `command: "/usr/bin/node"` and `args: ["<absolute entry>"]`. |
