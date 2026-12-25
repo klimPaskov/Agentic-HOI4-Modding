@@ -35,7 +35,6 @@ Blender's axes: Z up. The kit's units face -Y.
 
 from __future__ import annotations
 
-import importlib
 import math
 import os
 import sys
@@ -49,7 +48,7 @@ from mathutils import Matrix, Quaternion, Vector
 PIPELINE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PIPELINE_ROOT not in sys.path:
     sys.path.insert(0, PIPELINE_ROOT)
-from lib import pdx_deform
+from lib import hoi4_tools, pdx_deform
 from lib.pdx_deform import SIGNIFICANT_SHARE, SQUASH_RATIO, STRETCH_RATIO
 
 OUT = os.environ.get("HOI4_LIVE_SHOTS") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "shots")
@@ -695,24 +694,15 @@ def clear_sharp_faces(mesh_name: str) -> int:
 def export_clip(action_name: str, path: str, fps: int = 30) -> int:
     """Export one action as a `.anim` at 30 fps with exactly its own frames, and check the file. Returns the sample count.
 
-    Never export with `bpy.ops.io_pdx_mesh.export_anim`: it ignores its start and end frames unless the
-    scene's custom-range setting is on, and exports the scene's frame range, so clips came out padded
-    or cut short. This calls io_pdx_mesh's `export_animfile` with the action's range, restores the
-    scene's range afterwards, and raises when the written sample count is not the action's frame count.
+    Export the exact action range and restore the scene range afterwards. Give the
+    exporter this armature explicitly when the file contains more than one.
 
-    HOI4 units play at 30 frames a second, and io_pdx_mesh writes the scene's rate. A scene started
-    from factory settings runs at 24. When the scene is not at 30, the action's keys are scaled first so
-    the clip lasts as long in game as it played in the scene (24 to 30 is 1.25 times the frames), and
-    the scene is left at 30 so later previews match the game. The written rate is checked too.
+    A factory scene can start at 24 fps. Retime the keys to preserve duration,
+    leave the scene at the target rate for later previews, and check the
+    sample count and rate in the written clip.
     """
 
-    import addon_utils
-
-    module = next((m for m in addon_utils.modules() if m.__name__.endswith("io_pdx_mesh")), None)
-    if module is None:
-        raise RuntimeError("io_pdx_mesh is not installed for this Blender")
-    addon_utils.enable(module.__name__, default_set=False)
-    pdx = importlib.import_module(module.__name__ + ".pdx_blender.blender_import_export")
+    pdx = hoi4_tools.blender()
     rig = arm()
     action = bpy.data.actions[action_name]
     rig.animation_data_create()
@@ -733,7 +723,7 @@ def export_clip(action_name: str, path: str, fps: int = 30) -> int:
     bpy.context.view_layer.objects.active = rig  # the exporter takes the active object as the rig
     try:
         scene.frame_start, scene.frame_end = start, end
-        pdx.export_animfile(str(path), frame_start=start, frame_end=end, uniform_scale=True)
+        hoi4_tools.export_clip(pdx, path, rig, start, end, target)
     finally:
         scene.frame_start, scene.frame_end = saved[0], saved[1]
         scene.frame_set(saved[2])

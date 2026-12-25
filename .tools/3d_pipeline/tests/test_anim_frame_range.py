@@ -117,7 +117,7 @@ class Retime(unittest.TestCase):
 @unittest.skipUnless(BLENDER and BLENDER.exists(), "no supported Blender installed")
 class ExportClipInBlender(unittest.TestCase):
     def test_export_clip_writes_the_actions_frames_at_30_whatever_the_scene(self) -> None:
-        # Not --factory-startup: the test needs the installed io_pdx_mesh.
+        # Use the installed extension or HOI4_BLENDER_TOOLS if supplied.
         completed = subprocess.run(
             [str(BLENDER), "--background", "--python-exit-code", "1", "--python", str(SCRIPT)],
             capture_output=True,
@@ -126,8 +126,8 @@ class ExportClipInBlender(unittest.TestCase):
             errors="replace",
             timeout=600,
         )
-        if "io_pdx_mesh is not installed" in completed.stdout + completed.stderr:
-            self.skipTest("io_pdx_mesh is not installed for this Blender")
+        if "No HOI4 file add-on is installed" in completed.stdout + completed.stderr:
+            self.skipTest("No HOI4 file add-on is installed for this Blender")
         self.assertEqual(completed.returncode, 0, completed.stdout[-3000:] + completed.stderr[-3000:])
         self.assertIn("EXPORT_CLIP_INTEGRATION_OK", completed.stdout)
 

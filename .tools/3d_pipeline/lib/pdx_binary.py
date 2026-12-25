@@ -15,7 +15,12 @@ from struct import error as StructError
 from struct import unpack_from
 from typing import Dict, Iterator, List, Optional, Union
 
-from . import hoi4_tools
+# The Blender adapter also loads this file directly from disk to verify the
+# sample count and rate independently of the exporter.
+if __package__:
+    from . import hoi4_tools
+else:
+    hoi4_tools = None
 
 Value = Union[List[int], List[float], List[str]]
 
@@ -68,7 +73,7 @@ def parse(data: bytes) -> PdxNode:
 
     if data[:4] != b"@@b@":
         raise PdxFormatError("not a Paradox binary file (header is not @@b@)")
-    if backend := hoi4_tools.worker():
+    if hoi4_tools is not None and (backend := hoi4_tools.worker()):
         try:
             return backend.parse(data)
         except (ValueError, IndexError, StructError) as exc:

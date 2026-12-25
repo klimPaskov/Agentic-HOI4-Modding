@@ -1,7 +1,7 @@
 """Blender-side test of `live_helpers.export_clip`: a 10-frame action exports 10 samples while the scene spans 85,
 and a one-second action keyed in a 24 fps scene exports as 31 samples at 30 fps.
 
-Run with a Blender that has io_pdx_mesh installed (not --factory-startup):
+Run with HOI4 Blender Tools or the earlier add-on installed.
     blender --background --python-exit-code 1 --python .tools/3d_pipeline/tests/blender_export_clip_integration.py
 """
 
@@ -47,9 +47,9 @@ def main() -> None:
     path = Path(OUT) / "u_wave.anim"
     try:
         samples = h.export_clip("wave", str(path))
-    except RuntimeError as error:
-        if "io_pdx_mesh is not installed" in str(error):
-            print("io_pdx_mesh is not installed")
+    except SystemExit as error:
+        if str(error).startswith("Install HOI4 Blender Tools"):
+            print("No HOI4 file add-on is installed")
             raise SystemExit(0) from None
         raise
     assert samples == 10, samples
@@ -72,8 +72,10 @@ def main() -> None:
     summary = pdx_binary.summarize_anim(pdx_binary.read(salute))
     assert abs(summary.fps - 30.0) < 1e-6 and summary.samples == 31, (summary.fps, summary.samples)
     assert abs(samples / 30.0 - 25 / 24.0) < 0.05, "the clip keeps its length in seconds"
-    shutil.rmtree(OUT, ignore_errors=True)
     print("EXPORT_CLIP_INTEGRATION_OK")
 
 
-main()
+try:
+    main()
+finally:
+    shutil.rmtree(OUT, ignore_errors=True)
