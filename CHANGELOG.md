@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Portraits of invented characters can be made on RunPod when the user asks for it, a whole cast in one run that the agent starts, pays from the agreed amount and ends by itself. The guides sent every invented character to the image generator before, and one of them still said that the user operates RunPod.
 - Pin HOI4 Agent Tools 4.24.1 (was 4.24.0), measured on Windows, Linux and macOS by the pin workflow. The 47-tool contract is unchanged.
 - New load rule `LOAD-CONSTANT-KEY`: an `@CONSTANT` as the weight of a `random_list` row, which the game cannot read, so the whole list does nothing.
 - Two new load rules, found by starting an agent-built country in the game: `LOAD-OOB-IN-IF` (`oob` inside an `if` of a history file, so the country has no army) and `LOAD-NAME-LIST` (an `unordered` list of division names, which the game cannot read).

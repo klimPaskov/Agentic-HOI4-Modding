@@ -2,7 +2,7 @@
 """Check which skill a model loads first for prompts a modder types.
 
 Usage: python scripts/skill_trigger_eval.py [--set scripts/skill_triggers.json] [--only tune|holdout] [--model haiku]
-                                            [--out results.json]
+                                            [--jobs 4] [--out results.json]
 
 Each prompt runs in a fresh scratch mod folder that holds the kit's instruction template as CLAUDE.md and the kit's
 skills, with no hooks and only the Skill tool allowed, for one model turn of the Claude Code CLI on the user's own
@@ -11,11 +11,15 @@ sign-in. The first Skill call in its event stream is the choice. A prompt passes
 
 Rerun it with --record after every change to a skill's name or description: the record keeps a hash of every
 description, and an offline test fails while a description differs from the one the last recorded run saw. Including prompts that must not load a skill catches a
-skill that loads too eagerly. One run costs about $0.02 per prompt on Haiku. It needs `claude` on PATH.
+skill that loads too eagerly. One run costs about $0.02 per prompt on Haiku. It needs `claude` on PATH and Python 3.10.
+
+Another provider with the Anthropic API works too: set ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN and name its model with
+--model. The record names that model. Counts of different models are not comparable with each other.
 """
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import datetime
 import hashlib
 import json
@@ -86,6 +90,12 @@ def parse_stream(text: str) -> List[Dict[str, object]]:
 	return events
 
 
+def reached_model(events: Sequence[Dict[str, object]]) -> bool:
+	"""The client writes its own errors, such as a refused sign-in, as an answer of the model `<synthetic>`."""
+	messages = [event.get("message") for event in events if event.get("type") == "assistant"]
+	return any(isinstance(message, dict) and message.get("model") != "<synthetic>" for message in messages)
+
+
 def scratch_mod(folder: Path) -> Path:
 	mod = folder / "mod"
 	(mod / ".claude").mkdir(parents=True)
@@ -101,6 +111,8 @@ def run_case(claude: str, mod: Path, prompt: str, model: str) -> Dict[str, objec
 		"--tools", "Skill", "--strict-mcp-config", "--no-session-persistence"], input=prompt, cwd=mod, env=env,
 		capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
 	events = parse_stream(done.stdout)
+	if not reached_model(events):
+		raise RuntimeError("no model answered, so nothing was measured: " + (done.stdout or done.stderr)[-600:])
 	cost = next((event.get("total_cost_usd") for event in events if event.get("type") == "result"), None)
 	return {"called": skills_called(events), "cost": cost}
 
@@ -110,6 +122,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 	parser.add_argument("--set", type=Path, default=ROOT / "scripts" / "skill_triggers.json")
 	parser.add_argument("--only", choices=("tune", "holdout"))
 	parser.add_argument("--model", default="haiku")
+	parser.add_argument("--jobs", type=int, default=1, help="how many prompts run at the same time")
 	parser.add_argument("--out", type=Path)
 	parser.add_argument("--record", action="store_true", help="after a full run, save its counts and the description hashes")
 	arguments = parser.parse_args(argv)
@@ -122,12 +135,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 	results = []
 	with tempfile.TemporaryDirectory() as folder:
 		mod = scratch_mod(Path(folder))
-		for case in cases:
-			outcome = run_case(claude, mod, str(case["prompt"]), arguments.model)
-			outcome.update({"id": case["id"], "set": case.get("set"), "pass": verdict(case, outcome["called"])})
-			results.append(outcome)
-			first = outcome["called"][0] if outcome["called"] else "none"
-			print(f"{case['id']} {'pass' if outcome['pass'] else 'FAIL'} first={first} accept={case.get('accept')}", flush=True)
+		with concurrent.futures.ThreadPoolExecutor(max(1, arguments.jobs)) as pool:
+			outcomes = pool.map(lambda case: run_case(claude, mod, str(case["prompt"]), arguments.model), cases)
+			for case, outcome in zip(cases, outcomes):
+				outcome.update({"id": case["id"], "set": case.get("set"), "pass": verdict(case, outcome["called"])})
+				results.append(outcome)
+				first = outcome["called"][0] if outcome["called"] else "none"
+				print(f"{case['id']} {'pass' if outcome['pass'] else 'FAIL'} first={first} accept={case.get('accept')}", flush=True)
 	passed = sum(1 for result in results if result["pass"])
 	print(f"skill triggers: {passed} of {len(results)} pass")
 	if arguments.out:
