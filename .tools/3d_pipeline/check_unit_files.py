@@ -88,7 +88,7 @@ Surface and deformation rules (always; limits are the largest values measured on
   counts, in-betweens included. The warning names the worst clip and frame to look at. A point behind
   an open, one-sided sheet (a cape) also reads as inside, so look before changing the clip.
 
-Model-kind rules (with `--model-kind building|landmark|ship|vehicle|plane|artillery`, for a static or rigid-part model from
+Model-kind rules (with `--model-kind building|landmark|ship|vehicle|plane|artillery|motorised`, for a static or rigid-part model from
 `tripo/static_model.py`; `lib/static_kinds.kind_findings` holds them, the limits are in `config/static_kinds.json`):
 
 - STATIC-SIZE, STATIC-GROUND: the main measure and the ground (a ship's waterline) are vanilla's for the kind.
@@ -234,7 +234,8 @@ def _check_meshes(meshes, unit_type, profile, needs_animation, add, facts, skele
 
 
 # The deformation group a static or rigid-part model kind is checked against (see the module docstring).
-MODEL_KIND_GROUP = {"vehicle": "vehicle", "building": "vehicle", "landmark": "vehicle", "plane": "air_naval", "ship": "air_naval", "artillery": "vehicle"}
+MODEL_KIND_GROUP = {"vehicle": "vehicle", "building": "vehicle", "landmark": "vehicle", "plane": "air_naval", "ship": "air_naval",
+                    "artillery": "vehicle", "motorised": "vehicle"}
 
 # Vanilla soldiers, riders, horses, camels and deer play at 30.0 to 30.9 (their exporter rounds the length).
 ORGANIC_FPS = 30.0
@@ -756,6 +757,22 @@ def particle_findings(folder: Path, mod_root: Path, kind: str) -> List[Finding]:
     return findings
 
 
+def rigid_attachments(meshes, lookup) -> set:
+    """Unrigged props follow their holder's bone. An attached rider with animations is still a unit."""
+
+    entities = list(lookup.mod.entities.values())
+    attached = {target for parent in entities for _slot, target, _line in parent.attaches}
+    props = set()
+    for mesh in meshes:
+        users = [entity for entity in entities if entity.pdxmesh == mesh.name]
+        if mesh.animations or not users or any(entity.states or entity.name not in attached for entity in users):
+            continue
+        path = lookup.find_file(mesh.file)
+        if path and not pdx_binary.summarize_mesh(pdx_binary.read(path)).bones:
+            props.add(mesh.name)
+    return props
+
+
 def check_registration(folder: Path, mod_root: Path, unit_type: Optional[dict]) -> List[Finding]:
     audit = _import_registration_audit()
     findings: List[Finding] = []
@@ -775,9 +792,10 @@ def check_registration(folder: Path, mod_root: Path, unit_type: Optional[dict]) 
     needed_roles = list((unit_type or {}).get("roles", {}))
     needed_states = list((unit_type or {}).get("entity_states", {}))
     mesh_names = {mesh.name for mesh in meshes}
+    props = rigid_attachments(meshes, lookup) if needed_roles or needed_states else set()
     for mesh in meshes:
         ids = {identifier for identifier, _kind, _line in mesh.animations}
-        for role in needed_roles:
+        for role in () if mesh.name in props else needed_roles:
             if role not in ids:
                 findings.append(Finding("UNIT-REG-ROLE", "error", mesh.path, f"pdxmesh {mesh.name} has no animation id {role}"))
         for row in audit.check_pdxmesh(mesh, lookup):
@@ -796,6 +814,8 @@ def check_registration(folder: Path, mod_root: Path, unit_type: Optional[dict]) 
     if not entities:
         findings.append(Finding("UNIT-REG-ENTITY", "error", folder_rel, f"no entity shows pdxmesh {', '.join(sorted(mesh_names))}"))
     for entity in entities:
+        if entity.pdxmesh in props:
+            continue  # no states or sounds of its own, still checked for materials and files above
         states = {state for state, _animation, _line in entity.states}
         for state in needed_states:
             if state not in states:
@@ -813,6 +833,12 @@ def check_registration(folder: Path, mod_root: Path, unit_type: Optional[dict]) 
         for entity in lookup.mod.entities.values()
         if any(target in showing for _slot, target, _line in entity.attaches)
     }
+    if not sprite_shows(showing | holders, _registered_sprites(audit, mod_root)):
+        findings.append(Finding("UNIT-REG-SPRITE", "warning", folder_rel, "no sub-unit sprite resolves to an entity that shows this unit (it is not wired yet)"))
+    return findings
+
+
+def _registered_sprites(audit, mod_root: Path) -> set[str]:
     sprites = set()
     for path in audit._files(mod_root, "common/units"):
         for key, _operator, value, _line in audit._parse_source(path):
@@ -822,9 +848,7 @@ def check_registration(folder: Path, mod_root: Path, unit_type: Optional[dict]) 
                     if sprite:
                         sprites.add(f"{sprite[0]}_entity")
     sprites |= {f"{sprite}_entity" for sprite in _game_sprites(audit)}
-    if not sprite_shows(showing | holders, sprites):
-        findings.append(Finding("UNIT-REG-SPRITE", "warning", folder_rel, "no sub-unit sprite resolves to an entity that shows this unit (it is not wired yet)"))
-    return findings
+    return sprites
 
 
 def model_kind_type(kind: str) -> dict:
@@ -901,22 +925,28 @@ def _write_verdict(args, folder: Path, findings: List[Finding], errors: List[Fin
     out = args.verdict.parent.as_posix()
     stem = args.stem or (next(iter(facts["meshes"]), folder.name).rsplit(".", 1)[0])
     steps, escalate = stage_verdict.next_for_findings(
-        {item.rule for item in errors}, shown, out, args.stem, args.unit_type, repaired=folder.name == "files" and folder.parent.name == "repair"
+        {item.rule for item in errors}, shown, out, args.stem, args.unit_type,
+        repaired=folder.name == "files" and folder.parent.name == "repair", model_kind=args.model_kind,
     )
     if not errors:
         mod = f" --mod-root {stage_verdict.quote(args.mod_root.as_posix())}" if args.mod_root else ""
+        kind = f" --model-kind {args.model_kind}" if args.model_kind else ""
         steps = []
         # Open loops within vanilla's limits still show magenta where a reviewer looks: close the small ones first.
         small = [size for surface in facts["surface"].values() for size in surface.get("open_loops", []) if size <= SMALL_HOLE_EDGES]
         if small and not (folder.name == "files" and folder.parent.name == "repair"):
             steps.append(
                 f"{stage_verdict.PY} {stage_verdict.PIPELINE}/repair_unit.py {stage_verdict.quote(shown)}{' --stem ' + args.stem if args.stem else ''}"
-                f" --out {stage_verdict.quote(out + '/repair')} --repairs holes --max-hole-edges {SMALL_HOLE_EDGES}"
+                f"{kind} --out {stage_verdict.quote(out + '/repair')} --repairs holes --max-hole-edges {SMALL_HOLE_EDGES}"
                 f"  (optional: closes {len(small)} small open loop(s) a reviewer can see, then check the copy)"
             )
         stem_arg = f" --stem {args.stem}" if args.stem else ""
-        steps.append(f"{stage_verdict.PY} {stage_verdict.PIPELINE}/check_holes.py {stage_verdict.quote(shown)}{stem_arg} --out {stage_verdict.quote(out + '/holes')}")
-        steps.append(f"{stage_verdict.PY} {stage_verdict.PIPELINE}/review_unit.py {stage_verdict.quote(shown)}{stem_arg}{mod} --out {stage_verdict.quote(out + '/review')}")
+        steps.append(f"{stage_verdict.PY} {stage_verdict.PIPELINE}/check_holes.py {stage_verdict.quote(shown)}{stem_arg}{kind} --out {stage_verdict.quote(out + '/holes')}")
+        if args.model_kind:
+            size = f" --size-reference {stage_verdict.quote(args.size_reference)}" if args.size_reference else ""
+            steps.append(f"{stage_verdict.PY} {stage_verdict.PIPELINE}/tripo/static_sheets.py {stage_verdict.quote(shown)}{kind}{size} --out {stage_verdict.quote(out + '/review')}")
+        else:
+            steps.append(f"{stage_verdict.PY} {stage_verdict.PIPELINE}/review_unit.py {stage_verdict.quote(shown)}{stem_arg}{mod} --out {stage_verdict.quote(out + '/review')}")
     stage_verdict.write(
         stage_verdict.verdict(
             "check", not errors, stem,
@@ -968,14 +998,14 @@ def registration_findings(folder: Path, mod_root: Path, unit_type: Optional[dict
     return findings
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def _arguments(argv: Optional[Sequence[str]]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("folder", type=Path, help="the folder that holds the unit's .mesh, .anim and .dds files")
     parser.add_argument("--unit-type", help="a type from config/unit_types.json; sets the roles, nodes and profile")
     parser.add_argument("--fps", type=float, help="the unit's own frame rate (default 30), for a unit whose entity events are timed in another rate's frames")
     parser.add_argument("--stem", help="check only <stem>.mesh and its animations, in a folder shared with another unit")
     parser.add_argument("--profile", help="an asset profile for the triangle budget (default: the unit type's)")
-    parser.add_argument("--model-kind", choices=("building", "landmark", "ship", "vehicle", "plane", "artillery"),
+    parser.add_argument("--model-kind", choices=tuple(MODEL_KIND_GROUP),
                         help="check a static or rigid-part model against its kind's vanilla contract (config/static_kinds.json) instead of a unit type")
     parser.add_argument("--size-reference", metavar="MODEL",
                         help="with --model-kind: the vanilla model the job is sized to (its size.per_model path or file stem), instead of the median")
@@ -996,7 +1026,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         action="store_true",
         help="first rewrite uncompressed or single-level DDS files as DXT5 with mips and clear normal-map blue",
     )
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = _arguments(argv)
     if args.repair_textures:
         for name in repair_textures(args.folder.resolve()):
             print(f"REPAIRED {name}: DXT5 with a full mip chain")

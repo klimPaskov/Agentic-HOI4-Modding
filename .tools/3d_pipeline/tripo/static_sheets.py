@@ -8,6 +8,7 @@ Two Blender starts, one after the other (a caller can gate them one by one with 
   the diagnostics sheets, and `REVIEW_REQUEST.md` with the quality bar of `config/visual_review_prompt.md`, the
   checklist and the kind's fixed notes (`KIND_NOTES`: what the kind is, so a reviewer does not judge a tank by a
   soldier's feet).
+- `preview`: `sheets/preview_size.png`, six frames per action from the designer camera beside the reference in idle or rest.
 - `game`: `sheets/game_size.png` (and a 3x nearest-neighbour copy): the model and the vanilla model its size and entity
   come from, side by side in the map camera and the front view, at the pixels a metre a vanilla soldier gets on the
   map (60 px for `humanoid_unit`'s runtime height, as `weapon_sheets.py`). The vanilla model is the one nearest the kind's
@@ -35,12 +36,11 @@ import numpy as np
 
 import review_unit
 from lib import heavy_job
+from lib.map_scale import PX_PER_METRE
 from lib import static_kinds as sk
 
 # The pixels a metre of runtime size gets at game size: a vanilla soldier (humanoid_unit's source height 7.351824 at
 # entity scale 0.8, config/asset_profiles.json) is 60 px tall on the map camera (weapon_sheets.GAME_HEIGHT_PX).
-SOLDIER_RUNTIME_HEIGHT = 7.351824 * 0.8
-PX_PER_METRE = 60 / SOLDIER_RUNTIME_HEIGHT
 RENDER_SIZE, SHARE = 256, 1.45
 # The close-up of the rest pose: two three-quarter views from the front and the back, framed tight, at 1024 px, so a
 # long thin model (a ship, a plane) shows its small parts (a mast, gun stubs) larger than on the six-view sheets.
@@ -66,10 +66,14 @@ KIND_NOTES = {
         "The green disc is drawn see-through, so the hull under the water shows darker through it.",
         "In idle the ship only bobs gently on the water, as vanilla's destroyer does. In the death clip it tips up steeply and sinks, as vanilla's destroyer does. The whole hull is one rigid part.",
     ],
+    "motorised": [
+        "This is an unarmed transport truck. The game adds the infantryman through its motorized frame.",
+        "Every road wheel turns in move. The cab rocks on the suspension and the tyres stay on the ground.",
+    ],
     "artillery": [
-        "This is a WW2 towed field gun (a howitzer on a two-wheeled carriage with trail legs), made of rigid parts: carriage, barrel and wheels. It has no feet: for item 5, its wheels and the trail's end rest on the green disc.",
-        "The crew is not part of this model: vanilla's artillery entity attaches its soldiers beside the gun.",
-        "In the move the gun is towed: both wheels turn on their axle and the carriage rocks a little, as vanilla's towed gun does.",
+        "This towed field gun has a carriage, a barrel and two wheels. At rest the tyres and the ends of the trails touch the green disc.",
+        "The game attaches the crew beside the gun.",
+        "When towed, the wheels turn, the carriage rocks and the rear spades should clear the ground.",
         "In the attack the barrel recoils back along its own bore and runs out again, and the whole gun kicks back on its trail, as vanilla's does. A barrel sliding into its cradle there is the intended look.",
         "Vanilla's towed gun has no death clip: its death plays the idle.",
     ],
@@ -85,7 +89,7 @@ UNCUT_VEHICLE_NOTES = [
     "The turret does not turn and the gun does not recoil on their own, by design. In idle the tank stands turned 45 degrees from its heading, as every vanilla tank idle does, and stays still.",
     "In the move the whole tank rocks nose up and down on its suspension by a few degrees, as vanilla tank moves do (GER light tank up to 3.6 degrees).",
     "In the attack the whole tank pitches back with the shot, as vanilla's tank attack moves its hull. The shot itself shows in the game as the muzzle flash and smoke.",
-    "In the death clip the tank tilts and stops with the turret still on the hull, as vanilla's death tilts the hull. In the game the death also fires the game's vehicle explosion, a fire that stays on the wreck and a big blast sound, which these sheets do not draw. The bar for the death is: with that explosion and fire, does it read as destroyed at game size. A turret that stays on is the intended look of a one-piece tank: do not fail it for that.",
+    "Check that the wreck reads as disabled with the turret still on the hull.",
 ]
 
 
@@ -93,7 +97,7 @@ UNCUT_VEHICLE_NOTES = [
 # must not promise a spinning propeller (the plane notes described only a single-engine fighter, 2026-12-18).
 NO_PROPELLER_PLANE_NOTES = [
     "This is a WW2 plane with no propeller at its nose (twin-engined, or a glazed nose). In game it flies. It is rendered just above the green disc. It has no feet, so item 5 does not apply.",
-    "It is one rigid body by design, as vanilla's planes are: its wing propellers do not spin, and every clip holds the plane still. Do not fail it for still propellers.",
+    "This mesh has no weighted propeller. If visible blades do not spin, check their separation from the engine cowling.",
 ]
 
 
@@ -118,10 +122,22 @@ def weighted_bones(folder: Path) -> set:
 
 
 def kind_notes(folder: Path, kind: str) -> List[str]:
-    if kind == "vehicle" and not weighted_bones(folder) & {"turret", "barrel_base"}:
-        return list(UNCUT_VEHICLE_NOTES)
-    if kind == "plane" and "propeller" not in weighted_bones(folder):
-        return list(NO_PROPELLER_PLANE_NOTES)
+    if kind == "vehicle":
+        cut = weighted_bones(folder) & {"turret", "barrel_base"}
+        death = next(folder.glob("*_death.anim"), None)
+        notes = list(KIND_NOTES[kind] if cut else UNCUT_VEHICLE_NOTES)
+        if death:
+            mesh = death.with_name(death.stem.removesuffix("_death") + ".mesh")
+            notes[-1] = sk.tank_end_note(mesh, death) + " Check that the wreck reads as disabled at map size."
+        if cut and not any(mesh.with_name(f"{mesh.stem}_tracks_diffuse.dds").is_file() for mesh in folder.glob("*.mesh")):
+            notes[-2] = "The tread pattern stays fixed to this hull. Check its ground contact as the suspension rocks."
+        return notes
+    if kind == "plane":
+        bones = weighted_bones(folder)
+        if "propeller_right" in bones:
+            return ["A twin-engine aircraft. Each propeller turns on its own shaft. Inspect both hubs and the clearance to the fuselage."]
+        if "propeller" not in bones:
+            return list(NO_PROPELLER_PLANE_NOTES)
     return list(KIND_NOTES[kind])
 
 
@@ -130,7 +146,7 @@ def close_review(folder: Path, kind: str, out: Path, notes: List[str]) -> List[P
     # a ship's water is see-through (60 % opaque), so the hull under it shows as it sinks
     sheets = review_unit.render(folder, None, out, None, review_unit.REVIEW_STEP, count=5, size=512, diagnostics=True, notes=kind_notes(folder, kind) + notes, checklist=True, ground_z=0.0,
                                 ground_alpha=WATER_ALPHA if kind == "ship" else 1.0,
-                                texture_anim_speed=(sk.kind_contract(kind).get("rules", {}).get("tracks") or {}).get("texture_anim_speed"), sun_shadow=False)
+                                texture_anim_speed=sk.tread_scroll(folder, sk.kind_contract(kind)), sun_shadow=False)
     mesh = sorted(folder.glob("*.mesh"))[0]
     index = render_rest(mesh, out / "closeup_tiles", [], views=tuple(CLOSE_ANGLES), size=CLOSE_SIZE, share=CLOSE_SHARE)
     row = index["clips"][0]["rows"][0]["tiles"]
@@ -147,11 +163,14 @@ def close_review(folder: Path, kind: str, out: Path, notes: List[str]) -> List[P
 
 def render_rest(mesh: Path, out: Path, texts: List[str], views=("hoi4", "front"), size: int = RENDER_SIZE, share: float = SHARE,
                 ground_alpha: float = 1.0) -> dict:
+    from tripo.weapon_sheets import OWNER_LOOK
+
     request = {
         "out": str(out.resolve()), "mesh": str(mesh.resolve()),
         "diffuse": review_unit.diffuse_maps(mesh.resolve(), texts), "specular": review_unit.specular_maps(mesh.resolve()),
         "pbr": True, "clips": [], "views": list(views), "view_angles": CLOSE_ANGLES, "diagnostic_views": [], "size": size, "ortho_share": share,
         "ground_z": 0.0, "ground_alpha": ground_alpha, "sun_shadow": False,
+        "backdrop": OWNER_LOOK["backdrop"], "ground_radius": OWNER_LOOK["ground_radius"],
     }
     out.mkdir(parents=True, exist_ok=True)
     path = out / "request.json"
@@ -237,19 +256,38 @@ def game_review(folder: Path, kind: str, out: Path, game: Path, size_reference: 
     return target
 
 
+def designer_review(folder: Path, kind: str, out: Path, game: Path, size_reference: Optional[str] = None) -> Path:
+    """Compare six poses per action to the same class and scale used in the map sheet."""
+    from tripo import weapon_sheets
+
+    contract = sk.with_size_reference(sk.kind_contract(kind), size_reference)
+    nearest = contract["size"]["nearest"]
+    settings = weapon_sheets.preview_settings(None, None, contract["entity"]["scale"],
+                                             str((game / nearest["rel"]).resolve()), nearest["scale"])
+    extra = {"ground_z": 0., "ground_alpha": {"ship": WATER_ALPHA, "plane": 0.}.get(kind, 1.),
+             "backdrop": weapon_sheets.OWNER_LOOK["backdrop"], "ground_radius": weapon_sheets.OWNER_LOOK["ground_radius"],
+             "sun_shadow": False, "texture_anim_speed": sk.tread_scroll(folder, contract)}
+    return weapon_sheets.preview_sheet(folder, out, settings=settings, extra=extra)
+
+
 def add_game_sheet(out: Path) -> None:
     request = out / "REVIEW_REQUEST.md"
     if not request.is_file():
         return
     text = request.read_text(encoding="utf-8")
     marker = "Single tiles, if a sheet"
-    closeup = out / "sheets" / "rest_closeup.png"
-    extra = (f"Close-up of the rest pose (the same model, larger): `{closeup.resolve()}`.\n\n" if closeup.is_file() else "") + ("Game-size sheet (the model above, the vanilla model of the same kind below, both at the size the map shows them. "
-             f"`game_size_x3.png` is the same sheet enlarged three times.): `{(out / 'sheets' / 'game_size.png').resolve()}` and "
-             f"`{(out / 'sheets' / 'game_size_x3.png').resolve()}`. Judge on it whether the model reads as what it is at game size "
-             "and is about as large as the vanilla one.\n\n")
-    if "Game-size sheet" not in text and marker in text:
-        request.write_text(text.replace(marker, extra + marker, 1), encoding="utf-8", newline="\n")
+    extras = []
+    for name, description in (
+        ("rest_closeup", "Rest pose from the front and back"),
+        ("game_size", "Map scale beside the reference"),
+        ("game_size_x3", "The map comparison enlarged three times"),
+        ("preview_size", "Six frames per action in the designer view, with the reference at the start of the first row"),
+    ):
+        path = (out / "sheets" / f"{name}.png").resolve()
+        if path.is_file() and str(path) not in text:
+            extras.append(f"- {description} in `{path}`")
+    if extras and marker in text:
+        request.write_text(text.replace(marker, "\n".join(extras) + "\n\n" + marker, 1), encoding="utf-8", newline="\n")
 
 
 def main(argv=None) -> int:
@@ -257,7 +295,7 @@ def main(argv=None) -> int:
     parser.add_argument("folder", type=Path, help="the model's folder (its .mesh, .anim and .dds files)")
     parser.add_argument("--model-kind", required=True, choices=sk.KINDS)
     parser.add_argument("--out", type=Path, required=True, help="the review folder (outside gfx/)")
-    parser.add_argument("--only", choices=("close", "game"), help="one Blender start: the close-up review or the game-size sheet")
+    parser.add_argument("--only", choices=("close", "game", "preview"), help="render just the close-ups, map comparison or designer view")
     parser.add_argument("--note", action="append", default=[], help="a fixed note added to the kind's own (repeatable)")
     parser.add_argument("--game", type=Path, help="the game folder (default: the one .tools/lib/game.py finds)")
     parser.add_argument("--size-reference", metavar="MODEL", help="the vanilla model the job is sized to (the job's size_reference): the game-size sheet draws it")
@@ -267,10 +305,14 @@ def main(argv=None) -> int:
     folder, out = args.folder.resolve(), args.out.resolve()
     if args.only in (None, "close"):
         close_review(folder, args.model_kind, out, args.note)
-    if args.only in (None, "game"):
+    if args.only != "close":
         from tripo.static_model import game_dir
 
-        print(game_review(folder, args.model_kind, out, args.game or game_dir(), args.size_reference))
+        game = args.game or game_dir()
+        if args.only != "preview":
+            print(game_review(folder, args.model_kind, out, game, args.size_reference))
+        if args.only != "game" and any(folder.glob("*.anim")):
+            print(designer_review(folder, args.model_kind, out, game, args.size_reference))
     add_game_sheet(out)
     print(out / "REVIEW_REQUEST.md")
     return 0

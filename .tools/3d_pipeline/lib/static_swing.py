@@ -218,6 +218,33 @@ def _about_x(point, degrees: float, scale: float = 1.0) -> np.ndarray:
     return out
 
 
+def _load_poses(load, parent, release, rule, reach, sign, turned):
+    """Keep the thrown load in world space until it returns to the moving cup."""
+    frames = len(parent)
+    load = np.asarray(load, float)
+    at = np.array([p[:3, :3] @ load + p[:3, 3] for p in parent])
+    speed = min(float(np.linalg.norm(np.diff(at[:release + 1], axis=0), axis=1).max(initial=0.0)), rule["speed_limit"] * reach)
+    angle = math.radians(rule["launch_degrees"])
+    velocity = speed * np.array([0.0, -sign * math.cos(angle), math.sin(angle)])
+    poses = []
+    for f in range(frames):
+        n, scale, place = f - release, 1.0, at[f]
+        if n > 0:
+            place = at[release] + velocity * n - np.array([0.0, 0.0, 0.5 * rule["gravity"] * reach * n * n])
+            scale = min(1.0, (rule["flight_frames"] - n) / 3.0)
+            if n >= rule["flight_frames"]:
+                place, scale = at[f], (f - (frames - 1 - rule["load_frames"])) / rule["load_frames"]
+        scale = max(rule["hidden"], min(1.0, scale))
+        world = np.eye(4)
+        # it keeps its turn in the air, and turns back to its cup slowly while it is not seen
+        back = _smooth(np.array((n - rule["flight_frames"]) / max(frames - 1 - release - rule["flight_frames"] - rule["load_frames"], 1)))
+        turn = turned[f] if n <= 0 else turned[release] + (turned[f] - turned[release]) * float(back)
+        world[:3, :3] = rotation_matrix((1.0, 0.0, 0.0), sign * turn) * scale
+        world[:3, 3] = place - world[:3, :3] @ load
+        poses.append(np.linalg.inv(parent[f]) @ world)
+    return np.array(poses)
+
+
 def rider_poses(turns: Sequence[float], sign: float, pivot, tip, sling=None, load=None, rule: dict = None) -> dict:
     """What rides on a throwing arm, per frame, as each bone's own pose under its parent: {"sling": (F, 4, 4) under the arm,
     "load": (F, 4, 4) under the sling, or the arm when there is none}. `turns` are the arm's signed turns about x in degrees,
@@ -256,28 +283,7 @@ def rider_poses(turns: Sequence[float], sign: float, pivot, tip, sling=None, loa
         parent = np.array([a @ s for a, s in zip(arm_poses, out["sling"])])
         turned = world - rest
     if load is not None:
-        load = np.asarray(load, float)
-        at = np.array([p[:3, :3] @ load + p[:3, 3] for p in parent])
-        speed = min(float(np.linalg.norm(np.diff(at[:release + 1], axis=0), axis=1).max(initial=0.0)), rule["speed_limit"] * reach)
-        angle = math.radians(rule["launch_degrees"])
-        velocity = speed * np.array([0.0, -sign * math.cos(angle), math.sin(angle)])
-        poses = []
-        for f in range(frames):
-            n, scale, place = f - release, 1.0, at[f]
-            if n > 0:
-                place = at[release] + velocity * n - np.array([0.0, 0.0, 0.5 * rule["gravity"] * reach * n * n])
-                scale = min(1.0, (rule["flight_frames"] - n) / 3.0)
-                if n >= rule["flight_frames"]:
-                    place, scale = at[f], (f - (frames - 1 - rule["load_frames"])) / rule["load_frames"]
-            scale = max(rule["hidden"], min(1.0, scale))
-            world = np.eye(4)
-            # it keeps its turn in the air, and turns back to its cup slowly while it is not seen
-            back = _smooth(np.array((n - rule["flight_frames"]) / max(frames - 1 - release - rule["flight_frames"] - rule["load_frames"], 1)))
-            turn = turned[f] if n <= 0 else turned[release] + (turned[f] - turned[release]) * float(back)
-            world[:3, :3] = rotation_matrix((1.0, 0.0, 0.0), sign * turn) * scale
-            world[:3, 3] = place - world[:3, :3] @ load
-            poses.append(np.linalg.inv(parent[f]) @ world)
-        out["load"] = np.array(poses)
+        out["load"] = _load_poses(load, parent, release, rule, reach, sign, turned)
     return out
 
 
@@ -290,6 +296,21 @@ BOW_RULE = {
     "hidden": 0.01,
     "kick_share": 0.15,          # of the gun's recoil that the carriage of a machine without powder keeps in its attack
 }
+
+
+def _bolt_pose(f, bolt, along, rule, frames, shot, straight, travel, gone):
+    """Travel with the cord, then move freely until the next loading cycle."""
+    n, scale, place = f - straight, 1.0, gone if f <= straight else 0.0
+    if 0 < n < rule["flight_frames"]:
+        place = travel + n * travel / (straight - shot)
+        scale = (rule["flight_frames"] - n) / 3.0
+    elif n > 0:
+        scale = (f - (frames - 1 - rule["load_frames"])) / rule["load_frames"]
+    scale = max(rule["hidden"], min(1.0, scale))
+    flown = np.eye(4)
+    flown[:3, :3] *= scale
+    flown[:3, 3] = bolt - along * place - scale * bolt
+    return flown
 
 
 def bow_poses(frames: int, pivots, tips, nock, bolt, rule: dict = None) -> dict:
@@ -351,17 +372,7 @@ def bow_poses(frames: int, pivots, tips, nock, bolt, rule: dict = None) -> dict:
             arm, cord, _g, _l = pose(k, turn)
             out[f"bow_{k + 1}"].append(arm)
             out[f"cord_{k + 1}"].append(cord)
-        n, scale, place = f - straight, 1.0, gone if f <= straight else 0.0
-        if 0 < n < rule["flight_frames"]:
-            place = travel + n * travel / (straight - shot)
-            scale = (rule["flight_frames"] - n) / 3.0
-        elif n > 0:
-            scale = (f - (frames - 1 - rule["load_frames"])) / rule["load_frames"]
-        scale = max(rule["hidden"], min(1.0, scale))
-        flown = np.eye(4)
-        flown[:3, :3] *= scale
-        flown[:3, 3] = bolt - along * place - scale * bolt
-        out["barrel"].append(flown)
+        out["barrel"].append(_bolt_pose(f, bolt, along, rule, frames, shot, straight, travel, gone))
     return {key: np.array(value) for key, value in out.items()}
 
 

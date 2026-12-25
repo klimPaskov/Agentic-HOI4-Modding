@@ -44,10 +44,14 @@ UNITS = "gfx/models/units"
 # Vanilla's towed guns are building models: the gun entity (`artillery_gun_entity`, gfx/entities/units_artillery.asset) shows
 # `unit_artillery_mesh` (gfx/entities/buildings.gfx), and vanilla's artillery entities attach it with a crew to an empty frame.
 GUNS = "gfx/models/buildings"
+# The road trucks. FIN_motorized_snow is a propeller-driven sled and motorized_frame is the crew attachment.
+TRUCKS = [f"{UNITS}/vehicles/{tag}_motorized_01.mesh" for tag in ("generic", "GER", "SOV", "US")]
+TRUCK = TRUCKS[0]
 # The vanilla models each kind is measured on. Destroyed variants, jets, trains and the one-section wall are left out:
 # they are not what the kind's Tripo model replaces. The artillery set is vanilla's two towed field guns (the generic gun and
 # the British 25-pounder); its anti-tank guns are smaller guns and its super-heavy gun is a tracked self-propelled model.
 REFERENCES = {
+    "motorised": TRUCKS,
     "vehicle": [f"{UNITS}/tanks/{tag}_tank_light.mesh" for tag in ("ENG", "FRA", "generic", "GER", "ITA", "JAP", "SOV", "USA")]
     + [f"{UNITS}/tanks/FIN_light_armor.mesh"],
     "plane": [f"{UNITS}/planes/{tag}_plane_light.mesh" for tag in ("ENG", "FRA", "GER", "ITA", "JAP", "SOV", "USA")]
@@ -72,6 +76,7 @@ SIZE_EXTRAS = {
 # (a destroyer is the size a ship is drawn at, but vanilla draws ships with up to the budget of its most detailed one).
 # Destroyed variants, test meshes and one-triangle formation frames are left out.
 BUDGET_GLOBS = {
+    "motorised": TRUCKS,
     "vehicle": [f"{UNITS}/tanks/*.mesh"],
     "plane": [f"{UNITS}/planes/*.mesh"],
     "ship": [f"{UNITS}/ships/*.mesh"],
@@ -87,6 +92,7 @@ WATERLINE_REFERENCES = [f"{UNITS}/ships/generic_destroyer.mesh", f"{UNITS}/ships
 # for; the light tank's clips are the ones vanilla light tanks play; its death comes from a heavy tank, since light
 # tanks have none).
 ENTITY_REFERENCE = {
+    "motorised": TRUCK,
     "vehicle": f"{UNITS}/tanks/GER_tank_light.mesh",
     "plane": f"{UNITS}/planes/ENG_plane_light.mesh",
     "ship": f"{UNITS}/ships/generic_destroyer.mesh",
@@ -95,6 +101,7 @@ ENTITY_REFERENCE = {
     "artillery": f"{GUNS}/artillery.mesh",  # artillery_gun_entity, the gun every vanilla artillery entity attaches
 }
 CLIPS = {
+    "motorised": {role: (TRUCK, f"{TRUCK[:-5]}_{anim}.anim") for role, anim in (("idle", "idle"), ("move", "moving"))},
     "vehicle": {"idle": (f"{UNITS}/tanks/GER_tank_light.mesh", f"{UNITS}/tanks/GER_tank_light_idle.anim"),
                 "move": (f"{UNITS}/tanks/GER_tank_light.mesh", f"{UNITS}/tanks/GER_tank_light_moving.anim"),
                 "attack": (f"{UNITS}/tanks/GER_tank_light.mesh", f"{UNITS}/tanks/GER_tank_light_attack.anim"),
@@ -109,6 +116,8 @@ CLIPS = {
 # The skeleton each kind rebuilds (vanilla's names). A tank keeps vanilla's hull and gun bones; its wheels are not rebuilt
 # (a Tripo tank has no separate wheels). A ship keeps vanilla's two-bone contract; a plane vanilla's root plus a propeller.
 SKELETON = {
+    # Each detected road wheel gets its own pivot. The vanilla weapon and spare controls have no part to carry.
+    "motorised": ["root", "chassi"],
     "vehicle": ["root", "tank_base", "chassie", "turret", "barrel_base", "barrel_tip", "wheel_suspention"],
     "plane": ["root"],
     "ship": ["root", "ship"],
@@ -120,6 +129,7 @@ SKELETON = {
 }
 # Bones a rigid part of the model follows wholly, and the part each is mounted on (STATIC-PART-GAP).
 PARTS = {
+    "motorised": {"body": "chassi"},
     # A Tripo barrel is one tube: it follows vanilla's barrel_base, the outer tube. Vanilla's barrel_tip is an inner tube
     # that slides back into it on the shot (most of the barrel's length), so a one-piece barrel on it all but vanishes.
     "vehicle": {"body": "chassie", "turret": "turret", "barrel": "barrel_base", "tracks": "wheel_suspention"},
@@ -614,7 +624,7 @@ def size_row(entry: dict, kind: str, definitions) -> dict:
     measure = sk.main_measure(entry["points"], kind)
     row = {"rel": entry["rel"], "measure": measure, "scale": scale["scale"] if scale else None,
            "runtime": measure * scale["scale"] if scale else None}
-    if kind in ("vehicle", "artillery"):
+    if kind in ("vehicle", "artillery", "motorised"):
         row["footprint"] = sk.footprint(entry["points"])
     return row
 
@@ -697,14 +707,17 @@ def _gun_wheel_sides(entry: dict) -> List[np.ndarray]:
     return [points[wheel & (points[:, 0] > middle)], points[wheel & (points[:, 0] < middle)]]
 
 
-def gun_wheel_rule(measured: List[dict]) -> dict:
-    """The towed gun's road-wheel rule (sk.running_gear, then sk.gun_wheels), from the two wheels vanilla's guns carry
-    on `wheel_base`, with the same margins as the tank's wheel rule, and its check on vanilla's own guns."""
+def road_wheel_rule(measured: List[dict], truck: bool = False) -> dict:
+    """Measure separate road wheels on guns and trucks. A truck's wheel_03 to wheel_07 carry the canvas cover.
+    Only the front, back and optional tandem axle carry road wheels."""
 
+    bones = ("wheel_01", "wheel_02", "wheel_08") if truck else (GUN_WHEEL,)
     rows = []
     for entry in measured:
         span, centre_x = entry["high"] - entry["low"], (entry["low"][0] + entry["high"][0]) / 2
-        for q in _gun_wheel_sides(entry):
+        points, dominant = _gun_parts(entry)
+        wheels = [(dominant == i) & ~entry["mesh"].collision for i, name in enumerate(entry["bones"]) if name in bones]
+        for q in (points[wheel & (sign * (points[:, 0] - centre_x) > 0)] for wheel in wheels for sign in (1, -1)):
             if len(q) < 4:
                 continue
             e = np.ptp(q, axis=0)
@@ -722,17 +735,22 @@ def gun_wheel_rule(measured: List[dict]) -> dict:
         "round_ratio": 1.67,
         "track_length_share": NO_TRACKS,
         "top_margin_share": 0.02,
-        "source": f"{len(rows)} vanilla towed-gun wheels (the {GUN_WHEEL} bone's vertices on each side): the innermost at 0.9 of its share of the half-width, diameters from half the smallest to "
+        "source": f"{len(rows)} vanilla {'truck' if truck else 'towed-gun'} wheels ({', '.join(bones)} on each side), the innermost at 0.9 of its share of the half-width, diameters from half the smallest to "
                   "1.5 times the largest, a vertex spread up to 1.05 times vanilla's widest, a rim reaching 0.9 of vanilla's least-covered sectors, half-turn symmetry within twice vanilla's worst unless the rim closes a circle; "
-                  "kit rules as the tank's wheel rule, and no track run (a trail leg is long like a track)",
+                  "kit rules as the tank's wheel rule, and no track run",
     }
     validation = {}
     for entry in measured:
         mesh = entry["mesh"]
         points, dominant = _gun_parts(entry)
         triangles = mesh.triangles[(~mesh.collision)[mesh.triangles].all(axis=1)]
-        found = sk.gun_wheels(points, triangles, rule)
-        truth = dominant == mesh.bones.index(GUN_WHEEL)
+        if truck:
+            from lib import motorised
+
+            found = motorised.road_wheels(points, triangles, rule)
+        else:
+            found = sk.gun_wheels(points, triangles, rule)
+        truth = np.isin(dominant, [i for i, name in enumerate(mesh.bones) if name in bones]) & ~mesh.collision
         chosen = np.concatenate([w["vertices"] for w in found]) if found else np.zeros(0, dtype=np.int64)
         validation[entry["rel"]] = {"wheels": len(found), "recall": round(float(np.isin(np.nonzero(truth)[0], chosen).mean()), 3),
                                     "precision": round(float(truth[chosen].mean()), 3) if len(chosen) else 0.0}
@@ -871,9 +889,11 @@ def add_kind_rules(contract: dict, game: Path, measured: list, definitions: dict
     if kind == "ship":
         contract["waterline"] = ship_rules(game, [measure_mesh(game, rel) for rel in WATERLINE_REFERENCES])
     if kind == "artillery":
-        contract["rules"] = {"barrel": gun_barrel_rule(measured, reference), "wheels": gun_wheel_rule(measured)}
+        contract["rules"] = {"barrel": gun_barrel_rule(measured, reference), "wheels": road_wheel_rule(measured)}
         contract["rules"].update(gun_motion_rules(game, measured, contract["rules"]["barrel"]))
         contract["rules"]["vanilla_clips"] = vanilla_clip_rule(game, kind, measured)
+    if kind == "motorised":
+        contract["rules"] = {"wheels": road_wheel_rule(measured, truck=True)}
 
 
 def calibrate(game: Path, only: Optional[List[str]] = None) -> dict:
@@ -907,7 +927,8 @@ def calibrate(game: Path, only: Optional[List[str]] = None) -> dict:
         # A towed gun's attack is a short recoil in a clip of 46 frames: on artillery.mesh its distance from the idle
         # (pdx_motion.clip_distance, 0.018) is under the SAME ratio of its motion (0.12 x 0.212), yet vanilla's gun entity
         # plays its own attack in attack, defend and support_attack. The kind keeps it.
-        aliases = role_aliases(game, clips, [bone["name"] for bone in skeleton]) if kind != "artillery" else {}
+        # A truck's main difference is the wheel spin. Its wheel bones are fitted to the GLB after calibration.
+        aliases = role_aliases(game, clips, [bone["name"] for bone in skeleton]) if kind not in ("artillery", "motorised") else {}
         if kind == "ship":
             aliases.update(contract_role_aliases(game, definitions, clips))
         clips = {role: clip for role, clip in clips.items() if role not in aliases}
@@ -920,7 +941,8 @@ def calibrate(game: Path, only: Optional[List[str]] = None) -> dict:
             "kind": kind,
             "references": [e["rel"] for e in measured],
             "size": {
-                "measure": {"vehicle": "area the map camera sees (square root)", "artillery": "area the map camera sees (square root)", "ship": "length", "plane": "wingspan", "building": "area the map camera sees (square root)", "landmark": "largest side, or height when tall and thin (its base at most vanilla's widest share of it)"}[kind],
+                "measure": {"vehicle": "area the map camera sees (square root)", "motorised": "area the map camera sees (square root)",
+                            "artillery": "area the map camera sees (square root)", "ship": "length", "plane": "wingspan", "building": "area the map camera sees (square root)", "landmark": "largest side, or height when tall and thin (its base at most vanilla's widest share of it)"}[kind],
                 "runtime": round(runtime, 4),
                 "source": round(source, 4),
                 "centre_share": [round(float(v), 4) for v in centre],

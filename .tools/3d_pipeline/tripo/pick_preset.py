@@ -2,13 +2,13 @@
 
     py -3.13 -B .tools/3d_pipeline/tripo/pick_preset.py --reference "<the subject's own reference>" [--reference ...]
         (--kind unit --legs 2|4 [--wings] [--weapon --hand LeftHand|RightHand] [--large] [--rider]
-         | --kind vehicle|plane|ship|building|landmark|artillery)
+         | --kind vehicle|plane|ship|building|landmark|artillery|motorised)
         [--name "a fighter with an axe"] [--private <reference>] [--json]
 
 The modder says "make a 3D unit from this picture". The agent looks at the picture and the description and answers only these questions:
 
-- What is it: a unit (a person, creature or beast), a vehicle (tank, armoured car), a towed gun (artillery), a plane, a ship, a building or
-  a landmark?
+- Is it a unit (a person, creature or beast), an armoured vehicle (tank, armoured car), a transport truck (motorised),
+  a towed gun (artillery), a plane, a ship, a building or a landmark?
 - A unit: how many legs reach the ground (2 or 4)? Does it have wings? Does it hold a weapon, and in which hand by its own side?
   Is it much bigger and heavier than a soldier? Does a four-legged mount carry a rider?
 
@@ -32,7 +32,8 @@ sys.path.insert(0, str(PIPELINE_ROOT))
 
 from lib import PY, tripo_presets
 
-STATIC_KINDS = {"vehicle": "tank", "plane": "plane", "ship": "ship", "building": "building", "landmark": "landmark", "artillery": "artillery"}
+STATIC_KINDS = {"vehicle": "tank", "plane": "plane", "ship": "ship", "building": "building", "landmark": "landmark",
+                "artillery": "artillery", "motorised": "motorised"}
 HANDS = ("LeftHand", "RightHand")
 
 

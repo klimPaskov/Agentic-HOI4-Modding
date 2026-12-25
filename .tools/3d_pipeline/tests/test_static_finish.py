@@ -92,6 +92,18 @@ class RingSeamTests(unittest.TestCase):
         positions, uv, triangles = roof_scene()
         return sd.ring_seam(source, uv, positions, triangles, CUT, CUT + 1.25, np.zeros(3), 1.0)
 
+    def test_a_multicolour_roof_keeps_its_trim(self):
+        pixels = np.array(roof_texture((178, 184, 60)))
+        y, x = np.indices(pixels.shape[:2])
+        radius = np.hypot(y - SIZE / 2, x - SIZE / 2)
+        outside = radius > 1.53 * SIZE / 8
+        colours = np.array([[25, 30, 40], [225, 228, 230], [108, 78, 42]])
+        pixels[outside] = colours[(x[outside] // 13) % 3]
+        fixed, report = self.run_seam(Image.fromarray(pixels))
+        self.assertGreater(report["off_roof"], 0.5)
+        self.assertGreater(report["off_before"], report["off_roof"] + 0.02)
+        np.testing.assert_array_equal(fixed, pixels)
+
     def test_a_yellow_green_band_takes_the_roof_colour(self):
         fixed, report = self.run_seam(roof_texture((178, 184, 60)))
         self.assertGreater(report["off_before"], 0.9)

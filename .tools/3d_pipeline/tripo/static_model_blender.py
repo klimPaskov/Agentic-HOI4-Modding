@@ -28,14 +28,12 @@ It prints `STATIC_MODEL_DONE` and writes the report the request names.
 
 from __future__ import annotations
 
-import importlib
 import json
 import math
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-import addon_utils
 import bmesh
 import bpy
 import numpy as np
@@ -44,8 +42,10 @@ from mathutils import Matrix, Quaternion, Vector
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
+from lib import hoi4_tools, motorised
 from lib import static_kinds as sk
 from lib import static_parts
+from lib import static_propellers
 from lib import static_slab
 from lib import static_swing
 from lib import static_yard
@@ -70,13 +70,8 @@ name = request["name"]
 out = Path(request["out"])
 report: dict = {"kind": kind, "name": name}
 
-for module in addon_utils.modules():
-    if module.__name__.endswith("io_pdx_mesh"):
-        addon_utils.enable(module.__name__, default_set=False)
-        bie = importlib.import_module(module.__name__ + ".pdx_blender.blender_import_export")
-        break
-else:
-    raise SystemExit("io_pdx_mesh is not installed for this Blender; run bootstrap_3d_workflow.py")
+bie = hoi4_tools.blender()
+report["exporter"] = bie.__name__
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -209,7 +204,7 @@ def consistent_winding(bm):
             "conflicted_after": _conflicts(bm.faces), "doubled_faces_dropped": doubles, "inside_out_pieces_turned": _turn_inside_out_pieces(bm)}
 
 
-def scrolling_tracks(track_vertices, rule):
+def scrolling_tracks(track_vertices, rule, face_indices=None):
     """The track runs as vanilla draws them: their own material with vanilla's scrolling shader on a tread texture
     (`<name>_tracks_*.dds`, written by static_model.py from the run's own colour), and UVs whose v runs along the hull at
     vanilla's density, so the entity's texture_anim_speed scrolls the tread along the run. The atlas UVs the runs had
@@ -226,7 +221,8 @@ def scrolling_tracks(track_vertices, rule):
     mesh.materials.append(track_material)
     slot = len(mesh.materials) - 1
     members_set = set(int(i) for i in track_vertices)
-    faces = [p for p in mesh.polygons if all(v in members_set for v in p.vertices)]
+    faces = ([mesh.polygons[i] for i in face_indices] if face_indices is not None
+             else [p for p in mesh.polygons if all(v in members_set for v in p.vertices)])
     uv = mesh.uv_layers.active.data
     atlas = [tuple(uv[i].uv) for p in faces for i in p.loop_indices]
     report["track_atlas_uvs"] = [[round(a, 4), round(b, 4)] for a, b in atlas[:: max(1, len(atlas) // 2000)]]
@@ -281,7 +277,8 @@ model.data.name = f"{name}Shape"
 report["source_triangles"] = triangle_count(model)
 if not model.data.uv_layers:
     if not request.get("geometry_only"):
-        raise SystemExit(f"{request['glb']} has no UVs; only a geometry check (--geometry-only) runs without them")
+        raise SystemExit(f"{request['glb']} has no UVs. Unwrap the mesh and export its UV coordinates with the GLB. "
+                         "For a geometry trial alone, use static_model.py with --geometry-only.")
     # an untextured trial: one UV for every corner on the flat placeholder map, so the stage's UV steps run
     model.data.uv_layers.new(name="UVMap")
     for loop in model.data.uv_layers.active.data:
@@ -397,10 +394,22 @@ def planar_then_collapse(obj, wanted):
     bm.free()
     after = triangle_count(obj)
     if after > wanted:
+        protected = None
+        if kind == "motorised" and obj == model:
+            axles = motorised.fitted_axles(cut_samples, contract["rules"]["wheels"])
+            indices = motorised.detail_vertices(*arrays(obj), axles, wanted)
+            if indices:
+                protected = obj.vertex_groups.new(name="transport_details")
+                protected.add(indices, 1.0, "REPLACE")
+                report["transport_detail_vertices"] = len(indices)
         decimate = obj.modifiers.new("decimate", "DECIMATE")
         decimate.decimate_type = "COLLAPSE"
         decimate.ratio = wanted / after
         decimate.use_collapse_triangulate = True
+        if protected:
+            decimate.vertex_group = protected.name
+            decimate.invert_vertex_group = True
+            decimate.vertex_group_factor = 1000.0
         bpy.ops.object.modifier_apply(modifier=decimate.name)
     return after
 
@@ -549,6 +558,7 @@ low, high = positions.min(axis=0), positions.max(axis=0)
 parts_report = {}
 pivots = {}
 cuts = []  # (plane point, plane normal) of each cut, for the caps
+truck_axles = []
 
 bm = bmesh.new()
 bm.from_mesh(model.data)
@@ -757,7 +767,9 @@ elif kind == "artillery":
     middle_x = float(fused_points[:, 0].min() + fused_points[:, 0].max()) / 2
     for number, wheel in enumerate(fused):
         side, inner_x, drum = float(np.sign(wheel["centre"][0] - middle_x)), wheel["inner"], sk.FUSED_RIM[1] * wheel["radius"]
-        in_drum = lambda c: math.hypot(c.y - wheel["centre"][1], c.z - wheel["centre"][2]) <= drum
+        def in_drum(c, axis=wheel["centre"], radius=drum):
+            return math.hypot(c.y - axis[1], c.z - axis[2]) <= radius
+
         # (a tyre edge lies a hair inside the cut, so no sliver of it stays on the axle)
         plane_x = inner_x - side * 1e-3 * size
         near = [f for f in bm.faces if part_of.get(f) != "barrel" and all(in_drum(v.co) for v in f.verts) and max(side * v.co.x for v in f.verts) > side * plane_x]
@@ -768,9 +780,51 @@ elif kind == "artillery":
             c = centre(f)
             part_of[f] = known[f] if f in known else (f"wheel_{number}" if side * c.x > side * plane_x and in_drum(c) else "body")
     parts_report["fused_wheels_cut"] = len(fused)
+elif kind == "motorised":
+    part_of = {face: "body" for face in bm.faces}
+    rule = contract["rules"]["wheels"]
+    separate = motorised.road_wheels(positions, triangles, rule)
+    fitted = motorised.fitted_axles(samples, rule)
+    if len(separate) < len(fitted) or motorised.axle_problem(separate, (low[0] + high[0]) / 2):
+        truck_axles = fitted
+    for wheel in truck_axles:
+        # A long axle can be one edge across the entire truck. Split it at each tyre,
+        # keeping the cut inside the hub so no fender or adjacent axle comes with it.
+        inner, radius = wheel["inner"], wheel["radius"]
+        _, y, z = wheel["centre"]
+        near = [f for f in bm.faces if all(math.hypot(v.co.y - y, v.co.z - z) < 0.75 * radius for v in f.verts)
+                and min(v.co.x for v in f.verts) <= inner <= max(v.co.x for v in f.verts)]
+        if not near:
+            continue
+        bisect(near, (inner, 0, 0), (1, 0, 0))
+        # Select the outside by connectivity. No edge is severed except at the axle plane.
+        rim = [e for e in bm.edges if all(abs(v.co.x - inner) < 1e-5 * size and
+                                           math.hypot(v.co.y - y, v.co.z - z) < 0.75 * radius for v in e.verts)]
+        bmesh.ops.split_edges(bm, edges=rim)
+    parts_report["fused_wheels_cut"] = len(truck_axles)
 elif kind == "plane":
-    propeller = sk.try_propeller_cut(samples, contract["rules"]["propeller"])
-    if propeller is None:
+    rule = contract["rules"]["propeller"]
+    twins = static_propellers.wing_discs(samples) if rule else {}
+    propeller = None if twins else sk.try_propeller_cut(samples, rule)
+    if twins:
+        # Cut each spinner in its own plane. The glazed nose between the discs stays untouched.
+        def wing_part(point):
+            for bone, disc in twins.items():
+                if disc["side"] * (point.x - disc["inner"]) > 0 and (point - Vector(disc["hub"])).dot(Vector(disc["axis"])) < 0:
+                    return bone
+            return "body"
+
+        for bone, disc in twins.items():
+            faces = [f for f in bm.faces if all(disc["side"] * (v.co.x - disc["inner"]) > 0 for v in f.verts)]
+            bisect(faces, disc["hub"], disc["axis"])
+            pivots[bone] = disc["hub"]
+            contract["parts"][bone] = bone
+            for clip in request["motion"].values():
+                clip["extras"][bone] = [dict(clip["extras"]["propeller"][0], axis=disc["axis"])]
+        contract["extra_bones"].append("propeller_right")
+        part_of = {face: wing_part(centre(face)) for face in bm.faces}
+        parts_report = {"propeller_cut": None, "wing_discs": twins}
+    elif propeller is None:
         # no blade disc at the nose (propellers on the wings, or none): one rigid body as vanilla's planes are, the bone at the nose
         nose = samples[samples[:, 1] <= samples[:, 1].min() + 0.01 * float(np.ptp(samples[:, 1]))]
         part_of = {face: "body" for face in bm.faces}
@@ -799,6 +853,14 @@ if cuts:
     rim = [e for e in bm.edges if e.is_boundary and all(on_cut(v) for v in e.verts)]
     filled = bmesh.ops.holes_fill(bm, edges=rim, sides=0)["faces"]
     caps = len(filled)
+    for wheel in truck_axles:
+        # Leave clearance between the two caps, so the exporter does not weld their coincident edges.
+        side, inner, radius = wheel["side"], wheel["inner"], wheel["radius"]
+        _, y, z = wheel["centre"]
+        for v in bm.verts:
+            if abs(v.co.x - inner) < 1e-5 * size and math.hypot(v.co.y - y, v.co.z - z) < 0.75 * radius:
+                if any(side * (e.other_vert(v).co.x - inner) > 1e-5 * size for e in v.link_edges):
+                    v.co.x += side * 0.01 * radius
     if kind == "artillery":  # a hollow bore cut off from its muzzle is a closed pocket inside the cradle, facing inward: nobody sees it and the recoiling barrel hits it
         pockets, seen_faces = [], set()
         for start in list(bm.faces):
@@ -820,8 +882,12 @@ if cuts:
         for wheel in fused:
             side, drum = float(np.sign(wheel["centre"][0] - middle_x)), sk.FUSED_RIM[1] * wheel["radius"]
             plane_x, seen_faces = wheel["inner"] - side * 1e-3 * size, set()
-            inside = lambda v: math.hypot(v.co.y - wheel["centre"][1], v.co.z - wheel["centre"][2]) <= drum * 1.001
-            outside_plane = lambda v: side * v.co.x > side * plane_x - 1e-4 * size
+            def inside(v, axis=wheel["centre"], radius=drum):
+                return math.hypot(v.co.y - axis[1], v.co.z - axis[2]) <= radius * 1.001
+
+            def outside_plane(v, sign=side, boundary=plane_x):
+                return sign * v.co.x > sign * boundary - 1e-4 * size
+
             of_wheel = set()
             for start in list(bm.faces):
                 if start not in seen_faces:
@@ -906,7 +972,11 @@ if triangle_count(model) > budget:
     decimate.decimate_type = "COLLAPSE"
     decimate.ratio = budget / triangle_count(model) * 0.995
     decimate.use_collapse_triangulate = True
-    if model.vertex_groups.get("thickened_cards"):
+    if model.vertex_groups.get("transport_details"):
+        decimate.vertex_group = "transport_details"
+        decimate.invert_vertex_group = True
+        decimate.vertex_group_factor = 1000.0
+    elif model.vertex_groups.get("thickened_cards"):
         # a thickened card's rim edges are the shortest in the model: the collapse would fold the card flat again
         decimate.vertex_group = "thickened_cards"
         decimate.invert_vertex_group = True
@@ -931,6 +1001,8 @@ def region(c, upper=False):
             return "body"
         return "barrel" if c.y < parts_report["barrel_cut"]["cut_y"] else "turret"
     if kind == "plane":
+        if parts_report.get("wing_discs"):
+            return wing_part(c)
         return "propeller" if parts_report["propeller_cut"] and c.y < parts_report["propeller_cut"]["cut_y"] else "body"
     if kind == "artillery":
         return "barrel" if bool(sk.in_barrel(np.array([c[:]]), parts_report["gun_barrel"])[0]) else "body"
@@ -1002,11 +1074,21 @@ if kind == "vehicle":
 # A tank's road wheels and track runs (separate pieces in a Smart Mesh) leave the hull: each wheel gets its own bone
 # under vanilla's wheel_suspention and spins, the tracks follow wheel_suspention as vanilla's do.
 wheel_parts = {}
-if kind == "vehicle" and contract["rules"].get("wheels"):
+if kind in ("vehicle", "motorised") and contract["rules"].get("wheels"):
     bm.verts.ensure_lookup_table()
     final_points = np.array([v.co[:] for v in bm.verts])
     final_triangles = np.array([[v.index for v in face.verts] for face in bm.faces])
-    gear = sk.running_gear(final_points, final_triangles, contract["rules"]["wheels"])
+    if kind == "motorised":
+        wheels = (motorised.split_wheels(final_points, final_triangles, truck_axles) if truck_axles else
+                  motorised.road_wheels(final_points, final_triangles, contract["rules"]["wheels"]))
+        if truck_axles and len(wheels) != len(truck_axles):
+            raise ValueError(f"STATIC-WHEELS: separated {len(wheels)} of {len(truck_axles)} tyres. Check for a bridge to the bed or fender.")
+        problem = motorised.axle_problem(wheels, (low[0] + high[0]) / 2)
+        if problem:
+            raise ValueError(f"STATIC-WHEELS: {problem}. Separate each tyre and hub from the chassis and align both sides.")
+        gear = {"wheels": wheels, "tracks": []}
+    else:
+        gear = sk.running_gear(final_points, final_triangles, contract["rules"]["wheels"])
     owner = {}
     for k, wheel in enumerate(gear["wheels"]):
         name_k = f"wheel_{k + 1:02d}"
@@ -1137,11 +1219,20 @@ if slab is not None:
     report["slab"]["faces_shaded_flat"] = static_slab.shade_flat(mesh, slab)  # a corner shared with its sides must not lean
 
 bone_specs = list(contract["skeleton"]["bones"]) + [{"name": b, "parent": "root", "head_share": None} for b in contract.get("extra_bones", [])]
-bone_specs += [{"name": k, "parent": "wheel_suspention", "head_share": None} for k in wheel_parts]
+wheel_parent = "root" if kind == "motorised" else "wheel_suspention"
+bone_specs += [{"name": k, "parent": wheel_parent, "head_share": None} for k in wheel_parts]
 for k, wheel in wheel_parts.items():
     pivots[k] = wheel["centre"]
 rig = None
 heads = {}
+tank_hinge = None
+if kind == "vehicle" and turret_cut and request["motion"].get("death", {}).get("mounted_wreck") and "barrel" in face_part:
+    # Put the wreck hinge on the upper lip of the mantlet. The cut then folds
+    # into the housing instead of opening a wedge above the drooping gun.
+    tube = triangles[np.array(face_part) == "barrel"]
+    tank_hinge = list(pivots["barrel_base"])
+    rim = positions[np.unique(tube)]
+    tank_hinge[2] = float(rim[rim[:, 1] >= rim[:, 1].max() - 0.001 * measure, 2].max())
 if bone_specs:
     for spec in bone_specs:
         heads[spec["name"]] = pivots.get(spec["name"]) or sk.box_point(low, high, spec["head_share"])
@@ -1152,7 +1243,7 @@ if bone_specs:
     bpy.ops.object.mode_set(mode="EDIT")
     for spec in bone_specs:
         bone = armature.edit_bones.new(spec["name"])
-        bone.head = Vector(heads[spec["name"]])
+        bone.head = Vector(tank_hinge if tank_hinge and spec["name"] == "barrel_base" else heads[spec["name"]])
         bone.tail = bone.head + Vector((0, 0.03 * measure, 0))
         bone.roll = 0.0
     for spec in bone_specs:
@@ -1177,6 +1268,8 @@ if bone_specs:
     # blown off in a death then read as a seam torn across the hull.
     clearance = CUT_CLEARANCE * float(np.ptp(positions[:, 2]))
     away = {"turret": (0.0, 0.0, clearance), "barrel": (0.0, -clearance, 0.0), "propeller": (0.0, -clearance, 0.0)}
+    for bone, disc in parts_report.get("wing_discs", {}).items():
+        away[bone] = tuple(-clearance * v for v in disc["axis"])
     if kind == "artillery":  # a towed gun's barrel is set off its cut along its own (elevated) bore
         away["barrel"] = tuple(clearance * float(v) for v in parts_report["gun_barrel"]["axis"])
     if moving:  # parts the file keeps apart were never cut
@@ -1191,6 +1284,17 @@ if bone_specs:
     track_rule = contract.get("rules", {}).get("tracks")
     if track_rule and members.get("tracks"):
         scrolling_tracks(members["tracks"], track_rule)
+    elif track_rule and request.get("fused_treads") and not wheel_parts:
+        # A continuous skin stays rigid on the hull. Only its exposed tread faces change
+        # shader and UVs, without adding geometry or opening any seam in the wheel wells.
+        faces = sk.fused_tread_faces(positions, triangles)
+        if faces:
+            # The shader adds V with time. The ground run travels towards +Y
+            # relative to the moving tank, so V must decrease towards the rear.
+            # Broader shoes keep the end pins legible on a map-scale welded strip.
+            tread = dict(track_rule, v_sign=-1., v_per_measure=0.72 * track_rule["v_per_measure"])
+            scrolling_tracks(np.unique(triangles[faces]), tread, faces)
+            report["tracks"]["fused"] = True
 report["bones"] = {b: [round(float(v), 4) for v in h] for b, h in heads.items()}
 
 if contract.get("collision"):
@@ -1226,6 +1330,8 @@ locators = []
 for spec in contract.get("locators", []):
     if spec["name"] == "barrel" and "barrel_cut" in parts_report:
         where = parts_report["barrel_cut"]["muzzle"]
+    elif kind == "motorised" and spec["name"] in ("left_wheel", "right_wheel"):
+        where = motorised.wheel_locator(wheel_parts, spec["name"])
     elif kind == "artillery" and spec["name"] == "muzzle":
         where = parts_report["gun_barrel"]["muzzle"]
     elif kind == "artillery" and spec["name"] == "smoke":
@@ -1310,6 +1416,19 @@ if rig is not None and request.get("motion"):
         return math.degrees(2.0 * math.atan2(q[3], q[0]))
 
     for role, clip in request["motion"].items():
+        wreck = None
+        droop = None
+        if role == "death" and clip.get("mounted_wreck") and clear_yaw is not None and not sk.turret_is_fixed(clear_yaw):
+            wreck = sk.wreck_yaw(clip["frames"], clear_yaw)
+            clip_reports.setdefault(role, {})["wreck_yaw"] = round(float(wreck[-1]), 2)
+            if tank_hinge:
+                droop = sk.dropped_gun(positions, tube, hull, tank_hinge, pivots["turret"], wreck)
+                clip_reports[role]["wreck_drop"] = round(float(droop[-1]), 2)
+        if kind == "motorised":
+            motorised.prepare_clip(clip, role, wheel_parts)
+            body_surface = sk.mount_surface(positions, triangles, np.isin(np.arange(len(positions)), list(members["body"])))
+            share = motorised.suspension_share(clip["bones"]["chassi"], heads["chassi"], wheel_parts, body_surface)
+            clip_reports.setdefault(role, {})["suspension_share"] = round(share, 4)
         turret_channel = clip["bones"].get(turret_bone) if turret_bone else None
         turret_turns = None
         if clear_yaw is not None and role != "death" and turret_channel:
@@ -1317,6 +1436,11 @@ if rig is not None and request.get("motion"):
             # the turn before the shot (an attack's `turn` extra about the up axis) is part of the turret's traverse and
             # is scaled with it; played on top of the scaled turns it swung a turret that cannot turn through the hull
             raw = np.radians(sk.turret_turn_with_extras(np.degrees(raw), clip.get("extras", {}).get(turret_bone, [])))
+            if role == "move" and request.get("fused_treads") and not wheel_parts and np.max(np.abs(raw)) < 1e-5:
+                # With the track planted, a locked-forward gun reads as the
+                # pause between shots. Scan the road ahead during the drive.
+                raw = math.radians(9) * np.sin(np.linspace(0, 2 * math.pi, clip["frames"]))
+                turret_turns = np.degrees(raw)
             turns, shares = sk.scaled_turns(np.degrees(raw), clear_yaw)
             if shares != (1.0, 1.0) or any(sk.is_turret_turn_extra(e) for e in clip.get("extras", {}).get(turret_bone, [])):
                 turret_turns = turns  # (a turn extra is played from these turns, so it is not played again below)
@@ -1412,6 +1536,11 @@ if rig is not None and request.get("motion"):
                 if kind == "artillery" and bone == gun_bones["tube"]:
                     channel = None  # the muzzle rides the one-piece barrel; vanilla's tube telescopes out of its sleeve
                 rotation = Quaternion(channel["q"][f]) if channel else Quaternion()
+                if wreck is not None and bone == turret_bone:
+                    rotation = Quaternion(Vector((0., 0., 1.)), math.radians(float(wreck[f])))
+                if droop is not None and bone == "barrel_base":
+                    c = Vector(tank_hinge)
+                    rotation = Quaternion(Vector((1., 0., 0.)), math.radians(float(droop[f])))
                 if kick < 1.0 and (bone == carriage or bone in gun_axles):
                     rotation = Quaternion().slerp(rotation, kick)
                 if carriage_share < 1.0 and bone == carriage:
@@ -1432,6 +1561,8 @@ if rig is not None and request.get("motion"):
                 if spin and (bone in wheel_parts or gun_wheel):
                     # vanilla's road wheel turn, scaled so the rim moves as far as vanilla's: a smaller wheel turns faster
                     radius = gun_axles[bone]["radius"] if gun_wheel else wheel_parts[bone]["radius"]
+                    if kind == "motorised":
+                        radius = spin["radius"]  # tyres on a common axle keep the same phase through the loop
                     turn = spin["degrees"][f] * spin["radius"] / max(radius, 1e-6) * kick
                     # (a gun's wheel bone keeps vanilla's travel with the carriage but turns only by the spin)
                     rotation = (Quaternion() if gun_wheel else rotation) @ Quaternion(Vector((1.0, 0.0, 0.0)), math.radians(turn))
@@ -1452,9 +1583,21 @@ if rig is not None and request.get("motion"):
                 world[bone] = (world[parents[bone]] if parents.get(bone) else np.eye(4)) @ local
             worlds.append(world)
         rules = {}
-        # A tank plays vanilla's own ground contact. Vanilla's move bounces the whole tank, tracks with it, through
-        # tank_base, 4 to 8 % of its height round the ground (STATIC-TRACK-GROUND's limit is that travel). Holding the
-        # tracks to the ground took most of the move's motion away, and the move then read as the attack (UNIT-ANIM-SAME).
+        if role == "move" and request.get("tow_trails") and kind == "artillery" and not moving and gun_axles:
+            axle = gun_bones["wheels"]
+            centre = np.asarray(heads[axle])
+            pitch = sk.tow_pitch(positions[sorted(members["body"])], positions[sorted(members["wheels"])],
+                                 centre, gun_axles[axle]["radius"], worlds, carriage, axle)
+            if pitch:
+                # The carriage and gun turn together. The undisturbed axle keeps
+                # both tyres on the ground and their original phase and speed.
+                rigid = subtree(carriage) - subtree(axle)
+                for world in worlds:
+                    pivot = Vector(sk._apply(world[axle], centre[None])[0])
+                    turn = np.array(Matrix.Translation(pivot) @ Matrix.Rotation(pitch, 4, "X") @ Matrix.Translation(-pivot))
+                    for bone in rigid:
+                        world[bone] = turn @ world[bone]
+                rules["tow_pitch_degrees"] = round(math.degrees(pitch), 3)
         # In a death, a mounted part that flies off (a tank's turret) is free: it lands clear of the hull and on the ground.
         free = set()
         if role == "death":
@@ -1499,9 +1642,21 @@ if rig is not None and request.get("motion"):
             for w, lift in zip(worlds, over):
                 translate(w, free, (0.0, 0.0, float(lift)))
             rules["flight_lift_max"], rules["flight_lift_end"] = round(float(over.max()), 4), round(float(over[-1]), 4)
-        # A towed gun never sinks below the ground. A tank keeps vanilla's bounce (above), and lifting its dips while keeping
-        # its rises made it hop. In a death the wreck keeps vanilla's settling, but its free parts do not go into the ground.
-        if kind in ("vehicle", "artillery"):
+        # A fixed gun or a short arc of clear travel still needs a visible wreck.
+        # Roll every bone together before measuring contact, including the wheels.
+        grounded_wreck = kind == "vehicle" and role == "death" and not free
+        if grounded_wreck:
+            rules["wreck_hull_roll"] = sk.settle_wreck(worlds, droop)
+        if grounded_wreck or (kind == "vehicle" and not wheel_parts and not free):
+            contact = {part_bone[key]: positions[sorted(members[key])] for key in ("body", "tracks", *wheel_parts) if members.get(key)}
+            lifts = sk.ground_tank(worlds, contact, role == "move")
+            rules["body_lift_max"] = round(float(lifts.max()), 4)
+        elif kind in ("vehicle", "artillery"):
+            if kind == "vehicle" and free and not wheel_parts:
+                # The ejected assembly lands independently. Ground only the
+                # hull and leave the separate flight path intact.
+                body_worlds = [{bone: w[bone] for bone in body} for w in worlds]
+                sk.ground_tank(body_worlds, {part_bone["body"]: positions[sorted(members["body"])]}, False)
             lifts = np.zeros(frames) if role == "death" or kind == "vehicle" else sk.ground_lift([moved(w, body)[:, 2].min() for w in worlds])
             for w, lift in zip(worlds, lifts):
                 translate(w, order, (0.0, 0.0, lift))
@@ -1532,7 +1687,7 @@ if rig is not None and request.get("motion"):
         path = out / f"{name}_{role}.anim"
         bpy.context.view_layer.objects.active = rig
         scene.frame_start, scene.frame_end = 1, frames
-        bie.export_animfile(str(path), frame_start=1, frame_end=frames, uniform_scale=True)
+        hoi4_tools.export_clip(bie, path, rig, 1, frames, sk.HOI4_FPS)
         clip_reports[role] = {**clip_reports.get(role, {}), "frames": frames, "file": path.name, **rules}
     for pose in rig.pose.bones:
         pose.location, pose.rotation_quaternion, pose.scale = Vector(), Quaternion(), Vector((1.0, 1.0, 1.0))
@@ -1547,6 +1702,10 @@ bpy.ops.object.select_all(action="DESELECT")
 for obj in [model] + ([collision] if collision else []) + locators:
     obj.select_set(True)
 bpy.context.view_layer.objects.active = model
+if hoi4_tools.package():
+    for index, obj in enumerate([model] + ([collision] if collision else [])):
+        obj["hoi4_shape"] = obj.data.name
+        bie.set_mesh_index(obj, index)
 mesh_path = out / f"{name}.mesh"
 bie.export_meshfile(str(mesh_path), exp_mesh=True, exp_skel=rig is not None, exp_locs=True, exp_selected=True, as_blendshape=False,
                     split_verts=False, sort_verts="+", plain_txt=False)

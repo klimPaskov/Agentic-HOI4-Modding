@@ -32,7 +32,7 @@ from typing import Any, Dict, List, Optional, Tuple
 PIPELINE_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from lib import heavy_job, pdx_binary, pdx_deform, stage_verdict
+from lib import heavy_job, pdx_binary, pdx_deform, stage_verdict, static_kinds
 from review_unit import find_blender, owned_anims, pick_frames
 
 BLENDER_SCRIPT = PIPELINE_ROOT / "blender" / "hole_render.py"
@@ -189,7 +189,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--out", type=Path, required=True, help="where the results, the sheet and the verdict go (outside gfx/)")
     parser.add_argument("--stem", help="check only <stem>.mesh in a folder shared with another unit")
     parser.add_argument("--unit-type", help="passed on to the repair command the verdict names")
-    parser.add_argument("--model-kind", choices=("building", "landmark", "ship", "vehicle", "plane"),
+    parser.add_argument("--model-kind", choices=static_kinds.KINDS,
                         help="a static model's kind, passed on to the repair and check commands the verdict names (building rules, not unit rules)")
     parser.add_argument("--frames", type=int, default=FRAMES, help="evenly spaced frames per clip, before the worst-stretch, lowest and highest frames are added")
     parser.add_argument("--size", type=int, default=SIZE, help="tile size in pixels; the vanilla limit is scaled to it")

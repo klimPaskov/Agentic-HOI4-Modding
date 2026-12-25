@@ -106,7 +106,7 @@
       "cap_note": "A shield is a third model (30): the cap is then 230, and the owner agrees first.",
       "canvas": "armed_unit",
       "effects": ["firearm", "eye_glow", "blade_glow", "spell_cast", "smoke_death"],
-      "proven": "Passed two fresh reviews on two units at the model and rig stage, one with a polearm and one with a glaive and a shield (November 2026). The weapon contract (the weapon held in place on its bone in every clip) is not verified yet, and no firearm unit has passed. Treat a weapon as the open part of this type."
+      "proven": "Two units passed fresh reviews at the model and rig stage, one with a polearm and one with a glaive and shield (November 2026). This provider preset does not establish a moving grip. For a soldier and a separate rifle, use the local rifleman command with closed empty fists."
     },
     "large_creature": {
       "label": "Large creature on two legs",
@@ -230,7 +230,7 @@
       "cap": 120,
       "canvas": "plain_model",
       "effects": ["firearm", "spell_cast"],
-      "proven": "A heavy mount with a load passed (November 2026). A slim mount with a seated rider is not proven yet. A rider with a lance made as one model with the horse failed its review on the kit's mount clips (December 2026): the death turned the belly up and hid the rider, defend splayed the legs and attack was only a rear-up. Make the rider its own job."
+      "proven": "A heavy mount with a load passed (November 2026). A rider fused to a horse failed its motion review. For a cavalry unit, keep the horse, rider and weapon separate and use unit.py cavalry."
     },
     "quadruped": {
       "label": "Beast on four legs",
@@ -286,11 +286,11 @@
       "cap": 180,
       "canvas": "rigged_unit",
       "effects": ["firearm", "spell_cast"],
-      "proven": "Seat the rider with the kit (`rider_seat`, the `3d-horse` route), never with Tripo motions: in a blind trial (December 2026) Tripo's `sit` preset and a text-to-motion \"rider astride a trotting horse\" left the rider standing or sitting on a chair, over the horse's withers, and lost to the kit's seat. A seated Tripo rider is still not proven for every unit (November 2026)."
+      "proven": "The local cavalry command built a saddled horse with a lancer, shield and separate weapon, and a mounted rifleman. The six pairs of actions and stirrup contacts were checked offline. The provider's seated motions put the rider above the withers in earlier trials. Use the kit to fit the saddle."
     },
     "tank": {
       "label": "Tank or armoured car",
-      "for": "Tanks, armoured cars and other tracked or wheeled vehicles.",
+      "for": "Tanks and armoured cars. For an unarmed transport truck use motorised.",
       "route": "static",
       "model_kind": "vehicle",
       "polycount": 15000,
@@ -310,6 +310,34 @@
       "canvas": "static_model",
       "effects": ["tank_cannon", "heavy_cannon", "tank_wreck"],
       "proven": "Proven on the M2A4 light tank (November 2026): every check, and two fresh reviews at the review bar in each of two runs, sized to vanilla's US light tank. Known limits of a Smart Mesh source in close-up, not cuts to the design: small hatch and flap blocks on the glacis, thin machine-gun barrels, fender flanges, open-edge marks, blotchy painted spokes, and track links that do not read at game size (as vanilla's)."
+    },
+    "motorised": {
+      "label": "Motorised transport truck",
+      "for": "Unarmed transport trucks with two or more axles. The game's motorized frame adds the infantryman.",
+      "route": "static",
+      "model_kind": "motorised",
+      "polycount": 10000,
+      "polycount_reason": "Use the same starting budget as a wheeled gun. Keep the tyres and hubs separate so the kit can turn each wheel.",
+      "job": {},
+      "asks": ["size_reference"],
+      "asks_reason": "Name a comparable vanilla truck such as generic_motorized_01, or leave this out for the median truck size.",
+      "picture": {
+        "pose": "Front three-quarter view from slightly above. Show the complete cab and load bed on a plain light grey background with even lighting and no cast shadows.",
+        "rules": [
+          "For a real vehicle use public-domain or openly licensed photos and list them in reference_sources.",
+          "Keep the cab, bonnet, wheelbase, number of axles, cargo cover and original paint of the reference. No crew or guns.",
+          "Show straight wheels with a visible gap to the mudguards and body. Each tyre and its hub must be free to turn.",
+          "Before any paid step compare the picture with the reference, especially the rear axles, tyres and load bed."
+        ]
+      },
+      "tripo_steps": ["picture", "hd_picture", "export_model"],
+      "checks": ["static_model", "check_unit_files", "static_sheets", "review"],
+      "expected_credits": [45, 110],
+      "cap": 150,
+      "canvas": "static_model",
+      "effects": [],
+      "effects_reason": "The truck entity already calls the game's motor sound and places tyre tracks at the rear wheels. It has no weapon.",
+      "proven": "The original cargo truck and two single-surface variants with two and three axles passed the offline file and motion checks. A newly generated truck still needs a provider trial and visual review."
     },
     "artillery": {
       "label": "Towed gun",

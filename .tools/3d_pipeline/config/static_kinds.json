@@ -2391,6 +2391,315 @@
      "source": "vanilla's own clips of the kind on its reference models: roles whose clip animates no joint, and role pairs nearer than 12% of the larger clip's motion (pdx_motion.clip_distance). check_unit_files does not fail a model of the kind for what vanilla's own models do; the kind's own rules (STATIC-RECOIL, STATIC-WHEELS) check what sets the clips apart"
     }
    }
+  },
+  "motorised": {
+   "kind": "motorised",
+   "references": [
+    "gfx/models/units/vehicles/generic_motorized_01.mesh",
+    "gfx/models/units/vehicles/GER_motorized_01.mesh",
+    "gfx/models/units/vehicles/SOV_motorized_01.mesh",
+    "gfx/models/units/vehicles/US_motorized_01.mesh"
+   ],
+   "size": {
+    "measure": "area the map camera sees (square root)",
+    "runtime": 3.6604,
+    "source": 6.1007,
+    "centre_share": [
+     0.0,
+     -0.0444,
+     0.2984
+    ],
+    "ground_share": -0.0067,
+    "per_model": [
+     {
+      "rel": "gfx/models/units/vehicles/generic_motorized_01.mesh",
+      "measure": 6.0795,
+      "scale": 0.6,
+      "runtime": 3.6477,
+      "footprint": 5.071
+     },
+     {
+      "rel": "gfx/models/units/vehicles/GER_motorized_01.mesh",
+      "measure": 6.1219,
+      "scale": 0.6,
+      "runtime": 3.6731,
+      "footprint": 5.0141
+     },
+     {
+      "rel": "gfx/models/units/vehicles/SOV_motorized_01.mesh",
+      "measure": 6.4081,
+      "scale": 0.6,
+      "runtime": 3.8448,
+      "footprint": 5.2878
+     },
+     {
+      "rel": "gfx/models/units/vehicles/US_motorized_01.mesh",
+      "measure": 6.0796,
+      "scale": 0.6,
+      "runtime": 3.6478,
+      "footprint": 4.8085
+     }
+    ],
+    "nearest": {
+     "rel": "gfx/models/units/vehicles/GER_motorized_01.mesh",
+     "measure": 6.1219,
+     "scale": 0.6,
+     "runtime": 3.6731,
+     "footprint": 5.0141
+    },
+    "nearest_tall": null,
+    "tall_base": null,
+    "span_bound": null,
+    "about": "runtime = main measure x entity scale; the model is exported at runtime / the reference entity's scale"
+   },
+   "entity": {
+    "reference": "generic_motorized_vehicle_entity",
+    "mesh": "gfx/models/units/vehicles/generic_motorized_01.mesh",
+    "scale": 0.6,
+    "file": "gfx/entities/units_vehicles.asset",
+    "entity_scale": 0.6,
+    "pdxmesh_scale": 1.0,
+    "pdxmesh": "generic_motorized_mesh",
+    "particles": {
+     "states": {
+      "attack": [
+       "tank_moving_tracks_particle"
+      ],
+      "move": [
+       "tank_moving_tracks_particle"
+      ],
+      "retreat": [
+       "tank_moving_tracks_particle"
+      ]
+     },
+     "entities": 1,
+     "source": "the particle set most of vanilla's 1 entities named like generic_motorized_vehicle_entity fire in each state"
+    }
+   },
+   "triangle_budget": {
+    "value": 3349,
+    "mesh": "gfx/models/units/vehicles/US_motorized_01.mesh",
+    "models": 4
+   },
+   "shader": "PdxMeshAdvanced",
+   "texture_size": 256,
+   "specular_level": 100,
+   "gloss_quantiles": [
+    4.25,
+    15.81,
+    19.25,
+    21.88,
+    23.48,
+    25.29,
+    27.25,
+    29.0,
+    30.5,
+    32.0,
+    32.75,
+    33.75,
+    35.25,
+    36.25,
+    37.25,
+    38.5,
+    39.8,
+    40.75,
+    42.0,
+    42.75,
+    43.75,
+    44.75,
+    45.75,
+    46.57,
+    47.5,
+    48.0,
+    48.5,
+    49.25,
+    50.25,
+    50.5,
+    51.25,
+    51.78,
+    52.75,
+    53.25,
+    54.0,
+    55.0,
+    55.25,
+    56.0,
+    56.5,
+    57.0,
+    57.75,
+    58.25,
+    58.75,
+    59.5,
+    59.75,
+    60.75,
+    61.25,
+    61.7,
+    62.25,
+    63.0,
+    63.25,
+    64.0,
+    64.25,
+    65.0,
+    65.5,
+    66.0,
+    66.75,
+    67.25,
+    67.75,
+    68.5,
+    68.75,
+    69.5,
+    70.5,
+    71.0,
+    71.5,
+    72.0,
+    72.75,
+    73.5,
+    74.25,
+    75.0,
+    75.5,
+    76.0,
+    77.0,
+    77.25,
+    78.25,
+    79.0,
+    80.0,
+    80.5,
+    81.25,
+    82.25,
+    83.75,
+    84.5,
+    85.0,
+    85.75,
+    87.08,
+    88.0,
+    89.17,
+    90.5,
+    91.75,
+    92.75,
+    94.43,
+    95.75,
+    97.5,
+    99.5,
+    101.25,
+    103.75,
+    106.75,
+    112.0,
+    118.13,
+    129.25,
+    166.75
+   ],
+   "texture_sources": [
+    "gfx/models/units/vehicles/generic_motorized_specular.dds",
+    "gfx/models/units/vehicles/axis_motorized_specular.dds",
+    "gfx/models/units/vehicles/commentern_motorized_specular.dds",
+    "gfx/models/units/vehicles/USA_motorized_specular.dds"
+   ],
+   "collision": null,
+   "skeleton": {
+    "bones": [
+     {
+      "name": "root",
+      "parent": null,
+      "head_share": [
+       0.5,
+       0.5341,
+       0.0106
+      ]
+     },
+     {
+      "name": "chassi",
+      "parent": "root",
+      "head_share": [
+       0.5,
+       0.5341,
+       0.2744
+      ]
+     }
+    ],
+    "source": "rest places as shares of the visible box, medians over the models that have the bone"
+   },
+   "locators": [
+    {
+     "name": "right_wheel",
+     "parent": "chassi",
+     "share": [
+      0.1671,
+      0.8887,
+      0.0326
+     ]
+    },
+    {
+     "name": "left_wheel",
+     "parent": "chassi",
+     "share": [
+      0.7923,
+      0.8887,
+      0.0326
+     ]
+    }
+   ],
+   "clips": {
+    "idle": {
+     "mesh": "gfx/models/units/vehicles/generic_motorized_01.mesh",
+     "anim": "gfx/models/units/vehicles/generic_motorized_01_idle.anim",
+     "fps": 15.1579,
+     "frames": 96,
+     "seconds": 6.267
+    },
+    "move": {
+     "mesh": "gfx/models/units/vehicles/generic_motorized_01.mesh",
+     "anim": "gfx/models/units/vehicles/generic_motorized_01_moving.anim",
+     "fps": 15.1899,
+     "frames": 32,
+     "seconds": 2.041
+    }
+   },
+   "role_aliases": {},
+   "parts": {
+    "body": "chassi"
+   },
+   "mounts": {},
+   "rigid": {
+    "max_gap_share": 0.01,
+    "source": "kit rule: half a pixel at game size"
+   },
+   "rules": {
+    "wheels": {
+     "radius_spread": 0.2924,
+     "rim_coverage": 0.9,
+     "symmetry": 0.0,
+     "x_share": 0.3581,
+     "diameter_share": [
+      0.0733,
+      0.2607
+     ],
+     "round_ratio": 1.67,
+     "track_length_share": 2.0,
+     "top_margin_share": 0.02,
+     "source": "20 vanilla truck wheels (wheel_01, wheel_02, wheel_08 on each side), the innermost at 0.9 of its share of the half-width, diameters from half the smallest to 1.5 times the largest, a vertex spread up to 1.05 times vanilla's widest, a rim reaching 0.9 of vanilla's least-covered sectors, half-turn symmetry within twice vanilla's worst unless the rim closes a circle; kit rules as the tank's wheel rule, and no track run",
+     "validation": {
+      "gfx/models/units/vehicles/generic_motorized_01.mesh": {
+       "wheels": 6,
+       "recall": 1.0,
+       "precision": 1.0
+      },
+      "gfx/models/units/vehicles/GER_motorized_01.mesh": {
+       "wheels": 4,
+       "recall": 1.0,
+       "precision": 1.0
+      },
+      "gfx/models/units/vehicles/SOV_motorized_01.mesh": {
+       "wheels": 4,
+       "recall": 1.0,
+       "precision": 1.0
+      },
+      "gfx/models/units/vehicles/US_motorized_01.mesh": {
+       "wheels": 6,
+       "recall": 1.0,
+       "precision": 1.0
+      }
+     }
+    }
+   }
   }
  }
 }

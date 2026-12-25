@@ -427,7 +427,9 @@ def ring_seam(image: Image.Image, uv: np.ndarray, positions: np.ndarray, triangl
     # the roof's own scatter sets what the roof counts as normal: a band no wilder than the roof round it is left alone
     roof_off = float(_off_roof(rgb[roof_mask], median).mean())
     report["off_roof"] = round(roof_off, 4)
-    if float(off.mean()) <= roof_off + 0.02:
+    # On a multicolour roof the median can fall between paint colours. If it does
+    # not represent a majority of the reference, matching it erases trim and insignia.
+    if roof_off >= 0.5 or float(off.mean()) <= roof_off + 0.02:
         report["off_after"] = report["off_before"]
         return base, report
     texels = rgb[band_mask]

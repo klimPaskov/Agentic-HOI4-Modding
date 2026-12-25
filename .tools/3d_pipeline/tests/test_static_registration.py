@@ -19,7 +19,7 @@ from tripo import static_model
 
 
 class StaticRegistrationTests(unittest.TestCase):
-    def files(self, kind: str = "vehicle", roles=("idle", "move"), one_piece: bool = False) -> dict:
+    def files(self, kind: str = "vehicle", roles=("idle", "move"), one_piece: bool = False, tracks: bool = False) -> dict:
         contract = sk.kind_contract(kind)
         reference = contract["entity"]["reference"]
         with tempfile.TemporaryDirectory() as folder:
@@ -28,7 +28,18 @@ class StaticRegistrationTests(unittest.TestCase):
             (game / "gfx" / "entities" / "vanilla.asset").write_text(
                 f'entity = {{\n\tname = "{reference}"\n\tpdxmesh = "vanilla_mesh"\n\tstate = {{ name = "idle" animation = "idle" }}\n'
                 f'\tstate = {{ name = "move" animation = "move" }}\n\tscale = 1\n}}\n', encoding="utf-8")
-            return static_model.registration("tank_t", kind, contract, list(roles), [], game, one_piece=one_piece)
+            return static_model.registration("tank_t", kind, contract, list(roles), [], game, one_piece=one_piece, tracks=tracks)
+
+    def test_preview_reads_the_registered_tread_rate(self) -> None:
+        files = self.files(tracks=True)
+        entity = files["gfx/entities/tank_t.asset"]
+        self.assertIn(f"texture_anim_speed = {sk.TREAD_SPEED}", entity)
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "gfx/entities/tank_t.asset"
+            path.parent.mkdir(parents=True)
+            path.write_text(entity.replace(str(sk.TREAD_SPEED), "1.25"), encoding="utf-8")
+            folder = Path(root) / static_model.FOLDERS["vehicle"] / "tank_t"
+            self.assertEqual(sk.tread_scroll(folder, sk.kind_contract("vehicle")), 1.25)
 
     def test_the_mesh_animations_and_entity_are_three_files(self) -> None:
         files = self.files()

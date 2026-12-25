@@ -1,4 +1,4 @@
-"""Rules for static and rigid-part models (building, landmark, ship, vehicle, plane, artillery) on the Tripo route.
+"""Rules for static and rigid-part models (building, landmark, ship, vehicle, plane, artillery, motorised) on the Tripo route.
 
 Every number a rule uses is measured from vanilla files by `calibrate_static_kinds.py` and stored in
 `config/static_kinds.json` with the files it came from. This module holds the parts that run without
@@ -30,10 +30,59 @@ import numpy as np
 
 PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 CONFIG = PIPELINE_ROOT / "config" / "static_kinds.json"
-KINDS = ("building", "landmark", "ship", "vehicle", "plane", "artillery")
+KINDS = ("building", "landmark", "ship", "vehicle", "plane", "artillery", "motorised")
 HOI4_FPS = 30
 # io_pdx_mesh's SPACE_MATRIX: PDX (x, y up, z) <-> Blender (x, y, z up). It is its own inverse.
 SWAP = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]])
+
+
+def loose_wheel_parts(points: np.ndarray, triangles: np.ndarray, wheel: np.ndarray) -> int:
+    """Count detached strips that would orbit the axle. Allow separate concentric hub parts."""
+    faces = triangles[wheel[triangles].all(axis=1)]
+    if not len(faces):
+        return 0
+    q = points[wheel]
+    hub = (q[:, 1:].min(0) + q[:, 1:].max(0)) / 2
+    radius = np.linalg.norm(q[:, 1:] - hub, axis=1).max()
+    # Ignore UV splits. Two detached parts can touch, so use the lower bound on
+    # their triangle distances rather than insisting they share vertex indices.
+    _, welded = np.unique(points.round(5), axis=0, return_inverse=True)
+    labels = triangle_pieces(welded.ravel()[faces])
+    low, high = points[faces].min(1), points[faces].max(1)
+    loose = 0
+    for label in np.unique(labels):
+        own = labels == label
+        if own.all():
+            break
+        lo, hi = low[own].min(0), high[own].max(0)
+        if np.max(hi - lo) < .15 * radius:
+            continue
+        if np.linalg.norm((lo[1:] + hi[1:]) / 2 - hub) < .25 * radius:
+            part = points[np.unique(faces[own])]
+            if rim_coverage(part, np.r_[0., hub]) >= .75:
+                continue
+        close = ~own & (high >= lo - .02 * radius).all(1) & (low <= hi + .02 * radius).all(1)
+        if not any(((high[close] >= a - .02 * radius) & (low[close] <= b + .02 * radius)).all(1).any()
+                   for a, b in zip(low[own], high[own])):
+            loose += 1
+    return loose
+
+
+TREAD_SPEED = 1.6  # tiles per second. Eight links per second on the generated five-link tread.
+
+
+def tread_scroll(folder: Path, contract: dict) -> float:
+    """Preview the speed actually registered for this tank. A loose model uses the stock rate."""
+    rule = contract.get("rules", {}).get("tracks")
+    if not rule:
+        return 0.0
+    gfx = next((p for p in folder.parents if p.name.lower() == "gfx"), None)
+    if gfx:
+        asset = gfx / "entities" / f"{folder.name}.asset"
+        if asset.is_file():
+            match = re.search(r"\btexture_anim_speed\s*=\s*([0-9.]+)", asset.read_text(encoding="utf-8-sig"))
+            return float(match.group(1)) if match else 0.0
+    return float(rule.get("texture_anim_speed") or 0.0)
 
 
 # --------------------------------------------------------------------------------------------------
@@ -395,10 +444,14 @@ def facing_quarter_turns(points: np.ndarray, kind: str, rule: Optional[dict] = N
         return 0
     span = np.ptp(points[:, :2], axis=0)
     long_axis = int(np.argmax(span))
-    along = long_axis if kind in ("vehicle", "ship", "artillery") else 1 - long_axis
+    along = long_axis if kind in ("vehicle", "ship", "artillery", "motorised") else 1 - long_axis
     across = 1 - along
     centre = (points[:, along].min() + points[:, along].max()) / 2
-    if kind == "artillery":
+    if kind == "motorised":
+        from lib import motorised
+
+        front_is_low = motorised.cab_at_low_end(points, along)
+    elif kind == "artillery":
         length = np.ptp(points[:, along])
         low_end = points[points[:, along] < points[:, along].min() + 0.15 * length]
         high_end = points[points[:, along] > points[:, along].max() - 0.15 * length]
@@ -493,7 +546,7 @@ def main_measure(points: np.ndarray, kind: str, base_share: Optional[float] = No
     """
 
     span = np.ptp(points, axis=0)
-    if kind in ("vehicle", "artillery"):
+    if kind in ("vehicle", "artillery", "motorised"):
         # a towed gun is measured as a tank is: what the map camera sees of it (it has no span bound of its own)
         elevation = math.radians(MAP_CAMERA_ELEVATION)
         seen = float(math.sqrt(span[1] * (span[0] * math.sin(elevation) + span[2] * math.cos(elevation))))
@@ -963,7 +1016,7 @@ def _pieces(count: int, triangles: np.ndarray) -> np.ndarray:
 def fused_gun_wheels(points: np.ndarray, triangles: np.ndarray) -> List[dict]:
     """The two road wheels of a gun made as one closed skin (an HD model), or an empty list. On each outer side the slab's
     pieces along the gun are tried as a circle standing on the ground (a trail's spade or a shield can reach as far out).
-    The tyre's depth is how far its free top reaches in. The wheel is every vertex inside that drum, so its faces come off
+    Find the tyre's inner edge around the whole rim. The wheel is every vertex inside that drum, so its faces come off
     along the tyre's inner edge, where the axle and the carriage meet it."""
 
     points = np.asarray(points, dtype=float)
@@ -989,10 +1042,12 @@ def fused_gun_wheels(points: np.ndarray, triangles: np.ndarray) -> List[dict]:
             return []
         _reached, centre, radius = best
         radial = np.linalg.norm(points[:, 1:] - centre[1:], axis=1)
-        top = out[(radial > FUSED_RIM[0] * radius) & (radial < FUSED_RIM[1] * radius) & (points[:, 2] > centre[2] + 0.3 * radius) & (out > 0.35 * half)]
-        depths = np.sort(top)[::-1]
-        breaks = np.nonzero((-np.diff(depths) > 0.08 * half) & (depths[:-1] < half * 0.96))[0]  # a tyre of two bare rings has a gap in itself
-        inner = float(depths[breaks[0]]) if len(breaks) else float(np.percentile(top, 4))
+        # A dense brake lever or trail reaches the top of the wheel on some guns.
+        # Give each sector one vote so these fixed fittings stay on the carriage.
+        rim = (radial > FUSED_RIM[0] * radius) & (radial < FUSED_RIM[1] * radius) & (out > 0.35 * half)
+        offsets = points[rim, 1:] - centre[1:]
+        sector = ((np.arctan2(offsets[:, 1], offsets[:, 0]) + np.pi) * (6 / np.pi)).astype(int) % 12
+        inner = float(np.median([out[rim][sector == i].min() for i in np.unique(sector)]))
         mask = (radial < FUSED_RIM[1] * radius) & (out >= inner - 2e-3 * run)
         # once the wheel is cut off (static_model_blender) it is a piece of its own: then only that piece, not the axle's cap beside it
         faces = np.asarray(triangles, dtype=np.int64)
@@ -1333,6 +1388,34 @@ def _carriage_wheel_lift(qs, ds, pivot: np.ndarray, wheels: np.ndarray, body: np
     return worst
 
 
+def tow_pitch(carriage, wheels, centre, radius, worlds, body_bone, axle_bone):
+    """Pitch a towed gun about its moving axle until the rear spades clear the road.
+
+    The stock carriage rocks about the trail end in both idle and travel. That leaves
+    a long split trail dragging along the road. One pitch across the move retains the
+    original suspension and closes the loop. Ignore carriages without a long trail.
+    """
+    centre = np.asarray(centre)
+    arm = np.max(carriage[:, 1]) - centre[1]
+    if arm < 1.5 * radius:
+        return 0.0
+    spades = carriage[(carriage[:, 1] > centre[1] + 0.68 * arm) & (carriage[:, 2] < centre[2])]
+    if not len(spades):
+        return 0.0
+    pitch = 0.0
+    for world in worlds:
+        pivot = _apply(world[axle_bone], centre[None])[0]
+        floor = _apply(world[axle_bone], wheels)[:, 2].min()
+        trailing = _apply(world[body_bone], spades) - pivot
+        y, z = trailing[:, 1], trailing[:, 2]
+        target = floor + 0.32 * radius - pivot[2]
+        needed = np.arcsin(np.clip(target / np.hypot(y, z), -1, 1)) - np.arctan2(z, y)
+        pitch = max(pitch, float(needed.max()))
+    if pitch > math.radians(18):
+        raise ValueError("Check the trail length, wheel centres and gun facing. The spades require over 18 degrees of towing pitch.")
+    return pitch
+
+
 def carriage_pitch_share(qs, ds, pivot: Sequence[float], wheels: np.ndarray, body: np.ndarray, limit: float) -> float:
     """The share of vanilla's carriage turn (its orient_base channel, `qs` and `ds`, about `pivot`) a towed gun plays, so
     its wheels leave the ground by at most `limit` (`CARRIAGE_LIFT_MARGIN` of STATIC-WHEEL-GROUND's limit). Vanilla's
@@ -1394,6 +1477,82 @@ def flight_clearance(free_frames: Sequence[np.ndarray], body_frames: Sequence[np
 # --------------------------------------------------------------------------------------------------
 # Scrolling tracks: vanilla's tanks draw their track runs with `PdxMeshAdvancedAnim` on a small tread texture whose
 # v runs along the hull, and the entity's `texture_anim_speed` scrolls it
+
+
+def ground_tank(worlds, tracks, moving):
+    """Keep the contact patch planted even when the stock hull suspension moves a fused track."""
+    points = np.vstack(list(tracks.values()))
+    height = np.ptp(points[:, 2])
+    supports = {b: p[p[:, 2] <= points[:, 2].min() + 0.02 * height] for b, p in tracks.items()}
+    lifts = []
+    for world in worlds:
+        if moving:
+            # Soften roll and pitch, preserving heading and all relative motion.
+            # Otherwise grounding the low side lifts the far track clear of the road.
+            bone = max(supports, key=lambda b: len(supports[b]))
+            up = world[bone][:3, 2]
+            angle = math.acos(np.clip(up[2], -1, 1))
+            if angle > 1e-6:
+                axis = np.cross(up, [0., 0., 1.])
+                axis /= np.linalg.norm(axis)
+                half = angle * 0.42
+                turn = quaternion_matrix(np.r_[math.cos(half), axis * math.sin(half)])
+                for matrix in world.values():
+                    matrix[:3] = turn @ matrix[:3]
+        lowest = min(float(_apply(world[b], p)[:, 2].min()) for b, p in tracks.items())
+        for matrix in world.values():
+            matrix[2, 3] -= lowest
+        lifts.append(-lowest)
+    return np.asarray(lifts)
+
+
+def fused_tread_faces(points: np.ndarray, triangles: np.ndarray) -> list:
+    """Find the exposed tread on a welded hull. Leave the wheel faces, deck and guards on their atlas.
+
+    Two long continuous strips at ground level identify the run widths. On each side project
+    the lower flank into the YZ plane and follow its outer envelope from the front idler to
+    the rear sprocket, omitting the top (usually covered by a fender). Both sides must fit.
+    """
+    samples = surface_samples(points, triangles)
+    low, high = samples.min(axis=0), samples.max(axis=0)
+    width, length, height = high - low
+    middle = (low[0] + high[0]) / 2
+    base = samples[samples[:, 2] < low[2] + 0.008 * height]
+    if not len(base) or np.mean(np.abs(base[:, 0] - middle) < 0.12 * width) > 0.02:
+        return []
+    runs = []
+    for sign in (-1, 1):
+        x = sign * (base[:, 0] - middle)
+        floor = base[x > 0]
+        if len(floor) < 30 or np.ptp(floor[:, 1]) < 0.40 * length or np.max(np.diff(np.sort(floor[:, 1]))) > 0.08 * length:
+            return []
+        inner, outer = np.percentile(x[x > 0], [1, 99])
+        breadth = outer - inner
+        if inner < 0.15 * width or not 0.06 * width < breadth < 0.32 * width:
+            return []
+        side = sign * (points[:, 0] - middle)
+        strip = (side > inner - 0.10 * breadth) & (side < outer + 0.10 * breadth) & (points[:, 2] < low[2] + 0.43 * height)
+        yz = points[strip, 1:]
+        hull = _hull_2d(yz)
+        if len(hull) < 6:
+            return []
+        edge = np.roll(hull, -1, axis=0) - hull
+        normal = np.stack([edge[:, 1], -edge[:, 0]], axis=1)
+        normal /= np.linalg.norm(normal, axis=1, keepdims=True)
+        exposed = normal[:, 1] < 0.65
+        if not exposed.any():
+            return []
+        # Distance to a supporting line of the tread. A tyre or hub further in stays still.
+        n = normal[exposed]
+        depth = (hull[exposed] * n).sum(axis=1) - yz @ n.T
+        # Include the plate edges visible in profile. The outer fifth of a run's
+        # breadth reaches their full depth, short of the wheels and suspension.
+        strip[strip] = depth.min(axis=1) < 0.20 * breadth
+        faces = np.flatnonzero(strip[triangles].all(axis=1))
+        if not len(faces) or np.ptp(points[triangles[faces], 1]) < 0.6 * length:
+            return []
+        runs.extend(faces.tolist())
+    return runs
 
 
 def track_uvs(points: np.ndarray, v_per_length: float, v_sign: float = 1.0) -> np.ndarray:
@@ -1715,6 +1874,40 @@ def _tube_ends(points: np.ndarray, welded: np.ndarray, triangles: np.ndarray, fa
     return position[first], position[last], float(branch)
 
 
+def _floating_fittings(points, triangles, pieces, in_strand, size):
+    """Find small fittings outside the hull that touch no retained piece."""
+    small = np.array([np.linalg.norm(np.ptp(points[triangles[pieces == k].ravel()], axis=0)) < STRAND_SPAN * size
+                      for k in range(int(pieces.max()) + 1)])
+    floating = np.zeros(len(triangles), dtype=bool)
+    large = ~in_strand & ~small[pieces]
+    if large.any():
+        body = points[np.unique(triangles[large])]
+        low, high = body.min(axis=0) - LOOSE_OUTSIDE * size, body.max(axis=0) + LOOSE_OUTSIDE * size
+        for k in np.flatnonzero(small):
+            faces = np.flatnonzero((pieces == k) & ~in_strand)
+            own = points[np.unique(triangles[faces])]
+            if len(faces) and bool(np.any(np.all(own < low, axis=0) | np.all(own > high, axis=0))):
+                floating[faces] = True
+        # what touches a kept piece hangs on it, piece by piece out from the hull: an oar's blade on its shaft
+        waiting = [int(k) for k in np.unique(pieces[floating])]
+        spacing = LOOSE_TOUCH * size
+        kept = _grid_points(points, triangles[~floating], spacing) if waiting else np.zeros((0, 3))
+        while waiting and len(kept):
+            held = []
+            for k in waiting:
+                own = _grid_points(points, triangles[pieces == k], spacing)
+                near = kept[np.all((kept >= own.min(axis=0) - spacing) & (kept <= own.max(axis=0) + spacing), axis=1)]
+                if len(near) and any(float(np.min(np.linalg.norm(near - q, axis=1))) <= spacing for q in own):
+                    held.append((k, own))
+            if not held:
+                break
+            for k, _own in held:
+                floating[pieces == k] = False
+                waiting.remove(k)
+            kept = np.vstack([own for _k, own in held])
+    return floating
+
+
 def rigging_defects(points: np.ndarray, triangles: np.ndarray) -> Tuple[List[int], List[int], int]:
     """A generated sailing ship's rigging defects: (the faces of its loose rope loops, the faces of its webs, the loops).
     The points are z-up.
@@ -1762,35 +1955,7 @@ def rigging_defects(points: np.ndarray, triangles: np.ndarray) -> Tuple[List[int
     in_strand = np.zeros(len(triangles), dtype=bool)
     for faces in strands:
         in_strand[faces] = True
-    small = np.array([np.linalg.norm(np.ptp(points[triangles[pieces == k].ravel()], axis=0)) < STRAND_SPAN * size
-                      for k in range(int(pieces.max()) + 1)])
-    floating = np.zeros(len(triangles), dtype=bool)
-    large = ~in_strand & ~small[pieces]
-    if large.any():
-        body = points[np.unique(triangles[large])]
-        low, high = body.min(axis=0) - LOOSE_OUTSIDE * size, body.max(axis=0) + LOOSE_OUTSIDE * size
-        for k in np.flatnonzero(small):
-            faces = np.flatnonzero((pieces == k) & ~in_strand)
-            own = points[np.unique(triangles[faces])]
-            if len(faces) and bool(np.any(np.all(own < low, axis=0) | np.all(own > high, axis=0))):
-                floating[faces] = True
-        # what touches a kept piece hangs on it, piece by piece out from the hull: an oar's blade on its shaft
-        waiting = [int(k) for k in np.unique(pieces[floating])]
-        spacing = LOOSE_TOUCH * size
-        kept = _grid_points(points, triangles[~floating], spacing) if waiting else np.zeros((0, 3))
-        while waiting and len(kept):
-            held = []
-            for k in waiting:
-                own = _grid_points(points, triangles[pieces == k], spacing)
-                near = kept[np.all((kept >= own.min(axis=0) - spacing) & (kept <= own.max(axis=0) + spacing), axis=1)]
-                if len(near) and any(float(np.min(np.linalg.norm(near - q, axis=1))) <= spacing for q in own):
-                    held.append((k, own))
-            if not held:
-                break
-            for k, own in held:
-                floating[pieces == k] = False
-                waiting.remove(k)
-            kept = np.vstack([own for _k, own in held])
+    floating = _floating_fittings(points, triangles, pieces, in_strand, size)
     loops.extend(np.flatnonzero(floating).tolist())
     rest = points[np.unique(triangles[~in_strand & ~floating])]
     if strands and len(rest):
@@ -2132,11 +2297,18 @@ def tread_images(colour, links: int, size=(64, 32)) -> dict:
     u = (np.arange(width) + 0.5) / width
     # height field along a link: a gap (low, at least one texel row so every link shows its gap), the plate, a grouser
     # bar (high) at a third
-    gap = max(0.15, 1.1 * links / height)
-    along = np.where(v < gap, 0.0, np.where(np.abs(v - 0.4) < 0.08, 1.0, 0.55))
-    across = 1.0 - 0.35 * (np.abs(u - 0.5) > 0.42) + 0.15 * (np.abs(u - 0.5) < 0.04)
+    gap = max(0.21, 1.1 * links / height)
+    along = np.where(v < gap, 0.0, np.where(np.abs(v - 0.47) < 0.13, 1.0, 0.48))
+    across = 1.0 + 0.12 * (np.abs(u - 0.5) < 0.04)
     relief = along[:, None] * across[None, :]
-    shade = 0.45 + 0.55 * relief
+    # A profile view only sees the ends of the shoes. Show the bright exposed
+    # hinge pins and a little variation in wear between successive steel plates.
+    edge = np.abs(u - 0.5) > 0.28
+    pin = np.abs(v - 0.52) < 0.17
+    relief[np.ix_(pin, edge)] = 1.3
+    plate = np.floor((np.arange(height) + 0.5) * links / height)
+    wear = 1 + 0.22 * np.cos(2 * np.pi * plate / links)
+    shade = 0.13 + 1.04 * relief * wear[:, None]
     base = np.asarray(colour, dtype=float)[:3]
     diffuse = np.clip(base[None, None, :] * shade[..., None], 0, 255)
     gy, gx = np.gradient(relief)
@@ -2343,6 +2515,24 @@ def _structure(summary, contract: dict) -> List[Tuple[str, str, str]]:
     return findings
 
 
+def _moving_mounts(mesh, anims, contract, measure):
+    kind = contract["kind"]
+    findings = []
+    # The number of axles and propellers depends on the source, not the reference skeleton.
+    if kind == "plane" and contract.get("spin") and mesh.skinned and "root" in mesh.bones:
+        from lib import static_propellers
+
+        if "propeller_right" in mesh.bones:
+            contract = dict(contract, mounts={**contract["mounts"], "propeller_right": "root"})
+        findings += static_propellers.spin_findings(mesh, anims, contract["spin"])
+    elif kind == "motorised" and mesh.skinned:
+        from lib import motorised
+
+        contract = dict(contract, mounts={bone: "chassi" for bone in mesh.bones if bone.startswith("wheel_")})
+        findings += motorised.findings(mesh, anims, measure)
+    return contract, findings
+
+
 def kind_findings(mesh_path: Path, contract: dict, anims: Sequence[Path] = ()) -> List[Tuple[str, str, str]]:
     """The kind's contract checked on an exported mesh: (rule, severity, message) for each problem.
 
@@ -2361,9 +2551,9 @@ def kind_findings(mesh_path: Path, contract: dict, anims: Sequence[Path] = ()) -
     - STATIC-LANDING: at a death's last frame a part blown off its mount lies flat on its base on the ground.
     - STATIC-PART-CLIP: in no frame of any clip does a part mounted on the body (a turret with its gun) pass into it.
     - STATIC-DEATH-RIGID: in every frame of a death, a part blown off its mount flies with everything mounted on it as one rigid body (no two points change their distance).
-    - STATIC-TRACK-GROUND: in every clip but a death a tank's tracks and wheels stay on the ground (within vanilla's
-      hull bob on its suspension); only the hull may bob. A towed gun's wheels the same (STATIC-WHEEL-GROUND, within
-      vanilla's towed guns' own wheel lift).
+    - STATIC-TRACK-GROUND: a welded tank's hull stays planted in every clip including death. Separate tracks and
+      towed wheels keep their calibrated suspension tolerance (STATIC-WHEEL-GROUND on the gun).
+    - STATIC-WRECK: a tank that retains its turret ends with a dropped gun or a lasting hull tilt.
     - STATIC-WHEELS: a towed gun's wheel bone carries a wheel on each side, and its move turns them (`_gun_findings`).
     - STATIC-RECOIL: a towed gun's barrel recoils along its own axis in the attack and runs out again (`_gun_findings`).
     - STATIC-SHADOW: the colour texture has no cast shadow painted into it (`lib/static_delight.py`).
@@ -2381,6 +2571,8 @@ def kind_findings(mesh_path: Path, contract: dict, anims: Sequence[Path] = ()) -
     points = np.array([to_blender(p) for p in mesh.positions[visible]])
     kind = contract["kind"]
     measure = contract_measure(points, contract)
+    contract, moving = _moving_mounts(mesh, anims, contract, measure)
+    findings.extend(moving)
     target = contract["size"]["source"]
     if abs(measure - target) > 0.02 * target:
         findings.append(("STATIC-SIZE", "error", f"the {contract['size']['measure']} is {measure:.3f}; vanilla {kind}s measure {target:.3f} at entity scale {contract['entity']['scale']:g} (median of {len(contract['references'])} models)"))
@@ -2452,10 +2644,38 @@ def gear_lowest_per_frame(mesh, chosen: np.ndarray, anim) -> List[float]:
     return [float(pdx_deform.skin(skinnable, matrices[f])[chosen][:, 1].min()) for f in range(matrices.shape[0])]
 
 
+def _fused_ground(mesh, visible, anims, body):
+    """A welded track has no suspension travel of its own. Check the actual hull against ground zero."""
+    from lib import pdx_deform
+
+    missing = [("STATIC-TRACK-GROUND", "error", "No weighted tracks or hull to measure. Bind the running gear to the chassis or its suspension.")]
+    if body not in mesh.bones or not anims:
+        return missing
+    index = mesh.bones.index(body)
+    chosen = visible & np.any((mesh.joints == index) & (mesh.weights >= 0.999), axis=1)
+    if chosen.sum() < 3:
+        return missing
+    height = float(np.ptp(mesh.positions[visible, 1]))
+    points = mesh.positions[chosen]
+    findings = []
+    for path in anims:
+        anim = pdx_deform.load_anim(path)
+        if not anim.frames:
+            findings.append(("STATIC-TRACK-GROUND", "error", f"{path.name} has no frames for the hull contact check"))
+            continue
+        # Rigid weights let us take just the vertical row of the transform per frame.
+        rows = pdx_deform.skinning_matrices(mesh, anim)[:, index, 1]
+        lowest = np.array([np.min(points @ row[:3]) + row[3] for row in rows])
+        worst = int(np.argmax(np.abs(lowest)))
+        if not np.isfinite(lowest).all() or abs(lowest[worst]) > 0.01 * height:
+            findings.append(("STATIC-TRACK-GROUND", "error",
+                             f"{path.name} frame {worst + 1}: welded hull bottom is {lowest[worst]:+.3f} "
+                             f"({lowest[worst] / max(height, 1e-9):+.1%} of height). Keep it within 1% of ground in every pose."))
+    return findings
+
+
 def _track_ground(mesh, visible, anims, contract) -> List[Tuple[str, str, str]]:
-    """STATIC-TRACK-GROUND: in every clip but a death, a tank's running gear (the tracks' bone and the wheel bones under
-    it) keeps its lowest point within vanilla's own travel round the ground (`rules.move_ground.max_share` of the
-    height): vanilla's light tanks bounce whole, tracks included, while they drive."""
+    """Measure separate suspension travel or, for a fused tank, hull contact in every clip."""
 
     from lib import pdx_deform
 
@@ -2463,16 +2683,16 @@ def _track_ground(mesh, visible, anims, contract) -> List[Tuple[str, str, str]]:
     parts = contract.get("parts") or {}
     wheels = "tracks" not in parts and "wheels" in parts  # a towed gun: its wheel bone carries both wheels
     gear_bone = parts.get("tracks") or parts.get("wheels")
-    if not rule or gear_bone not in mesh.bones:
-        return []
     chosen = gear_points(mesh, visible, gear_bone)
-    if chosen is None:
+    if contract.get("kind") == "vehicle" and chosen is None:
+        return _fused_ground(mesh, visible, anims, parts.get("body"))
+    if not rule or chosen is None:
         return []
     rest = np.array([to_blender(p) for p in mesh.positions[chosen]])
     height = float(np.ptp(np.array([to_blender(p) for p in mesh.positions[visible]])[:, 2]))
     findings = []
     for anim_path in anims:
-        if anim_path.stem.endswith("_death"):
+        if wheels and anim_path.stem.endswith("_death"):
             continue
         lowest = gear_lowest_per_frame(mesh, chosen, pdx_deform.load_anim(anim_path))
         findings += track_ground_findings(lowest, float(rest[:, 2].min()), height, float(rule["max_share"]), anim_path.name, wheels)
@@ -2547,6 +2767,93 @@ def landed_pose(last: np.ndarray, points: np.ndarray) -> Tuple[float, float]:
     return tilt, lowest
 
 
+WRECK_GUN_DEGREES = 12.0
+WRECK_HULL_DEGREES = 8.0
+
+
+def settle_wreck(worlds, drop):
+    """If the mantlet cannot droop, roll the unit onto one track and leave it there."""
+    if drop is not None and drop[-1] >= WRECK_GUN_DEGREES:
+        return False
+    phase = np.clip(np.linspace(0, 1, len(worlds)) / 0.65, 0, 1)
+    for world, t in zip(worlds, phase):
+        half = math.radians(13.) * 0.5 * (t * t * (3 - 2 * t))
+        turn = quaternion_matrix([math.cos(half), 0., math.sin(half), 0.])
+        for matrix in world.values():
+            matrix[:3] = turn @ matrix[:3]
+    return True
+
+
+def wreck_yaw(frames, clear_yaw):
+    """A hit slews the gun off axis. Brake before the measured stop and leave the wreck there."""
+    room = max(clear_yaw, key=abs)
+    sweep = np.sign(room) * min(68.0, 0.85 * abs(room))
+    t = np.clip((np.arange(frames) - 2) / max(1, min(frames - 3, 26)), 0.0, 1.0)
+    return sweep * (1 - (1 - t)**3)
+
+
+def dropped_gun(points, barrel, hull, hinge, bearing, yaw):
+    """After traverse, let the disabled gun fall on its upper hinge. Stop short of the deck."""
+    drop = np.zeros(len(yaw))
+    start = int(np.flatnonzero(yaw == yaw[-1])[0])
+    if start + 3 >= len(yaw) or not len(barrel) or not len(hull):
+        return drop
+    c, s = math.cos(math.radians(yaw[-1])), math.sin(math.radians(yaw[-1]))
+    turn = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+    limit = 0
+    for angle in range(2, 35, 2):
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        pitch = np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+        tilted = ((points - hinge) @ pitch.T + hinge - bearing) @ turn.T + bearing
+        if tilted[barrel, 2].min() < 0 or part_crossings(tilted, barrel, points, hull):
+            break
+        limit = angle
+    # Accelerate under gravity, then settle back a little on the stop.
+    t = np.clip(np.arange(len(yaw) - start) / min(13, len(yaw) - start - 1), 0, 1)
+    drop[start:] = limit * (t**2 - 0.06 * np.clip((np.arange(len(t)) - 13) / 4, 0, 1))
+    return drop
+
+
+def _bearing_fixed(matrices, inverse, index, part, mount):
+    pivot = np.linalg.inv(inverse[index[part]])[:, 3]
+    return np.allclose(matrices[:, index[part]] @ pivot, matrices[:, index[mount]] @ pivot, atol=1e-5, rtol=0)
+
+
+def tank_end(mesh, matrices, parts):
+    """Measure the last exported pose. A turn in azimuth alone does not disable a gun."""
+    index = {name: i for i, name in enumerate(mesh.bones)}
+    body, turret, barrel = (parts.get(name) for name in ("body", "turret", "barrel"))
+    visible = ~mesh.collision if len(mesh.collision) else np.ones(len(mesh.positions), dtype=bool)
+    weighted = set(mesh.joints[(mesh.weights > 0) & visible[:, None]])
+    if index.get(body) not in weighted or not len(matrices):
+        return "Cannot measure the wreck. Check the hull weights and death animation.", False
+    if index.get(turret) in weighted:
+        pivot = np.linalg.inv(mesh.inverse_bind[index[turret]])[:, 3]
+        offset = (matrices[-1, index[turret]] - matrices[-1, index[body]]) @ pivot
+        if np.linalg.norm(offset[:3]) > LANDING_GAP_SHARE * np.ptp(mesh.positions[visible, 1]):
+            return "The turret leaves its mount. Inspect its landing beside the hull.", True
+    # World Y is up. The muzzle points down -Z in the bind pose. Remove hull
+    # rotation before measuring gun depression, so a sloping hull cannot count twice.
+    hull = matrices[-1, index[body], :3, :3]
+    up = hull[:, 1] / max(np.linalg.norm(hull[:, 1]), 1e-9)
+    tilt = math.degrees(math.acos(np.clip(up[1], -1, 1)))
+    drop = 0.
+    if index.get(barrel) in weighted:
+        rear = matrices[-1, index[barrel], :3, 2]
+        drop = math.degrees(math.asin(np.clip(up @ rear / max(np.linalg.norm(rear), 1e-9), -1, 1)))
+    direction = "elevation" if drop < -0.05 else "depression"
+    note = f"The turret stays on the hull. Final hull tilt {tilt:.1f} degrees, gun {direction} relative to the hull {abs(drop):.1f} degrees."
+    return note, tilt >= WRECK_HULL_DEGREES or drop >= WRECK_GUN_DEGREES
+
+
+def tank_end_note(mesh_path: Path, death: Path) -> str:
+    from lib import pdx_deform
+
+    mesh = pdx_deform.load_mesh(mesh_path)
+    matrices = pdx_deform.skinning_matrices(mesh, pdx_deform.load_anim(death))
+    return tank_end(mesh, matrices, kind_contract("vehicle")["parts"])[0]
+
+
 def _landing(mesh, visible, anims, contract) -> List[Tuple[str, str, str]]:
     """STATIC-LANDING: at a death's last frame every mounted part that left its mount lies on its base (its rest up
     axis within LANDING_TILT_DEGREES of world up) with its lowest point on the ground (within LANDING_GAP_SHARE of the
@@ -2564,10 +2871,20 @@ def _landing(mesh, visible, anims, contract) -> List[Tuple[str, str, str]]:
         if not anim_path.stem.endswith("_death"):
             continue
         matrices = pdx_deform.skinning_matrices(skinnable, pdx_deform.load_anim(anim_path))
+        if contract.get("kind") == "vehicle":
+            note, disabled = tank_end(skinnable, matrices, contract["parts"])
+            if not disabled:
+                findings.append(("STATIC-WRECK", "error", f"{anim_path.name}: {note} "
+                                 f"Drop the gun at least {WRECK_GUN_DEGREES:g} degrees or leave the hull tilted at least {WRECK_HULL_DEGREES:g} degrees."))
         left = set()
         for part in contract.get("mounts", {}):
             chosen = visible & (dominant == index[part]) if part in index else np.zeros(0, dtype=bool)
             if chosen.sum() >= 3:
+                # The chassis pitches and settles. A slewing turret's centre moves, but
+                # the bearing stays fixed to the chassis throughout the clip. Test the pivot.
+                mount = contract["mounts"][part]
+                if mount in index and _bearing_fixed(matrices, inverse, index, part, mount):
+                    continue
                 rest_centre = mesh.positions[chosen].mean(axis=0)
                 if np.linalg.norm(_apply(matrices[-1, index[part]], rest_centre[None])[0] - rest_centre) >= LANDING_GAP_SHARE * height:
                     left.add(part)
@@ -2886,6 +3203,8 @@ def _part_clips(mesh, visible, anims: Sequence[Path], contract: dict) -> List[Tu
                 seam = arm_seam_masks(rest, moving_triangles, base_triangles, _bone_head(mesh, index[part]))
             elif part in (parts.get("bow_1"), parts.get("bow_2")):
                 seam = bow_seam_masks(rest, moving_triangles, base_triangles, _bone_head(mesh, index[part]))  # it turns in its spring
+            elif contract.get("kind") == "motorised" and part.startswith("wheel_"):
+                seam = hub_seam_masks(rest, moving_triangles, base_triangles, single=True)
             elif gun and part in wheel_bones(parts) + [parts.get("winch")]:
                 seam = hub_seam_masks(rest, moving_triangles, base_triangles)  # a wheel turns on its axle
             else:
@@ -3010,7 +3329,8 @@ def bow_seam_masks(rest: np.ndarray, arm_triangles: np.ndarray, base_triangles: 
     return near(arm_edges), near(base_edges)
 
 
-def hub_seam_masks(rest: np.ndarray, wheel_triangles: np.ndarray, base_triangles: np.ndarray, share: float = HUB_SHARE) -> Tuple[np.ndarray, np.ndarray]:
+def hub_seam_masks(rest: np.ndarray, wheel_triangles: np.ndarray, base_triangles: np.ndarray, share: float = HUB_SHARE,
+                   single: bool = False) -> Tuple[np.ndarray, np.ndarray]:
     """Per edge of each part (in `_edges_of` order), whether it lies at a towed gun's wheel hub: within `share` of the
     wheel's radius of its axle (the line across, PDX x, through the middle of each wheel), and for the body within the
     wheel's own width. A wheel turning on its axle stub sweeps its hub's facets through the stub's."""
@@ -3024,7 +3344,8 @@ def hub_seam_masks(rest: np.ndarray, wheel_triangles: np.ndarray, base_triangles
     middle = lambda edges: (rest[edges[:, 0]] + rest[edges[:, 1]]) / 2 if len(edges) else np.zeros((0, 3))
     w, b = middle(wheel_edges), middle(base_edges)
     wheel_mask, base_mask = np.zeros(len(w), dtype=bool), np.zeros(len(b), dtype=bool)
-    for side in (q[:, 0] >= middle_x, q[:, 0] < middle_x):
+    sides = [np.ones(len(q), dtype=bool)] if single else [q[:, 0] >= middle_x, q[:, 0] < middle_x]
+    for side in sides:
         if side.sum() < 3:
             continue
         s = q[side]
@@ -3034,6 +3355,12 @@ def hub_seam_masks(rest: np.ndarray, wheel_triangles: np.ndarray, base_triangles
         across = (float(s[:, 0].min()) - reach, float(s[:, 0].max()) + reach)
         wheel_mask |= _near_hub(w, hub, across, reach)
         base_mask |= _near_hub(b, hub, across, reach)
+        if single:
+            # A single axle edge may span the entire truck. Its midpoint lies between the wheels.
+            # Both ends must stay within the axle cylinder and the edge must reach this hub.
+            ends = rest[base_edges]
+            axle = np.linalg.norm(ends[:, :, 1:] - hub[1:], axis=2).max(axis=1) <= reach
+            base_mask |= axle & (ends[:, :, 0].min(axis=1) <= across[1]) & (ends[:, :, 0].max(axis=1) >= across[0])
     return wheel_mask, base_mask
 
 
@@ -3136,6 +3463,11 @@ def _gun_findings(mesh, visible, anims: Sequence[Path], contract: dict, measure:
     if not wheels_ok:
         findings.append(("STATIC-WHEELS", "error", f"the {wheel_bone} bone carries {int(sides[0].sum())} vertices left and {int(sides[1].sum())} right; a towed gun's wheel bone carries both road wheels, "
                          "which the route finds as separate round pieces (a model with its wheels fused into the carriage has none)"))
+    if wheels_ok and not contract.get("thrower"):
+        loose = sum(loose_wheel_parts(rest, mesh.triangles, side) for side in sides)
+        if loose:
+            findings.append(("STATIC-WHEELS", "error", f"{loose} detached piece(s) turn beside the wheels. "
+                             "Separate the tyres and hubs from the stationary frame before export."))
     barrel = visible & (dominant == index[barrel_bone]) if barrel_bone in index else np.zeros(len(rest), dtype=bool)
     if barrel.sum() < 3:
         findings.append(("STATIC-RECOIL", "error", f"the {barrel_bone} bone carries no barrel; a towed gun's barrel recoils on its own bone"))
@@ -3203,6 +3535,13 @@ def _death_rigid(mesh, visible, anims: Sequence[Path], contract: dict, measure: 
         matrices = pdx_deform.skinning_matrices(skinnable, pdx_deform.load_anim(anim_path))
         for part, base in mounts.items():
             if base != body or part not in index:
+                continue
+            # A turret still bolted to the chassis may articulate at the gun hinge.
+            # If either bearing leaves its mount even once, check the entire flight.
+            if contract.get("kind") == "vehicle" and all(
+                b in index and mounts[b] in index and _bearing_fixed(matrices, inverse, index, b, mounts[b])
+                for b in _mounted_on(part, mounts)
+            ):
                 continue
             bones = sorted(index[b] for b in _mounted_on(part, mounts) if b in index)
             members = visible & np.isin(dominant, bones)
@@ -3365,8 +3704,26 @@ def plan(points: np.ndarray, triangles: np.ndarray, contract: dict, front: Optio
     if kind == "vehicle":
         out["turret_cut"] = turret_cut(placed, contract["rules"]["turret"])
         out["barrel_cut"] = barrel_cut(placed, out["turret_cut"]["cut_z"], contract["rules"]["barrel"])
+    elif kind == "motorised":
+        from lib import motorised
+
+        vertices = rotate_quarter_turns(np.asarray(points, dtype=float), turns) * scale + offset
+        rule = contract["rules"]["wheels"]
+        wheels = motorised.road_wheels(vertices, triangles, rule)
+        fitted = motorised.fitted_axles(placed, rule)
+        if len(fitted) > len(wheels):
+            wheels = fitted
+            out["fused_wheels"] = len(wheels)
+        out["wheels"] = [{"centre": w["centre"].tolist(), "radius": w["radius"]} for w in wheels]
+        out["axle_problem"] = motorised.axle_problem(wheels, float((vertices[:, 0].max() + vertices[:, 0].min()) / 2))
     elif kind == "plane":
-        out["propeller_cut"] = try_propeller_cut(placed, contract["rules"]["propeller"])
+        from lib import static_propellers
+
+        rule = contract["rules"]["propeller"]
+        discs = static_propellers.wing_discs(placed) if rule else {}
+        out["propeller_cut"] = None if discs else try_propeller_cut(placed, rule)
+        if discs:
+            out["wing_discs"] = discs
     elif kind == "artillery" and contract.get("thrower"):
         out["moving_parts"] = contract["thrower"]  # the file names them, so nothing is looked for
     elif kind == "artillery":

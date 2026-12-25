@@ -3,7 +3,7 @@
     py -3.13 -B .tools/3d_pipeline/tripo/static_model.py <inbox>/<name>.json --out <job folder>
     py -3.13 -B .tools/3d_pipeline/tripo/static_model.py <inbox>/<name>.json --out <job folder> --plan
 
-The job file names the model and its `model_kind` (building, landmark, ship, vehicle, plane, artillery); the GLB is
+The job file names the model and its `model_kind` (building, landmark, ship, vehicle, plane, artillery, motorised); the GLB is
 `<name>.glb` next to it (or the job's `glb`, or `<name>__model.glb`, where `tripo/mcp_fetch.py` saves a textured model). An optional `front` (`-y`, `+y`, `-x`, `+x`) overrides which way
 the model is found to face. A GLB made in parts (Tripo's Generate in Parts: one mesh node a part) is reduced part by
 part (`lib/static_parts.py`): each part gets a share of the triangle budget by its need and keeps its shape (the
@@ -54,9 +54,24 @@ from pack_pdx_material import remap_gloss_table
 
 BLENDER_SCRIPT = Path(__file__).resolve().parent / "static_model_blender.py"
 FOLDERS = {"vehicle": "gfx/models/units/tanks", "plane": "gfx/models/units/planes", "ship": "gfx/models/units/ships",
+           "motorised": "gfx/models/units/vehicles",
            "building": "gfx/models/buildings", "landmark": "gfx/models/buildings/landmarks", "artillery": "gfx/models/units/artillery"}
 # A Tripo export without a metallic-roughness map gets a constant one: not metal, roughness 0.8 (as the unit route).
 NEUTRAL_ROUGHNESS = 204
+
+
+def fit_metallic(metallic, report):
+    """Keep the original highlight pattern within the game's metalness range at map scale."""
+    from check_unit_files import SHINY_METALLIC
+
+    p95 = float(np.percentile(np.asarray(metallic), 95))
+    if p95 <= SHINY_METALLIC:
+        return metallic
+    # Leave one 5-bit blue step for BC3 quantisation. Keep the ratios of the different
+    # materials rather than clipping every bright face to the same level.
+    gain = (SHINY_METALLIC - 8) / p95
+    report["metallic_fit"] = {"source_p95": p95, "gain": round(gain, 4)}
+    return metallic.point(lambda v: v * gain)
 
 
 def game_dir() -> Path:
@@ -175,7 +190,7 @@ def contrasted(source: Image.Image, glb: Path, contract: dict, front: Optional[s
     return fixed if found["spread_after"] != found["spread_before"] else source
 
 
-BRIGHTENED_KINDS = ("vehicle", "plane", "artillery", "ship")  # seen on open ground or water beside vanilla's own units
+BRIGHTENED_KINDS = ("vehicle", "plane", "artillery", "ship", "motorised")  # seen on open ground or water beside vanilla's own units
 
 
 def brightened(source: Image.Image, glb: Path, contract: dict, game: Optional[Path], report: dict) -> Image.Image:
@@ -230,9 +245,10 @@ def pack_textures(glb: Path, contract: dict, name: str, files: Path, work: Path,
 
     images = embedded_images(glb)
     if not images["diffuse"] and not geometry_only:
-        raise SystemExit(f"{glb.name} has no base colour map (an untextured trial: add --geometry-only to check its geometry first)")
+        raise SystemExit(f"{glb.name} has no base colour map. Export the GLB with its base colour texture embedded. "
+                         "For a geometry trial alone, use static_model.py with --geometry-only.")
     if len(images["diffuse"]) > 1:
-        raise SystemExit(f"{glb.name} has {len(images['diffuse'])} base colour maps; the route packs one atlas")
+        raise SystemExit(f"{glb.name} has {len(images['diffuse'])} base colour maps. Bake them into one atlas before exporting the GLB.")
     size = int(contract["texture_size"])
     work.mkdir(parents=True, exist_ok=True)
     found = delight if delight is not None else {}
@@ -263,6 +279,8 @@ def pack_textures(glb: Path, contract: dict, name: str, files: Path, work: Path,
         if vanilla:
             metallic = Image.new("L", (size, size), vanilla)
             found["metallic"] = vanilla
+    if contract["kind"] in ("vehicle", "plane", "ship", "artillery", "motorised"):
+        metallic = fit_metallic(metallic, found)
     gloss = roughness.point(lambda v: 255 - v)
     if contract.get("gloss_quantiles"):
         gloss = gloss.point(remap_gloss_table(gloss, contract["gloss_quantiles"]))
@@ -309,7 +327,9 @@ def clip_motion(game: Path, contract: dict) -> tuple[dict, Optional[float]]:
             # tank whose turret clears the hull only a few degrees play nearly its move clip (UNIT-ANIM-SAME), where
             # vanilla's own move and attack lie 25 to 29 % apart.
         gear = (contract.get("parts") or {}).get("wheels") if contract["kind"] == "artillery" else None
-        spin = vanilla_wheel_spin(mesh, motion, [gear] if gear else None) if contract["kind"] in ("vehicle", "artillery") else None
+        if contract["kind"] == "motorised":
+            gear = "wheel_01"  # front axle, unlike the rear bogie this turns about a single centre
+        spin = vanilla_wheel_spin(mesh, motion, [gear] if gear else None) if contract["kind"] in ("vehicle", "artillery", "motorised") else None
         motions[role] = {
             "frames": frames,
             "scale": scale,
@@ -425,6 +445,15 @@ def registration(name: str, kind: str, contract: dict, roles: list, nodes: list,
     pdxmesh = sk.pdxmesh_text(name, f"{folder}/{name}/{name}.mesh", animations, settings, pdxmesh_scale if abs(pdxmesh_scale - 1.0) > 1e-9 else None)
     animation_blocks = "\n\n".join(sk.animation_text(animation, f"{name}_{role}.anim") for role, animation in animations.items())
     entity_block = sk.entity_text(reference, name, f"{name}_mesh", nodes, roles, entity.get("entity_scale", entity["scale"]), contract.get("role_aliases"))
+    if tracks:
+        # Keep the exported entity and its country copies in step with the rendered tread.
+        speed = f"texture_anim_speed = {sk.TREAD_SPEED:g}"
+        entity_block, changed = re.subn(r"\btexture_anim_speed\s*=\s*[0-9.]+", speed, entity_block)
+        if not changed:
+            if re.search(r"\bgame_data\s*=\s*\{", entity_block):
+                entity_block = re.sub(r"(\bgame_data\s*=\s*\{)", rf"\1 {speed} ", entity_block, count=1)
+            else:
+                entity_block = entity_block[:entity_block.rindex("}")] + f"\tgame_data = {{ {speed} }}\n}}"
     if entity.get("particles"):
         # the reference entity's particles are set to the ones most vanilla entities of the kind fire (GER's light tank fires
         # the infantry rifle flash; six of vanilla's eight light tanks fire the light-tank barrel flash and smoke)
@@ -653,8 +682,23 @@ def main(argv=None) -> int:
         print(json.dumps({**sk.plan(points, triangles, contract, front), "parts": parts_plan(glb, contract, job)}, indent=1, default=float))
         return 0
     game = args.game or game_dir()
-    code, _ = build(job, args, glb, contract, running_gear, front, out, game, bool(job.get("turret_cut", False)))
+    cut = bool(job.get("turret_cut", False))
+    code, _ = build(job, args, glb, contract, running_gear, front, out, game, cut)
+    if code and cut and job.get("mounted_turret") and job["model_kind"] == "vehicle":
+        verdict = json.loads((out / "verdict_check.json").read_text(encoding="utf-8"))
+        if turret_fit_failed(verdict):
+            # A fused mantlet can take a piece of the roof with it. Rebuild the original
+            # uncut hull and check that actual export from scratch, including running gear.
+            print("The moving turret failed its clearance checks. Rebuilding with hull motion and a fixed gun.")
+            code, _ = build(job, args, glb, contract, running_gear, front, out, game, False)
     return code
+
+
+def turret_fit_failed(verdict: dict) -> bool:
+    errors = verdict.get("findings", [])
+    return bool(errors) and len(errors) == verdict.get("findings_total") and all(
+        item["rule"] in {"STATIC-PART-CLIP", "STATIC-PART-GAP"} and
+        any(part in item["message"] for part in ("turret", "barrel_base")) for item in errors)
 
 
 def build(job: dict, args, glb: Path, contract: dict, running_gear: int, front, out: Path, game: Path, turret_cut: bool) -> tuple:
@@ -670,6 +714,14 @@ def build(job: dict, args, glb: Path, contract: dict, running_gear: int, front, 
     textures = pack_textures(glb, contract, name, files, out / "textures", delight, front, game, geometry_only=args.geometry_only,
                              turret_cut=turret_cut)
     motion, barrel_length = clip_motion(game, contract) if contract.get("clips") else ({}, None)
+    mounted = kind == "vehicle" and job.get("mounted_turret", False)
+    if mounted:
+        # A bisected hull has no turret well. Keep the assembly on the chassis as it tilts,
+        # without modifying the independent traverse and recoil channels of the other clips.
+        for bone in ("turret", "barrel_base", "barrel_tip"):
+            motion["death"]["bones"].pop(bone, None)
+            motion["death"].get("extras", {}).pop(bone, None)
+        motion["death"]["mounted_wreck"] = True
     if job.get("moving_parts") and "attack" in motion:
         contract = {**contract, "shot_seconds": static_swing.shot_seconds(motion["attack"]["frames"], job["moving_parts"])}
     hole = hole_texel(glb, out / "textures" / f"{name}_diffuse.png") if kind == "vehicle" else None
@@ -682,6 +734,8 @@ def build(job: dict, args, glb: Path, contract: dict, running_gear: int, front, 
         "report": str(out / "blender_report.json"), "blend": str(out / f"{name}.blend") if args.keep_blend else None,
         "parts": job.get("parts", "auto"), "part_shape_iou": job.get("part_shape_iou"),
         "turret_cut": turret_cut,
+        "fused_treads": job.get("fused_treads", False),
+        "tow_trails": job.get("tow_trails", False),
         "geometry_only": bool(delight.get("geometry_only")),
         "open_rim_limit": open_rim_limit(kind), "moving_parts": job.get("moving_parts"),
     }
@@ -695,7 +749,8 @@ def build(job: dict, args, glb: Path, contract: dict, running_gear: int, front, 
         print(f"STATIC-TURRET-FIXED (warning): {name}: {report['parts']['turret_fixed']}")
     report["tread"] = tread_textures(report, contract, name, files, out / "textures")
     checks = check_args(kind, job, running_gear)
-    write_registration(out, files, registration(name, kind, contract, list(motion), nodes, game, bool(report.get("tracks")), one_piece=kind == "vehicle" and not turret_cut), name, kind, checks)
+    hull_death = kind == "vehicle" and (mounted or not turret_cut)
+    write_registration(out, files, registration(name, kind, contract, list(motion), nodes, game, bool(report.get("tracks")), one_piece=hull_death), name, kind, checks)
     (out / "blender_report.json").write_text(json.dumps(report, indent=1), encoding="utf-8", newline="\n")
     import check_unit_files
 

@@ -1,6 +1,8 @@
 # Reusable HOI4 3D model pipeline
 
-Modders start with [3D units with Tripo and Blender](../../docs/3d-units.md). This page is the technical reference.
+For existing GLBs use [one command per military unit](../../docs/3d-military-units.md). For new models see [3D units with Tripo and Blender](../../docs/3d-units.md). This page is the technical reference.
+
+The local commands can use HOI4 Blender Tools directly. Set `HOI4_BLENDER_TOOLS` to an extracted checkout containing `hoi4_blender_tools/worker.py`. The setting reaches the Python and headless Blender processes. The kit also detects the installed Python package and, from Blender, the extension. An invalid explicit setting stops the run. With no add-on the standalone Python reader and writer remain available for infantry and riders. The existing bootstrap still supplies the compatibility exporter described below.
 
 This package provides the bounded source-to-handoff route for custom HOI4
 models. It is dormant until a 3D task is accepted and the bootstrap is run.
@@ -293,7 +295,7 @@ bones so tails, weapons, and similar appendages do not define the floor.
   is glossiness (`255 - roughness`), not raw roughness.
 - Use the selected installed shader. Static map-building precedent currently
   uses `PdxMeshAdvancedSnow` and a 4.0 m runtime X/Y ceiling.
-- Export only through the locked io_pdx_mesh route, then reimport or parse the
+- Export with the selected file operations and record which exporter was used. Reopen the
   actual `.mesh` and every `.anim` and retain byte-level evidence.
 - Sample loop actions at start, quarter, midpoint, three-quarter, and end.
 - Select source exports before runtime synchronization and record source and

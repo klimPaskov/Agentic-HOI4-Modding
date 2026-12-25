@@ -184,7 +184,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--stem", help="repair only <stem>.mesh in a folder shared with another unit")
     parser.add_argument("--unit-type", help="a type from config/unit_types.json, for the checks' group and rider rule")
     parser.add_argument("--max-hole-edges", type=int, default=16, help="close open loops of at most this many edges (`holes`); the report lists the loops left")
-    parser.add_argument("--model-kind", choices=("building", "landmark", "ship", "vehicle", "plane"),
+    parser.add_argument("--model-kind", choices=tuple(check_unit_files.MODEL_KIND_GROUP),
                         help="a static model's kind: check before and after by that kind's rules (check_unit_files.py --model-kind), not a unit's")
     parser.add_argument("--locked-bones", nargs="*", default=[], help="bones the `stretch` repair never smooths into or out of (a held weapon)")
     heavy_job.add_argument(parser)

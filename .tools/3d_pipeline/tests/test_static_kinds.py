@@ -1198,6 +1198,25 @@ class TowedGunTests(unittest.TestCase):
             self.assertAlmostEqual(wheel["radius"], 0.55, delta=0.02)
             self.assertAlmostEqual(abs(wheel["inner"]), 0.69, delta=0.03)
 
+    def test_a_fixed_brake_bracket_cannot_rotate_beside_the_tyre(self):
+        tyre = disc_mesh([.75, 0., .55], .55, .12, sides=72)
+        brace = box_mesh([.51, -.03, .76], [.58, .03, 1.07])
+        mirror = disc_mesh([-.75, 0., .55], .55, .12, sides=72)
+        points, triangles = assemble([tyre, brace, mirror])
+        # Eight extra corners on the upper rim distort a single depth percentile.
+        wheels = sk.fused_gun_wheels(points, triangles)
+        self.assertAlmostEqual(wheels[0]["inner"], .69, delta=.015)
+        self.assertEqual(sk.loose_wheel_parts(points, triangles, points[:, 0] > 0), 1)
+        self.assertEqual(sk.loose_wheel_parts(points, triangles, points[:, 0] < 0), 0)
+
+    def test_a_strip_across_the_axle_is_not_a_separate_round_hub(self):
+        tyre = disc_mesh([.75, 0., .55], .55, .12, sides=72)
+        hub = disc_mesh([.53, 0., .55], .13, .08, sides=36)
+        strip = box_mesh([.51, -.02, .25], [.55, .02, .85])
+        for piece, expected in ((hub, 0), (strip, 1)):
+            points, triangles = assemble([tyre, piece])
+            self.assertEqual(sk.loose_wheel_parts(points, triangles, points[:, 0] > 0), expected)
+
     def test_the_wheel_ground_finding_names_the_wheels(self):
         finding = sk.track_ground_findings([0.0, 0.2, 0.0], 0.0, 1.0, 0.0606, "x_move.anim", wheels=True)
         self.assertEqual(finding[0][0], "STATIC-WHEEL-GROUND")

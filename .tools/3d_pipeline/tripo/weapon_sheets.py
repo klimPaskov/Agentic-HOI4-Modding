@@ -88,7 +88,7 @@ def render_tiles(folder: Path, out: Path, wanted: List[str], count: Optional[int
         every = frame_step(loaded.fps) if step is None else max(step, 1)
         clips.append({"name": anim.stem, "path": str(anim.resolve()), "frames": evenly(loaded.frames, count) if count else list(range(0, loaded.frames, every))})
     if reference and reference.get("idle"):
-        clips.append({"name": "idle", "path": str(Path(reference["idle"]).resolve()), "frames": [1]})
+        clips.append({"name": "idle", "path": str(Path(reference["idle"]).resolve()), "frames": [0]})
     request = {
         "out": str((out / tiles_name).resolve()),
         "mesh": str(mesh_path.resolve()),
@@ -324,32 +324,33 @@ def preview_rows(index: dict, reference_index: dict, reference_tiles: Path) -> d
     return {"clips": out}
 
 
-def preview_sheet(folder: Path, out: Path) -> Path:
+def preview_sheet(folder: Path, out: Path, *, settings: Optional[Dict] = None, extra: Optional[Dict] = None) -> Path:
     """Every clip at the size of the game's designer preview, where a player watches a unit's animations (D-140): six frames each, in tiles
     `designer_preview.PREVIEW_PX` square, drawn with the designer's camera at the unit's entity scale. The first row is the idle beside the
     class's vanilla reference, also in its idle, under the same camera, so a reviewer sees the unit's size as the game shows it. The death row
     has its own wider frame, so whatever falls stays in the picture."""
 
-    settings = PREVIEW if PREVIEW["entity_scale"] else preview_settings(None, None, None, None, None)
+    if settings is None:
+        settings = PREVIEW if PREVIEW["entity_scale"] else preview_settings(None, None, None, None, None)
     angle = list(designer_preview.VIEW)
     size = designer_preview.PREVIEW_PX
     reference = settings["reference"]
     widen = preview_widen(folder, settings["entity_scale"])
     ref_index = render_tiles(reference.parent, out, [], 1, ["designer"], {"designer": angle}, size, 1.0,
                              ortho=designer_preview.ortho_for(settings["reference_scale"]) * widen, tiles_name="preview_reference_tiles",
-                             reference={**reference_maps(reference), "idle": reference_idle(reference)})
+                             reference={**reference_maps(reference), "idle": reference_idle(reference)}, extra=extra)
     index = render_tiles(folder, out, [], 6, ["designer", "whole"], {"designer": angle, "whole": angle}, size, 1.0,
                          view_ortho={"designer": designer_preview.ortho_for(settings["entity_scale"]) * widen}, view_share={"whole": WHOLE_SHARE},
-                         tiles_name="preview_tiles", extra={"fit_clip": True})
+                         tiles_name="preview_tiles", extra={**(extra or {}), "fit_clip": True})
     rows = preview_rows(index, ref_index, out / "preview_reference_tiles")
     label = CAPTION_BREAK.join([f"vanilla {reference.stem}", f"scale {settings['reference_scale']:g}, same camera"])
     if widen > 1.0:
-        label += f"{CAPTION_BREAK}frame widened {widen:.2f}x:{CAPTION_BREAK}the game's crops this unit"
+        label += f"{CAPTION_BREAK}frame widened {widen:.2f}x{CAPTION_BREAK}to show the whole unit"
 
     def title(name: str, frame, _view: str) -> str:
         if frame == "vanilla":
             return label
-        return f"frame {frame}" + (f"{CAPTION_BREAK}own frame, not to scale" if name.endswith("_death") else "")
+        return f"frame {frame}" + (f"{CAPTION_BREAK}separate framing" if name.endswith("_death") else "")
 
     image = sheet(rows, out / "preview_tiles", ["designer"], [clip["name"] for clip in rows["clips"]], title)
     target = out / "sheets" / "preview_size.png"
