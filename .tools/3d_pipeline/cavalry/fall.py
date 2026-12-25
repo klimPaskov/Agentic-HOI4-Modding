@@ -159,6 +159,12 @@ def fall(b, start, saddles, horse):
             flex = C.smooth(k / off)
             i = b.i["Spine"]
             b.turn(frame, i, frame[i][:3, 3].copy(), Rotation.from_euler("x", 15 * flex, degrees=True).as_matrix())
+            if "Shield" in b.i:
+                # The knee rises under the rim as the rider pitches forward.
+                # Open the shoulder with the whole forearm still strapped in.
+                j = b.i["LeftArm"]
+                lift = Rotation.from_euler("z", 5 * flex, degrees=True).as_matrix()
+                b.turn(frame, j, frame[j][:3, 3].copy(), lift)
             launch = frame
         else:
             t = min(1., (k - off) / (land - off))

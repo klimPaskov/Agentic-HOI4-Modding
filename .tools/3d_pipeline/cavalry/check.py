@@ -133,8 +133,15 @@ class Check(check_unit.Check):
         samples = np.vstack((plate, plate[pose.models["shield"][0].triangles].mean(axis=1)))
         overlap = points_inside_skin(samples, body, outside_sleeve).mean() * 100
         self.keep("shield through rider %", overlap)
-        if overlap > 1.:
+        if overlap > (0. if pose.role == "death" else 1.):
             self.bad(pose.role, "shield through rider %", overlap, k)
+        if pose.role == "death":
+            # A thin rim can admit the top of the knee between samples.
+            shield = InsideTest(plate[pose.models["shield"][0].triangles])
+            hits = int(shield(body[free]).sum())
+            self.keep("body samples inside released shield", hits)
+            if hits:
+                self.bad(pose.role, "body samples inside shield", hits, k)
 
     def boots(self, pose, k, horse, points, names, seated):
         # Actual soles measured around the tread in the moving reference frame.
