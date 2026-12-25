@@ -745,7 +745,6 @@ def _provenance_contract(
 		"crop_equality: see JSON decoded_pixels_equal=true and matching RGBA hashes",
 		"resize: RGB source crop -> 156x210 PNG using Pillow LANCZOS",
 		"runtime_isolation: docs/assets/portraits is durable evidence only; never reference it from .gfx or gameplay",
-		"runpod: never operated by the agent; user supplies any explicitly requested styled_final output",
 	]
 	return ("\n".join(lines) + "\n").encode("utf-8")
 

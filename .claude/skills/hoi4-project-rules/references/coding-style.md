@@ -33,7 +33,7 @@ Markdown prose must not be hard-wrapped in the middle of a sentence. Keep each s
    - When to use them:
      - Use for groups of related constants (tiers, thresholds, AI tuning “tables”, ratio ladders, etc), even if currently only used in one file, if it makes the system clearer and easier to tune.
      - Use for values referenced across multiple files (effects/decisions/events/localisation/etc), where `@` would force duplication or “keep in sync” comments.
-   - Important limitation: `script_constants` cannot be used everywhere. Unsupported fields will throw errors. In that case, use `@` constants.
+   - Important limitation: `script_constants` cannot be used everywhere. Most unsupported fields throw an error. `base` in `ai_will_do` and in `common/mtth/` throws none and becomes a random number. In both cases, use `@` constants.
    - Prefer the explicit fixed-point access: `constant:category.key` (e.g. `value = constant:system_ratio.low`).
 10. Use event targets (`event_target:`) to persist a scope pointer across blocks/events when variables/scopes alone are insufficient.
     - Required references:
