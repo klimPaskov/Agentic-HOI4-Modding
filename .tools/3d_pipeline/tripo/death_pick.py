@@ -27,7 +27,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import struct
 import sys
 import tempfile
 from pathlib import Path
@@ -41,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import clip_check
 import tripo_checks
-from lib import pdx_deform, tripo_fall, tripo_kick, tripo_pose, tripo_shoulder, tripo_splay
+from lib import pdx_deform, pdx_write, tripo_fall, tripo_kick, tripo_pose, tripo_shoulder, tripo_splay
 
 FPS = 30.0
 
@@ -136,30 +135,11 @@ def carry(rig: "clip_check.Rig", tracks: dict, end: float, mesh: pdx_deform.Skin
     return anim
 
 
-def _prop(name: str, kind: str, values) -> bytes:
-    head = b"!" + struct.pack("<B", len(name)) + name.encode("latin-1") + kind.encode() + struct.pack("<i", len(values))
-    if kind == "i":
-        return head + struct.pack(f"<{len(values)}i", *values)
-    if kind == "f":
-        return head + struct.pack(f"<{len(values)}f", *values)
-    for value in values:
-        encoded = value.encode("latin-1") + b"\0"
-        head += struct.pack("<i", len(encoded)) + encoded
-    return head
-
-
 def write_anim(path: Path, anim: pdx_deform.Animation, bones: Sequence[str]) -> None:
-    """`anim` as an `.anim` file with a translation and a rotation key per joint and frame, which the route's settles read and patch."""
-
-    data = b"@@b@" + b"[info\0" + _prop("fps", "f", [anim.fps]) + _prop("sa", "i", [anim.frames]) + _prop("j", "i", [len(bones)])
-    for name in bones:
-        channel = anim.channels[name]
-        data += b"[[" + name.encode("latin-1") + b"\0" + _prop("sa", "s", ["tq"])
-        data += _prop("t", "f", [float(v) for v in channel["t"][0]]) + _prop("q", "f", [float(v) for v in channel["q"][0]]) + _prop("s", "f", [1.0])
-    q = [float(v) for frame in range(anim.frames) for name in bones for v in anim.channels[name]["q"][frame]]
-    t = [float(v) for frame in range(anim.frames) for name in bones for v in anim.channels[name]["t"][frame]]
-    data += b"[samples\0" + _prop("q", "f", q) + _prop("t", "f", t)
-    Path(path).write_bytes(data)
+    """Key every joint and keep any scale changes in the source clip."""
+    channels = [anim.channels[name] for name in bones]
+    rows = [[(c["t"][frame], c["q"][frame], c["s"][frame]) for c in channels] for frame in range(anim.frames)]
+    pdx_write.write_animation(path, anim.fps, bones, rows)
 
 
 def settled(mesh_path: Path, mesh: pdx_deform.SkinnedMesh, anim: pdx_deform.Animation, weapon_bone: Optional[str] = None) -> pdx_deform.Animation:

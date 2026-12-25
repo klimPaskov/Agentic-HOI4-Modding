@@ -63,3 +63,33 @@ def dump(root: PdxNode, kinds: Optional[Dict[str, str]] = None) -> bytes:
 
 def write(path: Path, root: PdxNode, kinds: Optional[Dict[str, str]] = None) -> None:
     Path(path).write_bytes(dump(root, kinds))
+
+
+def write_animation(path: Path, fps: float, bones, rows, *, key_scale=False) -> None:
+    """Write sampled (translation, quaternion, uniform scale) poses in rig order."""
+    if not rows or not bones or any(len(row) != len(bones) for row in rows):
+        raise ValueError("Every animation frame must contain one pose per bone")
+    if len(set(bones)) != len(bones):
+        raise ValueError("Give each bone in an authored animation a distinct name")
+    keyed = key_scale or any(float(s) != 1. for row in rows for _, _, s in row)
+    header = {"sa": [len(rows)], "j": [len(bones)]}
+    if key_scale:
+        header["fps"] = [float(fps)]
+    else:
+        header = {"fps": [float(fps)], **header}
+    info = PdxNode("info", 1, header)
+    for name, (t, q, scale) in zip(bones, rows[0]):
+        fields = {"sa": ["tqs" if keyed else "tq"], "t": list(t), "q": list(q), "s": [float(scale)]}
+        info.children.append(PdxNode(name, 2, fields))
+    translations, rotations, scales = [], [], []
+    for row in rows:
+        for t, q, scale in row:
+            translations.extend(t)
+            rotations.extend(q)
+            if keyed:
+                scales.append(float(scale))
+    data = {"t": translations, "q": rotations} if key_scale else {"q": rotations, "t": translations}
+    if keyed:
+        data["s"] = scales
+    root = PdxNode("File", 0, children=[info, PdxNode("samples", 1, data)])
+    write(path, root, {"t": "f", "q": "f", "s": "f"})

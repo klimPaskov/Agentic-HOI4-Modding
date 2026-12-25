@@ -18,7 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import quadruped_layout as ql
 import quadruped_wings as qw
-from lib import pdx_deform
+from lib import pdx_deform, pdx_write
+from lib.pdx_binary import PdxNode
 from test_quadruped_wings import _found, _found_necked
 
 import pose_preview as pp
@@ -39,23 +40,24 @@ def _write_unit(folder: Path, found=_found) -> dict:
     indices, weights = qw.wing_weights(points, triangles, layout.names(), plans, masks, indices, weights, float(landmarks["centre_x"]),
                                        float(landmarks["ground_offset"]) + float(landmarks["belly_z"]))
     moved = points @ TO_FILE[:3, :3].T + TO_FILE[:3, 3]
-    data = b"@@b@" + pp._obj("object", 1) + pp._obj("unit", 2) + pp._obj("mesh", 3)
-    data += pp._prop("p", "f", [float(v) for p in moved for v in p]) + pp._prop("tri", "i", [int(i) for t in triangles for i in t])
-    data += pp._obj("material", 4) + pp._prop("shader", "s", ["PdxMeshAdvanced"])
+    props = {"p": moved.ravel().tolist(), "tri": np.asarray(triangles, int).ravel().tolist()}
+    mesh = PdxNode("mesh", 3, props, [PdxNode("material", 4, {"shader": ["PdxMeshAdvanced"]})])
     ix, w = [], []
     for row_i, row_w in zip(indices, weights):
         ix += [int(i) if value > 0 else -1 for i, value in zip(row_i, row_w)]
         w += [float(value) for value in row_w]
-    data += pp._obj("skin", 4) + pp._prop("bones", "i", [4]) + pp._prop("ix", "i", ix) + pp._prop("w", "f", w)
-    data += pp._obj("skeleton", 3)
+    mesh.children.append(PdxNode("skin", 4, {"bones": [4], "ix": ix, "w": w}))
+    skeleton = PdxNode("skeleton", 3)
     names = layout.names()
     for index, bone in enumerate(layout.bones):
         head = TO_FILE[:3, :3] @ np.asarray(bone.head, float) + TO_FILE[:3, 3]
-        data += pp._obj(bone.name, 4) + pp._prop("ix", "i", [index])
+        fields = {"ix": [index]}
         if bone.parent is not None:
-            data += pp._prop("pa", "i", [names.index(bone.parent)])
-        data += pp._prop("tx", "f", [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, -float(head[0]), -float(head[1]), -float(head[2])])
-    (folder / "beast.mesh").write_bytes(data)
+            fields["pa"] = [names.index(bone.parent)]
+        fields["tx"] = np.eye(3).ravel().tolist() + (-head).tolist()
+        skeleton.children.append(PdxNode(bone.name, 4, fields))
+    unit = PdxNode("unit", 2, children=[mesh, skeleton])
+    pdx_write.write(folder / "beast.mesh", PdxNode("File", 0, children=[PdxNode("object", 1, children=[unit])]))
     (folder / "beast_diffuse.dds").write_bytes(b"dds")
     return landmarks
 

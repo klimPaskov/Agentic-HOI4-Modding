@@ -51,7 +51,7 @@ PIPELINE_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 sys.path.insert(0, str(PIPELINE_ROOT / "adapter"))
 
-from lib import pdx_deform, stretch_smooth
+from lib import pdx_deform, pdx_write, stretch_smooth
 
 import quadruped_layout as ql
 import quadruped_wings as qw
@@ -397,37 +397,9 @@ def author(stage: Stage, style: str, times: Optional[Sequence[float]] = None, co
     return rows, tuned
 
 
-def _prop(name: str, kind: str, values) -> bytes:
-    data = b"!" + struct.pack("<B", len(name)) + name.encode("latin-1") + kind.encode() + struct.pack("<i", len(values))
-    if kind == "i":
-        return data + struct.pack(f"<{len(values)}i", *values)
-    if kind == "f":
-        return data + struct.pack(f"<{len(values)}f", *values)
-    for value in values:
-        encoded = value.encode("latin-1") + b"\0"
-        data += struct.pack("<i", len(encoded)) + encoded
-    return data
-
-
-def _obj(name: str, depth: int) -> bytes:
-    return b"[" * depth + name.encode("latin-1") + b"\0"
-
-
 def write_anim(path: Path, bones: Sequence[str], rows: Sequence[Sequence[tuple]], fps: float = EXPORT_FPS) -> None:
-    """An `.anim` of the frames' rows (`author`), in io_pdx_mesh's layout: every joint keyed in translation, rotation and scale."""
-
-    data = b"@@b@" + _obj("info", 1) + _prop("sa", "i", [len(rows)]) + _prop("j", "i", [len(bones)]) + _prop("fps", "f", [fps])
-    for index, name in enumerate(bones):
-        t, q, s = rows[0][index]
-        data += _obj(name, 2) + _prop("sa", "s", ["tqs"]) + _prop("t", "f", list(t)) + _prop("q", "f", list(q)) + _prop("s", "f", [s])
-    t_all, q_all, s_all = [], [], []
-    for row in rows:
-        for t, q, s in row:
-            t_all += [float(v) for v in t]
-            q_all += list(q)
-            s_all.append(s)
-    data += _obj("samples", 1) + _prop("t", "f", t_all) + _prop("q", "f", q_all) + _prop("s", "f", s_all)
-    Path(path).write_bytes(data)
+    """Preserve the animated scale of every bone in the preview file."""
+    pdx_write.write_animation(path, fps, bones, rows, key_scale=True)
 
 
 # ---------------------------------------------------------------------------------------------

@@ -41,6 +41,18 @@ class FileOperations(unittest.TestCase):
                 pdx_write.write(path, pdx_binary.PdxNode("File", 0))
             self.assertEqual(path.read_bytes(), b"original")
 
+    def test_motion_retains_a_scale_change_and_the_starting_pose(self):
+        from lib import pdx_deform as deform
+
+        rows = [[([k, 0, 0], [0, 0, 0, 1], 1. + k / 4)] for k in range(3)]
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "move.anim"
+            pdx_write.write_animation(path, 30, ["root"], rows)
+            clip = deform.load_anim(path)
+            self.assertEqual((clip.fps, clip.frames), (30., 3))
+            self.assertEqual(clip.channels["root"]["s"].tolist(), [1., 1.25, 1.5])
+            self.assertEqual(clip.channels["root"]["t"][:, 0].tolist(), [0., 1., 2.])
+
     def test_explicit_marker_needs_no_inverse_but_skin_must_have_one(self):
         import numpy as np
         from lib import pdx_deform as deform
