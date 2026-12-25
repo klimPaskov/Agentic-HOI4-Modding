@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "01c58cd2566ac04acbc23e50541f028e222cf0dc",
+  "generated_for_revision": "303162a57f6286e6ae8815ea0058f634c0762d3b",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -308,8 +308,8 @@
         },
         {
           "path": ".tools/audits/start_rules.py",
-          "sha256": "e527a84cf7fd7f447711a4c9a5b9ab1d89cc2eb3a1abf43ed1c4fadd476f2256",
-          "size": 13507
+          "sha256": "545671ccf5fde8026709d341d156ca9a705859c2b58c8ec65645a69f8a660611",
+          "size": 14189
         },
         {
           "path": ".tools/audits/tool_writes.py",
@@ -1033,8 +1033,8 @@
         },
         {
           "path": ".tools/tests/test_start_rules.py",
-          "sha256": "eecadca6f7a8be621724d6741c8b4875bf749b3ed0d9fa4f4f41843f19377a1d",
-          "size": 5584
+          "sha256": "42f95134977c3629a25d381ecea0a733a762f29a4c8124b16f790a234305bd8e",
+          "size": 6491
         },
         {
           "path": ".tools/tests/test_sync.py",
@@ -1975,8 +1975,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.cursor/agents/hoi4-portrait-creator.md",
-          "sha256": "36cfef11719dcadd0fb5daf4c988a8d8e382abe99113ec77accbbdca62aab512",
-          "size": 3783
+          "sha256": "c260d5ece3cf8cb5b1d7bceafa814daf823e359fc5a83425c65c19fd6e8b5589",
+          "size": 3885
         }
       ]
     },
@@ -2090,8 +2090,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.qoder/agents/hoi4-portrait-creator.md",
-          "sha256": "ddf20641457adaa5c19d4b5acbcc537a2b4ee78d85895322150bc45997ba0cfe",
-          "size": 3839
+          "sha256": "23eada452fa05372116a189dae26436c4d67ce28e23361c7f745f7f715a5f0ac",
+          "size": 3941
         }
       ]
     },
@@ -2205,8 +2205,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.opencode/agent/hoi4-portrait-creator.md",
-          "sha256": "9d94b19909c49b9296d28ed14e78c42c850a952e1410226221c08c81234a6182",
-          "size": 3755
+          "sha256": "28a14de19c7ce064499e4c8c175f3d18025e8bd4bdb25d7f236480f8c2e5e10e",
+          "size": 3857
         }
       ]
     },
@@ -2363,8 +2363,8 @@
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/SKILL.md",
-          "sha256": "14fe32ce36fe37ae7a72014469df45c433efbf0448a4caf288571eceee4fd415",
-          "size": 12833
+          "sha256": "e45c18ed5c738cb3c7ae812dfb941c9e9bd24725dbd180e2d8e72ce8044e7167",
+          "size": 12987
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/references/other-ai-systems.md",
@@ -7198,8 +7198,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "7dbe177049984e6b88e9c6890f5369cec3bb1c55fd6a1f5b7f0986bed7872db6",
-          "size": 14052
+          "sha256": "8403d2df4ba0fe476ac5d942fc5937c468645e469f18588d17cad7bd918c1574",
+          "size": 14200
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -7932,8 +7932,8 @@
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/SKILL.md",
-          "sha256": "14fe32ce36fe37ae7a72014469df45c433efbf0448a4caf288571eceee4fd415",
-          "size": 12833
+          "sha256": "e45c18ed5c738cb3c7ae812dfb941c9e9bd24725dbd180e2d8e72ce8044e7167",
+          "size": 12987
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/references/other-ai-systems.md",
@@ -12767,8 +12767,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "7dbe177049984e6b88e9c6890f5369cec3bb1c55fd6a1f5b7f0986bed7872db6",
-          "size": 14052
+          "sha256": "8403d2df4ba0fe476ac5d942fc5937c468645e469f18588d17cad7bd918c1574",
+          "size": 14200
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -13109,8 +13109,8 @@
       "expected_files": [
         {
           "path": ".codex/agents/hoi4_portrait_creator.toml",
-          "sha256": "06f184bea4ba0614522ace035066dd93222112d05759fa5f3c5af15a971457bc",
-          "size": 3913
+          "sha256": "5b061b6848a1e1b87f39b35766a730250c3a6ae839d6ff1f70bd762367d0dfad",
+          "size": 4015
         }
       ]
     },
@@ -13207,8 +13207,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-portrait-production/SKILL.md",
-          "sha256": "708cbc22ce0e82b24de9f6fd3e063ebfd0da5dd4313b3e7fc3ef10f53b0d69a3",
-          "size": 3617
+          "sha256": "b241346f11db105707733deffc684068d53bedbdae053a01b930987b7ee9c81b",
+          "size": 3758
         }
       ],
       "shared_coding_environments": [
@@ -13254,8 +13254,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
-          "sha256": "2fc3306c6fa029adec737380dba28d6cbe2f62326b98176aec5526e19d21faae",
-          "size": 1628
+          "sha256": "7b76364fbb141d1ef691b8a393fed0bbdca8f101d81d8b0af30715c0d454144d",
+          "size": 1586
         }
       ],
       "shared_coding_environments": [
@@ -13348,8 +13348,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui-runpod/SKILL.md",
-          "sha256": "9b9fd807659e3617d0e41c4d0dbdc6834eff7fc1e513d7fd55c970d6de2eb273",
-          "size": 2427
+          "sha256": "8a53ddd2d27d516411dc785ce2d98b84ef1219db68f0089f7cf5e173b646036d",
+          "size": 3968
         }
       ],
       "shared_coding_environments": [
@@ -15187,8 +15187,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-portrait-production/SKILL.md",
-          "sha256": "708cbc22ce0e82b24de9f6fd3e063ebfd0da5dd4313b3e7fc3ef10f53b0d69a3",
-          "size": 3617
+          "sha256": "b241346f11db105707733deffc684068d53bedbdae053a01b930987b7ee9c81b",
+          "size": 3758
         }
       ]
     },
@@ -15233,8 +15233,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
-          "sha256": "2fc3306c6fa029adec737380dba28d6cbe2f62326b98176aec5526e19d21faae",
-          "size": 1628
+          "sha256": "7b76364fbb141d1ef691b8a393fed0bbdca8f101d81d8b0af30715c0d454144d",
+          "size": 1586
         }
       ]
     },
@@ -15377,8 +15377,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui-runpod/SKILL.md",
-          "sha256": "9b9fd807659e3617d0e41c4d0dbdc6834eff7fc1e513d7fd55c970d6de2eb273",
-          "size": 2427
+          "sha256": "8a53ddd2d27d516411dc785ce2d98b84ef1219db68f0089f7cf5e173b646036d",
+          "size": 3968
         }
       ]
     },
@@ -15424,8 +15424,8 @@
       "expected_files": [
         {
           "path": ".claude/agents/hoi4-portrait-creator.md",
-          "sha256": "49fb79257b38bda6214d4a2f5ecf878a55ed9b8d92438869a36c3682ecaab403",
-          "size": 3665
+          "sha256": "f9d4a87f079dbd841bde836ca13a15f56f2c9fb4c508d1e32e912c697e879744",
+          "size": 3767
         }
       ]
     },
@@ -19641,8 +19641,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.gemini/agents/hoi4-portrait-creator.md",
-          "sha256": "2f6b5542b6d1bf72fd0a1c7e04bd325cbdec1f26f65ed6da216f02f634ba4c9e",
-          "size": 3768
+          "sha256": "9ae6b1f0b9edf4ab63507f83c82581e358c773c06aa51d1c38711b43387a422c",
+          "size": 3870
         }
       ]
     },
@@ -19916,8 +19916,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.agents/agents/hoi4-portrait-creator.md",
-          "sha256": "2f6b5542b6d1bf72fd0a1c7e04bd325cbdec1f26f65ed6da216f02f634ba4c9e",
-          "size": 3768
+          "sha256": "9ae6b1f0b9edf4ab63507f83c82581e358c773c06aa51d1c38711b43387a422c",
+          "size": 3870
         }
       ]
     },
@@ -20191,8 +20191,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.kilo/agents/hoi4-portrait-creator.md",
-          "sha256": "9d94b19909c49b9296d28ed14e78c42c850a952e1410226221c08c81234a6182",
-          "size": 3755
+          "sha256": "28a14de19c7ce064499e4c8c175f3d18025e8bd4bdb25d7f236480f8c2e5e10e",
+          "size": 3857
         }
       ]
     },
@@ -20465,8 +20465,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.kiro/agents/hoi4-portrait-creator.md",
-          "sha256": "2f6b5542b6d1bf72fd0a1c7e04bd325cbdec1f26f65ed6da216f02f634ba4c9e",
-          "size": 3768
+          "sha256": "9ae6b1f0b9edf4ab63507f83c82581e358c773c06aa51d1c38711b43387a422c",
+          "size": 3870
         }
       ]
     },
@@ -20739,8 +20739,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.qwen/agents/hoi4-portrait-creator.md",
-          "sha256": "2f6b5542b6d1bf72fd0a1c7e04bd325cbdec1f26f65ed6da216f02f634ba4c9e",
-          "size": 3768
+          "sha256": "9ae6b1f0b9edf4ab63507f83c82581e358c773c06aa51d1c38711b43387a422c",
+          "size": 3870
         }
       ]
     },
@@ -21014,8 +21014,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.devin/agents/hoi4-portrait-creator.md",
-          "sha256": "2f6b5542b6d1bf72fd0a1c7e04bd325cbdec1f26f65ed6da216f02f634ba4c9e",
-          "size": 3768
+          "sha256": "9ae6b1f0b9edf4ab63507f83c82581e358c773c06aa51d1c38711b43387a422c",
+          "size": 3870
         }
       ]
     },
@@ -21290,8 +21290,8 @@
       "expected_files": [
         {
           "path": ".tools/clients/.augment/agents/hoi4-portrait-creator.md",
-          "sha256": "2f6b5542b6d1bf72fd0a1c7e04bd325cbdec1f26f65ed6da216f02f634ba4c9e",
-          "size": 3768
+          "sha256": "9ae6b1f0b9edf4ab63507f83c82581e358c773c06aa51d1c38711b43387a422c",
+          "size": 3870
         }
       ]
     },
@@ -21684,8 +21684,8 @@
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/SKILL.md",
-          "sha256": "14fe32ce36fe37ae7a72014469df45c433efbf0448a4caf288571eceee4fd415",
-          "size": 12833
+          "sha256": "e45c18ed5c738cb3c7ae812dfb941c9e9bd24725dbd180e2d8e72ce8044e7167",
+          "size": 12987
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/references/other-ai-systems.md",
@@ -26519,8 +26519,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "7dbe177049984e6b88e9c6890f5369cec3bb1c55fd6a1f5b7f0986bed7872db6",
-          "size": 14052
+          "sha256": "8403d2df4ba0fe476ac5d942fc5937c468645e469f18588d17cad7bd918c1574",
+          "size": 14200
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -26855,8 +26855,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-portrait-production/SKILL.md",
-          "sha256": "708cbc22ce0e82b24de9f6fd3e063ebfd0da5dd4313b3e7fc3ef10f53b0d69a3",
-          "size": 3617
+          "sha256": "b241346f11db105707733deffc684068d53bedbdae053a01b930987b7ee9c81b",
+          "size": 3758
         }
       ]
     },
@@ -26896,8 +26896,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
-          "sha256": "2fc3306c6fa029adec737380dba28d6cbe2f62326b98176aec5526e19d21faae",
-          "size": 1628
+          "sha256": "7b76364fbb141d1ef691b8a393fed0bbdca8f101d81d8b0af30715c0d454144d",
+          "size": 1586
         }
       ]
     },
@@ -26978,8 +26978,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui-runpod/SKILL.md",
-          "sha256": "9b9fd807659e3617d0e41c4d0dbdc6834eff7fc1e513d7fd55c970d6de2eb273",
-          "size": 2427
+          "sha256": "8a53ddd2d27d516411dc785ce2d98b84ef1219db68f0089f7cf5e173b646036d",
+          "size": 3968
         }
       ]
     },
@@ -27241,8 +27241,8 @@
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/SKILL.md",
-          "sha256": "14fe32ce36fe37ae7a72014469df45c433efbf0448a4caf288571eceee4fd415",
-          "size": 12833
+          "sha256": "e45c18ed5c738cb3c7ae812dfb941c9e9bd24725dbd180e2d8e72ce8044e7167",
+          "size": 12987
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/references/other-ai-systems.md",
@@ -32076,8 +32076,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "7dbe177049984e6b88e9c6890f5369cec3bb1c55fd6a1f5b7f0986bed7872db6",
-          "size": 14052
+          "sha256": "8403d2df4ba0fe476ac5d942fc5937c468645e469f18588d17cad7bd918c1574",
+          "size": 14200
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -32412,8 +32412,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-portrait-production/SKILL.md",
-          "sha256": "708cbc22ce0e82b24de9f6fd3e063ebfd0da5dd4313b3e7fc3ef10f53b0d69a3",
-          "size": 3617
+          "sha256": "b241346f11db105707733deffc684068d53bedbdae053a01b930987b7ee9c81b",
+          "size": 3758
         }
       ]
     },
@@ -32453,8 +32453,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
-          "sha256": "2fc3306c6fa029adec737380dba28d6cbe2f62326b98176aec5526e19d21faae",
-          "size": 1628
+          "sha256": "7b76364fbb141d1ef691b8a393fed0bbdca8f101d81d8b0af30715c0d454144d",
+          "size": 1586
         }
       ]
     },
@@ -32535,8 +32535,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui-runpod/SKILL.md",
-          "sha256": "9b9fd807659e3617d0e41c4d0dbdc6834eff7fc1e513d7fd55c970d6de2eb273",
-          "size": 2427
+          "sha256": "8a53ddd2d27d516411dc785ce2d98b84ef1219db68f0089f7cf5e173b646036d",
+          "size": 3968
         }
       ]
     },
@@ -32798,8 +32798,8 @@
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/SKILL.md",
-          "sha256": "14fe32ce36fe37ae7a72014469df45c433efbf0448a4caf288571eceee4fd415",
-          "size": 12833
+          "sha256": "e45c18ed5c738cb3c7ae812dfb941c9e9bd24725dbd180e2d8e72ce8044e7167",
+          "size": 12987
         },
         {
           "path": ".claude/skills/hoi4-ai-strategies/references/other-ai-systems.md",
@@ -37633,8 +37633,8 @@
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/how-thorough.md",
-          "sha256": "7dbe177049984e6b88e9c6890f5369cec3bb1c55fd6a1f5b7f0986bed7872db6",
-          "size": 14052
+          "sha256": "8403d2df4ba0fe476ac5d942fc5937c468645e469f18588d17cad7bd918c1574",
+          "size": 14200
         },
         {
           "path": ".claude/skills/hoi4-new-mod/references/identity.md",
@@ -37969,8 +37969,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-portrait-production/SKILL.md",
-          "sha256": "708cbc22ce0e82b24de9f6fd3e063ebfd0da5dd4313b3e7fc3ef10f53b0d69a3",
-          "size": 3617
+          "sha256": "b241346f11db105707733deffc684068d53bedbdae053a01b930987b7ee9c81b",
+          "size": 3758
         }
       ]
     },
@@ -38010,8 +38010,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui/SKILL.md",
-          "sha256": "2fc3306c6fa029adec737380dba28d6cbe2f62326b98176aec5526e19d21faae",
-          "size": 1628
+          "sha256": "7b76364fbb141d1ef691b8a393fed0bbdca8f101d81d8b0af30715c0d454144d",
+          "size": 1586
         }
       ]
     },
@@ -38092,8 +38092,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-comfyui-runpod/SKILL.md",
-          "sha256": "9b9fd807659e3617d0e41c4d0dbdc6834eff7fc1e513d7fd55c970d6de2eb273",
-          "size": 2427
+          "sha256": "8a53ddd2d27d516411dc785ce2d98b84ef1219db68f0089f7cf5e173b646036d",
+          "size": 3968
         }
       ]
     },
