@@ -87,7 +87,7 @@ Each gate is defined once in the guide:
   new picture and model, or ask the user. See the rules in `docs/3d-units.md`.
 - **Dependencies**: every job needs the reviewed dependency lock, Blender bridge
   and pinned io_pdx_mesh export support ([Hard start gates](references/production-guide.md#hard-start-gates)).
-  The 3D setup also installs HOI4 Blender Tools in the user's Blender. `check_unit_files.py` lets it read every
+  The 3D setup also installs HOI4 Blender Tools in the user's Blender and switches it on (tell them to restart Blender if it was open). `check_unit_files.py` lets it read every
   exported file as a second, independent reader (UNIT-SECOND-READER). When the user wants to look at a finished unit or
   change it by hand, tell them: in Blender, **File → Import → Hearts of Iron IV (.mesh)**, then the panel **HOI4**
   (key **N**), where **Map Distance** shows it at map size and **Check for HOI4** checks it before they export a copy.

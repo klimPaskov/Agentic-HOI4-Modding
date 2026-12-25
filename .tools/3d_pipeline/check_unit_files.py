@@ -41,7 +41,8 @@ File rules (always):
 - UNIT-DDS-EMISSIVE (warning): a normal map whose blue channel is not black. `PdxMeshAdvanced`
   reads normals as RRxG and uses blue as emissive light.
 - UNIT-SECOND-READER: HOI4 Blender Tools, which the 3D setup installs and which reads the files independently of the kit
-  and of io_pdx_mesh, refuses a mesh, or a clip on its mesh. Skipped when the add-on is not installed.
+  and of io_pdx_mesh, refuses a mesh, or a clip on its mesh. A warning instead when the add-on itself cannot run. Skipped
+  when the add-on is not installed.
 
 Surface and deformation rules (always; limits are the largest values measured on vanilla units by
 `calibrate_deformation.py`, stored in `config/deformation_calibration.json`, for the unit type's

@@ -6,7 +6,7 @@ The setup installs everything the kit needs for this user only, with no administ
 
 - **Blender 5.2.3** from blender.org, only when no Blender 5.1 or 5.2 is installed. An installed Blender 5.1 or 5.2 is used as it is.
 - **The HOI4 mesh add-on** `io_pdx_mesh` 0.91 for that Blender. It reads and writes HOI4's `.mesh` and `.anim` files.
-- **[HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools)** 0.1.0 for that Blender. You can open finished units with it, see them at map size, change them and export a copy. The kit also uses it to check every unit a second time.
+- **[HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools)** 0.1.0 for that Blender. You can open finished units with it, see them at map size, change them and export a copy. The kit also uses it to check every unit a second time. After the setup, restart Blender if it was open.
 - **uv** 0.13.10, which runs the kit's Blender adapter from its committed lock file.
 - **Three Python packages** (numpy, Pillow and SciPy) at the versions the kit is tested with.
 
@@ -187,6 +187,10 @@ The setup stops at the first problem and prints one line that starts with `3D wo
 | `does not start: error while loading shared libraries` | Linux only: install the libraries listed above. |
 | `has no pinned blender build for this machine` | Your computer is not one of the supported kinds. Install Blender 5.1 or 5.2 yourself and set `BLENDER_EXE`. |
 | `BLENDER_EXE points to Blender 4.x` | Point `BLENDER_EXE` at Blender 5.1 or 5.2, or unset it. |
+| `Another 3D job of the kit is still using Blender` | Let the other job finish or close it, then run the setup again. |
+| `did not install` or `did not switch on HOI4 Blender Tools` | Close Blender, then run the setup again. |
+| `The disk is full` | Free about 6 GB on that drive, then run the setup again. |
+| `A file is in use or access to it was refused` | Close Blender, wait a minute for your antivirus program to finish, then run the setup again. |
 | `uv sync --locked` fails | Delete `.tools/3d_pipeline/adapter/.venv` and run the setup again. |
 
 ## Your unit's job file
