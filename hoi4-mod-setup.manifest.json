@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "e5799c7e33693116da326ca90d3cf6315e86bc5d",
+  "generated_for_revision": "79a54d7de98cd7bd05cad2a2d686a9d4b7a6ecaf",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -13531,8 +13531,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "af359f9af5a380de6bdbb67aa730eec87de8baada93501c92935be0536f04be2",
-          "size": 7979
+          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
+          "size": 8208
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -18790,8 +18790,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "af359f9af5a380de6bdbb67aa730eec87de8baada93501c92935be0536f04be2",
-          "size": 7979
+          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
+          "size": 8208
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -27294,8 +27294,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "af359f9af5a380de6bdbb67aa730eec87de8baada93501c92935be0536f04be2",
-          "size": 7979
+          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
+          "size": 8208
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -32914,8 +32914,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "af359f9af5a380de6bdbb67aa730eec87de8baada93501c92935be0536f04be2",
-          "size": 7979
+          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
+          "size": 8208
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -38534,8 +38534,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "af359f9af5a380de6bdbb67aa730eec87de8baada93501c92935be0536f04be2",
-          "size": 7979
+          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
+          "size": 8208
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
