@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pin `hoi4-imagegen` v1.0.3 (was v1.0.1).
 - Portraits of invented characters can be made on RunPod when the user asks for it, a whole cast in one run that the agent starts, pays from the agreed amount and ends by itself. The guides sent every invented character to the image generator before, and one of them still said that the user operates RunPod.
 - Pin HOI4 Agent Tools 4.24.1 (was 4.24.0), measured on Windows, Linux and macOS by the pin workflow. The 47-tool contract is unchanged.
 - New load rule `LOAD-CONSTANT-BASE`: `base = constant:` in `ai_will_do` and `common/mtth/`. The game reads it as a random number and logs nothing, so the AI took decisions that were meant to be off.
