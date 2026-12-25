@@ -72,7 +72,7 @@ For how the setup app, the kit, the tools and ChaosX Bot fit together, see [How 
 
 - **[HOI4 Agent Tools](https://github.com/hoopsmc/hoi4-agent-tools)** builds focus trees, events, decisions and maps, previews them, finds modding rules and fixes script.
 - **[hoi4-imagegen](https://github.com/hoopsmc/hoi4-imagegen-mcp)** makes focus icons, event pictures, portraits, flags and the rest at the game's sizes. Sign in with ChatGPT or use an API key.
-- **Live testing** (optional, Windows and macOS) drives the running game through HOI4 Live Tools. See the [live-testing setup](https://github.com/hoopsmc/Agentic-HOI4-Modding/blob/main/.claude/skills/hoi4-live-playtest/references/setup.md).
+- **Live testing** (optional) drives the running game through HOI4 Live Tools on Windows and macOS, and reads it on Linux x64. See the [live-testing setup](https://github.com/hoopsmc/Agentic-HOI4-Modding/blob/main/.claude/skills/hoi4-live-playtest/references/setup.md).
 - **3D models** (optional; Windows, Apple silicon Macs and Linux from HOI4 Agentic Setup 1.0.0 on, not Intel Macs; see [3D setup](docs/3d-setup.md)) made with the Tripo Studio MCP (first choice) or in Tripo's website in your own browser (the cheaper route) or with Meshy, then Blender and `io_pdx_mesh`. See [3D units](docs/3d-units.md), or [3D resources](docs/3d-resources.md) for every 3D page, tool and link in one list.
 
 ## 3D units from one picture

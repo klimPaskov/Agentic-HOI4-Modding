@@ -89,6 +89,7 @@ class LiveBootstrapContractTests(unittest.TestCase):
         self.assertEqual(bootstrap_component["source"]["path"], ".tools/mcp/bootstrap_hoi4_live_tools.py")
         self.assertEqual(bootstrap_component["platforms"], ["windows", "macos"])
         self.assertEqual(workflow["platforms"], ["windows", "macos"])
+        self.assertIn("linux x64", bootstrap_component["capabilities"])
         action = next(rule for rule in workflow["validation"] if rule["id"] == "live.bootstrap")
         macos = action["parameters"]["platform_pins"]["macos"]
         self.assertEqual(macos["expected_writes"], ["~/Library/Application Support/hoi4-live-tools/**"])
@@ -122,11 +123,15 @@ class LiveBootstrapContractTests(unittest.TestCase):
                 )
             with mock.patch.object(bootstrap.sys, "platform", "win32"):
                 self.assertEqual(bootstrap.installed_prefix(), Path("/Users/a/AppData/Local/hoi4-live-tools"))
+            with mock.patch.object(bootstrap.sys, "platform", "linux"):
+                self.assertEqual(bootstrap.installed_prefix(), Path("/Users/a/.local/share/hoi4-live-tools"))
+                with mock.patch.dict(bootstrap.os.environ, {"XDG_DATA_HOME": "/data"}):
+                    self.assertEqual(bootstrap.installed_prefix(), Path("/data/hoi4-live-tools"))
         with mock.patch.dict(bootstrap.os.environ, {"HOI4_LIVE_PREFIX": "/x"}):
             self.assertEqual(bootstrap.installed_prefix(), Path("/x"))
-        with mock.patch.object(bootstrap.sys, "platform", "linux"), contextlib.redirect_stderr(io.StringIO()) as err:
+        with mock.patch.object(bootstrap.sys, "platform", "freebsd14"), contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(bootstrap.main(["--quiet"]), 2)
-        self.assertIn("Windows and macOS", err.getvalue())
+        self.assertIn("Windows, macOS and Linux", err.getvalue())
 
     def test_hosts_and_redirects(self) -> None:
         self.assertTrue(bootstrap.host_allowed("https://github.com/x"))

@@ -8,7 +8,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from coding_environment_data import MCP_ROUTE_CLIENTS  # noqa: E402
 
 ALL_CLIENTS = list(MCP_ROUTE_CLIENTS)
+# Never "linux" here: every HOI4 Agentic Setup takes the newest kit, and up to 1.0.4 it would offer the tools on Linux and then refuse
+# the plan. Newer versions read LINUX_CAPABILITY on the installer component instead.
 LIVE_TOOLS_PLATFORMS = ("windows", "macos")
+LINUX_CAPABILITY = "linux x64"
 MACOS_NETWORK_ACCESS = ("Required to download the pinned HOI4 Live Tools release archive from https://github.com (checked "
     "against the pinned SHA-256 and size) and its Python dependencies (numpy, Pillow, opencv-python-headless and the "
     "PyObjC frameworks Cocoa, Quartz, ApplicationServices, ScreenCaptureKit and Vision) from https://pypi.org.")
@@ -35,6 +38,7 @@ def build_live_testing_components(components):
     parameters["rollback_boundary"]="Managed project registrations roll back transactionally. The per-user runtime and Python environment are external state; the bootstrap does not register global clients with --register none."
     script=by_id["mcp.hoi4_live.bootstrap"]
     script["platforms"]=list(LIVE_TOOLS_PLATFORMS)
+    script["capabilities"]=[*(c for c in script["capabilities"] if c != LINUX_CAPABILITY), LINUX_CAPABILITY]
     skills=[]
     for client in ("codex", "grok", "kiro", "qwen"):
         skill=by_id[f"runtime.{client}.live_tools_skill"]

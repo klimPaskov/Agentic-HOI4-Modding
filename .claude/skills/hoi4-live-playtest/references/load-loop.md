@@ -44,4 +44,6 @@ Two rounds that fix nothing mean the line is not understood. Stop and tell the u
 
 ## Linux, and no Live Tools
 
-There is no Python Live Tools on Linux. Start the game by whatever route the user has, read `<userdir>/logs/error.log` yourself, copy it to a file and record it with `--source manual`. If the agent cannot start the game, the completion report says the mod was not loaded in the game and gives the user the manual recipe of `SKILL.md` (enable the mod, start it, and say when it is done, then read the log yourself as above). The gate then does not block, and it prints that the mod was not loaded.
+On Linux x64, HOI4 Live Tools 1.6.0 and newer read the running game. The user closes Steam and runs `hoi4-live start --test` in a terminal, which starts the game with the mods of their `dlc_load.json` and stays open. Then `hoi4_overview`, `hoi4_events`, `hoi4_flags` and the other `hoi4-live` tools answer from that game. They only read: they do not press a key or fire an event.
+
+Without Live Tools, start the game by whatever route the user has, read `<userdir>/logs/error.log` yourself, copy it to a file and record it with `--source manual`. If the agent cannot start the game, the completion report says the mod was not loaded in the game and gives the user the manual recipe of `SKILL.md` (enable the mod, start it, and say when it is done, then read the log yourself as above). The gate then does not block, and it prints that the mod was not loaded.
