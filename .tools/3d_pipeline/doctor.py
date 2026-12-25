@@ -145,6 +145,19 @@ def check_io_pdx(report: Report, bootstrap: Any, blender_version_minor: Optional
         report.add("PASS", "hoi4 mesh add-on", f"io_pdx_mesh verified at {root}")
 
 
+def check_blender_tools(report: Report, bootstrap: Any, blender_version_minor: Optional[str]) -> None:
+    name = "hoi4 blender tools"
+    if blender_version_minor is None:
+        report.add("WARN", name, "skipped: no supported Blender found")
+        return
+    root = bootstrap.blender_user_resources(blender_version_minor) / "extensions/user_default" / bootstrap.BLENDER_TOOLS_ID
+    version = bootstrap.manifest_version(root)
+    if version is None:
+        report.add("FAIL", name, f"not installed for Blender {blender_version_minor} ({root})", f"Run {setup_command()}.")
+    else:
+        report.add("PASS", name, f"{version} at {root}")
+
+
 def check_uv_and_adapter(report: Report, bootstrap: Any) -> None:
     uv_line = PIPELINE_ROOT / "config/uv_executable.txt"
     uv = Path(uv_line.read_text(encoding="utf-8").strip()) if uv_line.is_file() else None
@@ -244,6 +257,7 @@ def run_checks() -> Report:
             if row["check"] == "blender" and row["status"] == "PASS":
                 minor = bootstrap.blender_minor_of(row["detail"].split()[1])
     check_io_pdx(report, bootstrap, minor)
+    check_blender_tools(report, bootstrap, minor)
     check_uv_and_adapter(report, bootstrap)
     check_presets(report)
     check_motion_library(report)

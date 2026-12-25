@@ -6,6 +6,7 @@ The setup installs everything the kit needs for this user only, with no administ
 
 - **Blender 5.2.3** from blender.org, only when no Blender 5.1 or 5.2 is installed. An installed Blender 5.1 or 5.2 is used as it is.
 - **The HOI4 mesh add-on** `io_pdx_mesh` 0.91 for that Blender. It reads and writes HOI4's `.mesh` and `.anim` files.
+- **[HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools)** 0.1.0 for that Blender. You can open finished units with it, see them at map size, change them and export a copy. The kit also uses it to check every unit a second time.
 - **uv** 0.13.10, which runs the kit's Blender adapter from its committed lock file.
 - **Three Python packages** (numpy, Pillow and SciPy) at the versions the kit is tested with.
 
@@ -155,7 +156,7 @@ What the MCP route does not do, and where those steps stay:
 
 ## The check
 
-`doctor.py` checks Python, the packages, Blender, the HOI4 mesh add-on, uv, the Blender adapter, the Tripo presets, the game folder, free disk space and which Tripo route is ready. It changes nothing and spends nothing. Every line says PASS, WARN, FAIL or INFO, and a FAIL line says how to fix it:
+`doctor.py` checks Python, the packages, Blender, both HOI4 add-ons, uv, the Blender adapter, the Tripo presets, the game folder, free disk space and which Tripo route is ready. It changes nothing and spends nothing. Every line says PASS, WARN, FAIL or INFO, and a FAIL line says how to fix it:
 
 ```text
 PASS  python: Python 3.13.5

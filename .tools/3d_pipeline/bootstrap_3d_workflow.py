@@ -42,6 +42,7 @@ IO_PDX_ASSET_NAME = "blender-io_pdx_mesh.zip"
 IO_PDX_DOWNLOAD_URL = "https://github.com/ross-g/io_pdx_mesh/releases/download/0.91/blender-io_pdx_mesh.zip"
 IO_PDX_SHA256 = "a683df08318cb700014c7fe9a3d15139e5fb2313c7e98715204263e48931f7c2"
 IO_PDX_SIZE = 235195
+BLENDER_TOOLS_ID = "hoi4_blender_tools"
 MESHY_BALANCE_API = "https://api.meshy.ai/openapi/v1/balance"
 MAX_JSON_RESPONSE_BYTES = 1024 * 1024
 MAX_MESHY_RESPONSE_BYTES = 16 * 1024
@@ -1580,6 +1581,63 @@ def ensure_io_pdx_mesh(pipeline_root: Path, blender_executable: Path, resolution
     }
 
 
+def resolve_blender_tools(pipeline_root: Path = PIPELINE_ROOT) -> dict:
+    """The pinned HOI4 Blender Tools release from the lock, which must fit every Blender the kit supports."""
+    lock = json.loads((pipeline_root / "config" / "dependencies.lock.json").read_text(encoding="utf-8"))
+    url = lock.get("sources", {}).get(BLENDER_TOOLS_ID)
+    entry = lock.get("compatibility", {}).get(BLENDER_TOOLS_ID)
+    if not isinstance(url, str) or not isinstance(entry, dict) or not all(entry.get(key) for key in ("version", "sha256", "size")):
+        raise SetupError("The dependency lock has no complete hoi4_blender_tools pin.")
+    _validate_https_url(url, GITHUB_DOWNLOAD_HOSTS)
+    if set(entry.get("blender_minors", [])) != set(supported_blender_minors(pipeline_root)):
+        raise SetupError("The pinned HOI4 Blender Tools must cover exactly the supported Blender minors.")
+    return {"url": url, **entry}
+
+
+def blender_tools_damage(install_root: Path, archive: Path) -> Optional[str]:
+    """The first file of the pinned archive that is missing or changed in the installed add-on, or None."""
+    with zipfile.ZipFile(archive) as package:
+        for name in package.namelist():
+            installed = install_root / Path(*PurePosixPath(name).parts)
+            if not name.endswith("/") and (not installed.is_file() or installed.read_bytes() != package.read(name)):
+                return name
+    return None
+
+
+def ensure_blender_tools(pipeline_root: Path, blender_executable: Path, blender_version: str, pin: dict) -> dict:
+    """Install the pinned HOI4 Blender Tools with Blender's own extension command, without a window. A newer version the user
+    installed stays. A damaged copy is replaced."""
+    minor = blender_minor_of(blender_version) or ""
+    install_root = blender_user_resources(minor) / "extensions/user_default" / BLENDER_TOOLS_ID
+    archive = pipeline_root / "vendor" / BLENDER_TOOLS_ID / f"{BLENDER_TOOLS_ID}-{pin['version']}.zip"
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    download_verified(pin["url"], archive, pin["sha256"], GITHUB_DOWNLOAD_HOSTS, pin["size"])
+    present = version_tuple(manifest_version(install_root) or "")
+    newer = present is not None and present > (version_tuple(pin["version"]) or (0, 0, 0))
+    if not newer and blender_tools_damage(install_root, archive):
+        run([str(blender_executable), "--background", "--offline-mode", "--command", "extension", "install-file",
+             "--repo", "user_default", "--enable", str(archive.resolve())])
+        damage = blender_tools_damage(install_root, archive)
+        if damage:
+            raise SetupError(f"Blender {blender_version} did not install HOI4 Blender Tools: {damage} is missing or changed in {install_root}.")
+    return {
+        "version": manifest_version(install_root),
+        "download_url": pin["url"],
+        "sha256": pin["sha256"],
+        "blender_minor": minor,
+        "install_root": install_root.resolve().as_posix(),
+    }
+
+
+def ensure_mesh_add_ons(pipeline_root: Path, blender_executable: Path, blender_version: str, io_resolution: dict) -> Tuple[dict, dict]:
+    """The exporter the kit writes files with, and HOI4 Blender Tools, which reads them again and lets the user edit them."""
+    pin = resolve_blender_tools(pipeline_root)
+    return (
+        ensure_io_pdx_mesh(pipeline_root, blender_executable, io_resolution),
+        ensure_blender_tools(pipeline_root, blender_executable, blender_version, pin),
+    )
+
+
 THREE_D_MCP_ROUTES = {
     "meshy": {
         "enabled": True,
@@ -1904,6 +1962,7 @@ def write_dependency_record(root: Path, payload: dict) -> Path:
                 "version": payload["blender_version"],
             },
             "io_pdx_mesh": payload["io_pdx_mesh"],
+            BLENDER_TOOLS_ID: payload.get(BLENDER_TOOLS_ID),
         },
         "policy": policy,
     }
@@ -2091,7 +2150,7 @@ def main() -> int:
         io_resolution = resolve_io_pdx_mesh(pipeline_root)
         # These steps start Blender several times (add-on checks, the bridge probe): wait for any other kit Blender and for free RAM first.
         with heavy_job.hold("bootstrap_3d_workflow"):
-            io_pdx_mesh = ensure_io_pdx_mesh(pipeline_root, blender_executable, io_resolution)
+            io_pdx_mesh, blender_tools = ensure_mesh_add_ons(pipeline_root, blender_executable, blender_version, io_resolution)
             blender_hoi4_adapter = materialize_hoi4_adapter(
                 root,
                 pipeline_root,
@@ -2148,6 +2207,7 @@ def main() -> int:
             "blender_mcp_addon": blender_mcp_addon,
             "blender_bridge": blender_bridge,
             "io_pdx_mesh": io_pdx_mesh,
+            BLENDER_TOOLS_ID: blender_tools,
             "blender_hoi4_adapter": blender_hoi4_adapter,
             "motion_library": motion_library,
             "config_path": config_path.as_posix() if config_path else None,
