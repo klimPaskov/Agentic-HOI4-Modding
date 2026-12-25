@@ -7,7 +7,9 @@ description: Use for `hse_` names, `hse/insertions` files, or wishes beyond norm
 
 The HOI4 Script Extender is a separate, experimental program for players on Windows. It gives a mod moments to react to, map changes during play and window changes that normal script does not have. HOI4 Agentic Setup puts it into the game folder (`winmm.dll` beside `hoi4.exe`). Never copy, build or replace that file yourself: send the user to Setup, **Update and repair**, **Add or remove parts**.
 
-It works only in single player and only on the game build its release names. On any other build it stays off and the game runs as usual. So a mod must stay complete without it, unless the user decided otherwise.
+It works only on the game build its release names. On any other build it stays off and the game runs as usual. So a mod must stay complete without it, unless the user decided otherwise.
+
+Multiplayer: every player needs the same version of the extender and the same mods. This is new and not tested yet. In 0.1.0 the effects pause in shared games.
 
 ## Decide once, with the user
 
@@ -15,7 +17,7 @@ Ask this in the first consultation of a feature that would use it, with the othe
 
 | Answer | What it means for the mod |
 |---|---|
-| Optional (suggest this) | Every use has a fallback in normal script. Players on macOS, Linux or another game build, and players without the extender, get the fallback. A player who has it installed in multiplayer gets neither the ability nor the fallback, so the mod's description says to remove it before multiplayer. |
+| Optional (suggest this) | Every use has a fallback in normal script. Players on macOS, Linux or another game build, and players without the extender, get the fallback. In 0.1.0 a player who has it installed in a shared game gets neither the ability nor the fallback, so with that version the mod's description says to remove it before multiplayer. |
 | Required | The mod says so in its description and shows one short event at the start when any `hse_feature_` trigger it needs is not true. `hse_present` alone is not enough: it stays yes when a single ability is off. |
 | Not at all | Plain script only. Do not mention the extender in the mod. |
 
@@ -94,7 +96,7 @@ on_actions = {
 - **Ground colours** are cosmetic. Red goes before blue, and both before burned, frost and dark.
 - **A closed state** cannot be entered. Take divisions, supply hubs and capitals into account before you close it, and never close the last way out of a country without a reason in the design.
 - **Heavy moments:** battles and trade fire often. Keep their effects short, with no loop over all countries.
-- **Multiplayer:** an ability can answer yes in a shared game although its hourly work stops. Tell players to remove the extender before multiplayer.
+- **Multiplayer:** in 0.1.0 an ability can answer yes in a shared game although its hourly work pauses. With that version, tell players to remove the extender before multiplayer.
 
 ## Check it
 
@@ -116,4 +118,4 @@ Test only as the recorded in-game testing answer allows (`hoi4-live-playtest`). 
 
 ## Hand over
 
-Name in the mod's description what the extender adds, that it is optional or required, that it is for Windows and single player, and the address <https://github.com/hoopsmc/hoi4-script-extender>. In the feature's `docs/` file list the abilities it uses with their fallbacks.
+Name in the mod's description what the extender adds, that it is optional or required, that it is for Windows, what holds in multiplayer (see the top of this page), and the address <https://github.com/hoopsmc/hoi4-script-extender>. In the feature's `docs/` file list the abilities it uses with their fallbacks.
