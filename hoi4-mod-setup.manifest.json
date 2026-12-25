@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "79a54d7de98cd7bd05cad2a2d686a9d4b7a6ecaf",
+  "generated_for_revision": "e76e6e67c6e69b67be46ef6ba8f8fc7e3cbd9555",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -6929,23 +6929,23 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "6119067f62155bd67eabe5cd812bd67ebfce44ae6b1d4b0a840db16fef0afde2",
-          "size": 15771
+          "sha256": "fdac5621f2124c204ac8fbbc63c6fd15dc3622a7296f4215d59c926494877deb",
+          "size": 15763
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
-          "sha256": "9e357782424aa97290d68e936ff1dfc88bf95808ff540cafa06e2d56ad877d69",
-          "size": 6293
+          "sha256": "d6d32caa2a02d11aa804224c63a7d16430e102ba1489dd0a667b298a6451a6f1",
+          "size": 6961
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/branch-structure.md",
-          "sha256": "a27033186a6fc502b6d51e9254e785e08f40b915079585f7e27d02fffb3a248f",
-          "size": 7356
+          "sha256": "138a4c319409240715ef707cdf5643193e4d9e26bba757f5a0d131843526eb90",
+          "size": 7339
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/completion-rules.md",
-          "sha256": "476d09fc4a92a1d560d545aac065bcc26cfa07982c2ab06b35c2afab358e72d5",
-          "size": 6842
+          "sha256": "6ef6172f0809bf5c96355fd362348b0637902704e32f899e186fb39b8b31a427",
+          "size": 6846
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/country-identity-and-postwar.md",
@@ -6984,8 +6984,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/rewards-and-ideas.md",
-          "sha256": "6fe7339a63a10ac526d4524f2630f680ded934bd2da267695f0c32471c1558a6",
-          "size": 9886
+          "sha256": "6bc913b9582a740682e18fa367759cee87e34e47418e4831f1d068f9dc75e136",
+          "size": 9432
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/route-design.md",
@@ -6994,8 +6994,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/small-branch.md",
-          "sha256": "278d982425c964486d608fbc6d600c3248156d6deaee317399697e7719832f38",
-          "size": 8653
+          "sha256": "1dc873aaa1ac17ea5f7450debae9e31bbc0ffcc36945e0473416cf1cbcc1b9f3",
+          "size": 10064
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/special-mechanics.md",
@@ -12499,23 +12499,23 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "6119067f62155bd67eabe5cd812bd67ebfce44ae6b1d4b0a840db16fef0afde2",
-          "size": 15771
+          "sha256": "fdac5621f2124c204ac8fbbc63c6fd15dc3622a7296f4215d59c926494877deb",
+          "size": 15763
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
-          "sha256": "9e357782424aa97290d68e936ff1dfc88bf95808ff540cafa06e2d56ad877d69",
-          "size": 6293
+          "sha256": "d6d32caa2a02d11aa804224c63a7d16430e102ba1489dd0a667b298a6451a6f1",
+          "size": 6961
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/branch-structure.md",
-          "sha256": "a27033186a6fc502b6d51e9254e785e08f40b915079585f7e27d02fffb3a248f",
-          "size": 7356
+          "sha256": "138a4c319409240715ef707cdf5643193e4d9e26bba757f5a0d131843526eb90",
+          "size": 7339
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/completion-rules.md",
-          "sha256": "476d09fc4a92a1d560d545aac065bcc26cfa07982c2ab06b35c2afab358e72d5",
-          "size": 6842
+          "sha256": "6ef6172f0809bf5c96355fd362348b0637902704e32f899e186fb39b8b31a427",
+          "size": 6846
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/country-identity-and-postwar.md",
@@ -12554,8 +12554,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/rewards-and-ideas.md",
-          "sha256": "6fe7339a63a10ac526d4524f2630f680ded934bd2da267695f0c32471c1558a6",
-          "size": 9886
+          "sha256": "6bc913b9582a740682e18fa367759cee87e34e47418e4831f1d068f9dc75e136",
+          "size": 9432
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/route-design.md",
@@ -12564,8 +12564,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/small-branch.md",
-          "sha256": "278d982425c964486d608fbc6d600c3248156d6deaee317399697e7719832f38",
-          "size": 8653
+          "sha256": "1dc873aaa1ac17ea5f7450debae9e31bbc0ffcc36945e0473416cf1cbcc1b9f3",
+          "size": 10064
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/special-mechanics.md",
@@ -26396,23 +26396,23 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "6119067f62155bd67eabe5cd812bd67ebfce44ae6b1d4b0a840db16fef0afde2",
-          "size": 15771
+          "sha256": "fdac5621f2124c204ac8fbbc63c6fd15dc3622a7296f4215d59c926494877deb",
+          "size": 15763
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
-          "sha256": "9e357782424aa97290d68e936ff1dfc88bf95808ff540cafa06e2d56ad877d69",
-          "size": 6293
+          "sha256": "d6d32caa2a02d11aa804224c63a7d16430e102ba1489dd0a667b298a6451a6f1",
+          "size": 6961
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/branch-structure.md",
-          "sha256": "a27033186a6fc502b6d51e9254e785e08f40b915079585f7e27d02fffb3a248f",
-          "size": 7356
+          "sha256": "138a4c319409240715ef707cdf5643193e4d9e26bba757f5a0d131843526eb90",
+          "size": 7339
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/completion-rules.md",
-          "sha256": "476d09fc4a92a1d560d545aac065bcc26cfa07982c2ab06b35c2afab358e72d5",
-          "size": 6842
+          "sha256": "6ef6172f0809bf5c96355fd362348b0637902704e32f899e186fb39b8b31a427",
+          "size": 6846
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/country-identity-and-postwar.md",
@@ -26451,8 +26451,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/rewards-and-ideas.md",
-          "sha256": "6fe7339a63a10ac526d4524f2630f680ded934bd2da267695f0c32471c1558a6",
-          "size": 9886
+          "sha256": "6bc913b9582a740682e18fa367759cee87e34e47418e4831f1d068f9dc75e136",
+          "size": 9432
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/route-design.md",
@@ -26461,8 +26461,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/small-branch.md",
-          "sha256": "278d982425c964486d608fbc6d600c3248156d6deaee317399697e7719832f38",
-          "size": 8653
+          "sha256": "1dc873aaa1ac17ea5f7450debae9e31bbc0ffcc36945e0473416cf1cbcc1b9f3",
+          "size": 10064
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/special-mechanics.md",
@@ -32016,23 +32016,23 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "6119067f62155bd67eabe5cd812bd67ebfce44ae6b1d4b0a840db16fef0afde2",
-          "size": 15771
+          "sha256": "fdac5621f2124c204ac8fbbc63c6fd15dc3622a7296f4215d59c926494877deb",
+          "size": 15763
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
-          "sha256": "9e357782424aa97290d68e936ff1dfc88bf95808ff540cafa06e2d56ad877d69",
-          "size": 6293
+          "sha256": "d6d32caa2a02d11aa804224c63a7d16430e102ba1489dd0a667b298a6451a6f1",
+          "size": 6961
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/branch-structure.md",
-          "sha256": "a27033186a6fc502b6d51e9254e785e08f40b915079585f7e27d02fffb3a248f",
-          "size": 7356
+          "sha256": "138a4c319409240715ef707cdf5643193e4d9e26bba757f5a0d131843526eb90",
+          "size": 7339
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/completion-rules.md",
-          "sha256": "476d09fc4a92a1d560d545aac065bcc26cfa07982c2ab06b35c2afab358e72d5",
-          "size": 6842
+          "sha256": "6ef6172f0809bf5c96355fd362348b0637902704e32f899e186fb39b8b31a427",
+          "size": 6846
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/country-identity-and-postwar.md",
@@ -32071,8 +32071,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/rewards-and-ideas.md",
-          "sha256": "6fe7339a63a10ac526d4524f2630f680ded934bd2da267695f0c32471c1558a6",
-          "size": 9886
+          "sha256": "6bc913b9582a740682e18fa367759cee87e34e47418e4831f1d068f9dc75e136",
+          "size": 9432
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/route-design.md",
@@ -32081,8 +32081,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/small-branch.md",
-          "sha256": "278d982425c964486d608fbc6d600c3248156d6deaee317399697e7719832f38",
-          "size": 8653
+          "sha256": "1dc873aaa1ac17ea5f7450debae9e31bbc0ffcc36945e0473416cf1cbcc1b9f3",
+          "size": 10064
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/special-mechanics.md",
@@ -37636,23 +37636,23 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/SKILL.md",
-          "sha256": "6119067f62155bd67eabe5cd812bd67ebfce44ae6b1d4b0a840db16fef0afde2",
-          "size": 15771
+          "sha256": "fdac5621f2124c204ac8fbbc63c6fd15dc3622a7296f4215d59c926494877deb",
+          "size": 15763
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/audit-documentation-and-handoff.md",
-          "sha256": "9e357782424aa97290d68e936ff1dfc88bf95808ff540cafa06e2d56ad877d69",
-          "size": 6293
+          "sha256": "d6d32caa2a02d11aa804224c63a7d16430e102ba1489dd0a667b298a6451a6f1",
+          "size": 6961
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/branch-structure.md",
-          "sha256": "a27033186a6fc502b6d51e9254e785e08f40b915079585f7e27d02fffb3a248f",
-          "size": 7356
+          "sha256": "138a4c319409240715ef707cdf5643193e4d9e26bba757f5a0d131843526eb90",
+          "size": 7339
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/completion-rules.md",
-          "sha256": "476d09fc4a92a1d560d545aac065bcc26cfa07982c2ab06b35c2afab358e72d5",
-          "size": 6842
+          "sha256": "6ef6172f0809bf5c96355fd362348b0637902704e32f899e186fb39b8b31a427",
+          "size": 6846
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/country-identity-and-postwar.md",
@@ -37691,8 +37691,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/rewards-and-ideas.md",
-          "sha256": "6fe7339a63a10ac526d4524f2630f680ded934bd2da267695f0c32471c1558a6",
-          "size": 9886
+          "sha256": "6bc913b9582a740682e18fa367759cee87e34e47418e4831f1d068f9dc75e136",
+          "size": 9432
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/route-design.md",
@@ -37701,8 +37701,8 @@
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/small-branch.md",
-          "sha256": "278d982425c964486d608fbc6d600c3248156d6deaee317399697e7719832f38",
-          "size": 8653
+          "sha256": "1dc873aaa1ac17ea5f7450debae9e31bbc0ffcc36945e0473416cf1cbcc1b9f3",
+          "size": 10064
         },
         {
           "path": ".claude/skills/hoi4-focus-trees/references/special-mechanics.md",
