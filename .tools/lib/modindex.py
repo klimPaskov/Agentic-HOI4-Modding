@@ -233,7 +233,7 @@ class Store:
 	def save(self, prune: bool = True) -> None:
 		"""Write the store when something changed. `prune` drops readings this run never asked for (their
 		files are gone); a run that looked at a few files only keeps them."""
-		if not self.enabled or not self.used or not (self.changed or prune and len(self.used) != len(self.rows)):
+		if not self.enabled or not (self.changed or prune and self.used and len(self.used) != len(self.rows)):
 			return
 		rows = {key: row for key, row in self.rows.items() if key in self.used} if prune else self.rows
 		temporary = self.path.with_suffix(f".{os.getpid()}.tmp")
