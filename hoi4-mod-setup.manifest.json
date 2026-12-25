@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "14d0351159cead02bcb41a69a150e658068683c9",
+  "generated_for_revision": "eedf34389a6f785bc64b254be746d33fad7ce2c2",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -16079,8 +16079,8 @@
         },
         {
           "path": ".tools/3d_pipeline/bootstrap_3d_workflow.py",
-          "sha256": "685b0ec54a9dd1371cf6a8d1ab54d2319bbf82607e2f997f49324944ab6f20ed",
-          "size": 111239
+          "sha256": "824da998381331470f97e3966f078b55487b14de2c7a04513194cb7820b7246b",
+          "size": 111459
         },
         {
           "path": ".tools/3d_pipeline/build_io_pdx_py313_compat.py",
@@ -17479,8 +17479,8 @@
         },
         {
           "path": ".tools/3d_pipeline/tests/test_blender_tools.py",
-          "sha256": "67dc66dc64e414202d80ee191992ea34bf1a272a2b79ad6597b2cbb86c181c69",
-          "size": 10907
+          "sha256": "804c66fdc3e64012c9a73e97f850fcbffe961ad4422c3e4ef63e0df0ca34c579",
+          "size": 10908
         },
         {
           "path": ".tools/3d_pipeline/tests/test_bounded_recovery_primitives.py",
