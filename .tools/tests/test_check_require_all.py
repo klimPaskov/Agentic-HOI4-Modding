@@ -43,7 +43,7 @@ class RequireAll(unittest.TestCase):
 		code, _output = self.run_main(env={"HOI4_KIT_REQUIRE_ALL_CHECKS": "1"})
 		self.assertEqual(code, 2)
 
-	@unittest.skipUnless((TOOLS.parent / ".github").is_dir(), "an installed mod without the kit's docs")
+	@unittest.skipUnless((TOOLS.parent / ".github").is_dir(), "an installed mod without the kit's workflows")
 	def test_the_validate_workflow_requires_every_check(self):
 		workflow = (TOOLS.parent / ".github" / "workflows" / "validate-hoi4-mod-setup-manifests.yml").read_text(encoding="utf-8")
 		self.assertIn("check.py full --require-all --only", workflow)

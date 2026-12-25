@@ -325,7 +325,6 @@ class ProvenTypesHaveOneSource(unittest.TestCase):
         for name in P.names():
             self.assertIn(f"| `{name}` |", table)
 
-    @unittest.skipUnless((PIPELINE_ROOT.parents[1] / "docs" / "3d-units.md").is_file(), "an installed mod without the kit's docs")
     def test_no_other_guide_lists_the_proven_types(self) -> None:
         skill = PIPELINE_ROOT.parents[1] / ".claude" / "skills" / "hoi4-3d-model-pipeline" / "SKILL.md"
         quick = self.DOCS / "3d-quick-start.md"
