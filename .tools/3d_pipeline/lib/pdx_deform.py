@@ -440,11 +440,21 @@ def _quaternion_matrices(q: np.ndarray) -> np.ndarray:
     )
 
 
-def _bind_locals(mesh: SkinnedMesh) -> np.ndarray:
-    world = np.linalg.inv(mesh.inverse_bind)
-    local = np.empty_like(world)
+def _bind_locals(mesh: SkinnedMesh, channels=()) -> np.ndarray:
+    """Only undriven bones need a local transform reconstructed from the inverse binds."""
+    singular = np.flatnonzero(np.linalg.det(mesh.inverse_bind) == 0)
+    if len(singular):
+        used = set(mesh.joints[mesh.weights > 0])
+        for index in singular:
+            # Some game files have empty leaf markers. Their frames come entirely
+            # from the clip, and nothing in the skin depends on their inverse bind.
+            if index in used or index in mesh.parents or mesh.bones[index] not in channels:
+                raise ValueError(f"{mesh.bones[index]} has a singular inverse bind. Check the rig before export.")
+    local = np.zeros_like(mesh.inverse_bind)
     for index, parent in enumerate(mesh.parents):
-        local[index] = world[index] if parent < 0 else np.linalg.inv(world[parent]) @ world[index]
+        if mesh.bones[index] not in channels:
+            world = np.linalg.inv(mesh.inverse_bind[index])
+            local[index] = world if parent < 0 else mesh.inverse_bind[parent] @ world
     return local
 
 
@@ -453,7 +463,7 @@ def skinning_matrices(mesh: SkinnedMesh, anim: Animation) -> np.ndarray:
 
     frames = max(anim.frames, 1)
     count = len(mesh.bones)
-    local = np.tile(_bind_locals(mesh), (frames, 1, 1, 1))
+    local = np.tile(_bind_locals(mesh, anim.channels), (frames, 1, 1, 1))
     for index, name in enumerate(mesh.bones):
         channel = anim.channels.get(name)
         if channel is None:

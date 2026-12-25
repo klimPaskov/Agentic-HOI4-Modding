@@ -15,6 +15,8 @@ from struct import error as StructError
 from struct import unpack_from
 from typing import Dict, Iterator, List, Optional, Union
 
+from . import hoi4_tools
+
 Value = Union[List[int], List[float], List[str]]
 
 
@@ -53,6 +55,8 @@ def _read_value(data: bytes, position: int) -> tuple[Value, int]:
         for _ in range(count):
             length = unpack_from("<i", data, position)[0]
             position += 4
+            if not 0 <= length <= len(data) - position:
+                raise PdxFormatError(f"invalid string length {length} at byte {position - 4}")
             values.append(data[position : position + length].decode("latin-1").rstrip("\0"))
             position += length
         return values, position
@@ -64,6 +68,11 @@ def parse(data: bytes) -> PdxNode:
 
     if data[:4] != b"@@b@":
         raise PdxFormatError("not a Paradox binary file (header is not @@b@)")
+    if backend := hoi4_tools.worker():
+        try:
+            return backend.parse(data)
+        except (ValueError, IndexError, StructError) as exc:
+            raise PdxFormatError(str(exc)) from exc
     root = PdxNode("File", 0)
     stack = [root]
     position = 4

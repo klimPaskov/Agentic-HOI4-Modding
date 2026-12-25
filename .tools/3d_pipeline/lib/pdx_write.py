@@ -13,6 +13,7 @@ import struct
 from pathlib import Path
 from typing import Dict, Optional
 
+from . import hoi4_tools
 from .pdx_binary import PdxNode
 
 # A property name is written without a terminating NUL (io_pdx_mesh and vanilla files both: a read and a write give the same bytes)
@@ -55,6 +56,8 @@ def _node(node: PdxNode, kinds: Dict[str, str]) -> bytes:
 def dump(root: PdxNode, kinds: Optional[Dict[str, str]] = None) -> bytes:
     """The bytes of a tree whose root is `pdx_binary.parse`'s synthetic `File` node."""
 
+    if backend := hoi4_tools.worker():
+        return backend.dump(root, kinds)
     return b"@@b@" + _node(root, kinds or {})
 
 
