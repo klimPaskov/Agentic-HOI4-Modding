@@ -491,13 +491,18 @@ def run_checks(checks: Sequence[Check], paths: Optional[List[str]], quick: bool)
 				whole[check.name] = found
 			return (within(REPO_ROOT, found, paths) if unfiltered else found), None
 
+		def run_all(group: Sequence[Check]) -> Dict[str, Tuple[List[Finding], Optional[str]]]:
+			with ThreadPoolExecutor(max_workers=min(2 if quick else len(group), len(group)) or 1) as pool:
+				return dict(zip((check.name for check in group), pool.map(run_check, group)))
+
 		try:
-			with ThreadPoolExecutor(max_workers=min(2, len(checks)) if quick else len(checks)) as pool:
-				outcomes = list(pool.map(run_check, checks))
+			done = run_all([check for check in checks if check.name in REUSABLE_CHECKS])
 		finally:
 			SNAPSHOT.clear()
 		results.save(prune=False)
-	return outcomes, whole
+	# Outside the lock: the tests and the other checks that are never reused would only make the next caller wait.
+	done.update(run_all([check for check in checks if check.name not in REUSABLE_CHECKS]))
+	return [done[check.name] for check in checks], whole
 
 
 def add_referring(checks: Sequence[Check], outcomes: List[Tuple[List[Finding], Optional[str]]],
