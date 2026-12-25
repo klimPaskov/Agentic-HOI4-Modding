@@ -21,6 +21,7 @@
     {"id": "t18", "set": "tune", "prompt": "Fix the typo in the title of event varn.12.", "accept": ["hoi4-localisation", "hoi4-events"], "reject": ["hoi4-new-mod", "hoi4-improvement-loop", "hoi4-investigate"]},
     {"id": "t19", "set": "tune", "prompt": "Find a public-domain quote from a 1930s politician for the Varn super-event.", "accept": ["hoi4-text-audio-research", "hoi4-super-events"], "reject": []},
     {"id": "t20", "set": "tune", "prompt": "The focus tree works but feels thin. What could make it more interesting?", "accept": ["hoi4-improvement-loop", "hoi4-focus-trees"], "reject": ["hoi4-new-mod"]},
+    {"id": "t21", "set": "tune", "prompt": "With the script extender, let a Varn decision close the mountain pass between two provinces while the war runs.", "accept": ["hoi4-script-extender", "hoi4-decisions-missions"], "reject": ["hoi4-new-mod"]},
     {"id": "h01", "set": "holdout", "prompt": "Write a country event chain about a general strike in Varn, three events with options.", "accept": ["hoi4-events"], "reject": ["hoi4-new-mod"]},
     {"id": "h02", "set": "holdout", "prompt": "Add a branch of six focuses about naval expansion to the Varn tree.", "accept": ["hoi4-focus-trees"], "reject": ["hoi4-new-mod"]},
     {"id": "h03", "set": "holdout", "prompt": "Make a timed mission that Varn must finish within 90 days or lose stability.", "accept": ["hoi4-decisions-missions"], "reject": ["hoi4-new-mod"]},
@@ -40,6 +41,7 @@
     {"id": "h17", "set": "holdout", "prompt": "Run a check every week that removes the war tax idea once Varn is at peace.", "accept": ["hoi4-on-actions", "hoi4-ideas-modifiers"], "reject": ["hoi4-new-mod"]},
     {"id": "h18", "set": "holdout", "prompt": "Make the third option of event varn.7 say 'We refuse' instead of 'No'.", "accept": ["hoi4-localisation", "hoi4-events"], "reject": ["hoi4-new-mod", "hoi4-improvement-loop", "hoi4-investigate"]},
     {"id": "h19", "set": "holdout", "prompt": "Find a public-domain march to play when Varn joins the war.", "accept": ["hoi4-text-audio-research", "hoi4-super-events"], "reject": []},
-    {"id": "h20", "set": "holdout", "prompt": "Plan the full feature set for Varn before we build anything: focus tree, decisions, AI and achievements.", "accept": ["hoi4-feature-planning", "hoi4-new-mod"], "reject": []}
+    {"id": "h20", "set": "holdout", "prompt": "Plan the full feature set for Varn before we build anything: focus tree, decisions, AI and achievements.", "accept": ["hoi4-feature-planning", "hoi4-new-mod"], "reject": []},
+    {"id": "h21", "set": "holdout", "prompt": "Our mod uses hse_on_ship_sunk. When does it fire, and what happens for players who do not have the extender?", "accept": ["hoi4-script-extender"], "reject": ["hoi4-new-mod"]}
   ]
 }

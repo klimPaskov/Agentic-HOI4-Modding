@@ -1,0 +1,4 @@
+interface:
+  display_name: "HOI4 Script Extender"
+  short_description: "Use the script extender in a mod, with a fallback"
+  default_prompt: "Use $hoi4-script-extender to add an ability of the HOI4 Script Extender to this mod, with a fallback for players without it."

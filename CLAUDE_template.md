@@ -13,7 +13,7 @@ Read the file a section names before the work it governs.
 
 Setup fills these values and removes this section.
 
-Install this template as `CLAUDE.md`. `CLAUDE.md` is canonical and `AGENTS.md` is generated from it.
+Install this template as `CLAUDE.md`.
 
 Replace these everywhere outside examples:
 
@@ -46,6 +46,9 @@ Repo skills are required implementation guidance. Open the matching one before t
 - Assets: `hoi4-imagegen` (any 2D asset), `hoi4-feature-assets`, `hoi4-frame-animation`, `hoi4-3d-model-pipeline`, `hoi4-text-audio-research`, `xlsx`.
 - `hoi4-debug-playtest`: only when the user names it or authorizes autonomous desktop playtesting.
 - What each skill covers: `skill-routing.md`.
+<!-- HOI4_MOD_SETUP:COMPONENT:workflow.script_extender:START -->
+- `hoi4-script-extender`: any `hse_` name or wish beyond normal script. Keep a fallback unless the user made the extender required.
+<!-- HOI4_MOD_SETUP:COMPONENT:workflow.script_extender:END -->
 
 <!-- HOI4_MOD_SETUP:COMPONENT:workflow.live_testing:START -->
 ### Live testing (optional)
@@ -80,9 +83,8 @@ The `hoi4_agent_tools` server does lookups, script validation and analysis of fo
 <!-- HOI4_MOD_SETUP:COMPONENT:workflow.live_tools:START -->
 ### HOI4 Live Tools (optional)
 
-- HOI4 Live Tools (`hoi4-live`) is experimental, slower and not thoroughly tested. It runs on Windows and macOS.
-- HOI4 Agentic Setup installs the runtime per user with `--register none` and writes project registrations for selected clients. Manual bootstrap defaults to user-client registration.
-- Follow `hoi4-live-playtest` and its provider reference. Acquire any advertised lock for multi-step actions and release it when finished.
+- HOI4 Live Tools (`hoi4-live`) is experimental, slower and not thoroughly tested.
+- Follow `hoi4-live-playtest` and its provider reference (also for installation). Acquire any advertised lock for multi-step actions and release it when finished.
 <!-- HOI4_MOD_SETUP:COMPONENT:workflow.live_tools:END -->
 
 ### Agent runtimes
@@ -115,7 +117,7 @@ The `hoi4_agent_tools` server does lookups, script validation and analysis of fo
 
 ## 1. Coding Style
 
-Clausewitz script is picky. Follow these rules strictly. Markdown prose keeps each sentence on one physical line.
+Follow these rules strictly. Markdown prose keeps each sentence on one physical line.
 
 1. Indent script blocks with tabs. Use lowercase keys and snake_case for variables and script names.
 2. Never use `<=` or `>=`. Use `check_variable` with `compare = greater_than_or_equals` or `less_than_or_equals` only when needed. `<` and `>` are fine.
@@ -133,7 +135,7 @@ Clausewitz script is picky. Follow these rules strictly. Markdown prose keeps ea
     - `scope_exists` is always true on a variable scope.
     - Loops stop after 1,000 iterations.
 
-Full text, with the vanilla documents, constants and event targets: `coding-style.md`.
+Full text: `coding-style.md`.
 
 ## 2. Localisation and UI
 
@@ -174,8 +176,6 @@ Always:
 All 22 items: `mechanic-checklist.md`.
 
 ## 4a. Deterministic Tools and Checks
-
-Mechanical questions get mechanical answers.
 
 - Run `python -B .tools/check.py quick` on the files you changed before review, and `python -B .tools/check.py full` at the end of a large task. `.tools/README.md` lists every tool.
 - Tools never replace design, writing or review. A passing check proves only what it checks.
