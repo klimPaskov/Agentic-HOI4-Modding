@@ -24,7 +24,7 @@ RunPod costs the user money, so:
 
 ## Invented characters
 
-An invented person needs no photo: an item with `"mode": "text_to_image"`, a `prompt` and a `seed`. This is the fast way to a whole cast in one style, about half a minute for each portrait after a start of one to nine minutes.
+An invented person needs no photo: an item with `"mode": "text_to_image"`, a `prompt` and a `seed`. This is the fast way to a whole cast in one style, about half a minute for each portrait. The start before that mostly takes one to four minutes, the slowest one measured took nine.
 
 - Begin every prompt with `hoi4_portrait style,`, then age, face, hair, clothes and what the person wears that belongs to this country and to nobody else. One sentence each, all with the same words for the country's dress, so that the cast belongs together and no two look alike.
 - In a live build write the list as soon as the leaders and advisors have names, give the run to `hoi4-portrait-creator` in the background with the agreed amount in its brief, and go on with the mod. Pictures of the game stand in until the portraits are there. Do not make the same portraits with the image generator beside it.
