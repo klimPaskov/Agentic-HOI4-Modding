@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "eedf34389a6f785bc64b254be746d33fad7ce2c2",
+  "generated_for_revision": "b93b8963333594435d2c212063093a0157fff3f4",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -14017,8 +14017,8 @@
       "expected_files": [
         {
           "path": "README.md",
-          "sha256": "a000b881e97138629d98d546230a61b00009f9202968a6a207a5664a971dc61a",
-          "size": 9066
+          "sha256": "957fb38d2608d811d81f4181ebde56d67dfdbae7f92299465208970bf953c47a",
+          "size": 9606
         }
       ]
     },
