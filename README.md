@@ -98,12 +98,14 @@ In the game: the War-Brood of the Chaos Redux mod, made with the kit's 3D workfl
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <h3><a href="https://github.com/hoopsmc/hoi4-script-extender">HOI4 Script Extender</a></h3>
+    <td>
+      <b><a href="https://github.com/hoopsmc/hoi4-script-extender">HOI4 Script Extender</a></b><br>
       Lets mods react to battles, close borders and change the ground with ordinary script. Windows, open beta 1.20.3.
     </td>
-    <td width="50%" valign="top">
-      <h3><a href="https://github.com/hoopsmc/hoi4-blender-tools">HOI4 Blender Tools</a></h3>
+  </tr>
+  <tr>
+    <td>
+      <b><a href="https://github.com/hoopsmc/hoi4-blender-tools">HOI4 Blender Tools</a></b><br>
       Open, edit, check and export the game's models and animations in Blender.
     </td>
   </tr>
