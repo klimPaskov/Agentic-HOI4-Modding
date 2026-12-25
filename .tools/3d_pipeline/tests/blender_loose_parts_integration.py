@@ -24,7 +24,7 @@ import manual_creature_rig
 BODY_VERTICES = 8
 
 
-def make_unit(path: Path) -> None:
+def make_unit(path: Path, second_prop: bool = False) -> None:
     """A 2 m box body and a small box prop standing between its feet, weighted to both feet."""
 
     blender_worker.clear_scene()
@@ -42,6 +42,8 @@ def make_unit(path: Path) -> None:
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0, 0, 1.0)) @ Matrix.Diagonal((0.6, 0.3, 2.0, 1.0)))
     bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0, -0.2, 0.25)) @ Matrix.Diagonal((0.08, 0.08, 0.5, 1.0)))
+    if second_prop:
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0, -.22, 1.3)) @ Matrix.Diagonal((.1, .1, .2, 1.0)))
     mesh = bpy.data.meshes.new("test_unit")
     bm.to_mesh(mesh)
     bm.free()
@@ -67,6 +69,21 @@ def run(job: Path, checkpoint: str, rules: list) -> dict:
         {"job_root": str(job), "payload": {"blend_rel": "unit.blend", "checkpoint_rel": checkpoint, "rules": rules}},
         vars(blender_worker),
     )
+
+
+def check_drop_with_weights(job, between_feet):
+    """Deleting one prop must preserve a new binding on another in the same mesh."""
+    make_unit(job / "unit.blend", second_prop=True)
+    rules = [{"action": "drop", "box": between_feet},
+             {"action": "follow", "box": {"z": [.55, .75]}}]
+    run(job, "mixed.blend", rules)
+    bpy.ops.wm.open_mainfile(filepath=str(job / "mixed.blend"))
+    unit = bpy.data.objects["test_unit"]
+    kept = [v for v in unit.data.vertices if v.co.y < -.16]
+    expect(len(kept) == 8 and min(v.co.z for v in kept) > 1., "only the upper prop should remain")
+    for vertex in kept:
+        weights = {unit.vertex_groups[g.group].name: g.weight for g in vertex.groups if g.weight > 0}
+        expect(weights == {"Hips": 1.0}, f"dropping the lower prop reset a following prop: {weights}")
 
 
 def main() -> None:
@@ -104,6 +121,7 @@ def main() -> None:
             expect("matched no part" in str(error), str(error))
         else:
             raise AssertionError("a rule that matches nothing must fail")
+        check_drop_with_weights(job, between_feet)
     print("loose parts integration: pass")
 
 

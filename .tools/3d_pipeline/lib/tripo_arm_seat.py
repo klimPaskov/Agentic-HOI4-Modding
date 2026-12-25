@@ -82,11 +82,12 @@ def _view(doc: dict, index: int) -> Tuple[int, int, np.dtype, int, int]:
 
 
 def get(doc: dict, blob: bytearray, index: int) -> np.ndarray:
+    """Read packed or interleaved rows in one pass, independent of the source buffer."""
     start, stride, dtype, width, count = _view(doc, index)
-    out = np.empty((count, width), dtype)
-    for row in range(count):
-        out[row] = np.frombuffer(blob, dtype, count=width, offset=start + row * stride)
-    return out
+    if not count:
+        return np.empty((0, width), dtype)
+    return np.ndarray((count, width), dtype=dtype, buffer=blob, offset=start,
+                      strides=(stride, dtype.itemsize)).copy()
 
 
 def put(doc: dict, blob: bytearray, index: int, values: np.ndarray) -> None:

@@ -68,6 +68,35 @@ def _inside(bounds: Dict[str, List[float]], box: Dict[str, List[float]]) -> bool
     )
 
 
+def _follow(obj, bm, body, part, body_tree):
+    """Reuse the nearest-vertex search across pieces of one object."""
+    if body_tree is None:
+        body_tree = kdtree.KDTree(len(body))
+        for index in body:
+            body_tree.insert(bm.verts[index].co, index)
+        body_tree.balance()
+    names = {group.index: group for group in obj.vertex_groups}
+    for index in part:
+        _, nearest, _ = body_tree.find(bm.verts[index].co)
+        source = {item.group: item.weight for item in obj.data.vertices[nearest].groups if item.weight > 0}
+        for group in obj.vertex_groups:
+            group.remove([index])
+        for group_index, weight in source.items():
+            names[group_index].add([index], weight, "REPLACE")
+    return body_tree
+
+
+def _drop(obj, bm, drop):
+    # The weights for follow and bind were edited on the original mesh.
+    # Reload them before removing vertices, or to_mesh restores stale groups.
+    bm.clear()
+    bm.from_mesh(obj.data)
+    bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.verts[index] for index in drop], context="VERTS")
+    bm.to_mesh(obj.data)
+    obj.data.update()
+
+
 def edit_loose_parts(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
     job = Path(req["job_root"]).resolve()
     payload = req["payload"]
@@ -107,19 +136,7 @@ def edit_loose_parts(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
             if rule["action"] == "drop":
                 drop.extend(part)
             elif rule["action"] == "follow":
-                if body_tree is None:
-                    body_tree = kdtree.KDTree(len(parts[0]))
-                    for index in parts[0]:
-                        body_tree.insert(bm.verts[index].co, index)
-                    body_tree.balance()
-                names = {group.index: group for group in obj.vertex_groups}
-                for index in part:
-                    _, nearest, _ = body_tree.find(bm.verts[index].co)
-                    source = {item.group: item.weight for item in obj.data.vertices[nearest].groups if item.weight > 0}
-                    for group in obj.vertex_groups:
-                        group.remove([index])
-                    for group_index, weight in source.items():
-                        names[group_index].add([index], weight, "REPLACE")
+                body_tree = _follow(obj, bm, parts[0], part, body_tree)
             else:
                 group = obj.vertex_groups.get(rule["bone"]) or obj.vertex_groups.new(name=rule["bone"])
                 for other in obj.vertex_groups:
@@ -127,9 +144,7 @@ def edit_loose_parts(req: Dict[str, Any], h: Dict[str, Any]) -> Dict[str, Any]:
                         other.remove(part)
                 group.add(part, 1.0, "REPLACE")
         if drop:
-            bmesh.ops.delete(bm, geom=[bm.verts[index] for index in drop], context="VERTS")
-            bm.to_mesh(obj.data)
-            obj.data.update()
+            _drop(obj, bm, drop)
         bm.free()
     if len(edited) > MAX_EDITED_PARTS:
         raise RuntimeError(f"Loose part edits matched {len(edited)} parts; at most {MAX_EDITED_PARTS}. Narrow the boxes.")

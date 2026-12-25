@@ -221,6 +221,33 @@ def points_inside_mesh(points: np.ndarray, triangles: np.ndarray, directions: Op
     return InsideTest(triangles, directions, grid)(points)
 
 
+def points_inside_skin(points: np.ndarray, vertices: np.ndarray, triangles: np.ndarray) -> np.ndarray:
+    """Same five rays as points_inside_mesh, rejecting faces outside the rays' projected bounds.
+
+    The hands, stock and barrel cover only a small fraction of a frame. A triangle
+    can be rejected only when all three corners lie beyond the same clipping plane.
+    """
+    votes = np.zeros(len(points), dtype=int)
+    if not len(points):
+        return votes.astype(bool)
+    majority = len(RAY_DIRECTIONS) // 2 + 1
+    for i, ray in enumerate(RAY_DIRECTIONS):
+        direction = ray / np.linalg.norm(ray)
+        axes = np.stack([*_basis(direction), direction], axis=1)
+        p, v = points @ axes, vertices @ axes
+        low, high = p.min(axis=0) - 1e-8, p.max(axis=0) + 1e-8
+        codes = ((v[:, 0] < low[0]).astype(np.uint8) | ((v[:, 0] > high[0]) << 1)
+                 | ((v[:, 1] < low[1]) << 2) | ((v[:, 1] > high[1]) << 3) | ((v[:, 2] < low[2]) << 4))
+        a, b, c = triangles.T
+        hits = triangles[(codes[a] & codes[b] & codes[c]) == 0]
+        if len(hits):
+            votes += _inside_along(points, vertices[hits], direction, 32)
+        remaining = len(RAY_DIRECTIONS) - i - 1
+        if not ((votes < majority) & (votes + remaining >= majority)).any():
+            break
+    return votes >= majority
+
+
 def grip_zone_mask(points: np.ndarray, hand: np.ndarray, radius: float) -> np.ndarray:
     """True for points within `radius` of the hand joint: the fist encloses them by design."""
 

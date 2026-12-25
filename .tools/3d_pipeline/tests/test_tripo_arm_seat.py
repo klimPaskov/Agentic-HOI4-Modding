@@ -15,6 +15,17 @@ sys.path.insert(0, str(PIPELINE))
 from lib import tripo_arm_seat as S
 
 
+class Accessor(unittest.TestCase):
+    def test_strided_positions_skip_padding_and_do_not_change_the_source(self):
+        layout = {"bufferViews": [{"byteOffset": 4, "byteStride": 16}],
+                  "accessors": [{"bufferView": 0, "componentType": 5126, "type": "VEC3", "count": 2}]}
+        data = bytearray(np.array([99, 1, 2, 3, 99, 4, 5, 6], dtype=np.float32).tobytes())
+        positions = S.get(layout, data, 0)
+        np.testing.assert_array_equal(positions, [[1, 2, 3], [4, 5, 6]])
+        positions[:] = 0
+        self.assertEqual(S.get(layout, data, 0)[1, 2], 6)
+
+
 def strip(points: np.ndarray, start: int) -> list:
     """Triangles joining consecutive pairs of a two-row strip of points (row-major: point 2i and 2i+1 are a pair)."""
 

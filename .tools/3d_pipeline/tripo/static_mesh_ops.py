@@ -181,6 +181,21 @@ def _gear_test(points, triangles, wheel_rule):
     return moving
 
 
+def _hull_volume(verts):
+    """Measure a loose piece's convex hull without modifying its live faces."""
+    scratch = bmesh.new()
+    try:
+        copies = [scratch.verts.new(v.co) for v in verts]
+        hull = bmesh.ops.convex_hull(scratch, input=copies)
+        for f in [g for g in hull["geom_interior"] if isinstance(g, bmesh.types.BMFace)]:
+            scratch.faces.remove(f)
+        if not len(scratch.faces):
+            return None
+        return abs(scratch.calc_volume(signed=False)) if hasattr(scratch, "calc_volume") else 0.
+    finally:
+        scratch.free()
+
+
 def hull_crumpled_pieces(bm, wheel_rule=None):
     """Small separate pieces whose surface is crumpled (their volume is not within `HULL_PIECE_CONVEX` of their convex
     hull's, or they are not closed) become their convex hull, in the colour they had. A Smart Mesh tank's small fittings
@@ -204,16 +219,9 @@ def hull_crumpled_pieces(bm, wheel_rule=None):
             continue  # an open sheet is not a crumpled solid
         verts = list({v for f in group for v in f.verts})
         moving = is_moving(verts)
-        scratch = bmesh.new()
-        copies = {v: scratch.verts.new(v.co) for v in verts}
-        hull = bmesh.ops.convex_hull(scratch, input=list(copies.values()))
-        for f in [g for g in hull["geom_interior"] if isinstance(g, bmesh.types.BMFace)]:
-            scratch.faces.remove(f)
-        hull_faces = [f for f in scratch.faces]
-        if not hull_faces:
-            scratch.free()
+        hull_volume = _hull_volume(verts)
+        if hull_volume is None:
             continue
-        hull_volume = abs(scratch.calc_volume(signed=False)) if hasattr(scratch, "calc_volume") else 0.0
         hv = np.array([v.co[:] for v in verts])
         mid = hv.mean(axis=0)
         axes = np.linalg.svd(hv - mid, full_matrices=False)[2]
@@ -221,7 +229,6 @@ def hull_crumpled_pieces(bm, wheel_rule=None):
         extent = spans.max(axis=0) - spans.min(axis=0)
         obb_volume = float(np.prod(extent))
         centre_at = [round(float(x), 3) for x in mid]
-        scratch.free()
         own_volume = abs(sum(f.calc_area() * (f.calc_center_median().dot(f.normal)) for f in group)) / 3.0
         ratio = own_volume / hull_volume if hull_volume > 1e-12 else 1.0
         low, high = HULL_PIECE_CONVEX

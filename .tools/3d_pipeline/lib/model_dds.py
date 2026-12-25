@@ -163,7 +163,10 @@ def mip_chain(image: Image.Image) -> List[np.ndarray]:
     levels = [np.asarray(image.convert("RGBA"), dtype=np.uint8)]
     current = image.convert("RGBA")
     while current.width > 1 or current.height > 1:
-        current = current.resize((max(1, current.width // 2), max(1, current.height // 2)), Image.Resampling.BOX)
+        # Alpha stores an independent value (gloss or a normal component).
+        # Pillow premultiplies RGBA on resize, erasing e.g. green when alpha is zero.
+        size = (max(1, current.width // 2), max(1, current.height // 2))
+        current = Image.merge("RGBA", [band.resize(size, Image.Resampling.BOX) for band in current.split()])
         levels.append(np.asarray(current, dtype=np.uint8))
     return levels
 
