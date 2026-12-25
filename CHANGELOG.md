@@ -2,7 +2,9 @@
 
 ## Unreleased
 
+- Portraits of invented characters can be made on RunPod when the user asks for it, a whole cast in one run that the agent starts, pays from the agreed amount and ends by itself. The guides sent every invented character to the image generator before, and one of them still said that the user operates RunPod.
 - Pin HOI4 Agent Tools 4.24.1 (was 4.24.0), measured on Windows, Linux and macOS by the pin workflow. The 47-tool contract is unchanged.
+- New load rule `LOAD-CONSTANT-BASE`: `base = constant:` in `ai_will_do` and `common/mtth/`. The game reads it as a random number and logs nothing, so the AI took decisions that were meant to be off.
 - New load rule `LOAD-CONSTANT-KEY`: an `@CONSTANT` as the weight of a `random_list` row, which the game cannot read, so the whole list does nothing.
 - Two new load rules, found by starting an agent-built country in the game: `LOAD-OOB-IN-IF` (`oob` inside an `if` of a history file, so the country has no army) and `LOAD-NAME-LIST` (an `unordered` list of division names, which the game cannot read).
 - The swap test asks for one repair of a picture. After that the user decides and their answer counts (`- leader: accepted "<their words>"`). Before, a strict judge could send a flag and a portrait through three rounds while the user waited.

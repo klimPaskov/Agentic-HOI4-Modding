@@ -88,6 +88,16 @@ class StartRulesTest(unittest.TestCase):
 		self.write("common/units/names_divisions/k.txt", 'KSM_INF = {\n\tname = "Levy"\n\tunordered = { "Bresal\'s Men" }\n\tordered = { 1 = { "%dst Levy" } }\n}\n')
 		self.assertEqual(self.found(), [("LOAD-NAME-LIST", 3)])
 
+	def test_a_constant_the_game_reads_as_a_random_number(self) -> None:
+		self.write("common/decisions/k.txt", "ksm = {\n\tksm_a = {\n\t\tai_will_do = {\n\t\t\tbase = constant:ksm.never\n\t\t}\n\t}\n}\n")
+		self.write("common/mtth/k.txt", "ksm_mtth = {\n\tbase = constant:ksm.days\n}\n")
+		self.assertEqual(sorted(self.found()), [("LOAD-CONSTANT-BASE", 2), ("LOAD-CONSTANT-BASE", 4)])
+		self.write("common/decisions/k.txt", "@NEVER = 0\nksm = {\n\tksm_a = {\n\t\tai_will_do = {\n\t\t\tbase = @NEVER\n"
+			"\t\t\tmodifier = { add = constant:ksm.much factor = constant:ksm.half }\n\t\t}\n\t}\n}\n")
+		self.write("common/mtth/k.txt", "ksm_mtth = {\n\tbase = 30\n\tmodifier = { factor = constant:ksm.half }\n}\n")
+		self.write("events/k.txt", "country_event = {\n\toption = {\n\t\tai_chance = { base = constant:ksm.much }\n\t}\n}\n")
+		self.assertEqual(self.found(), [], "all of these the game reads correctly")
+
 	def test_a_constant_in_a_field_that_takes_numbers_only(self) -> None:
 		self.write("common/decisions/a.txt", "a = {\n\tb = {\n\t\ttimeout_effect = { 9 = { damage_building = {\n\t\t\ttype = infrastructure\n"
 			"\t\t\tdamage = constant:ksm.harm\n\t\t} } }\n\t\tcomplete_effect = { army_experience = constant:ksm.xp }\n\t}\n}\n")

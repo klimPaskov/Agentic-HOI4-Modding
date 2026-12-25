@@ -38,6 +38,13 @@ class Scoring(unittest.TestCase):
 		self.assertEqual(evaluation.skills_called(evaluation.parse_stream(text)), ["hoi4-events"])
 
 
+	def test_an_error_of_the_client_is_no_answer_of_a_model(self) -> None:
+		refused = {"type": "assistant", "message": {"model": "<synthetic>", "content": [{"type": "text", "text": "Sign in"}]}}
+		answer = {"type": "assistant", "message": {"model": "haiku", "content": []}}
+		self.assertFalse(evaluation.reached_model([{"type": "system"}, refused, {"type": "result"}]))
+		self.assertTrue(evaluation.reached_model([refused, answer]))
+
+
 class TriggerSet(unittest.TestCase):
 	def test_every_named_skill_exists_and_the_halves_are_even(self) -> None:
 		cases = json.loads((evaluation.ROOT / "scripts" / "skill_triggers.json").read_text(encoding="utf-8"))["prompts"]

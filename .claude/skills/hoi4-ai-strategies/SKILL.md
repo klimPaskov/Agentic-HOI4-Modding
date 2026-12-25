@@ -90,7 +90,7 @@ Repository verification without launching the game:
 These follow the project rules in `CLAUDE.md`, which remain the authority.
 
 - Tabs for indentation, lowercase snake_case, no `<=` or `>=` (use `check_variable` with `compare = ...` where a comparison is needed and the short `<` and `>` elsewhere).
-- No magic numbers: put shared tuning values in `common/script_constants/` and read them with `constant:category.key` where the field supports it. Several AI strategy fields may not parse `constant:`; then use an `@` file constant or compute a variable first. Verify per field.
+- No magic numbers: put shared tuning values in `common/script_constants/` and read them with `constant:category.key` where the field supports it. `base = constant:` in `ai_will_do` and `common/mtth/` becomes a random number without an error, so write the number or an `@` file constant there. Several AI strategy fields may not parse `constant:` either; then use an `@` file constant or compute a variable first. Verify per field.
 - Reuse the project's dynamic scripted effects library (`common/scripted_effects/<prefix>_dynamic_effects.txt`, named in `CLAUDE.md`); document any new dynamic effect in its documentation file as `CLAUDE.md` requires in the same change.
 - Use `hoi4-mtth` for MTTH variables and to keep `ai_will_do` readable.
 - `on_daily`, `on_weekly`, and `on_monthly` iterate over every country; do not add them to implement AI behaviour without explicit permission. Gate behaviour in `common/ai_strategy` `enable` blocks instead, which the engine already evaluates.
