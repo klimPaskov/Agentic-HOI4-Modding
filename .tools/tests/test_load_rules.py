@@ -137,6 +137,16 @@ class LoadRulesTest(unittest.TestCase):
 		rules.fix_timed_flags(self.root)
 		self.assertIn("{ idea = wax days = var:wax_days }", (self.root / "events/x.txt").read_text(encoding="utf-8"))
 
+	def test_the_super_event_component_loads_as_installed(self):
+		# the audit skips `hoi4ms_` names, so the component is checked the way an install leaves it: under the mod's prefix
+		kit = TOOLS.parent
+		sources = [path for folder in ("common", "events") for path in (kit / folder).rglob("hoi4ms_*.txt")]
+		self.assertTrue(sources, "the super-event component is missing")
+		for source in sources:
+			text = source.read_text(encoding="utf-8-sig").replace("[MOD_PREFIX]", "demo")
+			self.write(source.relative_to(kit).as_posix().replace("hoi4ms_", "demo_"), text)
+		self.assertEqual(self.found(), [])
+
 
 if __name__ == "__main__":
 	unittest.main()
