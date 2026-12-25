@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "e76e6e67c6e69b67be46ef6ba8f8fc7e3cbd9555",
+  "generated_for_revision": "cf28eb48aa3bc00ef9ac4904b57554ae0c48c9b3",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -13605,8 +13605,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "fec3fe4fb544aef8e788bb5e84e3e6a37571d36cbcd5923dde21ba661290518b",
-          "size": 20600
+          "sha256": "ad7dd0bc631b0addef900b5daca2d02541ae9069f9b7c3b8e9735d066921f55e",
+          "size": 20618
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -13917,7 +13917,7 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_live_tools.py",
-          "sha256": "75dc3baf1c34842c14f6c44c4bccce4c305b8015c2b8309ce87061cc7ef92b43",
+          "sha256": "1cf4776f56d6e5d3b57e7f2017c7238e482579925bb4e37d200445a19e2b9fd1",
           "size": 11486
         }
       ]
@@ -18690,10 +18690,10 @@
               "--register",
               "none"
             ],
-            "release_version": "1.5.1",
-            "release_url": "https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.1/hoi4-live-tools-1.5.1.zip",
-            "release_sha256": "5a30333678d9394ca2e12b620ebf23ea917185eeb7c1b1f67165ca89ebd59efc",
-            "release_size": 8929614,
+            "release_version": "1.5.2",
+            "release_url": "https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.2/hoi4-live-tools-1.5.2.zip",
+            "release_sha256": "16714e48fd539aef652d691b1ae9736ae7bb57d7386b926934b2ec160fb56444",
+            "release_size": 9025279,
             "network_access": "Required to download the pinned HOI4 Live Tools release archive from https://github.com (checked against the pinned SHA-256 and size) and its Python dependencies (numpy, Pillow, opencv-python-headless) from https://pypi.org.",
             "expected_writes": [
               "%LOCALAPPDATA%/hoi4-live-tools/**"
@@ -18729,8 +18729,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "fec3fe4fb544aef8e788bb5e84e3e6a37571d36cbcd5923dde21ba661290518b",
-          "size": 20600
+          "sha256": "ad7dd0bc631b0addef900b5daca2d02541ae9069f9b7c3b8e9735d066921f55e",
+          "size": 20618
         }
       ],
       "required_tools": [
@@ -27362,8 +27362,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "fec3fe4fb544aef8e788bb5e84e3e6a37571d36cbcd5923dde21ba661290518b",
-          "size": 20600
+          "sha256": "ad7dd0bc631b0addef900b5daca2d02541ae9069f9b7c3b8e9735d066921f55e",
+          "size": 20618
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -32982,8 +32982,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "fec3fe4fb544aef8e788bb5e84e3e6a37571d36cbcd5923dde21ba661290518b",
-          "size": 20600
+          "sha256": "ad7dd0bc631b0addef900b5daca2d02541ae9069f9b7c3b8e9735d066921f55e",
+          "size": 20618
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -38602,8 +38602,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "fec3fe4fb544aef8e788bb5e84e3e6a37571d36cbcd5923dde21ba661290518b",
-          "size": 20600
+          "sha256": "ad7dd0bc631b0addef900b5daca2d02541ae9069f9b7c3b8e9735d066921f55e",
+          "size": 20618
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
