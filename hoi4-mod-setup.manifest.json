@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "d07114bccb1d8fab5b3e7730ae557600c041fbce",
+  "generated_for_revision": "de9373f1e50ecf8349d1d91ed8154890093aade7",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -6793,8 +6793,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/extract_portrait_source_crop.py",
-          "sha256": "cfa98d6b0cad9acee3d4f54efbb6570b307c3a90b8073c523ba6f289e6f7c9d8",
-          "size": 36443
+          "sha256": "af1d699d52ad3d83a1f9edc9e01269b55a3e9e6b600769f6c9a3371eb4670791",
+          "size": 36544
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/models/LICENSE",
@@ -12362,8 +12362,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/extract_portrait_source_crop.py",
-          "sha256": "cfa98d6b0cad9acee3d4f54efbb6570b307c3a90b8073c523ba6f289e6f7c9d8",
-          "size": 36443
+          "sha256": "af1d699d52ad3d83a1f9edc9e01269b55a3e9e6b600769f6c9a3371eb4670791",
+          "size": 36544
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/models/LICENSE",
@@ -26114,8 +26114,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/extract_portrait_source_crop.py",
-          "sha256": "cfa98d6b0cad9acee3d4f54efbb6570b307c3a90b8073c523ba6f289e6f7c9d8",
-          "size": 36443
+          "sha256": "af1d699d52ad3d83a1f9edc9e01269b55a3e9e6b600769f6c9a3371eb4670791",
+          "size": 36544
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/models/LICENSE",
@@ -31671,8 +31671,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/extract_portrait_source_crop.py",
-          "sha256": "cfa98d6b0cad9acee3d4f54efbb6570b307c3a90b8073c523ba6f289e6f7c9d8",
-          "size": 36443
+          "sha256": "af1d699d52ad3d83a1f9edc9e01269b55a3e9e6b600769f6c9a3371eb4670791",
+          "size": 36544
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/models/LICENSE",
@@ -37228,8 +37228,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/extract_portrait_source_crop.py",
-          "sha256": "cfa98d6b0cad9acee3d4f54efbb6570b307c3a90b8073c523ba6f289e6f7c9d8",
-          "size": 36443
+          "sha256": "af1d699d52ad3d83a1f9edc9e01269b55a3e9e6b600769f6c9a3371eb4670791",
+          "size": 36544
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/tools/models/LICENSE",
