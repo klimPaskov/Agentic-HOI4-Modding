@@ -64,12 +64,14 @@ class PresetFile(unittest.TestCase):
         data["presets"]["humanoid"]["cap"] = 40
         self.assertTrue(any("cap 40" in item for item in P.check(data)))
 
+    @unittest.skipUnless((PIPELINE_ROOT.parents[1] / "docs" / "3d-units.md").is_file(), "an installed mod without the kit's docs")
     def test_the_docs_table_lists_every_preset_and_no_other(self):
         docs = (PIPELINE_ROOT.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8")
         section = docs.split("## Presets", 1)[1].split("\n## ", 1)[0]
         listed = re.findall(r"^\| `(\w+)` \|", section, re.M)
         self.assertEqual(sorted(listed), sorted(P.names()))
 
+    @unittest.skipUnless((PIPELINE_ROOT.parents[1] / "docs" / "3d-units.md").is_file(), "an installed mod without the kit's docs")
     def test_every_preset_names_a_canvas_workflow_the_canvas_page_describes(self):
         workflows = json.loads(P.WORKFLOWS.read_text(encoding="utf-8"))["workflows"]
         page = (PIPELINE_ROOT.parents[1] / "docs" / "3d-canvas.md").read_text(encoding="utf-8")
@@ -81,6 +83,7 @@ class PresetFile(unittest.TestCase):
         self.assertIn("**45**", page)
         self.assertEqual(workflows["rigged_unit"]["extra_credits"], 45 - P.load()["prices"]["hd_model"]["credits"])
 
+    @unittest.skipUnless((PIPELINE_ROOT.parents[1] / "docs" / "3d-units.md").is_file(), "an installed mod without the kit's docs")
     def test_the_quick_start_credits_are_the_presets(self):
         page = (PIPELINE_ROOT.parents[1] / "docs" / "3d-quick-start.md").read_text(encoding="utf-8")
         rows = re.findall(r"^\| [^|]+ \| ((?:`\w+`(?:, )?)+) \| ([^|]+) \|$", page, re.M)
@@ -322,6 +325,7 @@ class ProvenTypesHaveOneSource(unittest.TestCase):
         for name in P.names():
             self.assertIn(f"| `{name}` |", table)
 
+    @unittest.skipUnless((PIPELINE_ROOT.parents[1] / "docs" / "3d-units.md").is_file(), "an installed mod without the kit's docs")
     def test_no_other_guide_lists_the_proven_types(self) -> None:
         skill = PIPELINE_ROOT.parents[1] / ".claude" / "skills" / "hoi4-3d-model-pipeline" / "SKILL.md"
         quick = self.DOCS / "3d-quick-start.md"

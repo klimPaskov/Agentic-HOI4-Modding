@@ -15,6 +15,7 @@ class NoGameLaunchForModels(unittest.TestCase):
         for check in ("check_unit_files.py", "registration audit", "review renders"):
             self.assertIn(check, text)
 
+    @unittest.skipUnless((ROOT / "docs/3d-units.md").is_file(), "an installed mod without the kit's docs")
     def test_no_3d_guide_holds_a_launch_step(self) -> None:
         for path in GUIDES:
             text = path.read_text(encoding="utf-8")
