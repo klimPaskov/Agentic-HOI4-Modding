@@ -4,21 +4,26 @@ This reference belongs to the `hoi4-focus-trees` skill and holds complete sectio
 
 ## 8. Focus reward diversity
 
-Focus rewards must be concrete and varied.
+### The focus question
 
-Do not make most focuses grant:
+Answer this question for every focus in the plan, in one sentence, before you write it: **what can the player do, decide or lose now that was not there before?** No sentence, no focus.
 
-- a new idea
-- political power
-- stability
-- war support
-- small flat modifiers
-- generic equipment
-- generic manpower
+- A national spirit, a flat bonus, a building or a counter alone is no answer. They support a focus that has one.
+- A counter counts when this focus crosses a threshold the player sees, or when the player decides about the counter.
+- Reaching the next focus in line is no answer. Opening a choice between exclusive roads is one.
 
-Use effects that change play.
+A weak focus gets its own consequence or choice, is joined with a neighbour, or is removed. An event with one button does not repair it.
 
-Good rewards include:
+An invented example for Sweden, where a visible meter shows the readiness of the northern garrison:
+
+| | Weak | Repaired |
+| --- | --- | --- |
+| The Ore Contracts | A spirit with 10 percent more trade and one level of infrastructure | A decision sells the ore for 180 days to Germany or to the United Kingdom. The buyer delivers tools for one factory, and relations with the other fall by 50 |
+| Answer | None. The numbers rise and the player goes on as before | The player decides who gets the ore and loses goodwill with the other side |
+| The Northern Garrison and Winter Depots | Two focuses, each with 10 more readiness | One focus that lifts readiness from 40 to 60. At 50, marked on the meter, the decision to call up the northern reserve opens |
+| Answer | None. A counter moves | The player can call up the reserve before a war |
+
+Vary the answers across a branch. Effects to build them from, with buildings, equipment and bonuses as support:
 
 - civilian factories
 - military factories
@@ -67,36 +72,17 @@ When a focus grants, unlocks, removes, or redirects a technology, doctrine, or r
 - `load_focus_tree` takes either the short form or a block with `tree`, `keep_completed` and `copy_completed_from` (25 and 55 vanilla uses). [docs] [vanilla-confirmed 1.19.4.1]
 - `add_to_variable` accepts a `tooltip` argument, which 3,973 of 6,058 vanilla block-form uses pass. [vanilla-confirmed 1.19.4.1]
 
-Small numeric modifiers can support a focus, but they should not be the main point of most focuses.
-
 ### No fairy-dust reward standard
 
 Fairy-dusted values are prohibited. Do not spread many tiny bonuses across a focus tree and present them as depth. Values such as `+2%`, `+3%`, `+7%`, `12`, `18`, tiny political power grants, tiny stability or war support changes, token equipment, and slight generic production bonuses are completion-blocking defects unless an engine-defined formula or hard technical constraint requires that exact value.
 
 Use round balance values in multiples of 5 wherever the value is authored for gameplay tuning. Prefer values such as `5`, `10`, `15`, `20`, `25`, and corresponding percentage values. Do not use arbitrary-looking values such as `2`, `3`, `7`, `12`, `18`, or `23` for focus rewards, mechanic gains or losses, thresholds, caps, durations, AI weights, or costs without a documented reason. Engine-required values, binary flags, coordinate values, dates, state ids, and formula-derived results are exempt.
 
-A focus tree with repeated fairy-dusted rewards must be rejected during audit. Do not excuse the pattern because each individual value is technically useful. Merge weak rewards, strengthen them into meaningful round values, turn them into staged upgrades, or replace them with decisions, missions, map changes, units, advisors, laws, mechanics, or route access.
+A focus tree with repeated fairy-dusted rewards must be rejected during audit. Do not excuse the pattern because each individual value is technically useful. Merge weak rewards into fewer focuses, or replace them with decisions, missions, map changes, units, advisors, laws, mechanics, or route access. A larger value alone does not give a focus its answer.
 
-A focus reward should usually do at least one of these things:
-
-- unlock or upgrade a decision family, mission family, mechanic, route, advisor, unit type, template, law, formable, or diplomatic action
-- change the map through factories, infrastructure, railways, supply hubs, ports, airbases, forts, resources, claims, cores, or border settlement work
-- move an important visible value by enough that the player cares, such as legitimacy, authority, cohesion, readiness, corruption, recognition, panic, threat, or local support
-- create a real tradeoff, cost reduction, risk, deadline, failure state, or new action loop
-- alter army, industry, diplomacy, intelligence, logistics, state control, or internal politics for a meaningful period
-- transform an existing idea or national spirit into a new stage with visible play consequences
-
-If a focus mainly gives a small flat modifier, the implementation must justify why that modifier matters. It can be acceptable as one part of a larger reward package, a frequent stack, a temporary crisis push, or a final adjustment to an existing mechanic. It is not acceptable as the whole reward for an important focus.
-
-A 5 percent modifier can be meaningful when the affected statistic is sensitive, the effect belongs to a larger reward package, the route builds a visible stack toward a threshold, or the modifier completes a staged idea. Judge the gameplay impact and context, not the number in isolation.
-
-Do not scatter many tiny modifiers across a tree to create the appearance of progression. Combine weak rewards into fewer stronger focuses, convert them into staged idea upgrades, or replace them with decisions, missions, map changes, unit paths, advisors, mechanic thresholds, or route access.
-
-Completion reports and focus audits must flag fairy-dust rewards. A route with many tiny standalone rewards should be treated as incomplete until the rewards are merged, strengthened, connected to a mechanic, or replaced with visible gameplay.
+A 5 percent modifier can be meaningful when the affected statistic is sensitive, the effect belongs to a larger reward package, the route builds a visible stack toward a threshold, or the modifier completes a staged idea. This judges the value. The focus that carries it still answers the focus question.
 
 ## 9. Idea lifecycle
-
-Do not create a new idea in every focus.
 
 Use an idea only when it represents a lasting institution, doctrine, route identity, military structure, economic system, or crisis condition.
 

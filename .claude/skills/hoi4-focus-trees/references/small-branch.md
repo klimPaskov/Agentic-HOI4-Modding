@@ -94,6 +94,7 @@ focus_tree = {
 		ai_will_do = { base = 2 }
 		completion_reward = {
 			army_experience = 25
+			custom_effect_tooltip = KSM_watch_in_peace_tt # the decision below, now before a war too
 			add_tech_bonus = { name = KSM_the_winter_drill bonus = 1.0 uses = 1 category = mountaineers_tech }
 		}
 	}
@@ -109,7 +110,7 @@ focus_tree = {
 		ai_will_do = { base = 2 }
 		completion_reward = {
 			add_tech_bonus = { name = KSM_the_tunnel_companies bonus = 1.0 uses = 1 category = engineers_tech }
-			add_tech_bonus = { name = KSM_the_tunnel_companies bonus = 0.5 uses = 1 category = construction_tech }
+			unlock_decision_tooltip = KSM_dig_a_pass_tunnel
 		}
 	}
 	focus = { # 4. both roads meet, and the earlier choice decides the reward
@@ -131,6 +132,7 @@ focus_tree = {
 			else = {
 				swap_ideas = { remove_idea = KSM_walled_passes add_idea = KSM_mountain_fortress }
 			}
+			unlock_decision_tooltip = KSM_close_the_passes
 		}
 	}
 }
@@ -164,18 +166,48 @@ ideas = {
 }
 ```
 
-`common/decisions/KSM_passes.txt`, what the villages open for the rest of the game:
+`common/decisions/KSM_passes.txt`, what the roads and the last focus open for the rest of the game:
 
 ```text
 KSM_passes_category = {
-	KSM_call_the_village_watch = { # what the choice opens for the rest of the game
+	KSM_call_the_village_watch = { # the villages
 		icon = generic_prepare_civil_war
 		visible = { has_completed_focus = KSM_arm_the_villages }
-		available = { has_war = yes }
+		available = { OR = { has_war = yes has_completed_focus = KSM_the_winter_drill } }
 		cost = 50
 		days_re_enable = 180
 		complete_effect = { add_manpower = 5000 add_war_support = 0.02 }
 		ai_will_do = { factor = 5 }
+	}
+	KSM_dig_a_pass_tunnel = { # the walls
+		icon = generic_construction
+		visible = { has_completed_focus = KSM_the_tunnel_companies }
+		available = { has_war = no }
+		cost = 50
+		days_remove = 60
+		days_re_enable = 180
+		modifier = { consumer_goods_factor = 0.05 }
+		remove_effect = {
+			capital_scope = {
+				add_building_construction = {
+					type = bunker
+					level = 1
+					instant_build = yes
+					province = { all_provinces = yes limit_to_border = yes }
+				}
+			}
+		}
+		ai_will_do = { factor = 5 }
+	}
+	KSM_close_the_passes = { # both roads: safety for 60 days, paid with trade
+		icon = generic_prepare_civil_war
+		visible = { has_completed_focus = KSM_the_passes_hold }
+		available = { has_war = yes }
+		cost = 50
+		days_remove = 60
+		days_re_enable = 180
+		modifier = { army_core_defence_factor = 0.15 consumer_goods_factor = 0.10 }
+		ai_will_do = { factor = 5 modifier = { factor = 0 surrender_progress < 0.05 } }
 	}
 }
 ```
@@ -196,17 +228,19 @@ l_english:
  KSM_the_question_of_the_passes: "The Question of the Passes"
  KSM_the_question_of_the_passes_desc: "Four roads cross our mountains, and nobody guards them in winter. The council wants an answer before the snow melts."
  KSM_choose_who_guards_tt: "Afterwards you decide §Yonce§! who guards the passes: the §Yvillages§! give more recruits, the §Ywalls§! give forts and cost consumer goods."
+ KSM_watch_in_peace_tt: "The decision §YCall the Village Watch§! can also be taken before a war."
  KSM_arm_the_villages: "Arm the Villages"
  KSM_arm_the_villages_desc: "Every house on the pass road keeps a rifle and a bell. Whoever hears the bell comes."
  KSM_wall_the_passes: "Wall the Passes"
  KSM_wall_the_passes_desc: "Concrete does not sleep, does not eat and does not go home for the harvest."
- # and so on: a name and a _desc for each focus and each spirit
+ # and so on: a name and a _desc for each focus, each spirit and each decision
 ```
 
 ## Why it is good
 
 - The roads play differently: one gives men and a decision for wartime, the other gives forts and costs consumer goods. Neither is simply better.
 - The branch solves a problem the player has seen since the first day, and the last focus remembers the choice.
+- Every focus answers the [focus question](rewards-and-ideas.md#the-focus-question). The drill lets the player call the watch before a war, the tunnel companies let them dig in peacetime, and the last focus lets them close the passes and pay for it.
 - The AI chooses by its own situation, here its number of factories, and not by chance.
 
 ## Typical mistakes
