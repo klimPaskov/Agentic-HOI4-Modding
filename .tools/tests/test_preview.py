@@ -408,6 +408,13 @@ class GateTests(PreviewTestCase):
 		self.assertEqual(code, 1)
 		self.assertIn("--layout", output)
 
+	def test_a_window_with_a_concept_is_judged_beside_that_concept(self):
+		self.assertEqual(self.add("--expect", "x", kind="concept", surface="gui")[0], 0)
+		code, output = self.add("--expect", "x", surface="gui")
+		self.assertEqual(code, 0, output)
+		built = preview.load(self.root)["previews"][-1]
+		self.assertEqual(built["references"], [f"files/{built['id']}-ref1.png"])
+
 	def test_measured_faults_fail_the_preview_even_when_every_item_holds(self):
 		layout = self.root / "w-layout.json"
 		layout.write_text(json.dumps(faulty_layout()), encoding="utf-8")

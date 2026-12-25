@@ -1,6 +1,6 @@
 # Scripted GUI visual and usability review
 
-Use this checklist when designing a native mapping and reviewing baseline, intermediate, and post-change MCP artifacts. Inspect the full composition at native output size and detailed crops for text and edges; record measurements when they reveal or verify a defect. Every applicable visible defect blocks visual completion regardless of source-edit method or optional rewrite outcome, and each capture must be read against this checklist before it is reported. The same reading applies to every picture shown to the user (capture, render, mock-up, concept, asset sheet, map, model): read it at full size, against this checklist and the project's accepted references, fix every obvious fault or send it back to its owner, and never show a known fault with a caption explaining it. A renderer limit counts as a fault: render truthfully or show a real capture. Do not resize the preview or change UI scale to disguise a layout problem.
+Use this checklist when designing a native mapping and reviewing baseline, intermediate, and post-change MCP artifacts. Inspect the full composition at native output size and detailed crops for text and edges; record measurements when they reveal or verify a defect. Every applicable visible defect blocks visual completion regardless of source-edit method or optional rewrite outcome, and each capture must be read against this checklist before it is reported. The same reading applies to every picture shown to the user (capture, render, mock-up, concept, asset sheet, map, model): read it at full size, against this checklist and the project's accepted references, fix every obvious fault or send it back to its owner, and never show a known fault with a caption explaining it. A renderer limit counts as a fault: render truthfully or show a real capture.
 
 ## Geometry, typography, and control bounds
 
@@ -18,7 +18,7 @@ Distinguish the source texture canvas, painted or alpha-visible shape, designed 
 | Content fit | No placeholder or silhouette art reused across surfaces, no large empty panels or empty frames at the screen edge or below the map view, and no vanilla names or headings foreign to the setting (real-world places, modern institutions). |
 | Contrast and font consistency | Match the inspected HOI4 font family and hierarchy; retain readable text and meaningful non-colour state cues against art in every state. |
 
-Use actual native properties documented by the installed game and existing consumers. Do not invent CSS-style alignment fields or assume a sprite's scale transforms label metrics and hit geometry identically. If native button text cannot meet the layout, use a proven native text and control composition with verified click-through and state synchronization; do not leave a second painted label underneath.
+Use actual native properties documented by the installed game and existing consumers. Do not invent CSS-style alignment fields. If native button text cannot meet the layout, use a proven native text and control composition with verified click-through and state synchronization; do not leave a second painted label underneath.
 
 In `.gui` files a `buttonType` takes `size = { x y }` (82 of 82 vanilla sizes), while a `containerWindowType` uses `{ width height }`. [vanilla-confirmed 1.19.4.1]
 Spell the key `alwaystransparent` (3,291 vanilla uses against 8 of `allwaystransparent`). [vanilla-confirmed 1.19.4.1]
@@ -26,14 +26,9 @@ The key `animationframes` is a list of frame numbers. [vanilla-confirmed 1.19.4.
 
 ## Background and reference coverage
 
-Treat a designed background as the composition blueprint. Map each prominent panel, inset, slot, medallion, divider, illustration, ornament, and functional anchor before placing content. Preserve intentional negative space while assigning each designed usable region a purpose; a crowded corner next to abandoned functional panels is a defect. Keep text and controls inside intended interiors, clear of borders, handles, seals, illustrations, and important art. If content cannot fit, revise the composition or background within the accepted design instead of layering an unrelated generic layout over it.
+Assign each designed region of a background a purpose and keep its intended empty space. A crowded corner next to an abandoned panel is a defect. Text and controls stay inside the intended interiors, clear of borders, handles, seals and illustrations. If content cannot fit, revise the background within the accepted design instead of laying a generic layout over it.
 
-Record one mapping that covers both reference and background:
-
-| Reference or background region | Native GUI IDs and usable bounds | Content and interaction | Assets and states | Constraint or deviation and acceptance basis |
-| --- | --- | --- | --- | --- |
-
-Compare full-window renders with the reference at corresponding aspect and scale and with the actual source background. Check composition, hierarchy, focal points, proportions, button placement, density, illustration clearance, borders, and intentional empty space. Generated gibberish, fake labels, impossible components, and non-HOI4 effects must be replaced with usable native design and recorded adaptations. No reference button, meter, list, selection, or dynamic label may survive merely as flattened art when it represents actual interaction or state.
+The list of parts of the skill ("From the reference to the window") is the mapping. Lay every full-window render beside the reference at the same size with `reference_parts.py compare`, and read composition, proportions, materials, density, letter shapes and empty space. Generated gibberish and impossible components are replaced by usable native design.
 
 ## Click regions, overlap, and state behavior
 

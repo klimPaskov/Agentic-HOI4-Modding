@@ -305,6 +305,13 @@ def next_id(data: Dict[str, Any]) -> str:
 	return f"p{len(data['previews']) + 1:03d}"
 
 
+def concept_reference(data: Dict[str, Any], subject: str) -> List[str]:
+	"""The subject's newest generated concept: what a built window is compared with first (25 Dec 2026: a window passed its
+	review beside a base-game window and looked nothing like its own concept). A wireframe shows no look, so it does not count."""
+	found = [r["file"] for r in data["previews"] if r["subject"] == subject and r["kind"] == "concept" and r["tool"] != "wireframe"]
+	return found[-1:]
+
+
 def validate_add(args: argparse.Namespace, data: Dict[str, Any]) -> None:
 	if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", args.subject):
 		raise Refused("--subject is a short slug such as ring-council (lower case, digits, - and _)")
@@ -326,7 +333,7 @@ def validate_add(args: argparse.Namespace, data: Dict[str, Any]) -> None:
 			"make one and add it with --kind concept. If this window was already in the mod before this task, it is a change: "
 			"run the same command again with --change added, and keep every other argument.")
 	if args.kind in QUALITY_KINDS and surface in QUALITY_SURFACES:
-		if not args.reference:
+		if not args.reference and not concept_reference(data, args.subject):
 			raise Refused(f"a built {surface} is judged beside a reference: render a base-game window of the same kind "
 				"(or an accepted window of this mod) at the same size, then run the same command again with --reference <its "
 				"-cropped.png link> added, and keep every other argument (previews.md, Quality review)")
@@ -376,6 +383,8 @@ def command_add(args: argparse.Namespace, root: Path) -> int:
 	validate_add(args, data)
 	source = source_file(args.file, root)
 	preview_id = next_id(data)
+	concept = concept_reference(data, args.subject) if args.kind in QUALITY_KINDS else []
+	references = [str(store_root(root) / path) for path in concept] + args.reference
 	files = store_root(root) / "files"
 	shown = store_root(root) / "shown"
 	files.mkdir(parents=True, exist_ok=True)
@@ -395,7 +404,7 @@ def command_add(args: argparse.Namespace, root: Path) -> int:
 		"tool": args.tool, "source": source_label(args.file, source, root), "sha256": sha256(original), "file": f"files/{original.name}",
 		"shown": f"shown/{shown_name}", "labelled": labelled, "expect": [{"text": text, "ok": None, "note": ""} for text in args.expect],
 		"notes": args.note, "revises": args.revises, "status": "unchecked", "created": now(), "feedback": [],
-		"builtBy": args.built_by, "references": store_references(args.reference, files, preview_id, root), "review": None,
+		"builtBy": args.built_by, "references": store_references(references, files, preview_id, root), "review": None,
 	}
 	if args.layout:
 		measured = layout_check.layout_faults(layout_check.read_layout(source_file(args.layout, root, (".json",))))
@@ -775,10 +784,10 @@ def window_steps(files: Sequence[str]) -> List[str]:
 	"""The exact next commands for an unreviewed window, one line per step, for a small model to follow."""
 	tool = "python -B .tools/preview/preview.py"
 	return [
-		f"1. Render: call hoi4.gui_render on the window in {files[0]} (one call per state), and once on a base-game window "
-		"of the same kind for the reference. Each result lists hoi4-agent:// links: use them as they are.",
+		f"1. Render: call hoi4.gui_render on the window in {files[0]} (one call per state). Its concept is the "
+		"reference. Only without one render a base-game window of the same kind too. Each result lists hoi4-agent:// links: use them as they are.",
 		f"2. Add: {tool} add --subject <slug> --surface gui --kind rendered --change --tool hoi4.gui_render "
-		"--file <link ending -cropped.png> --layout <link ending -layout.json> --reference <base-game link ending -cropped.png> "
+		"--file <link ending -cropped.png> --layout <link ending -layout.json> [--reference <base-game link ending -cropped.png>] "
 		"--title \"<window name>\" --expect \"<what it must show>\" (keep --change when the window was in the mod "
 		"before this task. A new window needs a concept preview first)",
 		f"3. Check: open the picture, then {tool} check <id> --pass <item numbers> --fail \"<number>:<what is wrong>\"",
