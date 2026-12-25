@@ -6,8 +6,7 @@
   "sources": {
     "meshy_mcp": "npm:@meshy-ai/meshy-mcp-server@0.6.9",
     "blender_lab_mcp": "https://projects.blender.org/lab/blender_mcp.git@dbbf836ad4b1025f14a2b3b504c43903f39e0b04",
-    "io_pdx_mesh": "https://github.com/ross-g/io_pdx_mesh/releases/download/0.91/blender-io_pdx_mesh.zip",
-    "hoi4_blender_tools": "https://github.com/hoopsmc/hoi4-blender-tools/releases/download/v0.1.0/hoi4_blender_tools-0.1.0.zip"
+    "io_pdx_mesh": "https://github.com/ross-g/io_pdx_mesh/releases/download/0.91/blender-io_pdx_mesh.zip"
   },
   "compatibility": {
     "blender": {
@@ -57,15 +56,6 @@
         "pdx_maya/maya_ui.py": "3ADE7A263A0475B4270254DB2323B0E0958A34648F9632024FD304B49B8E2ED7",
         "pdx_blender/blender_import_export.py": "CA396896F1B963C86C33F75ADC9B27E10C2C35200D0C691FAE265B4DE22DFF57"
       }
-    },
-    "hoi4_blender_tools": {
-      "version": "0.1.0",
-      "sha256": "ce78a77d3c3f4160aeb28a976fb993226015bfe66e6e75c49fb5ecf7714364db",
-      "size": 153855,
-      "blender_minors": [
-        "5.1",
-        "5.2"
-      ]
     },
     "uv": {
       "version": "0.13.10",

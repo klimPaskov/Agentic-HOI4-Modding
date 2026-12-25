@@ -10,8 +10,6 @@ of them at once exhaust the RAM. Every kit command that starts Blender calls `ru
 3. says in one line why it waits (once for each reason) and one line when it starts,
 4. gives up after `HOI4_KIT_HEAVY_WAIT_MINUTES` minutes (360 by default) with an error that names the reason.
 
-A light step such as the 3D setup's headless installs passes its own floor and wait to `hold`, which replace both settings.
-
 A kit command that starts another kit command (the intake or a review inside a longer run) does not wait for itself: the holder sets
 `HOI4_KIT_HEAVY_JOB_HELD` for its children, and a nested `hold` passes. `HOI4_KIT_SKIP_HEAVY_CHECK=1` (or `skip=True`) skips the whole
 check, for a machine that is known to be free. A command whose program does not exist fails at once in `subprocess`, so `run` does
@@ -183,8 +181,6 @@ def hold(
     label: str,
     *,
     skip: bool = False,
-    floor_gb: Optional[float] = None,
-    wait_minutes: Optional[float] = None,
     lock: Optional[FileLock] = None,
     free_ram: Callable[[], Optional[int]] = free_ram_bytes,
     clock: Callable[[], float] = time.monotonic,
@@ -201,9 +197,8 @@ def hold(
         yield
         return
     lock = lock or FileLock(lock_path())
-    floor = min_free_ram_bytes() if floor_gb is None else int(floor_gb * GIB)
-    wait = max_wait_seconds() if wait_minutes is None else wait_minutes * 60.0
-    deadline = clock() + wait
+    floor = min_free_ram_bytes()
+    deadline = clock() + max_wait_seconds()
     said: List[str] = []
     for _ in range(max_polls):
         reason = ""
@@ -220,7 +215,7 @@ def hold(
             said.append(reason)
             say(f"waiting, {reason}. Set {SKIP_ENV}=1 to start now.")
         if clock() >= deadline:
-            raise HeavyJobTimeout(f"The machine stayed busy for {wait / 60:.0f} minutes: {reason}.")
+            raise HeavyJobTimeout(f"The machine stayed busy for {max_wait_seconds() / 60:.0f} minutes: {reason}.")
         sleep(POLL_SECONDS)
     else:
         raise HeavyJobTimeout(f"The machine stayed busy after {max_polls} checks: {said[-1] if said else 'unknown'}.")

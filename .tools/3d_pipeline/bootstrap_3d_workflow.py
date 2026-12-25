@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ast
-import contextlib
 import datetime as dt
-import errno
 import hashlib
 import importlib.util
 import io
@@ -26,7 +24,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
-from typing import Iterator, Optional, Tuple
+from typing import Optional, Tuple
 
 
 PIPELINE_ROOT = Path(__file__).resolve().parent
@@ -44,14 +42,6 @@ IO_PDX_ASSET_NAME = "blender-io_pdx_mesh.zip"
 IO_PDX_DOWNLOAD_URL = "https://github.com/ross-g/io_pdx_mesh/releases/download/0.91/blender-io_pdx_mesh.zip"
 IO_PDX_SHA256 = "a683df08318cb700014c7fe9a3d15139e5fb2313c7e98715204263e48931f7c2"
 IO_PDX_SIZE = 235195
-BLENDER_TOOLS_ID = "hoi4_blender_tools"
-BLENDER_TOOLS_MODULE = f"bl_ext.user_default.{BLENDER_TOOLS_ID}"
-ADDON_ENABLED_MARK = "HOI4_ADDON_ENABLED="
-# The setup's Blender starts are light, headless installs: they need no free RAM floor, and HOI4 Agentic Setup stops the whole
-# setup after 30 minutes, so it waits only briefly for another Blender of the kit.
-BOOTSTRAP_WAIT_MINUTES = 5.0
-# Lines that are never the reason: our own answer mark, Blender's sign-off and banner, and the marks under a traceback line.
-OUTPUT_NOISE = re.compile(r"HOI4_ADDON_ENABLED=\d|Blender quit|Blender \d+\.\d+.*\(hash .*|[\^~ ]+")
 MESHY_BALANCE_API = "https://api.meshy.ai/openapi/v1/balance"
 MAX_JSON_RESPONSE_BYTES = 1024 * 1024
 MAX_MESHY_RESPONSE_BYTES = 16 * 1024
@@ -88,64 +78,17 @@ class UnsupportedBlenderError(SetupError):
     """Raised for a Blender build whose minor the dependency lock does not support."""
 
 
-class CommandError(SetupError):
-    """A program the setup ran ended with an error. `output` is everything it printed."""
-
-    def __init__(self, message: str, output: str) -> None:
-        super().__init__(message)
-        self.output = output
-
-
-def last_line(output: str) -> str:
-    """The line of a program's output that says why it stopped: the last one that names an error, else the last one."""
-    lines = [line.strip() for line in output.splitlines()]
-    lines = [line for line in lines if line and not OUTPUT_NOISE.fullmatch(line)]
-    errors = [line for line in lines if re.search(r"error\b|fatal:", line, re.IGNORECASE)]
-    return (errors or lines or [""])[-1][:200]
-
-
-def file_trouble(exc: OSError) -> Optional[str]:
-    """A full disk or a held or refused file in plain words with what helps, or None for any other fault."""
-    place = f" Place: {exc.filename}" if exc.filename else ""
-    windows = getattr(exc, "winerror", None)
-    if exc.errno == errno.ENOSPC or windows in (39, 112):
-        return f"The disk is full. Free about 6 GB on that drive, then run the 3D setup again.{place}"
-    if isinstance(exc, PermissionError) or windows in (5, 32, 33, 225):
-        return (
-            "A file is in use or access to it was refused. An antivirus program may still be checking the new files, or Blender "
-            f"is open: close Blender, wait a minute and run the 3D setup again.{place}"
-        )
-    return None
-
-
-def plain_reason(exc: Exception) -> str:
-    """What the user reads after "3D workflow setup blocked:". The first line is the reason."""
-    if isinstance(exc, subprocess.TimeoutExpired):
-        program = exc.cmd[0] if isinstance(exc.cmd, (list, tuple)) else exc.cmd
-        return (
-            f"{Path(str(program)).name} did not finish within {exc.timeout / 60:.0f} minutes and was stopped. "
-            "Restart the computer and run the 3D setup again."
-        )
-    if isinstance(exc, OSError):
-        other = f"The computer refused a file step ({' '.join(str(exc).split())}). Restart it and run the 3D setup again."
-        return file_trouble(exc) or other
-    if isinstance(exc, subprocess.SubprocessError):
-        return f"A program the setup started failed ({' '.join(str(exc).split())}). Run the 3D setup again."
-    return str(exc)
-
-
 def utc_now() -> str:
     return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def run(command: list[str], *, cwd: Path | None = None, doing: str = "") -> str:
+def run(command: list[str], *, cwd: Path | None = None) -> str:
     child_environment = os.environ.copy()
     child_environment.pop("MESHY_API_KEY", None)
     completed = subprocess.run(
         command,
         cwd=str(cwd) if cwd else None,
-        encoding="utf-8",
-        errors="replace",
+        text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         check=False,
@@ -153,11 +96,7 @@ def run(command: list[str], *, cwd: Path | None = None, doing: str = "") -> str:
     )
     if completed.returncode != 0:
         output = completed.stdout.strip()
-        raise CommandError(
-            f"Could not {doing or 'run ' + Path(command[0]).name}: {last_line(output) or 'the program ended without saying why'}\n"
-            f"Command failed ({completed.returncode}): {' '.join(command)}\n{output}",
-            output,
-        )
+        raise SetupError(f"Command failed ({completed.returncode}): {' '.join(command)}\n{output}")
     return completed.stdout
 
 
@@ -296,8 +235,6 @@ def download(
         raise
     except Exception as exc:
         temporary.unlink(missing_ok=True)
-        if isinstance(exc, OSError) and file_trouble(exc):
-            raise  # a full disk or a held file is not a network fault
         raise SetupError(
             f"The reviewed dependency could not be downloaded from {url} ({type(exc).__name__}: {exc}). Check the internet "
             "connection and any proxy or firewall, then run the 3D setup again."
@@ -359,8 +296,7 @@ def shortcut_target(shortcut: Path) -> Path | None:
     )
     completed = subprocess.run(
         [powershell, "-NoProfile", "-NonInteractive", "-Command", expression],
-        encoding="utf-8",
-        errors="replace",
+        text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
         check=False,
@@ -694,10 +630,10 @@ def install_pinned_blender(pipeline_root: Path = PIPELINE_ROOT) -> Optional[Path
         target = Path.home() / "Applications" / f"Blender {version}.app"
         if not target.exists():
             mount = Path(tempfile.mkdtemp(prefix="hoi4-blender-dmg-"))
-            run(["hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", str(mount), str(cache)], doing="open the Blender download")
+            run(["hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", str(mount), str(cache)])
             try:
                 target.parent.mkdir(parents=True, exist_ok=True)
-                run(["ditto", str(mount / "Blender.app"), str(target)], doing="copy Blender into Applications")
+                run(["ditto", str(mount / "Blender.app"), str(target)])
             finally:
                 subprocess.run(["hdiutil", "detach", str(mount), "-quiet"], check=False)
         executable = target / "Contents/MacOS/Blender"
@@ -719,7 +655,7 @@ def install_pinned_blender(pipeline_root: Path = PIPELINE_ROOT) -> Optional[Path
     if not executable.is_file():
         raise SetupError(f"Blender {version} was unpacked to {target}, but its executable is missing. Delete that folder and run the 3D setup again.")
     cache.unlink(missing_ok=True)  # the unpacked copy is kept; the archive is not needed again
-    probe = subprocess.run([str(executable), "--version"], capture_output=True, encoding="utf-8", errors="replace", check=False, timeout=300)
+    probe = subprocess.run([str(executable), "--version"], capture_output=True, text=True, check=False, timeout=300)
     if probe.returncode != 0 or "Blender" not in probe.stdout:
         reason = (probe.stderr or probe.stdout).strip().splitlines()[-1:] or ["no output"]
         hint = (
@@ -775,14 +711,13 @@ def ensure_host_packages(pipeline_root: Path, uv_executable: Path) -> dict:
         raise SetupError(f"The pinned Python package list is missing: {lock}")
     venv_python = kit_python(pipeline_root)
     if not venv_python.is_file():
-        run([str(uv_executable), "venv", "--python", sys.executable, str(pipeline_root / ".venv")], doing="make the kit's Python environment")
-    install = [str(uv_executable), "pip", "install", "--python", str(venv_python), "--require-hashes", "-r", str(lock)]
-    run(install, doing="install the kit's Python packages")
+        run([str(uv_executable), "venv", "--python", sys.executable, str(pipeline_root / ".venv")])
+    run([str(uv_executable), "pip", "install", "--python", str(venv_python), "--require-hashes", "-r", str(lock)])
     probe = subprocess.run(
-        [str(venv_python), "-c", "import numpy, PIL, scipy"], capture_output=True, encoding="utf-8", errors="replace", timeout=120
+        [str(venv_python), "-c", "import numpy, PIL, scipy"], capture_output=True, text=True, timeout=120
     )
     if probe.returncode != 0:
-        raise SetupError(f"The kit's Python packages did not install: {last_line(probe.stderr)}")
+        raise SetupError(f"The kit's Python packages did not install: {probe.stderr.strip()[-300:]}")
     return {"mode": "kit_environment", "python": venv_python.as_posix()}
 
 
@@ -948,7 +883,7 @@ def ensure_blender_mcp(pipeline_root: Path, resolution: dict) -> Path:
         if vendor_root.exists():
             raise SetupError(f"Existing Blender MCP checkout is not a git repository: {vendor_root}")
         vendor_root.parent.mkdir(parents=True, exist_ok=True)
-        run(["git", "clone", "--filter=blob:none", BLENDER_MCP_REPOSITORY, str(vendor_root)], doing="download the Blender MCP source")
+        run(["git", "clone", "--filter=blob:none", BLENDER_MCP_REPOSITORY, str(vendor_root)])
     origin = run(["git", "remote", "get-url", "origin"], cwd=vendor_root).strip().rstrip("/")
     expected_origin = BLENDER_MCP_REPOSITORY.rstrip("/")
     normalized_origin = origin[:-4] if origin.endswith(".git") else origin
@@ -962,7 +897,7 @@ def ensure_blender_mcp(pipeline_root: Path, resolution: dict) -> Path:
         exclude.write_text("\n".join([*excluded_lines, "uv.lock"]).rstrip() + "\n", encoding="utf-8")
     if run(["git", "status", "--porcelain"], cwd=vendor_root).strip():
         raise SetupError(f"Blender MCP checkout has local changes and cannot be updated safely: {vendor_root}")
-    run(["git", "fetch", "origin", BLENDER_MCP_REVISION], cwd=vendor_root, doing="download the Blender MCP source")
+    run(["git", "fetch", "origin", BLENDER_MCP_REVISION], cwd=vendor_root)
     try:
         run(["git", "cat-file", "-e", f"{resolution['commit']}^{{commit}}"], cwd=vendor_root)
     except SetupError:
@@ -1101,7 +1036,7 @@ def resolve_blender_extension_repo(
         "print('CODEX_EXTENSION_REPO=' + (selected.module if selected else ''))\n"
         "print('CODEX_EXTENSION_REPO_DIRECTORY=' + (selected.directory if selected else ''))\n"
     )
-    output = run([str(blender_executable), "--background", "--python-expr", code], doing="read Blender's add-on folders")
+    output = run([str(blender_executable), "--background", "--python-expr", code])
     module_match = re.search(r"CODEX_EXTENSION_REPO=([^\s]+)", output)
     directory_match = re.search(r"CODEX_EXTENSION_REPO_DIRECTORY=(.*)", output)
     if (
@@ -1146,9 +1081,9 @@ def install_blender_extension(
         f"repo={repo_literal}, enable_on_install=True, overwrite=True)\n"
         "print('CODEX_EXTENSION_INSTALL=' + repr(result))\n"
     )
-    output = run([str(blender_executable), "--background", "--python-expr", code], doing="install the MCP add-on in Blender")
+    output = run([str(blender_executable), "--background", "--python-expr", code])
     if "'FINISHED'" not in output:
-        raise SetupError(f"Blender did not install the MCP add-on archive: {last_line(output)}\n{output.strip()}")
+        raise SetupError(f"Blender did not install the MCP add-on archive: {output.strip()}")
     return output
 
 
@@ -1175,7 +1110,7 @@ def configure_blender_extension(
         "    bpy.ops.wm.save_userpref()\n"
         "    print('CODEX_EXTENSION_CONFIGURED=1')\n"
     )
-    output = run([str(blender_executable), "--background", "--python-expr", code], doing="set up the MCP add-on in Blender")
+    output = run([str(blender_executable), "--background", "--python-expr", code])
     return "CODEX_EXTENSION_CONFIGURED=1" in output
 
 
@@ -1564,7 +1499,7 @@ def installed_patch_mismatches(install_root: Path, expected_patch_hashes: dict) 
 
 
 def ensure_io_pdx_mesh(pipeline_root: Path, blender_executable: Path, resolution: dict) -> dict:
-    version_output = run([str(blender_executable), "--version"], doing="ask Blender for its version")
+    version_output = run([str(blender_executable), "--version"])
     match = re.search(r"Blender (\d+)\.(\d+)", version_output)
     if not match:
         raise SetupError("Unable to determine Blender minor version for io_pdx_mesh installation.")
@@ -1643,100 +1578,6 @@ def ensure_io_pdx_mesh(pipeline_root: Path, blender_executable: Path, resolution
         "blender_minor": minor,
         "install_root": install_root.resolve().as_posix(),
     }
-
-
-def resolve_blender_tools(pipeline_root: Path = PIPELINE_ROOT) -> dict:
-    """The pinned HOI4 Blender Tools release from the lock, which must fit every Blender the kit supports."""
-    lock = json.loads((pipeline_root / "config" / "dependencies.lock.json").read_text(encoding="utf-8"))
-    url = lock.get("sources", {}).get(BLENDER_TOOLS_ID)
-    entry = lock.get("compatibility", {}).get(BLENDER_TOOLS_ID)
-    if not isinstance(url, str) or not isinstance(entry, dict) or not all(entry.get(key) for key in ("version", "sha256", "size")):
-        raise SetupError("The dependency lock has no complete hoi4_blender_tools pin.")
-    _validate_https_url(url, GITHUB_DOWNLOAD_HOSTS)
-    if set(entry.get("blender_minors", [])) != set(supported_blender_minors(pipeline_root)):
-        raise SetupError("The pinned HOI4 Blender Tools must cover exactly the supported Blender minors.")
-    return {"url": url, **entry}
-
-
-def blender_tools_damage(install_root: Path, archive: Path) -> Optional[str]:
-    """The first file of the pinned archive that is missing or changed in the installed add-on, or None."""
-    with zipfile.ZipFile(archive) as package:
-        for name in package.namelist():
-            installed = install_root / Path(*PurePosixPath(name).parts)
-            if not name.endswith("/") and (not installed.is_file() or installed.read_bytes() != package.read(name)):
-                return name
-    return None
-
-
-def blender_tools_archive(pipeline_root: Path, pin: dict) -> Path:
-    return pipeline_root / "vendor" / BLENDER_TOOLS_ID / f"{BLENDER_TOOLS_ID}-{pin['version']}.zip"
-
-
-def blender_says(command: list[str]) -> str:
-    """What Blender printed. It often ends with exit code 0 after a refusal, so the caller checks the result itself."""
-    try:
-        return run(command)
-    except CommandError as exc:
-        return exc.output
-
-
-def blender_tools_state(blender_executable: Path, *, enable: bool) -> str:
-    """Ask Blender whether HOI4 Blender Tools is switched on (switching it on first when `enable`). The answer is in the output
-    as ADDON_ENABLED_MARK followed by 1 or 0. An open Blender can write its old preferences over ours when it closes, so the
-    files alone do not tell."""
-    code = f"import bpy\nname = {json.dumps(BLENDER_TOOLS_MODULE)}\n"
-    if enable:
-        code += (
-            "if name not in bpy.context.preferences.addons:\n"
-            "    bpy.ops.preferences.addon_enable(module=name)\n"
-            "    bpy.ops.wm.save_userpref()\n"
-        )
-    code += f"print('{ADDON_ENABLED_MARK}%d' % (name in bpy.context.preferences.addons))\n"
-    return blender_says([str(blender_executable), "--background", "--offline-mode", "--python-expr", code])
-
-
-def ensure_blender_tools(pipeline_root: Path, blender_executable: Path, blender_version: str, pin: dict) -> dict:
-    """Install the pinned HOI4 Blender Tools with Blender's own extension command, without a window, and switch it on. A newer
-    version the user installed stays. A damaged copy is replaced."""
-    minor = blender_minor_of(blender_version) or ""
-    install_root = blender_user_resources(minor) / "extensions/user_default" / BLENDER_TOOLS_ID
-    archive = blender_tools_archive(pipeline_root, pin)
-    archive.parent.mkdir(parents=True, exist_ok=True)
-    download_verified(pin["url"], archive, pin["sha256"], GITHUB_DOWNLOAD_HOSTS, pin["size"])
-    present = version_tuple(manifest_version(install_root) or "")
-    newer = present is not None and present > (version_tuple(pin["version"]) or (0, 0, 0))
-    if not newer and blender_tools_damage(install_root, archive):
-        said = blender_says([str(blender_executable), "--background", "--offline-mode", "--command", "extension", "install-file",
-                             "--repo", "user_default", "--enable", str(archive.resolve())])
-        damage = blender_tools_damage(install_root, archive)
-        if damage:
-            reason = last_line(said) or f"{damage} is missing or changed in {install_root}"
-            raise SetupError(
-                f"Blender {blender_version} did not install HOI4 Blender Tools: {reason}. "
-                "Close Blender if it is open, then run the 3D setup again."
-            )
-    said = blender_tools_state(blender_executable, enable=True)
-    if f"{ADDON_ENABLED_MARK}1" not in said:
-        raise SetupError(
-            f"Blender {blender_version} did not switch on HOI4 Blender Tools: {last_line(said) or 'it gave no reason'}. "
-            "Close Blender if it is open, then run the 3D setup again."
-        )
-    return {
-        "version": manifest_version(install_root),
-        "download_url": pin["url"],
-        "sha256": pin["sha256"],
-        "blender_minor": minor,
-        "install_root": install_root.resolve().as_posix(),
-    }
-
-
-def ensure_mesh_add_ons(pipeline_root: Path, blender_executable: Path, blender_version: str, io_resolution: dict) -> Tuple[dict, dict]:
-    """The exporter the kit writes files with, and HOI4 Blender Tools, which reads them again and lets the user edit them."""
-    pin = resolve_blender_tools(pipeline_root)
-    return (
-        ensure_io_pdx_mesh(pipeline_root, blender_executable, io_resolution),
-        ensure_blender_tools(pipeline_root, blender_executable, blender_version, pin),
-    )
 
 
 THREE_D_MCP_ROUTES = {
@@ -1931,13 +1772,12 @@ def register_claude_routes(root: Path, config_path: Path) -> str:
             "args": args,
             "env": {name: "${" + name + "}" for name in route.get("env_vars", [])},
         }
-        subprocess.run([claude, "mcp", "remove", "--scope", "local", route_id], cwd=root, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+        subprocess.run([claude, "mcp", "remove", "--scope", "local", route_id], cwd=root, capture_output=True, text=True, timeout=60)
         result = subprocess.run(
             [claude, "mcp", "add-json", "--scope", "local", route_id, json.dumps(definition)],
             cwd=root,
             capture_output=True,
-        encoding="utf-8",
-        errors="replace",
+            text=True,
             timeout=60,
         )
         if result.returncode != 0:
@@ -2064,7 +1904,6 @@ def write_dependency_record(root: Path, payload: dict) -> Path:
                 "version": payload["blender_version"],
             },
             "io_pdx_mesh": payload["io_pdx_mesh"],
-            BLENDER_TOOLS_ID: payload.get(BLENDER_TOOLS_ID),
         },
         "policy": policy,
     }
@@ -2078,10 +1917,10 @@ def ensure_motion_library(pipeline_root: Path, root: Path) -> dict:
 
     manifest = json.loads((pipeline_root / "assets/motion/humanoid.json").read_text(encoding="utf-8"))
     tool = pipeline_root / "tripo/motion_library.py"
-    result = subprocess.run([sys.executable, "-B", str(tool), "fetch"], cwd=str(root), capture_output=True, encoding="utf-8", errors="replace", timeout=600)
+    result = subprocess.run([sys.executable, "-B", str(tool), "fetch"], cwd=str(root), capture_output=True, text=True, timeout=600)
     if result.returncode != 0:
-        raise SetupError(f"the humanoid motion library could not be fetched: {last_line(result.stdout + result.stderr)}\n"
-                         f"{(result.stdout + result.stderr).strip()[-600:]}\nFrom {manifest['url']}. Fix the network or proxy, then run "
+        raise SetupError(f"the humanoid motion library could not be fetched from {manifest['url']}: "
+                         f"{(result.stdout + result.stderr).strip()[-600:]}. Fix the network or proxy, then run "
                          f"`{'py -3.13' if WINDOWS else 'python'} .tools/3d_pipeline/tripo/motion_library.py fetch`, "
                          "or rerun this setup with --without-motion-library")
     return {"version": manifest["version"], "sha256": manifest["sha256"], "sets": manifest["sets"], "clips": manifest["clips"]}
@@ -2139,10 +1978,9 @@ def fetch_motion_library(pipeline_root: Path) -> None:
     """Download the humanoid motion library with the project's own tool, which needs the standard library only."""
 
     tool = pipeline_root / "tripo" / "motion_library.py"
-    done = subprocess.run([sys.executable, "-B", str(tool), "fetch"], capture_output=True, encoding="utf-8", errors="replace", timeout=600)
+    done = subprocess.run([sys.executable, "-B", str(tool), "fetch"], capture_output=True, text=True, timeout=600)
     if done.returncode != 0:
-        output = (done.stdout + done.stderr).strip()
-        raise SetupError(f"The motion library could not be installed: {last_line(output)}\n{output[-400:]}")
+        raise SetupError(f"The motion library could not be installed: {(done.stdout + done.stderr).strip()[-400:]}")
 
 
 def check_meshy_setup(args: argparse.Namespace) -> bool:
@@ -2216,19 +2054,6 @@ def load_heavy_job(pipeline_root: Path = PIPELINE_ROOT):
     return module
 
 
-@contextlib.contextmanager
-def machine_turn(heavy_job) -> Iterator[None]:  # type: ignore[no-untyped-def]
-    """The setup's turn with Blender: no free RAM floor, and a short wait for another Blender of the kit."""
-    try:
-        with heavy_job.hold("bootstrap_3d_workflow", floor_gb=0.0, wait_minutes=BOOTSTRAP_WAIT_MINUTES):
-            yield
-    except heavy_job.HeavyJobTimeout as exc:
-        raise SetupError(
-            f"Another 3D job of the kit is still using Blender, and the setup waited {BOOTSTRAP_WAIT_MINUTES:.0f} minutes for it. "
-            "Let that job finish or close it, then run the 3D setup again."
-        ) from exc
-
-
 def main() -> int:
     try:
         early = argparse.ArgumentParser(add_help=False)
@@ -2264,9 +2089,9 @@ def main() -> int:
             blender_mcp = dict(LAB_SKIPPED)
             blender_mcp_project = None
         io_resolution = resolve_io_pdx_mesh(pipeline_root)
-        # These steps start Blender several times (add-on checks, the bridge probe): wait for any other kit Blender first.
-        with machine_turn(heavy_job):
-            io_pdx_mesh, blender_tools = ensure_mesh_add_ons(pipeline_root, blender_executable, blender_version, io_resolution)
+        # These steps start Blender several times (add-on checks, the bridge probe): wait for any other kit Blender and for free RAM first.
+        with heavy_job.hold("bootstrap_3d_workflow"):
+            io_pdx_mesh = ensure_io_pdx_mesh(pipeline_root, blender_executable, io_resolution)
             blender_hoi4_adapter = materialize_hoi4_adapter(
                 root,
                 pipeline_root,
@@ -2323,7 +2148,6 @@ def main() -> int:
             "blender_mcp_addon": blender_mcp_addon,
             "blender_bridge": blender_bridge,
             "io_pdx_mesh": io_pdx_mesh,
-            BLENDER_TOOLS_ID: blender_tools,
             "blender_hoi4_adapter": blender_hoi4_adapter,
             "motion_library": motion_library,
             "config_path": config_path.as_posix() if config_path else None,
@@ -2346,8 +2170,8 @@ def main() -> int:
             print(f"3D setup complete: Blender {blender_version}, record in {runtime_path}.")
             print(f"Next: run the check, {'py -3.13' if WINDOWS else 'python'} .tools/3d_pipeline/doctor.py")
         return 0
-    except (SetupError, OSError, subprocess.SubprocessError) as exc:
-        print(f"3D workflow setup blocked: {plain_reason(exc)}", file=sys.stderr)
+    except SetupError as exc:
+        print(f"3D workflow setup blocked: {exc}", file=sys.stderr)
         return 2
 
 

@@ -270,9 +270,7 @@ class EveryBlenderStart(unittest.TestCase):
                 self.assertIn("heavy_job.run(", (PIPELINE / name).read_text(encoding="utf-8"))
 
     def test_the_bootstrap_and_the_adapter_route_are_gated(self) -> None:
-        source = (PIPELINE / "bootstrap_3d_workflow.py").read_text(encoding="utf-8")
-        self.assertIn('heavy_job.hold("bootstrap_3d_workflow"', source)
-        self.assertIn("with machine_turn(heavy_job):", source)
+        self.assertIn('heavy_job.hold("bootstrap_3d_workflow")', (PIPELINE / "bootstrap_3d_workflow.py").read_text(encoding="utf-8"))
         client = object.__new__(blender_client.BlenderAdapterClient)
         client.repo_root = PIPELINE.parents[1]
         client.wrapper = PIPELINE / "wrappers" / "run_blender_hoi4_adapter.cmd"

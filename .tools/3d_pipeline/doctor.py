@@ -145,50 +145,6 @@ def check_io_pdx(report: Report, bootstrap: Any, blender_version_minor: Optional
         report.add("PASS", "hoi4 mesh add-on", f"io_pdx_mesh verified at {root}")
 
 
-def blender_tools_problem(bootstrap: Any, root: Path, blender: Path) -> Optional[tuple]:
-    """(status, detail, fix) of the first thing wrong with the installed add-on, or None."""
-    from lib import blender_tools
-
-    again = f"Close Blender and run {setup_command()}. Restart Blender if it was open."
-    if blender_tools.newer_than_pin(root):
-        failure = blender_tools.reader_failure(root)
-        if failure:
-            return "FAIL", f"the newer copy at {root} is damaged ({failure})", blender_tools.repair_hint(root)
-    else:
-        archive = bootstrap.blender_tools_archive(PIPELINE_ROOT, bootstrap.resolve_blender_tools())
-        if not archive.is_file():
-            return "WARN", f"cannot check the files at {root}: the setup has not run in this folder", again
-        damage = bootstrap.blender_tools_damage(root, archive)
-        if damage:
-            return "FAIL", f"damaged: {damage} is missing or changed in {root}", again
-    said = bootstrap.blender_tools_state(blender, enable=False)
-    if f"{bootstrap.ADDON_ENABLED_MARK}0" in said:
-        return "FAIL", "installed but switched off in Blender", again
-    if f"{bootstrap.ADDON_ENABLED_MARK}1" not in said:
-        return "WARN", f"could not ask Blender whether it is switched on: {bootstrap.last_line(said) or 'no answer'}", again
-    return None
-
-
-def check_blender_tools(report: Report, bootstrap: Any, blender_version_minor: Optional[str], blender: Optional[Path]) -> None:
-    name = "hoi4 blender tools"
-    if blender_version_minor is None or blender is None:
-        report.add("WARN", name, "skipped: no supported Blender found")
-        return
-    root = bootstrap.blender_user_resources(blender_version_minor) / "extensions/user_default" / bootstrap.BLENDER_TOOLS_ID
-    version = bootstrap.manifest_version(root)
-    if version is None:
-        report.add("FAIL", name, f"not installed for Blender {blender_version_minor} ({root})", f"Run {setup_command()}.")
-        return
-    try:
-        problem = blender_tools_problem(bootstrap, root, blender)
-    except Exception as exc:  # noqa: BLE001 - every failure becomes one plain line
-        problem = "FAIL", f"cannot check the add-on: {exc}", f"Run {setup_command()}."
-    if problem:
-        report.add(problem[0], name, problem[1], problem[2])
-    else:
-        report.add("PASS", name, f"{version} at {root}")
-
-
 def check_uv_and_adapter(report: Report, bootstrap: Any) -> None:
     uv_line = PIPELINE_ROOT / "config/uv_executable.txt"
     uv = Path(uv_line.read_text(encoding="utf-8").strip()) if uv_line.is_file() else None
@@ -288,7 +244,6 @@ def run_checks() -> Report:
             if row["check"] == "blender" and row["status"] == "PASS":
                 minor = bootstrap.blender_minor_of(row["detail"].split()[1])
     check_io_pdx(report, bootstrap, minor)
-    check_blender_tools(report, bootstrap, minor, blender)
     check_uv_and_adapter(report, bootstrap)
     check_presets(report)
     check_motion_library(report)

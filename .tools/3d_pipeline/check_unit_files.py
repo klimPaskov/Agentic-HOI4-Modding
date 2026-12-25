@@ -40,9 +40,6 @@ File rules (always):
   or glossiness over 140); it renders as white speckles on the map.
 - UNIT-DDS-EMISSIVE (warning): a normal map whose blue channel is not black. `PdxMeshAdvanced`
   reads normals as RRxG and uses blue as emissive light.
-- UNIT-SECOND-READER: HOI4 Blender Tools, which the 3D setup installs and which reads the files independently of the kit
-  and of io_pdx_mesh, refuses a mesh, or a clip on its mesh. A warning instead when the add-on itself cannot run. Skipped
-  when the add-on is not installed.
 
 Surface and deformation rules (always; limits are the largest values measured on vanilla units by
 `calibrate_deformation.py`, stored in `config/deformation_calibration.json`, for the unit type's
@@ -146,7 +143,7 @@ PIPELINE_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = PIPELINE_ROOT.parents[1]
 sys.path.insert(0, str(PIPELINE_ROOT))
 
-from lib import blender_tools, pdx_binary  # noqa: E402
+from lib import pdx_binary  # noqa: E402
 from lib.paths import load_unit_types  # also reached as check_unit_files.load_unit_types
 
 MAX_BONES = 50
@@ -465,16 +462,6 @@ def _check_textures(folder, add, facts):
                 pass
 
 
-def _second_reading(folder: Path, meshes: Sequence[Path], stems: Sequence[str], add, facts) -> None:
-    """The files the kit's own parser could read, given to HOI4 Blender Tools, each clip with the mesh it moves."""
-
-    files = [(mesh, None) for mesh in meshes if mesh.name in facts["meshes"]]
-    rigs = {mesh.stem: mesh for mesh, _ in files if facts["meshes"][mesh.name]["bones"]}
-    owners = {clip: _owner_of(clip, stems) for clip in sorted(folder.glob("*.anim")) if clip.name in facts["animations"]}
-    files.extend((clip, rigs[owner]) for clip, owner in owners.items() if owner in rigs)
-    facts["second_reader"] = blender_tools.second_reading(files, add)
-
-
 def check_files(
     folder: Path,
     unit_type: Optional[dict],
@@ -516,7 +503,6 @@ def check_files(
         _check_deformation(meshes[0], folder, stem, stems if only_stem else None, add, facts, load_calibration(group) if limits is None else limits, seated, group, weapon_bones,
                            vanilla_same)
     _check_textures(folder, add, facts)
-    _second_reading(folder, meshes, stems, add, facts)
     return findings, facts
 
 

@@ -35,8 +35,7 @@ python .tools/3d_pipeline/bootstrap_3d_workflow.py `
 Every run installs, for the current user and without administrator rights, only pinned inputs that it checks
 against `config/dependencies.lock.json`: Blender 5.2.3 from download.blender.org when no supported Blender is
 installed (`compatibility.blender.portable`, exact size and SHA-256 per platform), uv 0.13.10 from its GitHub release
-(`compatibility.uv`), io_pdx_mesh 0.91 and HOI4 Blender Tools 0.1.0 (`compatibility.hoi4_blender_tools`, installed with
-Blender's own extension command, no window). The adapter's Python dependencies come from the committed
+(`compatibility.uv`), and io_pdx_mesh 0.91. The adapter's Python dependencies come from the committed
 `adapter/uv.lock` through `uv sync --locked`, and the wrappers start it with `uv run --locked`. The adapter requires the
 `mcp` 1.x SDK, because its `FastMCP` server API does not exist in `mcp` 2.x. The host tools' packages (numpy, Pillow,
 SciPy) are pinned with hashes in `requirements.lock`. The bootstrap writes what it resolved on this machine to the

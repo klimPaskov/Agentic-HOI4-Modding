@@ -147,7 +147,7 @@ class BlenderOnlyBootstrapTests(unittest.TestCase):
 
     STEPS = (
         "find_blender", "ensure_uv", "verify_generation_profiles", "resolve_blender_mcp", "ensure_blender_mcp",
-        "resolve_io_pdx_mesh", "materialize_hoi4_adapter", "resolve_blender_bridge_settings",
+        "resolve_io_pdx_mesh", "ensure_io_pdx_mesh", "materialize_hoi4_adapter", "resolve_blender_bridge_settings",
         "ensure_blender_mcp_addon", "ensure_blender_bridge", "register_claude_routes", "ensure_motion_library", "ensure_host_packages",
     )
 
@@ -166,7 +166,6 @@ class BlenderOnlyBootstrapTests(unittest.TestCase):
 
         patches.append(mock.patch.object(BOOTSTRAP, "find_blender", side_effect=find_blender))
         patches.append(mock.patch.object(BOOTSTRAP, "ensure_uv", return_value=Path("uv.exe")))
-        patches.append(mock.patch.object(BOOTSTRAP, "ensure_mesh_add_ons", return_value=({"version": "0.91"}, {"version": "0.1.0"})))
         patches.append(mock.patch.object(BOOTSTRAP, "ensure_blender_mcp", return_value=Path("project")))
         patches.append(mock.patch.object(BOOTSTRAP, "register_claude_routes", return_value="skipped"))
         forbidden = {

@@ -129,7 +129,6 @@ Units are rigged with Tripo's auto-rig and animated with its free preset library
 - The kit's 3D pipeline (`.tools/3d_pipeline/`) and the `hoi4-3d-model-pipeline` skill.
 - Blender 5.2.3 from blender.org, when no Blender 5.1 or 5.2 is installed. Set `BLENDER_EXE` to use a particular one.
 - The `io_pdx_mesh` add-on for that Blender, which reads and writes HOI4's `.mesh` and `.anim` files.
-- [HOI4 Blender Tools](https://github.com/hoopsmc/hoi4-blender-tools) for that Blender: open a finished unit, see it at map size, change it and export a copy. The kit's unit check uses it as a second reader.
 - uv, which runs the kit's Blender adapter from its committed lock file.
 
 The unrestricted Blender Lab MCP server is a development aid for kit maintainers. The setup installs it only with `--with-blender-lab`.

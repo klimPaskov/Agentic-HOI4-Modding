@@ -2,9 +2,6 @@
 
 ## Unreleased
 
-- A 3D setup problem now ends in one plain line that says what to do, the setup no longer waits for free memory, and it switches HOI4 Blender Tools on again when it was off.
-- The 3D setup also installs HOI4 Blender Tools 0.1.0 in your Blender (pinned, checked against its SHA-256). You can open a finished unit, see it at map size, change it and export a copy. A damaged copy is repaired by the next setup run, and a newer version you installed yourself stays.
-- The unit check lets HOI4 Blender Tools read every finished mesh and clip a second time (`UNIT-SECOND-READER`). It finds faults that the kit's own check missed, such as skin weights that do not add up to one.
 - Pin `hoi4-imagegen` v1.0.3 (was v1.0.1).
 - Portraits of invented characters can be made on RunPod when the user asks for it, a whole cast in one run that the agent starts, pays from the agreed amount and ends by itself. The guides sent every invented character to the image generator before, and one of them still said that the user operates RunPod.
 - Pin HOI4 Agent Tools 4.24.1 (was 4.24.0), measured on Windows, Linux and macOS by the pin workflow. The 47-tool contract is unchanged.
