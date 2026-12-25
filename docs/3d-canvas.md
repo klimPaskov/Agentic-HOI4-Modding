@@ -20,7 +20,7 @@ Tripo's [Agentic Canvas](https://studio.tripo3d.ai/canvas) chains Tripo's tools 
 | `large_creature` with empty hands | Rigged unit | 50 with free clips, up to 170 with the unit's own made clips | 65, up to 185 |
 | `winged_quadruped`, `quadruped`, `mount_with_rider` (the mount) | Plain model | 30 | 45 |
 | `tank` | Static model | 65 to 130 | read each node before you run it |
-| `artillery`, `plane`, `ship`, `building`, `landmark` | Static model | 45 to 110 | read each node before you run it |
+| `motorised`, `artillery`, `plane`, `ship`, `building`, `landmark` | Static model | 45 to 110 | read each node before you run it |
 
 Every unit type of a mod has its own animations: a free clip another unit of the mod already holds in the mod's claims (`tripo/anim_claims.py`) is out, and the unit gets its own made clip for that state, 20 credits each on the page and on the Canvas. Make an armed unit's weapon on the page, as the card's step 2 does, and the body and rig on the Canvas: that saves 15 credits against a weapon node on the Canvas.
 

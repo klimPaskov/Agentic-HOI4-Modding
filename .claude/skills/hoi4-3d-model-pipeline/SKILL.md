@@ -61,9 +61,15 @@ Each gate is defined once in the guide:
   type of a mod has its own clips: claim them with `tripo/anim_claims.py`
   as soon as they are picked. An armed unit names
   `tripo.weapon.hand` by the rig's side and gets its weapon from
-  `tripo/arm_unit.py`. A soldier with a rifle takes `armed/soldier.py` in its
-  place (body with closed empty fists, `docs/3d-armed-soldier.md`), then look at
-  `hands.png` and `map_size.png` yourself. An unarmed soldier-sized
+  `tripo/arm_unit.py`. For existing military GLBs start with `unit.py`
+  and `docs/3d-military-units.md`. A rifleman uses a separate gun and a body
+  with closed empty fists. Cavalry needs a separate saddled horse and rider.
+  Use the installed game directory for `--country`. Check the listed level
+  and weather variants, then review the exported motion at both scales.
+  Inspect trigger reach and sight height on rifles, both stirrups on riders,
+  the turret seam and moving treads on tanks and wheel contact on trucks
+  and towed guns. Check wing propellers and the ship's waterline in motion.
+  An unarmed soldier-sized
   unit takes `infantry_unarmed`. Every command that starts Blender waits for
   the machine first (`lib/heavy_job.py`). Never type the user's password. What is proven and what is not
   is the table at the top of `docs/3d-units.md`, written once from the presets
@@ -85,8 +91,8 @@ Each gate is defined once in the guide:
   requirement to make a step easier or a check pass, and never change a look
   by a tint, filter or recolour of its texture. Change the method, or make a
   new picture and model, or ask the user. See the rules in `docs/3d-units.md`.
-- **Dependencies**: every job needs the reviewed dependency lock, Blender bridge
-  and pinned io_pdx_mesh export support ([Hard start gates](references/production-guide.md#hard-start-gates)).
+- **Dependencies**. Follow the [local military unit guide](../../../docs/3d-military-units.md) for existing models. For Blender jobs use HOI4 Blender Tools when installed or set `HOI4_BLENDER_TOOLS` to its extracted checkout.
+  Keep the [reviewed dependency lock](references/production-guide.md#hard-start-gates) for bootstrap and older installs.
   A Tripo job needs no key and never stops for one. Only a Meshy job
   (a job without `"provider": "tripo"`) needs a nonblank `MESHY_API_KEY`.
 - **Credits**: one `credit_budget` per job, approved by the user once at job
