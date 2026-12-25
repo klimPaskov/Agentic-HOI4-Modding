@@ -53,7 +53,7 @@ sys.path.insert(0, str(PIPELINE))
 
 from lib.paths import load_unit_types, read_job_document, resolve_job_root
 from lib import unit_complete as complete
-from lib import unit_sounds
+from lib import unit_roster, unit_sounds
 from lib import unit_wiring as wiring
 
 JOB_ID_PREFIX = "hoi4_3d_model_jobs_"
@@ -453,7 +453,8 @@ def subunit_report(mod_root: Path, registration: wiring.Registration, prefix: st
 
     if completion.get("mode") == "use_for":
         return {"sprite": completion["sprite"], "subunits": [{"id": completion["subunit"], "file": f"game: {completion['file']}"}],
-                "missing_localisation": [], "mode": "use_for", "entity": completion["entity"], "of": completion["of"], "groups": {}}
+                "missing_localisation": [], "mode": "use_for", "entity": completion["entity"], "of": completion["of"],
+                "variants": list(completion.get("variants", ())), "groups": {}}
     if completion.get("mode") == "new_sub_unit":
         files = add_new_subunit(mod_root, registration.stem, prefix, completion, plan)
         return {"sprite": wiring.sprite_token(registration), "subunits": [{"id": completion["subunit"], "file": files[0]}], "missing_localisation": [],
@@ -528,6 +529,27 @@ def run_written_checks(args: argparse.Namespace, mod_root: Path, registration: w
         warnings.append(f"audit: {other} error(s) in the mod are not about this unit (rerun with --strict-audit to count them)")
 
 
+def country_file(args, completion, mod_root, stem):
+    """Put replacements after their stock definitions without taking another job's aliases."""
+    if completion.get("mode") != "use_for":
+        return args.entity_file
+    try:
+        roster = unit_roster.plan(stem, args.use_for, completion["sprite"], game_dir())
+        completion["alias_block"] = roster.variants(completion["alias_block"])
+        completion["variants"] = roster.aliases[1:]
+        path = args.entity_file
+        if roster.sources:
+            path = path or f"gfx/entities/{roster.filename}"
+            roster.check_order(Path(path.replace("\\", "/")).name)
+    except (OSError, ValueError) as error:
+        raise wiring.WiringError(str(error)) from error
+    clashes = wiring.find_definitions(mod_root, roster.aliases, stem)
+    if clashes:
+        source, name = clashes[0]
+        raise wiring.WiringError(f"{source} already defines {name}. Choose an unused country or sprite")
+    return path
+
+
 def collect(args: argparse.Namespace) -> Dict[str, Any]:
     job = resolve_job(args.job)
     mod_root = args.mod_root.resolve()
@@ -553,7 +575,7 @@ def collect(args: argparse.Namespace) -> Dict[str, Any]:
         entity_block=entity_block,
         runtime_files=job / "runtime" / "files",
         gfx_file=args.gfx_file,
-        entity_file=args.entity_file,
+        entity_file=country_file(args, completion, mod_root, stem),
         prefix=args.prefix,
         alias_block=completion.get("alias_block"),
     )
@@ -606,6 +628,8 @@ def print_text(result: Dict[str, Any]) -> None:
     print(f"{sub.get('of', 'sub-unit')} with sprite = {sub['sprite']}: {ids}")
     if sub.get("entity"):
         print(f"  the model is {sub['entity']}, on the game's {sub.get('of', 'sub-unit')}")
+    if sub.get("variants"):
+        print("  included country variants: " + ", ".join(sub["variants"]))
     for key in sub["missing_localisation"]:
         print(f"  missing localisation: {key}")
     for row in result.get("texticons", []):
@@ -614,7 +638,11 @@ def print_text(result: Dict[str, Any]) -> None:
     for counter in result["counters"]:
         print(f"  {counter['status']:19} {counter['token']} ({counter['role']})")
     sound = result["sound"]
-    print("sound events: " + (", ".join(f"{e['role']}@{e['frame']} {e['soundeffect']}" for e in sound["events"]) if sound["events"] else "none"))
+    existing = [f"{role} {', '.join(effects)}" for role, effects in sound.get("already", {}).items()]
+    if existing:
+        print("existing entity sounds: " + " | ".join(existing))
+    added = [f"{e['role']}@{e['frame']} {e['soundeffect']}" for e in sound["events"]]
+    print("new sound events: " + (", ".join(added) or "none"))
     for line in result["warnings"]:
         print(f"WARNING: {line}")
     for line in result["errors"]:

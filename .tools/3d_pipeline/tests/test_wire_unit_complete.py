@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import wire_unit
 from lib import unit_complete as complete
+from lib import unit_roster
 from test_wire_unit import CLEAN_CHECKS, STEM, make_job, make_mod, write
 
 GAME_UNITS = """sub_units = {
@@ -130,6 +131,40 @@ class UseFor(Fixture):
         before = (self.mod / "gfx/entities/ab_units.asset").read_bytes()
         run(self.job, self.mod, self.game, "--use-for", "SEA", "--vanilla-sub-unit", "light_armor")
         self.assertEqual(before, (self.mod / "gfx/entities/ab_units.asset").read_bytes())
+
+    def test_existing_vehicle_variants_follow_the_new_frame_after_the_stock_file(self) -> None:
+        write(self.game / "gfx/entities/units_vehicles.asset",
+              'entity = { name = "SEA_artillery_entity" }\nentity = { name = "SEA_artillery_0_entity_snow" }\n')
+        args = ("--use-for", "SEA", "--vanilla-sub-unit", "artillery_brigade")
+        code, result = run(self.job, self.mod, self.game, *args)
+        self.assertEqual(code, 0, result["errors"])
+        path = self.mod / f"gfx/entities/zz_{STEM}.asset"
+        raw = path.read_text(encoding="utf-8")
+        self.assertIn('clone = "SEA_artillery_entity" name = "SEA_artillery_0_entity_snow"', raw)
+        self.assertIn(f'artillery = "{STEM}_entity"', raw)
+        self.assertIn('infantry = "infantry_entity"', raw)
+        self.assertEqual(run(self.job, self.mod, self.game, *args)[0], 0)
+        self.assertEqual(raw, path.read_text(encoding="utf-8"))
+
+    def test_country_and_snow_crews_stay_with_the_new_gun(self) -> None:
+        frames = []
+        for weather in ("", "_snow"):
+            frames.append(GAME_ARTILLERY_ENTITIES.split("\n\n")[1]
+                          .replace('"artillery_entity"', f'"SEA_artillery_entity{weather}"')
+                          .replace('"infantry_entity"', f'"SEA_infantry_entity{weather}"'))
+        write(self.game / "gfx/entities/units_country.asset", "\n".join(frames))
+        code, result = run(self.job, self.mod, self.game, "--use-for", "SEA", "--vanilla-sub-unit", "artillery_brigade")
+        self.assertEqual(code, 0, result["errors"])
+        roster = unit_roster.plan(STEM, "SEA", "artillery", self.game)
+        roster.verify(self.mod)
+        path = self.mod / "gfx/entities" / roster.filename
+        raw = path.read_text(encoding="utf-8")
+        self.assertEqual(raw.count(f'artillery = "{STEM}_entity"'), 2)
+        self.assertIn('infantry = "SEA_infantry_entity"', raw)
+        self.assertIn('infantry = "SEA_infantry_entity_snow"', raw)
+        path.write_text(raw.replace("SEA_infantry_entity_snow", "infantry_entity"), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "SEA_infantry_entity_snow"):
+            roster.verify(self.mod)
 
     def test_an_unknown_game_sub_unit_is_bad_input(self) -> None:
         out = io.StringIO()
