@@ -46,23 +46,20 @@ import math
 import sys
 from pathlib import Path
 
-import addon_utils
 import bmesh
 import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib import hoi4_tools
 
 request = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
 repairs = set(request["repairs"])
 report = {"input": request["mesh"], "output": request["out"], "objects": {}}
 
-for module in addon_utils.modules():
-    if module.__name__.endswith("io_pdx_mesh"):
-        addon_utils.enable(module.__name__, default_set=False)
-        break
-else:
-    raise SystemExit("io_pdx_mesh is not installed for this Blender; run bootstrap_3d_workflow.py")
+bie = hoi4_tools.blender()
 
 bpy.ops.wm.read_homefile(use_empty=True)
-bpy.ops.io_pdx_mesh.import_mesh(filepath=request["mesh"], chk_locs=True)
+bie.import_meshfile(request["mesh"], imp_locs=True, join_materials=False)
 scene = bpy.context.scene
 rig = next((o for o in scene.objects if o.type == "ARMATURE"), None)
 
@@ -457,7 +454,7 @@ def _split_at_repeats(ring):
 def is_collision(obj):
     """A static model's selection box: the game's `Collision` shader (io_pdx_mesh keeps it on the material)."""
 
-    return "collision" in obj.name.lower() or any(slot.material and str(slot.material.get("shader", "")).lower() == "collision" for slot in obj.material_slots)
+    return "collision" in obj.name.lower() or any(slot.material and str(hoi4_tools.shader(slot.material)).lower() == "collision" for slot in obj.material_slots)
 
 
 LEAN_DEGREES = 45.0  # STATIC-SHADING's limit (lib/static_kinds.SHADING_LEAN_DEGREES)
@@ -640,6 +637,6 @@ for obj in [o for o in scene.objects if o.type == "MESH"]:
     report["objects"][obj.name] = entry
 
 Path(request["out"]).parent.mkdir(parents=True, exist_ok=True)
-bpy.ops.io_pdx_mesh.export_mesh(filepath=request["out"], chk_mesh=True, chk_skel=True, chk_locs=True, chk_selected=False)
+bie.export_meshfile(request["out"], exp_mesh=True, exp_skel=True, exp_locs=True, exp_selected=False, split_verts=False)
 Path(request["report"]).write_text(json.dumps(report, indent=1), encoding="utf-8")
 print("REPAIR_DONE", request["out"])

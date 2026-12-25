@@ -25,14 +25,12 @@ A JSON report holds the palm, the score of the best, the worst and the top five 
 best direction's clipping per clip.
 """
 
-import importlib
 import json
 import math
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-import addon_utils
 import bmesh
 import bpy
 import numpy as np
@@ -40,25 +38,23 @@ from mathutils.kdtree import KDTree
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib import hoi4_tools
+
 request = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
 
-for module in addon_utils.modules():
-    if module.__name__.endswith("io_pdx_mesh"):
-        addon_utils.enable(module.__name__, default_set=False)
-        bie = importlib.import_module(module.__name__ + ".pdx_blender.blender_import_export")
-        break
-else:
-    raise SystemExit("io_pdx_mesh is not installed for this Blender; run bootstrap_3d_workflow.py")
+bie = hoi4_tools.blender()
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 mesh_path = Path(request["mesh"])
-bie.import_meshfile(str(mesh_path), imp_mesh=True, imp_skel=True, imp_locs=True, join_materials=True, bonespace=False)
+bie.import_meshfile(str(mesh_path), imp_mesh=True, imp_skel=True, imp_locs=True, join_materials=not hoi4_tools.package(), bonespace=False)
 rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 # A prop fitted before is replaced, not doubled; its vertices, bound to the hand, would also move the palm.
 replaced = [o.name for o in bpy.data.objects if o.type == "MESH" and (o.name == request["prop_stem"] or o.name.startswith(request["prop_stem"] + "."))]
 for name in replaced:
     bpy.data.objects.remove(bpy.data.objects[name], do_unlink=True)
-body = [o for o in bpy.data.objects if o.type == "MESH" and "collision" not in o.name.lower()]
+body = [o for o in bpy.data.objects if o.type == "MESH" and "collision" not in o.name.lower()
+        and not any(s.material and hoi4_tools.shader(s.material) == "Collision" for s in o.material_slots)]
 for o in body:
     o.parent = rig
     o.matrix_parent_inverse = rig.matrix_world.inverted()
@@ -86,7 +82,7 @@ actions = []
 for path in request["anims"]:
     if rig.animation_data:
         rig.animation_data.action = None
-    bie.import_animfile(path, frame_start=1)
+    hoi4_tools.import_clip(bie, path, rig)
     action = rig.animation_data.action
     action.name = Path(path).stem
     action.use_fake_user = True
@@ -343,11 +339,22 @@ prop.modifiers.new("Armature", "ARMATURE").object = rig
 prop.parent = rig
 prop.matrix_parent_inverse = rig.matrix_world.inverted()
 bpy.ops.object.select_all(action="DESELECT")
-for o in body + [prop] + [o for o in bpy.data.objects if o.type == "EMPTY"]:
-    o.select_set(True)
 Path(request["out"]).parent.mkdir(parents=True, exist_ok=True)
-bie.export_meshfile(request["out"], exp_mesh=True, exp_skel=True, exp_locs=True, exp_selected=True, as_blendshape=False,
-                    split_verts=False, sort_verts="+", plain_txt=False)
+if backend := hoi4_tools.worker():
+    # Keep every original body stream, bind and locator. Fit or replace just the prop.
+    prop.select_set(True)
+    prop["hoi4_shape"] = request["prop_stem"]
+    added = backend.parse(bie.mesh_document(selected=True).dumps()).child("object")
+    original = backend.read(mesh_path)
+    shapes = original.child("object").children
+    shapes[:] = [shape for shape in shapes if shape.name != request["prop_stem"]]
+    shapes.extend(added.children)
+    backend.write(request["out"], original)
+else:
+    for o in body + [prop] + [o for o in bpy.data.objects if o.type == "EMPTY"]:
+        o.select_set(True)
+    bie.export_meshfile(request["out"], exp_mesh=True, exp_skel=True, exp_locs=True, exp_selected=True, as_blendshape=False,
+                        split_verts=False, sort_verts="+", plain_txt=False)
 report["prop_triangles"] = sum(len(p.vertices) - 2 for p in prop.data.polygons)
 Path(request["report"]).write_text(json.dumps(report, indent=1), encoding="utf-8")
 print("PROP_FITTED", request["out"])

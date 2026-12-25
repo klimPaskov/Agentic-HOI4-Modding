@@ -23,29 +23,26 @@ import math
 import sys
 from pathlib import Path
 
-import addon_utils
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib import hoi4_tools
 
 request = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
 out = Path(request["out"])
 out.mkdir(parents=True, exist_ok=True)
 
-for module in addon_utils.modules():
-    if module.__name__.endswith("io_pdx_mesh"):
-        addon_utils.enable(module.__name__, default_set=False)
-        break
-else:
-    raise SystemExit("io_pdx_mesh is not installed for this Blender; run bootstrap_3d_workflow.py")
+bie = hoi4_tools.blender()
 
 bpy.ops.wm.read_homefile(use_empty=True)
 scene = bpy.context.scene
-bpy.ops.io_pdx_mesh.import_mesh(filepath=request["mesh"], chk_locs=True)
+bie.import_meshfile(request["mesh"], imp_locs=True, join_materials=False)
 rig = next((o for o in scene.objects if o.type == "ARMATURE"), None)
 def is_collision(o):
     # the selection box: named for it in our units, a plain "pCube1" with the Collision shader in vanilla's
-    return "collision" in o.name.lower() or any(slot.material and slot.material.get("shader") == "Collision" for slot in o.material_slots)
+    return "collision" in o.name.lower() or any(slot.material and hoi4_tools.shader(slot.material) == "Collision" for slot in o.material_slots)
 
 
 meshes = [o for o in scene.objects if o.type == "MESH" and not is_collision(o)]
@@ -63,12 +60,12 @@ if ATTACH:
     before = set(scene.objects)
     # The importer looks for an existing armature by bone name too, so the mount's is hidden while the rider comes in.
     mount_data = rig.data if rig is not None else None
-    if rig is not None:
+    if rig is not None and not hoi4_tools.package():
         rig.data = _empty_armature
     try:
-        bpy.ops.io_pdx_mesh.import_mesh(filepath=ATTACH["mesh"], chk_locs=True)
+        bie.import_meshfile(ATTACH["mesh"], imp_locs=True, join_materials=False)
     finally:
-        if rig is not None:
+        if rig is not None and not hoi4_tools.package():
             rig.data = mount_data
     added = [o for o in scene.objects if o not in before]
     rider_rig = next((o for o in added if o.type == "ARMATURE"), None)
@@ -110,6 +107,8 @@ def place_rider():
 def import_clip(target, path):
     """Import one .anim onto `target` (the mount's or the rider's rig), the other rig hidden from io_pdx_mesh's bone-name lookup."""
 
+    if hoi4_tools.package():
+        return hoi4_tools.import_clip(bie, path, target)
     other = rider_rig if target is rig else rig
     saved = other.data if other is not None else None
     if other is not None:
@@ -117,7 +116,7 @@ def import_clip(target, path):
     try:
         target.animation_data_create()
         target.animation_data.action = bpy.data.actions.new(Path(path).stem)
-        bpy.ops.io_pdx_mesh.import_anim(filepath=path, int_start=1)
+        hoi4_tools.import_clip(bie, path, target)
     finally:
         if other is not None:
             other.data = saved
@@ -134,7 +133,7 @@ for o in meshes:
         found = [n.image for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image] if material is not None and material.node_tree else []
         # A stream whose material names its own diffuse map (a burn death's ash heap, lib/tripo_burn.py) keeps it too, not the shape's
         own_diffuse = any(OWN_MAP_MARK in i.name.lower() for i in found)
-        if material is not None and (material.get("shader") == SCROLLING or own_diffuse) and material.node_tree:
+        if material is not None and (hoi4_tools.shader(material) == SCROLLING or own_diffuse) and material.node_tree:
             own_maps[material.name] = {
                 "diffuse": next((i for i in found if "diff" in i.name.lower()), found[0] if found else None),
                 "specular": next((i for i in found if "spec" in i.name.lower()), None),

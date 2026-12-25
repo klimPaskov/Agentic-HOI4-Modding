@@ -28,6 +28,7 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 from exporter_log_capture import exporter_warnings, run_captured
+import hoi4_export
 from mesh_components import count_connected_components
 from normalization_convergence import evaluate_convergence_step
 
@@ -82,8 +83,10 @@ def within(root: Path, value: str, *, allow_missing: bool = False) -> Path:
 
 
 def load_pdx(io_pdx_root: str) -> Dict[str, Any]:
-    """Load the locked addon without relying on a UI context."""
+    """Prefer direct file operations. Older kits can still supply the locked add-on."""
 
+    if native := hoi4_export.operations():
+        return native
     addon_root = Path(io_pdx_root).resolve()
     if not (addon_root / "blender_manifest.toml").exists():
         raise FileNotFoundError(addon_root / "blender_manifest.toml")
@@ -239,12 +242,12 @@ def import_vanilla_reference(
         str(reference_path),
         imp_mesh=True,
         imp_skel=False,
-        imp_locs=True,
-        join_materials=True,
+        imp_locs=not pdx.get("native"),
+        join_materials=not pdx.get("native"),
     )
     imported = [obj for obj in bpy.data.objects if obj not in before]
     if not imported:
-        raise RuntimeError(f"io_pdx_mesh imported no objects from vanilla reference {reference_path}.")
+        raise RuntimeError(f"The importer returned no objects from reference {reference_path}.")
 
     collection = new_collection("00_REFERENCE_VANILLA")
     for obj in imported:
@@ -1222,7 +1225,7 @@ def bind_texture_sources(job: Path, payload: Dict[str, Any]) -> List[Dict[str, A
 def tag_pdx_materials(pdx: Dict[str, Any]) -> Dict[str, Any]:
     material_names: List[str] = []
     for index, obj in enumerate(mesh_objects()):
-        pdx["set_mesh_index"](obj.data, index)
+        pdx["set_mesh_index"](obj if pdx.get("native") else obj.data, index)
         for material in obj.data.materials:
             if material is None:
                 continue
@@ -3222,7 +3225,8 @@ def prepare(req: Dict[str, Any], pdx: Dict[str, Any]) -> Dict[str, Any]:
             "pre_export": str(pre_export.relative_to(job)).replace("\\", "/"),
         },
         "previews": previews,
-        "io_pdx_mesh_manifest": pdx["manifest"],
+        "exporter_manifest": pdx["manifest"],
+        "io_pdx_mesh_manifest": None if pdx.get("native") else pdx["manifest"],
     }
     report_path = job / "blender" / "reports" / f"{runtime_stem}_prepare.json"
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -5585,7 +5589,7 @@ def export_mesh(req: Dict[str, Any], pdx: Dict[str, Any]) -> Dict[str, Any]:
     ]
     if not working:
         raise RuntimeError("Mesh export found no approved hoi4_working mesh objects.")
-    pdx_meshes = set(pdx["list_scene_pdx_meshes"]())
+    pdx_meshes = hoi4_export.tagged_meshes(working, pdx) if pdx.get("native") else set(pdx["list_scene_pdx_meshes"]())
     locators = approved_export_locators(job, req["job_id"], [obj for obj in working if obj in pdx_meshes])
     locator_local = {obj.name: _locator_bone_world(obj.parent, obj.parent_bone).inverted() @ obj.matrix_world for obj in locators}
     export_transforms = prepare_pdx_export_transforms()
@@ -5640,7 +5644,7 @@ def export_mesh(req: Dict[str, Any], pdx: Dict[str, Any]) -> Dict[str, Any]:
             rig.data.pose_position = pose_position
         bpy.context.view_layer.update()
     text_output = output.with_suffix(".txt")
-    streams = exported_mesh_streams(text_output)
+    streams = hoi4_export.streams(output, pdx["worker"]) if pdx.get("native") else exported_mesh_streams(text_output)
     from skeletal_export_partition import require_bounded_export_streams
     require_bounded_export_streams(streams)
     save_blend(exported_checkpoint)
@@ -7049,10 +7053,16 @@ def export_animation(req: Dict[str, Any], pdx: Dict[str, Any]) -> Dict[str, Any]
         frame_end=end,
         uniform_scale=True,
         plain_txt=True,
+        **({"target": rig, "fps": HOI4_FPS} if pdx.get("native") else {}),
     )
-    scale_normalization = normalize_exported_animation_scales(output, pdx, 1.0)
-    from animation_root_export import correct_exported_initial_roots
-    initial_root_world_pose = correct_exported_initial_roots(output, rig, start, bpy)
+    if pdx.get("native"):
+        tree = pdx["worker"].read(output)
+        expected = hoi4_export.expected_roots(rig, pdx["module"], start, bpy)
+        scale_normalization, initial_root_world_pose = hoi4_export.transform_report(output, tree, expected, start)
+    else:
+        scale_normalization = normalize_exported_animation_scales(output, pdx, 1.0)
+        from animation_root_export import correct_exported_initial_roots
+        initial_root_world_pose = correct_exported_initial_roots(output, rig, start, bpy)
     # One sample per frame of the action: io_pdx_mesh's operator exports the scene's range instead.
     samples = verify_frame_range(output, start, end)
     written_fps = verify_fps(output, HOI4_FPS)
@@ -10314,16 +10324,7 @@ def reimport_export(req: Dict[str, Any], pdx: Dict[str, Any]) -> Dict[str, Any]:
         )
     clear_scene()
     pdx = load_pdx(req["io_pdx_root"])
-    pdx["import_meshfile"](
-        str(mesh),
-        imp_mesh=True,
-        imp_skel=True,
-        imp_locs=True,
-        join_materials=True,
-        bonespace=False,
-    )
-    if anim is not None:
-        pdx["import_animfile"](str(anim), frame_start=1)
+    hoi4_export.import_pair(pdx, mesh, anim, bpy.context.scene)
     proof_name = safe_name(
         payload.get("proof_name")
         or f"{mesh.stem}_{Path(payload['anim_rel']).stem if payload.get('anim_rel') else 'mesh'}"
@@ -10497,13 +10498,15 @@ def save_checkpoint_operation(req: Dict[str, Any]) -> Dict[str, Any]:
 
 def health(req: Dict[str, Any]) -> Dict[str, Any]:
     pdx = load_pdx(req["io_pdx_root"])
-    manifest = Path(req["io_pdx_root"]).resolve() / "blender_manifest.toml"
+    native = bool(pdx.get("native"))
     return {
         "blender_version": ".".join(str(part) for part in bpy.app.version),
         "blender_binary": bpy.app.binary_path,
-        "io_pdx_mesh_manifest": str(manifest),
-        "io_pdx_mesh_loaded": True,
-        "io_pdx_mesh_operators": [
+        "exporter": "hoi4_blender_tools" if native else "io_pdx_mesh",
+        "exporter_manifest": pdx["manifest"],
+        "io_pdx_mesh_manifest": None if native else pdx["manifest"],
+        "io_pdx_mesh_loaded": not native,
+        "io_pdx_mesh_operators": [] if native else [
             hasattr(bpy.ops.io_pdx_mesh, "import_mesh"),
             hasattr(bpy.ops.io_pdx_mesh, "export_mesh"),
             hasattr(bpy.ops.io_pdx_mesh, "import_anim"),

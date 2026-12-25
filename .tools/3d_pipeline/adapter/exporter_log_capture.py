@@ -121,7 +121,23 @@ class ExporterLogCapture:
 
 
 def run_captured(pdx: Mapping[str, Any], name: str, *args: Any, **kwargs: Any) -> Dict[str, Any]:
-    """Run `pdx[name](*args, **kwargs)` under a capture on io_pdx_mesh's logger; return the report."""
+    """Capture native structured issues or the older add-on's log, including Python warnings."""
+    if pdx.get("native"):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            outcome = pdx[name](*args, **kwargs)
+        if not isinstance(outcome, dict) or not outcome.get("ok") or not isinstance(outcome.get("issues"), list):
+            raise RuntimeError(f"{name} returned no successful HOI4 file report")
+        records = [{"channel": "hoi4_blender_tools", "level": issue["severity"].upper(),
+                    "message": f"{issue['code']} {issue.get('where', '')} {issue.get('message', issue)}"}
+                   for issue in outcome["issues"] if issue["severity"].lower() in {"warning", "error", "critical"}]
+        records.extend({"channel": PYTHON_WARNINGS_CHANNEL, "level": "WARNING",
+                        "message": f"{item.category.__name__}: {item.message}"} for item in caught)
+        return {"status": CAPTURED, "reason": None, "channels": ["hoi4_blender_tools", PYTHON_WARNINGS_CHANNEL],
+                "records": records, "warning_count": sum(row["level"] == "WARNING" for row in records),
+                "error_count": sum(row["level"] in {"ERROR", "CRITICAL"} for row in records),
+                "log_records_seen": len(outcome["issues"])}
+
 
     capture = ExporterLogCapture(getattr(pdx.get("module"), "IO_PDX_LOG", None))
     capture.call(pdx[name], *args, **kwargs)

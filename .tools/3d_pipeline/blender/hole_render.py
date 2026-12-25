@@ -20,10 +20,12 @@ import math
 import sys
 from pathlib import Path
 
-import addon_utils
 import bpy
 import numpy as np
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib import hoi4_tools
 
 request = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text(encoding="utf-8"))
 out = Path(request["out"])
@@ -34,15 +36,11 @@ source = Path(request["source"])
 if source.suffix.lower() == ".glb":
     bpy.ops.import_scene.gltf(filepath=str(source))
 else:
-    for module in addon_utils.modules():
-        if module.__name__.endswith("io_pdx_mesh"):
-            addon_utils.enable(module.__name__, default_set=False)
-            break
-    else:
-        raise SystemExit("io_pdx_mesh is not installed for this Blender; run bootstrap_3d_workflow.py")
-    bpy.ops.io_pdx_mesh.import_mesh(filepath=str(source), chk_locs=True)
+    bie = hoi4_tools.blender()
+    bie.import_meshfile(str(source), imp_locs=True, join_materials=False)
 rig = next((o for o in scene.objects if o.type == "ARMATURE"), None)
-meshes = [o for o in scene.objects if o.type == "MESH" and "collision" not in o.name.lower()]
+meshes = [o for o in scene.objects if o.type == "MESH" and "collision" not in o.name.lower()
+          and not any(slot.material and hoi4_tools.shader(slot.material) == "Collision" for slot in o.material_slots)]
 for o in scene.objects:
     if o.type == "MESH" and o not in meshes:
         o.hide_render = True
@@ -196,9 +194,11 @@ for row in results:
 for clip in request.get("clips", []):
     if rig is None:
         break
-    action = bpy.data.actions.new(clip["name"])
-    rig.animation_data.action = action
-    bpy.ops.io_pdx_mesh.import_anim(filepath=clip["path"], int_start=1)
+    if source.suffix.lower() == ".glb":
+        bie = hoi4_tools.blender()
+    if not hoi4_tools.package():
+        rig.animation_data.action = bpy.data.actions.new(clip["name"])
+    hoi4_tools.import_clip(bie, clip["path"], rig)
     actions[clip["name"]] = rig.animation_data.action
     start = len(results)
     measure(clip["name"], [frame + 1 for frame in clip["frames"]])
