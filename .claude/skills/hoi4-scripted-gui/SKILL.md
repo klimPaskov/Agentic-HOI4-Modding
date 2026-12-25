@@ -47,7 +47,7 @@ The chosen picture is what gets built, not a mood. `.tools/preview/reference_par
 4. **Compare.** After every render run `compare` with the `cropped` picture and open the sheet: reference, render, difference. Fix the worst part first, and go round again.
 5. **A fresh reader** gets the two pictures without your story: "Is this the same window? List what differs, the largest first." The work ends when nothing large is left. A part that could not be made (no picture quota, no route) keeps the window unfinished: say so, never hand over a stand-in as done.
 
-Write down engine limits with their source. Keep references in the task's workspace, never in this skill.
+Write down engine limits with their source. Keep references in the task's workspace.
 
 ## Build with previews
 
