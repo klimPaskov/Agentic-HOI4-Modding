@@ -4,7 +4,7 @@ What this package does not do yet, or has not been tested on. Each line says wha
 
 ## Tools
 
-- **HOI4 Live Tools 1.5.1.** Experimental, so treat its results as a second opinion and check the error log. On macOS the native runtime reads only HOI4 1.20.3.0 build A7252CC4 (other builds answer `unsupported_build`); the Windows Python server on 1.20.3.0 is unit-tested and not yet confirmed in a live check.
+- **HOI4 Live Tools 1.5.2.** Experimental, so treat its results as a second opinion and check the error log. On macOS the native runtime reads only HOI4 1.20.3.0 build A7252CC4 (other builds answer `unsupported_build`); the Windows Python server passed a live check on 1.20.3.0.
 - **Intel Macs.** HOI4 Agent Tools ships an Intel Mac engine since 4.22.3, but the kit's bootstrap still refuses Intel Macs and the engine has not been run on one. Intel Macs stay unsupported.
 
 ## 3D
