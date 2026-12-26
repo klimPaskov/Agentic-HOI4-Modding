@@ -73,6 +73,11 @@ class LiveBootstrapContractTests(unittest.TestCase):
                 members = bundle.infolist()
             installer = bootstrap.safe_extract(archive, Path(folder) / "release")
             self.assertTrue(installer.is_file())
+            # Every pinned native runtime, fetched as on its own system. The platform name is not patched, because
+            # Python reads the Windows certificate store by it.
+            for pin in list(bootstrap.NATIVE_ARCHIVES.values()):
+                with mock.patch.dict(bootstrap.NATIVE_ARCHIVES, {bootstrap.sys.platform: pin}):
+                    bootstrap.native_arguments(Path(folder))
             # Half of each limit stays free, so the next releases fit too.
             self.assertLess(len(members), bootstrap.MAX_MEMBERS // 2)
             self.assertLess(max(member.file_size for member in members), bootstrap.MAX_MEMBER_BYTES // 2)
@@ -95,20 +100,20 @@ class LiveBootstrapContractTests(unittest.TestCase):
         self.assertIn("PyObjC", macos["network_access"])
 
     def test_testing_mode_is_set_once_and_a_users_choice_stays(self) -> None:
-        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()) as err:
+        with mock.patch.dict(bootstrap.NATIVE_ARCHIVES, clear=True), tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()) as err:
             prefix, path = Path(folder), Path(folder) / "config.json"
             with mock.patch.object(bootstrap, "run_installer", return_value=1):
-                self.assertEqual(bootstrap.install(prefix / "install.py", prefix, True, "none"), 1)
+                self.assertEqual(bootstrap.install(prefix / "install.py", prefix, True, "none", prefix), 1)
             self.assertFalse(path.exists(), "a failed install changes no settings")
             with mock.patch.object(bootstrap, "run_installer", return_value=0):
                 for before, after in ((None, {"mode": "test"}), ({"game_dir": "D:/hoi4"}, {"game_dir": "D:/hoi4", "mode": "test"}),
                         ({"mode": "play"}, {"mode": "play"})):
                     if before is not None:
                         path.write_text(json.dumps(before), encoding="utf-8")
-                    self.assertEqual(bootstrap.install(prefix / "install.py", prefix, True, "none"), 0)
+                    self.assertEqual(bootstrap.install(prefix / "install.py", prefix, True, "none", prefix), 0)
                     self.assertEqual(json.loads(path.read_text(encoding="utf-8")), after)
                 path.write_text("{broken", encoding="utf-8")
-                self.assertEqual(bootstrap.install(prefix / "install.py", prefix, True, "none"), 0)
+                self.assertEqual(bootstrap.install(prefix / "install.py", prefix, True, "none", prefix), 0)
             self.assertEqual(path.read_text(encoding="utf-8"), "{broken")
             self.assertIn("testing mode was not set", err.getvalue())
 
@@ -205,8 +210,32 @@ class LiveBootstrapContractTests(unittest.TestCase):
             with self.assertRaisesRegex(bootstrap.BootstrapError, "larger than the pinned size"):
                 bootstrap.download(Path(tmp) / "r.zip")
 
+    def test_the_native_runtime_is_pinned_and_handed_to_the_installer(self) -> None:
+        data = b"native runtime"
+
+        def fake_download(destination, url=None, size=None):
+            self.assertIn(f"/v{bootstrap.RELEASE_VERSION}/hoi4-live-native-{bootstrap.RELEASE_VERSION}-", url)
+            destination.write_bytes(data)
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(bootstrap, "download", fake_download), mock.patch.object(
+            bootstrap.sys, "platform", "win32"
+        ), mock.patch.object(bootstrap, "run_installer", return_value=0) as run:
+            folder = Path(tmp)
+            (folder / "pinned").write_bytes(data)
+            pin = ("windows-x86_64", bootstrap.sha256_file(folder / "pinned"), len(data))
+            with mock.patch.dict(bootstrap.NATIVE_ARCHIVES, {"win32": pin}):
+                self.assertEqual(bootstrap.install(folder / "install.py", folder, True, "none", folder), 0)
+            flag, path = run.call_args.args[3]
+            self.assertEqual((flag, Path(path).read_bytes()), ("--native", data))
+            run.reset_mock()
+            with mock.patch.dict(bootstrap.NATIVE_ARCHIVES, {"win32": (pin[0], "0" * 64, len(data))}):
+                with self.assertRaisesRegex(bootstrap.BootstrapError, "SHA-256") as refused:
+                    bootstrap.install(folder / "install.py", folder, True, "none", folder)
+            self.assertEqual(refused.exception.code, 5)
+            run.assert_not_called()
+
     def test_installed_copy_is_reused_without_download(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with mock.patch.dict(bootstrap.NATIVE_ARCHIVES, clear=True), tempfile.TemporaryDirectory() as tmp:
             prefix = Path(tmp)
             (prefix / "app").mkdir()
             (prefix / "app" / "install.py").write_text("", encoding="utf-8")

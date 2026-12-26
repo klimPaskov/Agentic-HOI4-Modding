@@ -83,4 +83,4 @@ Each agent runs on the model its task needs: Haiku at `medium` effort for mechan
 
 HOI4 Agentic Setup offers HOI4 Live Tools or manual testing. Use HOI4 Live Tools for live game testing.
 
-HOI4 Live Tools runs on Windows and macOS. It is experimental, slower and not thoroughly tested. The app installs its pinned runtime without global registration and manages project registrations for selected coding clients. Manual testing registers no server. Use update or repair to reselect the provider and clients, review changed guidance and registrations, and preserve custom instructions. Follow the selected server tool list; providers do not promise identical operations.
+HOI4 Agentic Setup installs HOI4 Live Tools on Windows and macOS. It is experimental, slower and not thoroughly tested. The app installs its pinned runtime without global registration and manages project registrations for selected coding clients. Manual testing registers no server. Use update or repair to reselect the provider and clients, review changed guidance and registrations, and preserve custom instructions. Follow the selected server tool list; providers do not promise identical operations.
