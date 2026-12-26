@@ -13,7 +13,7 @@ Building or repairing a GUI: edit, render with MCP live previews, look at the im
 
 ## Build a new window
 
-Open one file, [own-window.md](references/own-window.md): four places in the installed game to look at, and one complete small window from target picture to working files. Follow its shape. Open the other references only for the step that names them.
+The look comes from the reference picture ([below](#from-the-reference-to-the-window)), the wiring from [own-window.md](references/own-window.md), one complete small window with its script, effects and texts. Open the other references only for the step that names them.
 
 ## Previews
 
@@ -37,7 +37,17 @@ A new or redesigned window starts from a picture of the intended design. Use a s
 
 Choose one direction. The user chooses when they complained about the window or must accept it. A file's existence or place is no approval. The [vanilla interface review shelf](../hoi4-feature-assets/assets/vanilla_reference/interface/README.md) shows native hierarchy, spacing and density. It is reference only, never final art or evidence for the target window. Never edit installed vanilla or paint labels onto a screenshot.
 
-Then build it as a native interface: keep composition, proportions and grouping, and use real controls, live localisation, native lists and meters, and correct click regions. A flattened picture of buttons or changing values is not an implementation. Before source changes record the reference and its state, which region becomes which element, engine limits with their source, and missing assets with their owner. Keep references in the task's workspace, never in this skill.
+## From the reference to the window
+
+The chosen picture is what gets built, not a mood. `.tools/preview/reference_parts.py` (its head shows the file format) does the measuring:
+
+1. **List of parts.** Write `parts.json`: every visible thing in the reference with its measured box, from the frame, grounds, panels and rails to each meter, button, sign, picture and text. Give the window the reference's proportions and at most its size. `measure` reads edges and letter bounds off the picture.
+2. **Each part its own texture.** `cut` takes frame, ground, buttons and meters out of the reference in the exact window size and covers the text on them with clean ground. Paint new only what lies behind something or stands loose (a picture under fog, a sign): one picture per part, the reference attached, on flat magenta. Never order "the same window, empty": every line moves. No base-game frame, panel or button where the reference has its own.
+3. **Live layer.** Buttons are `buttonType` with their own face, a locked twin (a dark plate over face, sign and text), meters are strips, and texts, values and lists stay native at their measured places. A flattened button or changing value is no implementation. Pick each font by measured letter height and width. A `truetypefont` on a serif of the game or a free font in the mod beats a base-game face that looks different.
+4. **Compare.** After every render run `compare` with the `cropped` picture and open the sheet: reference, render, difference. Fix the worst part first, and go round again.
+5. **A fresh reader** gets the two pictures without your story: "Is this the same window? List what differs, the largest first." The work ends when nothing large is left. A part that could not be made (no picture quota, no route) keeps the window unfinished: say so, never hand over a stand-in as done.
+
+Write down engine limits with their source. Keep references in the task's workspace.
 
 ## Build with previews
 
@@ -45,7 +55,7 @@ Then build it as a native interface: keep composition, proportions and grouping,
 2. `hoi4.gui_render` the baseline and keep it. A new window is rendered as soon as its first container exists.
 3. Edit through the normal source edit, or optionally `hoi4.gui_rewrite`. Its patches mode takes exact single assignments, and `expectedSourceHash` belongs to that mode only. If the rewrite route fails, record it and apply the reviewed edit directly.
 4. Render again after each meaningful change, open the picture, fix what you see, and only then go on. A success message or a file path is not a look.
-5. Compare with the target and the baseline over the same scenario, states, resolutions and UI scale. Read the [visual-review checklist](references/visual-review.md) before any claim that the window is done.
+5. Compare with the baseline over the same scenario, states, resolutions and UI scale. Read the [visual-review checklist](references/visual-review.md) before any claim that the window is done.
 
 How to ask for a render:
 
@@ -82,4 +92,4 @@ The player sees the current state, the pressure or goal and the next useful acti
 
 Run `python -B .tools/check.py quick` on the changed `.gui`, `.gfx`, scripted GUI and texture files. It finds missing sprites and textures and uneven strips (`gfx.py sprites`), not layout.
 
-Return the changed files and identifiers, source precedents, the target picture and who accepted it, the element mapping, renders before and after with scenario and source version, what the previews made you correct, and the action checks. List blockers, missing assets, unavailable states and every simplification, or say that there are none. Never claim a complete GUI from source checks or one screenshot. The game itself is the user's check, and a render does not replace it.
+Return the changed files and identifiers, source precedents, the target picture and who accepted it, `parts.json`, the last comparison sheet with the number of rounds, renders with scenario and source version, and the action checks. List blockers, missing assets, unavailable states and every simplification, or say that there are none. Never claim a complete GUI from source checks or one screenshot. The game itself is the user's check, and a render does not replace it.
