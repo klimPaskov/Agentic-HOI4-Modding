@@ -2,16 +2,18 @@
 """Install the pinned HOI4 Live Tools release for the current Windows or macOS user.
 
 HOI4 Agentic Setup runs this script (``--quiet``) when the HOI4 Live Tools workflow is selected. It downloads the release
-archive named below, checks its size and SHA-256 against the pinned values, extracts it into a private temporary folder
-(no absolute paths, parent references, links, or oversized members), runs that folder's ``install.py`` with the same
-Python, and removes the temporary folder. ``install.py`` creates ``%LOCALAPPDATA%\\hoi4-live-tools`` on Windows or
-``~/Library/Application Support/hoi4-live-tools`` on macOS (program, private Python environment, artifacts), starts the installed server once to confirm it lists its tools, and registers it in
-the user configuration of every coding client it finds. When the pinned version is already installed, the installed
-copy's ``install.py`` runs again instead (it repairs the environment and the registrations without a download).
+archive named below and the native runtime archive for this system, checks their size and SHA-256 against the pinned
+values, extracts the release into a private temporary folder (no absolute paths, parent references, links, or oversized
+members), runs that folder's ``install.py`` with the same Python and the checked runtime archive, and removes the
+temporary folder. ``install.py`` creates ``%LOCALAPPDATA%\\hoi4-live-tools`` on Windows or
+``~/Library/Application Support/hoi4-live-tools`` on macOS (program, private Python environment, native runtime,
+artifacts), starts the installed server once to confirm it lists its tools, and registers it in the user configuration
+of every coding client it finds. When the pinned version is already installed, the installed copy's ``install.py`` runs
+again instead (it repairs the environment and the registrations without downloading the release archive).
 
 The exit code is the installer's: 0 done, 1 failed, 2 unsupported platform or Python, 3 installed but not verified,
-4 installed and verified but a client registration failed or conflicts, 5 the Python server is installed but the
-native runtime could not be downloaded, checked or started (1.5.0 and newer).
+4 installed and verified but a client registration failed or conflicts, 5 the native runtime could not be downloaded,
+checked or started.
 
 The pinned values move with each HOI4 Live Tools release together with the matching parameters of the
 ``mcp.hoi4_live.bootstrap`` component in ``hoi4-mod-setup.manifest.json`` (``scripts/test_live_bootstrap_contract.py``
@@ -39,6 +41,11 @@ RELEASE_VERSION = "1.5.2"
 RELEASE_URL = "https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.2/hoi4-live-tools-1.5.2.zip"
 RELEASE_SHA256 = "16714e48fd539aef652d691b1ae9736ae7bb57d7386b926934b2ec160fb56444"
 RELEASE_SIZE = 9025279
+# install.py takes the native runtime beside the ZIP: {sys.platform: (release platform, SHA-256, size)}. It is pinned
+# here like the ZIP, because install.py alone would only compare it with the release's own checksum file.
+NATIVE_ARCHIVES = {
+    "darwin": ("macos-arm64", "4533c8b3f9f76b2c861c91eac28e7efd0a1a19f7a241c03762293ec5ce6abd20", 16949974),
+}
 ARCHIVE_TOP = f"hoi4-live-tools-{RELEASE_VERSION}"
 ALLOWED_HOSTS = ("github.com",)
 ALLOWED_HOST_SUFFIXES = (".githubusercontent.com",)
@@ -105,19 +112,21 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def verify_archive(path: Path) -> None:
-    size = path.stat().st_size
-    if size != RELEASE_SIZE:
-        raise BootstrapError(f"The release archive has {size} bytes; this package pins {RELEASE_SIZE}.")
-    if sha256_file(path) != RELEASE_SHA256:
+def verify_archive(path: Path, sha256: str | None = None, size: int | None = None) -> None:
+    sha256, size = sha256 or RELEASE_SHA256, size or RELEASE_SIZE
+    found = path.stat().st_size
+    if found != size:
+        raise BootstrapError(f"The release archive has {found} bytes; this package pins {size}.")
+    if sha256_file(path) != sha256:
         raise BootstrapError("The release archive does not match the SHA-256 this package pins.")
 
 
-def download(destination: Path) -> None:
-    if not host_allowed(RELEASE_URL):
+def download(destination: Path, url: str | None = None, size: int | None = None) -> None:
+    url, size = url or RELEASE_URL, size or RELEASE_SIZE
+    if not host_allowed(url):
         raise BootstrapError("The pinned release URL is not on an allowed host.")
     opener = urllib.request.build_opener(_CheckedRedirects)
-    request = urllib.request.Request(RELEASE_URL, headers={"User-Agent": "hoi4-live-tools-bootstrap"})
+    request = urllib.request.Request(url, headers={"User-Agent": "hoi4-live-tools-bootstrap"})
     received = 0
     try:
         with opener.open(request, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response, destination.open("wb") as handle:
@@ -126,7 +135,7 @@ def download(destination: Path) -> None:
                 if not block:
                     break
                 received += len(block)
-                if received > RELEASE_SIZE:
+                if received > size:
                     raise BootstrapError("The release download is larger than the pinned size.")
                 handle.write(block)
     except urllib.error.HTTPError as exc:
@@ -136,6 +145,21 @@ def download(destination: Path) -> None:
         ) from exc
     except (urllib.error.URLError, OSError, TimeoutError) as exc:
         raise BootstrapError(f"The release could not be downloaded: {exc}") from exc
+
+
+def native_arguments(workspace: Path) -> list[str]:
+    """Download and check the pinned native runtime archive of this system and hand it to install.py."""
+    if sys.platform not in NATIVE_ARCHIVES:
+        return []
+    target, sha256, size = NATIVE_ARCHIVES[sys.platform]
+    name = f"hoi4-live-native-{RELEASE_VERSION}-{target}.tar.gz"
+    path = workspace / name
+    try:
+        download(path, f"{RELEASE_URL.rsplit('/', 1)[0]}/{name}", size)
+        verify_archive(path, sha256, size)
+    except BootstrapError as exc:
+        raise BootstrapError(f"Native runtime: {exc}", 5) from exc
+    return ["--native", str(path)]
 
 
 def safe_extract(archive: Path, destination: Path) -> Path:
@@ -180,8 +204,8 @@ def safe_extract(archive: Path, destination: Path) -> Path:
     return installer
 
 
-def run_installer(installer: Path, quiet: bool, register: str = "auto") -> int:
-    arguments = [sys.executable, "-I", str(installer), "--register", register]
+def run_installer(installer: Path, quiet: bool, register: str = "auto", extra: tuple[str, ...] | list[str] = ()) -> int:
+    arguments = [sys.executable, "-I", str(installer), "--register", register, *extra]
     if quiet:
         arguments.append("--quiet")
     try:
@@ -217,8 +241,8 @@ def turn_testing_on(prefix: Path) -> None:
         path.write_text(json.dumps({**settings, "mode": "test"}, indent=2) + "\n", encoding="utf-8")
 
 
-def install(installer: Path, prefix: Path, quiet: bool, register: str) -> int:
-    code = run_installer(installer, quiet, register)
+def install(installer: Path, prefix: Path, quiet: bool, register: str, workspace: Path) -> int:
+    code = run_installer(installer, quiet, register, native_arguments(workspace))
     if code == 0:
         turn_testing_on(prefix)
     return code
@@ -238,20 +262,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     prefix = installed_prefix()
     installed_installer = prefix / "app" / "install.py"
-    if installed_version(prefix) == RELEASE_VERSION and installed_installer.is_file():
-        try:
-            return install(installed_installer, prefix, args.quiet, args.register)
-        except BootstrapError as exc:
-            print(str(exc), file=sys.stderr)
-            return exc.code
     workspace = Path(tempfile.mkdtemp(prefix="hoi4live_install_"))
     try:
+        if installed_version(prefix) == RELEASE_VERSION and installed_installer.is_file():
+            return install(installed_installer, prefix, args.quiet, args.register, workspace)
         archive = args.archive or workspace / "release.zip"
         if args.archive is None:
             download(archive)
         verify_archive(archive)
         installer = safe_extract(archive, workspace / "release")
-        return install(installer, prefix, args.quiet, args.register)
+        return install(installer, prefix, args.quiet, args.register, workspace)
     except BootstrapError as exc:
         print(str(exc), file=sys.stderr)
         return exc.code

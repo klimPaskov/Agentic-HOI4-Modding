@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The HOI4 Live Tools setup checks the native runtime it downloads against a size and SHA-256 pinned in the kit, as it does for the release archive.
 - The guide for the HOI4 Script Extender is for version 0.1.1, which works on the open beta 1.20.3.0.bb4c (9926). The division events now also cover surrender, disbanding and scripted removal or creation. After a mod closes or opens a border, the rule changes at once and the drawn line follows with the next redraw.
 - The super-event helper takes its ID from a variable (`set_variable = { global.<mod_prefix>_super_event_id = 2 }`, then `<mod_prefix>_show_super_event = yes`), because the game takes no arguments for a scripted effect. A mod with the earlier package moves its callers and localisation branches together: see [Super Events](docs/super_events/README.md#from-an-earlier-package).
 - Manual setup says where the Agent Tools server gets the game folder (`HOI4_GAME_ROOT`) and which command Linux and macOS register, and the kit's tool tests skip what a manual install does not have.
