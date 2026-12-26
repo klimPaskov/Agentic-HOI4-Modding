@@ -20,6 +20,7 @@ Standard library only; runs on Python 3.9 or newer.
 from __future__ import annotations
 
 import atexit
+import contextlib
 import hashlib
 import os
 import pickle
@@ -100,7 +101,7 @@ def walk(root: Path) -> Dict[str, Signature]:
 	files: Dict[str, Signature] = {}
 	# Each folder to read, with the real paths of itself and the folders above it: a link back to one of them
 	# would never end. Other links to one folder are all listed, as each of their paths can be the mod's own.
-	pending = [("", str(root), (_fold(os.path.realpath(root)),))]
+	pending: List[Tuple[str, str, Tuple[str, ...]]] = [("", str(root), (_fold(os.path.realpath(root)),))]
 	while pending:
 		prefix, folder, above = pending.pop()
 		try:
@@ -187,13 +188,11 @@ def tree(root: Path) -> Tree:
 		files = None
 		snapshot = os.environ.get(SNAPSHOT_VARIABLE, "")
 		if snapshot:
-			try:
+			with contextlib.suppress(Exception):  # without a usable snapshot the folder is walked
 				with open(snapshot, "rb") as handle:
 					stored_root, stored = load_plain(handle)
 				if _fold(stored_root) == key:
 					files = stored
-			except Exception:  # noqa: BLE001 - without a usable snapshot the folder is walked
-				pass
 		_TREES[key] = Tree(root, walk(root) if files is None else files)
 	return _TREES[key]
 

@@ -27,7 +27,7 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures" / "audits"
 CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules")
 STORES = ("results", "localisation", "asset-wiring", "load-rules", "compat-rules")
 sys.path.insert(0, str(TOOLS))
-from lib import checkrun, modindex  # noqa: E402
+from lib import checkrun, modindex
 
 # One fault for every per-file reading whose result is kept, each under a name of its own.
 PLANTED = {
@@ -173,7 +173,7 @@ class FastCheck(unittest.TestCase):
 		for name, text in PLANTED.items():
 			path = self.root / name
 			path.parent.mkdir(parents=True, exist_ok=True)
-			path.write_text(text, encoding="utf-8", newline="\n")
+			path.write_bytes(text.encode("utf-8"))
 
 	def audit(self, script: str, mode: str, cache: str = "1") -> Tuple[int, List[str], List[str]]:
 		"""One audit through `WRAPPER`: its exit status, its findings and the store keys it saw."""
