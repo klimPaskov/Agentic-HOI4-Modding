@@ -61,6 +61,7 @@ from typing import Dict, Iterable, List, Optional, Set, Tuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # .tools, for the shared lib package
 from lib.game import game_dir, require_game_dir
 from lib.clausewitz import parse
+from lib.modindex import Store, files, kept, open_store, reading
 from lib.localisation import BOM, HEADER_LINE, LOC_LINE, read_text
 from lib.report import relative as report_relative
 from lib.report import (
@@ -69,6 +70,7 @@ from lib.report import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LOCALISATION_DIR = REPO_ROOT / "localisation" / "english"
+STORE: Optional[Store] = None  # set by main(): per-file readings kept between runs (`lib/modindex.py`)
 
 # Directories that are documentation, archived history, or tooling rather than
 # engine-parsed mod content. They must not contribute "live" token evidence.
@@ -123,13 +125,15 @@ class Findings:
 
 def iter_script_files() -> Iterable[Path]:
 	"""Yield engine-parsed mod files that can reference a localisation key."""
-	for entry in REPO_ROOT.iterdir():
-		if entry.name in EXCLUDED_TOP_LEVEL:
-			continue
-		paths = (entry,) if entry.is_file() else entry.rglob("*")
-		for path in paths:
-			if path.is_file() and path.suffix.lower() in SCRIPT_SUFFIXES:
-				yield path
+	for path in files(STORE, REPO_ROOT, ""):
+		parts = path.relative_to(REPO_ROOT).parts
+		if parts[0] not in EXCLUDED_TOP_LEVEL and path.suffix.lower() in SCRIPT_SUFFIXES and (STORE or path.is_file()):
+			yield path
+
+
+def mod_text_files(folder: str) -> List[Path]:
+	"""Every `.txt` file below one mod folder."""
+	return files(STORE, REPO_ROOT, folder, "*.txt")
 
 
 COMMENT_TAIL = re.compile(r"(?m)(?:^|(?<=\s))#.*$")
@@ -140,31 +144,49 @@ def strip_comments(text: str) -> str:
 	return COMMENT_TAIL.sub("", text)
 
 
-def collect_script_tokens() -> Tuple[Set[str], Set[str], Dict[str, Set[str]]]:
-	"""Return every identifier token, every bracket ref, and token->file index."""
+def file_tokens(path: Path) -> Tuple[str, str]:
+	"""The identifier tokens and the bracket references of one file, each joined by newlines."""
+	text = read_text(path)
+	tokens = {match.group(0) for match in TOKEN.finditer(text)}
+	refs: Set[str] = set()
+	for match in BRACKET_REF.finditer(text):
+		# `[ROOT.GetName]` -> add the whole command and each dotted part.
+		inner = match.group(1).lstrip("?")
+		refs.add(inner)
+		refs.update(part.strip() for part in inner.split("."))
+	return "\n".join(tokens), "\x00".join(refs)
+
+
+def collect_script_tokens() -> Tuple[Set[str], Set[str]]:
+	"""Return every identifier token and every bracket ref."""
 	tokens: Set[str] = set()
 	bracket_refs: Set[str] = set()
-	per_file: Dict[str, Set[str]] = defaultdict(set)
 
 	for path in iter_script_files():
 		try:
-			text = read_text(path)
+			found, refs = reading(STORE, "tokens", path, file_tokens)
 		except OSError as error:
 			print(f"warning: cannot read {path}: {error}", file=sys.stderr)
 			continue
-		rel = str(path.relative_to(REPO_ROOT))
-		for match in TOKEN.finditer(text):
-			value = match.group(0)
-			tokens.add(value)
-			per_file[value].add(rel)
-		for match in BRACKET_REF.finditer(text):
-			# `[ROOT.GetName]` -> add the whole command and each dotted part.
-			inner = match.group(1).lstrip("?")
-			bracket_refs.add(inner)
-			for part in inner.split("."):
-				bracket_refs.add(part.strip())
+		if found:
+			tokens.update(found.split("\n"))
+		if refs:
+			bracket_refs.update(refs.split("\x00"))
 
-	return tokens, bracket_refs, per_file
+	return tokens, bracket_refs
+
+
+def file_loc_prefixes(path: Path) -> Set[str]:
+	prefixes: Set[str] = set()
+	for match in re.finditer(r'(?:localisation_key|text)\s*=\s*"([^"]+)"', read_text(path)):
+		value = match.group(1)
+		if value:
+			prefixes.add(value)
+			# Also register the dotted root so `a.b.1.t` matches on `a.b`.
+			parts = value.split(".")
+			for length in range(1, len(parts)):
+				prefixes.add(".".join(parts[:length]))
+	return prefixes
 
 
 def collect_dynamic_scripted_localisation() -> Set[str]:
@@ -175,68 +197,73 @@ def collect_dynamic_scripted_localisation() -> Set[str]:
 	live even when no literal reference to it exists.
 	"""
 	prefixes: Set[str] = set()
-	directory = REPO_ROOT / "common" / "scripted_localisation"
-	if not directory.is_dir():
-		return prefixes
-
-	for path in sorted(directory.glob("*.txt")):
-		text = read_text(path)
-		for match in re.finditer(r'(?:localisation_key|text)\s*=\s*"([^"]+)"', text):
-			value = match.group(1)
-			if value:
-				prefixes.add(value)
-				# Also register the dotted root so `a.b.1.t` matches on `a.b`.
-				parts = value.split(".")
-				for length in range(1, len(parts)):
-					prefixes.add(".".join(parts[:length]))
+	for path in files(STORE, REPO_ROOT, "common/scripted_localisation", "*.txt", recursive=False):
+		prefixes |= reading(STORE, "loc_prefixes", path, file_loc_prefixes)
 	return prefixes
+
+
+def file_localisation(path: Path) -> Tuple[bool, bool, List[str], List[Tuple[str, int, str]], List[Tuple[str, int]]]:
+	"""One localisation file: BOM missing, header missing, parse errors, encoding artifacts and (key, line) sites."""
+	rel = str(path.relative_to(REPO_ROOT))
+	raw = path.read_bytes()
+	text = read_text(path)
+	lines = text.splitlines()
+	errors: List[str] = []
+	artifacts: List[Tuple[str, int, str]] = []
+	sites: List[Tuple[str, int]] = []
+
+	# The `l_english:` header may sit below a banner comment block, so find
+	# the first content line rather than assuming it is line 1.
+	header_index = None
+	for number, line in enumerate(lines, start=1):
+		stripped = line.strip()
+		if not stripped or stripped.startswith("#"):
+			continue
+		header_index = number
+		break
+	no_header = header_index is None or not HEADER_LINE.match(lines[header_index - 1].strip())
+
+	for number, line in enumerate(lines, start=1):
+		stripped = line.strip()
+		if not stripped or stripped.startswith("#"):
+			continue
+		if number == header_index and HEADER_LINE.match(stripped):
+			continue
+		match = LOC_LINE.match(stripped)
+		if match is None:
+			errors.append(f"{rel}:{number}: {stripped[:120]}")
+			continue
+
+		key = match.group("key")
+		value = match.group("value")
+		sites.append((key, number))
+
+		if match.group("ordinal"):
+			artifacts.append((rel, number, f"ordinal suffix on {key}"))
+		if "\ufffd" in value:
+			artifacts.append((rel, number, f"replacement character in {key}"))
+
+	return not raw.startswith(BOM), no_header, errors, artifacts, sites
 
 
 def parse_localisation(findings: Findings) -> Dict[str, List[Tuple[str, int]]]:
 	"""Parse every localisation file, recording keys and structural problems."""
 	definitions: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
+	folder = LOCALISATION_DIR.relative_to(REPO_ROOT).as_posix()
 
-	for path in sorted(LOCALISATION_DIR.glob("*.yml")):
+	for path in files(STORE, REPO_ROOT, folder, "*.yml", recursive=False):
 		findings.file_count += 1
 		rel = str(path.relative_to(REPO_ROOT))
-		raw = path.read_bytes()
-		if not raw.startswith(BOM):
+		no_bom, no_header, errors, artifacts, sites = reading(STORE, "localisation", path, file_localisation)
+		if no_bom:
 			findings.missing_bom.append(rel)
-		text = read_text(path)
-		lines = text.splitlines()
-
-		# The `l_english:` header may sit below a banner comment block, so find
-		# the first content line rather than assuming it is line 1.
-		header_index = None
-		for number, line in enumerate(lines, start=1):
-			stripped = line.strip()
-			if not stripped or stripped.startswith("#"):
-				continue
-			header_index = number
-			break
-		if header_index is None or not HEADER_LINE.match(lines[header_index - 1].strip()):
+		if no_header:
 			findings.no_header.append(rel)
-
-		for number, line in enumerate(lines, start=1):
-			stripped = line.strip()
-			if not stripped or stripped.startswith("#"):
-				continue
-			if number == header_index and HEADER_LINE.match(stripped):
-				continue
-			match = LOC_LINE.match(stripped)
-			if match is None:
-				findings.parse_errors.append(f"{rel}:{number}: {stripped[:120]}")
-				continue
-
-			key = match.group("key")
-			value = match.group("value")
-			findings.key_count += 1
+		findings.parse_errors.extend(errors)
+		findings.encoding_artifacts.extend(artifacts)
+		findings.key_count += len(sites)
+		for key, number in sites:
 			definitions[key].append((rel, number))
-
-			if match.group("ordinal"):
-				findings.encoding_artifacts.append((rel, number, f"ordinal suffix on {key}"))
-			if "\ufffd" in value:
-				findings.encoding_artifacts.append((rel, number, f"replacement character in {key}"))
 
 	return definitions
 
@@ -277,25 +304,17 @@ def classify(
 			findings.dead_keys.append((key, sites[0][0]))
 
 
+def file_identifiers(path: Path) -> Set[str]:
+	definition = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\{")
+	return {match.group(1) for match in map(definition.match, read_text(path).splitlines()) if match}
+
+
 def collect_scripted_identifiers() -> Set[str]:
 	"""Return registered scripted effect, trigger, and scripted-loc names."""
 	identifiers: Set[str] = set()
-	roots = [
-		REPO_ROOT / "common" / "scripted_effects",
-		REPO_ROOT / "common" / "scripted_triggers",
-		REPO_ROOT / "common" / "scripted_localisation",
-		REPO_ROOT / "common" / "scripted_guis",
-	]
-	definition = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\{")
-
-	for root in roots:
-		if not root.is_dir():
-			continue
-		for path in sorted(root.rglob("*.txt")):
-			for line in read_text(path).splitlines():
-				match = definition.match(line)
-				if match:
-					identifiers.add(match.group(1))
+	for folder in ("scripted_effects", "scripted_triggers", "scripted_localisation", "scripted_guis"):
+		for path in mod_text_files(f"common/{folder}"):
+			identifiers |= reading(STORE, "identifiers", path, file_identifiers)
 	return identifiers
 
 
@@ -310,6 +329,49 @@ class EventRecord:
 		self.hidden = False
 		self.explicit_title: Optional[str] = None
 		self.explicit_desc: Optional[str] = None
+
+
+EVENT_ID_LINE = re.compile(r"^\s*id\s*=\s*([A-Za-z_][A-Za-z0-9_.]*)\s*$")
+EVENT_HIDDEN = re.compile(r"^\s*hidden\s*=\s*yes\s*$")
+EVENT_TITLE = re.compile(r"^\s*title\s*=\s*([A-Za-z_][A-Za-z0-9_.]*)\s*$")
+EVENT_DESC = re.compile(r"^\s*desc\s*=\s*([A-Za-z_][A-Za-z0-9_.]*)\s*$")
+EVENT_QUOTED_TEXT = re.compile(r'^\s*(?:title|desc)\s*=\s*"')
+# Markers that only an event block carries. `trigger` and `immediate` are
+# excluded because options, decisions, and characters also use them.
+EVENT_MARKERS = (
+	re.compile(r"^\s*is_triggered_only\s*="),
+	re.compile(r"^\s*fire_only_once\s*="),
+	re.compile(r"^\s*is_fire_only_once\s*="),
+	re.compile(r"^\s*mean_time_to_happen\s*="),
+	re.compile(r"^\s*option\s*=\s*\{"),
+	re.compile(r"^\s*major\s*="),
+	re.compile(r"^\s*news\s*="),
+	re.compile(r"^\s*timeout_days\s*="),
+)
+# Engine scope keywords can appear as an `id` value but are not event ids.
+EVENT_SCOPES = {
+	"ROOT", "THIS", "PREV", "FROM", "OWNER", "CONTROLLER", "OVERLORD", "CAPITAL",
+}
+
+
+def note_event_line(current: EventRecord, text: str) -> bool:
+	"""Record one attribute line on `current`; True when the line marks an event block."""
+	if EVENT_HIDDEN.match(text):
+		current.hidden = True
+	elif EVENT_QUOTED_TEXT.match(text):
+		# The text is supplied inline, so no key is required for
+		# that field; a quoted desc is legal HOI4 script.
+		current.explicit_desc = current.explicit_desc or ""
+		current.explicit_title = current.explicit_title or ""
+	else:
+		title = EVENT_TITLE.match(text)
+		if title:
+			current.explicit_title = title.group(1)
+		else:
+			desc = EVENT_DESC.match(text)
+			if desc:
+				current.explicit_desc = desc.group(1)
+	return any(marker.match(text) for marker in EVENT_MARKERS)
 
 
 def collect_event_roots() -> Dict[str, EventRecord]:
@@ -327,53 +389,9 @@ def collect_event_roots() -> Dict[str, EventRecord]:
 	balances, and characters out of the event set.
 	"""
 	events: Dict[str, EventRecord] = {}
-	declaration = re.compile(r"^\s*id\s*=\s*([A-Za-z_][A-Za-z0-9_.]*)\s*$")
-	hidden_flag = re.compile(r"^\s*hidden\s*=\s*yes\s*$")
-	title_binding = re.compile(r"^\s*title\s*=\s*([A-Za-z_][A-Za-z0-9_.]*)\s*$")
-	desc_binding = re.compile(r"^\s*desc\s*=\s*([A-Za-z_][A-Za-z0-9_.]*)\s*$")
-	quoted_text = re.compile(r'^\s*(?:title|desc)\s*=\s*"')
-	# Markers that only an event block carries. `trigger` and `immediate` are
-	# excluded because options, decisions, and characters also use them.
-	markers = (
-		re.compile(r"^\s*is_triggered_only\s*="),
-		re.compile(r"^\s*fire_only_once\s*="),
-		re.compile(r"^\s*is_fire_only_once\s*="),
-		re.compile(r"^\s*mean_time_to_happen\s*="),
-		re.compile(r"^\s*option\s*=\s*\{"),
-		re.compile(r"^\s*major\s*="),
-		re.compile(r"^\s*news\s*="),
-		re.compile(r"^\s*timeout_days\s*="),
-	)
-	# Engine scope keywords can appear as an `id` value but are not event ids.
-	scopes = {
-		"ROOT", "THIS", "PREV", "FROM", "OWNER", "CONTROLLER", "OVERLORD", "CAPITAL",
-	}
-
-	events_dir = REPO_ROOT / "events"
-	if not events_dir.is_dir():
-		return events
-
-	def note(current: EventRecord, text: str) -> bool:
-		"""Record one attribute line on `current`; True when the line marks an event block."""
-		if hidden_flag.match(text):
-			current.hidden = True
-		elif quoted_text.match(text):
-			# The text is supplied inline, so no key is required for
-			# that field; a quoted desc is legal HOI4 script.
-			current.explicit_desc = current.explicit_desc or ""
-			current.explicit_title = current.explicit_title or ""
-		else:
-			title = title_binding.match(text)
-			if title:
-				current.explicit_title = title.group(1)
-			else:
-				desc = desc_binding.match(text)
-				if desc:
-					current.explicit_desc = desc.group(1)
-		return any(marker.match(text) for marker in markers)
-
-	for path in sorted(events_dir.rglob("*.txt")):
+	def read_events(path: Path) -> List[Tuple[str, str, bool, Optional[str], Optional[str]]]:
 		rel = str(path.relative_to(REPO_ROOT))
+		found: Dict[str, EventRecord] = {}
 		record: Optional[EventRecord] = None
 		candidate_depth: Optional[int] = None
 		qualified = False
@@ -382,16 +400,16 @@ def collect_event_roots() -> Dict[str, EventRecord]:
 		def resolve() -> None:
 			nonlocal record, candidate_depth, qualified
 			if record is not None and qualified:
-				events[record.event_id] = record
+				found[record.event_id] = record
 			record = None
 			candidate_depth = None
 			qualified = False
 
 		for line in read_text(path).splitlines():
-			match = declaration.match(line)
+			match = EVENT_ID_LINE.match(line)
 			if match:
 				candidate = match.group(1)
-				if candidate not in scopes:
+				if candidate not in EVENT_SCOPES:
 					resolve()
 					record = EventRecord(rel, candidate)
 				depth += line.count("{") - line.count("}")
@@ -403,13 +421,13 @@ def collect_event_roots() -> Dict[str, EventRecord]:
 				# are counted. HOI4 events put `is_triggered_only = yes` and
 				# friends between the `id` line and the `{`.
 				if candidate_depth is None:
-					qualified = note(record, line) or qualified
+					qualified = note_event_line(record, line) or qualified
 
 				if candidate_depth is None and "{" in line:
 					candidate_depth = depth + 1
 
 				if candidate_depth is not None and depth == candidate_depth:
-					qualified = note(record, line) or qualified
+					qualified = note_event_line(record, line) or qualified
 
 			depth += line.count("{") - line.count("}")
 
@@ -417,6 +435,13 @@ def collect_event_roots() -> Dict[str, EventRecord]:
 				resolve()
 
 		resolve()
+		return [(r.file, r.event_id, r.hidden, r.explicit_title, r.explicit_desc) for r in found.values()]
+
+	for path in mod_text_files("events"):
+		for file, event_id, hidden, title, desc in reading(STORE, "event_roots", path, read_events):
+			entry = EventRecord(file, event_id)
+			entry.hidden, entry.explicit_title, entry.explicit_desc = hidden, title, desc
+			events[event_id] = entry
 
 	return events
 
@@ -524,24 +549,22 @@ def collect_quoted_keys() -> Tuple[Dict[str, Set[str]], Dict[str, Set[str]]]:
 	# A value followed by `|` is a loc formatter call (`tech_effect|radio_detection`), not a key.
 	bare_pattern = re.compile(field + r"\s*([A-Za-z_][A-Za-z0-9_.\-]*)(?![A-Za-z0-9_.\-|])")
 
+	def read_bindings(path: Path) -> Tuple[Set[str], Set[str]]:
+		text = strip_comments(read_text(path))
+		return tuple({value for value in (match.group(1).strip() for match in pattern.finditer(text)) if value and shape.match(value)}
+			for pattern in (quoted_pattern, bare_pattern))
+
 	for relative in SCAN_DIRS:
-		root = REPO_ROOT / relative
-		if not root.is_dir():
-			continue
-		for path in sorted(root.rglob("*.txt")):
+		for path in mod_text_files(relative):
 			try:
-				text = strip_comments(read_text(path))
+				in_quotes, unquoted = reading(STORE, "bindings", path, read_bindings)
 			except OSError:
 				continue
 			rel = str(path.relative_to(REPO_ROOT))
-			for match in quoted_pattern.finditer(text):
-				value = match.group(1).strip()
-				if value and shape.match(value):
-					quoted[value].add(rel)
-			for match in bare_pattern.finditer(text):
-				value = match.group(1).strip()
-				if value and shape.match(value):
-					bare[value].add(rel)
+			for value in in_quotes:
+				quoted[value].add(rel)
+			for value in unquoted:
+				bare[value].add(rel)
 
 	return quoted, bare
 
@@ -549,13 +572,15 @@ def collect_quoted_keys() -> Tuple[Dict[str, Set[str]], Dict[str, Set[str]]]:
 EVENT_NAMESPACE = re.compile(r"^\s*add_namespace\s*=\s*([A-Za-z0-9_.]+)", re.M)
 
 
+def file_namespaces(path: Path) -> List[str]:
+	return EVENT_NAMESPACE.findall(strip_comments(read_text(path)))
+
+
 def collect_event_namespaces() -> Set[str]:
 	"""Return every event namespace that the mod's event files declare with `add_namespace`."""
 	namespaces: Set[str] = set()
-	events_dir = REPO_ROOT / "events"
-	if events_dir.is_dir():
-		for path in sorted(events_dir.rglob("*.txt")):
-			namespaces.update(EVENT_NAMESPACE.findall(strip_comments(read_text(path))))
+	for path in mod_text_files("events"):
+		namespaces.update(reading(STORE, "namespaces", path, file_namespaces))
 	return namespaces
 
 
@@ -702,42 +727,55 @@ def scan_requirement_file(path: Path, visit) -> None:
 				visit("call", match.group("name"), stack, number)
 
 
+def file_requirement_triggers(path: Path) -> Dict[str, Tuple[List[Tuple[str, str, str]], Set[str]]]:
+	relative = path.relative_to(REPO_ROOT).as_posix()
+	found: Dict[str, Tuple[List[Tuple[str, str, str]], Set[str]]] = {}
+	current: List[Optional[str]] = [None]
+
+	def visit_trigger(kind, value, stack, number):
+		if kind == "open" and len(stack) == 1:
+			current[0] = value
+			found[value] = ([], set())
+		elif current[0] and stack and not UNDISPLAYED_BLOCKS.intersection(stack):
+			if kind == "call":
+				found[current[0]][1].add(value)
+			elif kind in ("flag", "variable"):
+				found[current[0]][0].append((kind, value, f"{relative}:{number}"))
+
+	scan_requirement_file(path, visit_trigger)
+	return found
+
+def file_requirement_checks(path: Path) -> List[Tuple[str, str, str]]:
+	"""(kind, name, site) of every check and call inside a displayed block."""
+	relative = path.relative_to(REPO_ROOT).as_posix()
+	found: List[Tuple[str, str, str]] = []
+
+	def visit_consumer(kind, value, stack, number):
+		if kind == "open" or not REQUIREMENT_BLOCKS.intersection(stack) or UNDISPLAYED_BLOCKS.intersection(stack):
+			return
+		found.append((kind, value, f"{relative}:{number}"))
+
+	scan_requirement_file(path, visit_consumer)
+	return found
+
+
 def audit_requirement_flags(known: Set[str], findings: Findings) -> None:
 	"""Find flags and variables that displayed requirements would print as raw names."""
 	triggers: Dict[str, Tuple[List[Tuple[str, str, str]], Set[str]]] = {}
-	for path in sorted((REPO_ROOT / "common" / "scripted_triggers").rglob("*.txt")):
-		relative = path.relative_to(REPO_ROOT).as_posix()
-		current: List[Optional[str]] = [None]
-
-		def visit_trigger(kind, value, stack, number, relative=relative, current=current):
-			if kind == "open" and len(stack) == 1:
-				current[0] = value
-				triggers[value] = ([], set())
-			elif current[0] and stack and not UNDISPLAYED_BLOCKS.intersection(stack):
-				if kind == "call":
-					triggers[current[0]][1].add(value)
-				elif kind in ("flag", "variable"):
-					triggers[current[0]][0].append((kind, value, f"{relative}:{number}"))
-
-		scan_requirement_file(path, visit_trigger)
+	for path in mod_text_files("common/scripted_triggers"):
+		triggers.update(reading(STORE, "requirement_triggers", path, file_requirement_triggers))
 	exposed: Dict[Tuple[str, str], str] = {}
 	called: Set[str] = set()
 	direct: Set[str] = set()
 	for folder in ("decisions", "national_focus"):
-		for path in sorted((REPO_ROOT / "common" / folder).rglob("*.txt")):
-			relative = path.relative_to(REPO_ROOT).as_posix()
-
-			def visit_consumer(kind, value, stack, number, relative=relative):
-				if not REQUIREMENT_BLOCKS.intersection(stack) or UNDISPLAYED_BLOCKS.intersection(stack):
-					return
+		for path in mod_text_files(f"common/{folder}"):
+			for kind, value, site in reading(STORE, "requirement_checks", path, file_requirement_checks):
 				if kind in ("flag", "variable"):
-					exposed.setdefault((kind, value), f"{relative}:{number}")
+					exposed.setdefault((kind, value), site)
 				elif kind == "call" and value in triggers:
 					direct.add(value)
 					if value not in known:
 						called.add(value)
-
-			scan_requirement_file(path, visit_consumer)
 	# A scripted trigger called directly from a displayed block is shown as its own
 	# localisation key when one exists, and as the expansion of its body otherwise.
 	findings.expanded_triggers = sorted(name for name in direct if name not in known)
@@ -886,16 +924,30 @@ class KeySink:
 
 def definition_files(root: Path, relative: str, skip: Tuple[str, ...] = ()) -> Iterable[Tuple[Path, str]]:
 	base = root / relative
-	if base.is_file():
-		yield base, base.relative_to(root).as_posix()
+	if relative.endswith(".txt"):
+		if base.is_file():
+			yield base, base.relative_to(root).as_posix()
 		return
-	if not base.is_dir():
-		return
-	for path in sorted(base.rglob("*.txt")):
+	for path in files(STORE if root == REPO_ROOT else None, root, relative, "*.txt"):
 		parts = path.relative_to(base).parts
 		if any(part in skip for part in parts):
 			continue
 		yield path, path.relative_to(root).as_posix()
+
+
+def each(sink: KeySink, root: Path, kind: str, rows: Iterable[Tuple[Path, str]], body) -> None:
+	"""Run `body(path, rel, sink)` for every file, keeping what each file of the mod adds to the sink."""
+	store = STORE if root == REPO_ROOT else None
+	for path, rel in rows:
+		def read(path: Path, rel: str = rel):
+			part = KeySink()
+			body(path, rel, part)
+			return part.expected, part.dynamic, part.cosmetic_used
+
+		expected, dynamic, cosmetic_used = reading(store, kind, path, read)
+		sink.expected.extend(expected)
+		sink.dynamic.extend(dynamic)
+		sink.cosmetic_used.update(cosmetic_used)
 
 
 def descend(nodes: list, path: Tuple[str, ...]) -> Iterable[list]:
@@ -929,7 +981,7 @@ def extract_decisions(root: Path, sink: KeySink) -> None:
 	so the engine may ignore it. Both the id key and the override key are
 	required, which keeps the title correct either way.
 	"""
-	for path, rel in definition_files(root, "common/decisions", skip=("categories",)):
+	def body_1(path: Path, rel: str, sink: KeySink) -> None:
 		for _category_key, category_block, _ in child_blocks(parse_script(path)):
 			for decision_id, decision, line in child_blocks(category_block):
 				if is_always_no(decision, "visible"):
@@ -944,14 +996,18 @@ def extract_decisions(root: Path, sink: KeySink) -> None:
 					if key == "custom_cost_text" and isinstance(value, str):
 						sink.add("decision_cost_text", REQUIRED, value, rel, entry_line, quoted_is_key=True)
 
+	each(sink, root, "extract_decisions:1", definition_files(root, "common/decisions", skip=("categories",)), body_1)
+
 
 def extract_decision_categories(root: Path, sink: KeySink) -> None:
-	for path, rel in definition_files(root, "common/decisions/categories"):
+	def body_2(path: Path, rel: str, sink: KeySink) -> None:
 		for category_id, category, line in child_blocks(parse_script(path)):
 			if is_always_no(category, "visible"):
 				sink.add_id("decision_category", category_id, rel, line, required=(), advisory=("", "_desc"))
 			else:
 				sink.add_id("decision_category", category_id, rel, line)
+
+	each(sink, root, "extract_decision_categories:2", definition_files(root, "common/decisions/categories"), body_2)
 
 
 ADVISOR_IDEA_CATEGORIES = {
@@ -965,7 +1021,7 @@ def extract_ideas(root: Path, sink: KeySink) -> None:
 	Advisor slots show the character name, and an idea with `visible = { always = no }`
 	never appears in a list, so both are advisory.
 	"""
-	for path, rel in definition_files(root, "common/ideas"):
+	def body_3(path: Path, rel: str, sink: KeySink) -> None:
 		for container, categories, _ in child_blocks(parse_script(path)):
 			if container != "ideas":
 				continue
@@ -979,6 +1035,8 @@ def extract_ideas(root: Path, sink: KeySink) -> None:
 					else:
 						sink.add_id("idea", name, rel, line)
 
+	each(sink, root, "extract_ideas:3", definition_files(root, "common/ideas"), body_3)
+
 
 def extract_focuses(root: Path, sink: KeySink) -> None:
 	"""Focus titles and descriptions. Vanilla defines both for every focus.
@@ -986,20 +1044,22 @@ def extract_focuses(root: Path, sink: KeySink) -> None:
 	A focus that sets `text = KEY` takes its title from `KEY` and its description
 	from `KEY_desc`, which vanilla uses to avoid hash collisions between ids.
 	"""
-	def add_focus(focus: list, rel: str, line: int) -> None:
+	def add_focus(sink: KeySink, focus: list, rel: str, line: int) -> None:
 		focus_id = first_value(focus, "id")
 		if focus_id:
 			base = first_value(focus, "text") or focus_id
 			sink.add_id("focus", base, rel, line, required=("", "_desc"), advisory=())
 
-	for path, rel in definition_files(root, "common/national_focus"):
+	def body_4(path: Path, rel: str, sink: KeySink) -> None:
 		for key, block, line in child_blocks(parse_script(path)):
 			if key == "focus_tree":
 				for child_key, child, child_line in child_blocks(block):
 					if child_key in ("focus", "shared_focus", "joint_focus"):
-						add_focus(child, rel, child_line)
+						add_focus(sink, child, rel, child_line)
 			elif key in ("shared_focus", "joint_focus"):
-				add_focus(block, rel, line)
+				add_focus(sink, block, rel, line)
+
+	each(sink, root, "extract_focuses:4", definition_files(root, "common/national_focus"), body_4)
 
 
 def extract_container_ids(
@@ -1008,12 +1068,14 @@ def extract_container_ids(
 ) -> None:
 	"""Take the id of every block directly inside `container` (or at file level)."""
 	path_selector = (container,) if container else ()
-	for path, rel in definition_files(root, relative, skip=skip):
+	def body_5(path: Path, rel: str, sink: KeySink) -> None:
 		for scope in descend(parse_script(path), path_selector):
 			for block_id, _, line in child_blocks(scope):
 				if block_id == "limit":
 					continue
 				sink.add_id(category, block_id, rel, line, required=required, advisory=advisory)
+
+	each(sink, root, f"ids:{category}", definition_files(root, relative, skip=skip), body_5)
 
 
 def extract_simple_ids(root: Path, sink: KeySink) -> None:
@@ -1031,25 +1093,29 @@ def extract_simple_ids(root: Path, sink: KeySink) -> None:
 
 def extract_dynamic_modifiers(root: Path, sink: KeySink) -> None:
 	"""Dynamic modifier names. One that can never be enabled (`enable = { always = no }`) is advisory."""
-	for path, rel in definition_files(root, "common/dynamic_modifiers"):
+	def body_6(path: Path, rel: str, sink: KeySink) -> None:
 		for modifier_id, modifier, line in child_blocks(parse_script(path)):
 			if is_always_no(modifier, "enable"):
 				sink.add_id("dynamic_modifier", modifier_id, rel, line, required=(), advisory=("",))
 			else:
 				sink.add_id("dynamic_modifier", modifier_id, rel, line, advisory=())
 
+	each(sink, root, "extract_dynamic_modifiers:6", definition_files(root, "common/dynamic_modifiers"), body_6)
+
 
 def extract_modifier_definitions(root: Path, sink: KeySink) -> None:
 	"""Custom `modifier_definition` ids. The wiki key is the id; vanilla also ships an upper-case `MODIFIER_` key."""
-	for path, rel in definition_files(root, "common/modifier_definitions"):
+	def body_7(path: Path, rel: str, sink: KeySink) -> None:
 		for modifier_id, _, line in child_blocks(parse_script(path)):
 			sink.add_key("modifier_definition", REQUIRED, modifier_id, rel, line)
 			sink.add_key("modifier_definition", ADVISORY, "MODIFIER_" + modifier_id.upper(), rel, line)
 
+	each(sink, root, "extract_modifier_definitions:7", definition_files(root, "common/modifier_definitions"), body_7)
+
 
 def extract_technologies(root: Path, sink: KeySink) -> None:
 	"""Technology names. A tech that unlocks equipment or a sub-unit borrows that name."""
-	for path, rel in definition_files(root, "common/technologies"):
+	def body_8(path: Path, rel: str, sink: KeySink) -> None:
 		nodes = parse_script(path)
 		for container, techs, _ in child_blocks(nodes):
 			if container != "technologies":
@@ -1065,22 +1131,28 @@ def extract_technologies(root: Path, sink: KeySink) -> None:
 						folder_name = first_value(folder, "name")
 						if folder_name:
 							sink.add_id("technology_folder", folder_name, rel, folder_line)
-	for path, rel in definition_files(root, "common/technology_tags"):
+
+	each(sink, root, "extract_technologies:8", definition_files(root, "common/technologies"), body_8)
+	def body_9(path: Path, rel: str, sink: KeySink) -> None:
 		for container, block, _ in child_blocks(parse_script(path)):
 			if container == "technology_folders":
 				for folder_id, _, line in child_blocks(block):
 					sink.add_id("technology_folder", folder_id, rel, line)
 
+	each(sink, root, "extract_technologies:9", definition_files(root, "common/technology_tags"), body_9)
+
 
 def extract_doctrines(root: Path, sink: KeySink) -> None:
 	"""Grand doctrines and sub-doctrines, plus the `<subdoctrine>_<reward>` keys."""
-	for path, rel in definition_files(root, "common/doctrines/grand_doctrines"):
+	def body_10(path: Path, rel: str, sink: KeySink) -> None:
 		for doctrine_id, doctrine, line in child_blocks(parse_script(path)):
 			sink.add(
 				"doctrine", REQUIRED, first_value(doctrine, "name") or doctrine_id, rel, line,
 				quoted_is_key=True,
 			)
-	for path, rel in definition_files(root, "common/doctrines/subdoctrines"):
+
+	each(sink, root, "extract_doctrines:10", definition_files(root, "common/doctrines/grand_doctrines"), body_10)
+	def body_11(path: Path, rel: str, sink: KeySink) -> None:
 		for subdoctrine_id, subdoctrine, line in child_blocks(parse_script(path)):
 			sink.add(
 				"subdoctrine", REQUIRED, first_value(subdoctrine, "name") or subdoctrine_id, rel, line,
@@ -1095,18 +1167,22 @@ def extract_doctrines(root: Path, sink: KeySink) -> None:
 						required=("",), advisory=(),
 					)
 
+	each(sink, root, "extract_doctrines:11", definition_files(root, "common/doctrines/subdoctrines"), body_11)
+
 
 def extract_achievements(root: Path, sink: KeySink) -> None:
 	"""Achievements read `<id>_NAME` and `<id>_DESC`."""
 	paths = list(definition_files(root, "common/achievements")) + list(definition_files(root, "common/achievements.txt"))
-	for path, rel in paths:
+	def body_12(path: Path, rel: str, sink: KeySink) -> None:
 		for achievement_id, _, line in child_blocks(parse_script(path)):
 			sink.add_id("achievement", achievement_id, rel, line, required=("_NAME", "_DESC"), advisory=())
+
+	each(sink, root, "extract_achievements:12", paths, body_12)
 
 
 def extract_characters(root: Path, sink: KeySink) -> None:
 	"""Character `name` keys, leader descriptions, and advisor tokens."""
-	for path, rel in definition_files(root, "common/characters"):
+	def body_13(path: Path, rel: str, sink: KeySink) -> None:
 		for container, characters, _ in child_blocks(parse_script(path)):
 			if container != "characters":
 				continue
@@ -1124,6 +1200,8 @@ def extract_characters(root: Path, sink: KeySink) -> None:
 						if token:
 							sink.add_id("advisor_token", token, rel, line, required=(), advisory=("", "_desc"))
 
+	each(sink, root, "extract_characters:13", definition_files(root, "common/characters"), body_13)
+
 
 COUNTRY_IDEOLOGIES = ("fascism", "democratic", "communism", "neutrality")
 COSMETIC_USE = re.compile(r"set_cosmetic_tag\s*=\s*([A-Za-z0-9_]+)")
@@ -1139,15 +1217,25 @@ def extract_country_names(root: Path, sink: KeySink) -> None:
 	advisory. A missing cosmetic `_ADJ` or `_DEF` is advisory because vanilla ships
 	hundreds without it.
 	"""
+	store = STORE if root == REPO_ROOT else None
 	registered: Set[str] = set()
 	tag_line = re.compile(r'^\s*([A-Za-z0-9]{3})\s*=\s*"([^"]*)"')
 
-	for path, rel in definition_files(root, "common/country_tags"):
+	def read_tags(path: Path) -> List[Tuple[str, int]]:
+		found = []
 		for number, text in enumerate(read_text(path).splitlines(), 1):
 			match = tag_line.match(text.split("#", 1)[0])
-			if not match:
-				continue
-			tag = match.group(1)
+			if match:
+				found.append((match.group(1), number))
+		return found
+
+	def read_colours(path: Path) -> List[Tuple[str, int]]:
+		return [(name, line) for name, block, line in child_blocks(parse_script(path))
+			if not (name in ("color", "color_ui") or re.match(r"^[A-Z0-9]{3}$", name))
+			and any(key == "color" for key, _, _, _ in block)]
+
+	for path, rel in definition_files(root, "common/country_tags"):
+		for tag, number in reading(store, "country_tags", path, read_tags):
 			registered.add(tag)
 			for suffix in ("", "_ADJ", "_DEF"):
 				alternative = tuple(f"{tag}_{ideology}{suffix}" for ideology in COUNTRY_IDEOLOGIES)
@@ -1155,10 +1243,8 @@ def extract_country_names(root: Path, sink: KeySink) -> None:
 	for path, rel in definition_files(root, "common/countries"):
 		if path.name == "colors.txt":
 			continue
-		for name, block, line in child_blocks(parse_script(path)):
-			if name in ("color", "color_ui") or re.match(r"^[A-Z0-9]{3}$", name) or name in registered:
-				continue
-			if not any(key == "color" for key, _, _, _ in block):
+		for name, line in reading(store, "country_colours", path, read_colours):
+			if name in registered:
 				continue
 			level = REQUIRED if name in sink.cosmetic_used else ADVISORY
 			for suffix, suffix_level in (("", level), ("_ADJ", ADVISORY), ("_DEF", ADVISORY)):
@@ -1168,7 +1254,7 @@ def extract_country_names(root: Path, sink: KeySink) -> None:
 
 def extract_events(root: Path, sink: KeySink) -> None:
 	"""Event titles, descriptions, and option names of every visible event."""
-	for path, rel in definition_files(root, "events"):
+	def body_16(path: Path, rel: str, sink: KeySink) -> None:
 		for key, event, line in child_blocks(parse_script(path)):
 			if not key.endswith("_event"):
 				continue
@@ -1193,6 +1279,8 @@ def extract_events(root: Path, sink: KeySink) -> None:
 					if entry_key == "name" and isinstance(value, str):
 						sink.add("event_option", REQUIRED, value, rel, entry_line, quoted_is_key=True)
 
+	each(sink, root, "extract_events:16", definition_files(root, "events"), body_16)
+
 
 GUI_TEXT_FIELDS = {"text", "buttonText", "pdx_tooltip", "pdx_tooltip_delayed", "tooltip", "tooltipText"}
 GUI_KEY_SHAPE = re.compile(r"^[A-Za-z0-9]+[_.][A-Za-z0-9_.\-]*$")
@@ -1207,14 +1295,10 @@ def extract_gui_text(root: Path, sink: KeySink) -> None:
 	string that the identically named vanilla `.gui` file also contains is
 	vanilla's own text, so it is not reported.
 	"""
-	base = root / "interface"
-	if not base.is_dir():
-		return
-
-	def walk(nodes: list, rel: str, inherited: Set[str]) -> None:
+	def walk(nodes: list, rel: str, inherited: Set[str], sink: KeySink) -> None:
 		for key, _, value, line in nodes:
 			if isinstance(value, list):
-				walk(value, rel, inherited)
+				walk(value, rel, inherited, sink)
 			elif key in GUI_TEXT_FIELDS:
 				text, quoted = unquote(value)
 				if text in inherited:
@@ -1225,17 +1309,20 @@ def extract_gui_text(root: Path, sink: KeySink) -> None:
 					else:
 						sink.add("gui_text", REQUIRED, value, rel, line, quoted_is_key=True)
 
-	for path in sorted(base.rglob("*.gui")):
+	def read_gui(path: Path, rel: str, sink: KeySink) -> None:
 		twin = VANILLA_ROOT / "interface" / path.name
 		inherited: Set[str] = set()
 		if root != VANILLA_ROOT and twin.is_file():
 			inherited = set(re.findall(r'"([^"\n]*)"', read_text(twin)))
-		walk(parse_script(path), path.relative_to(root).as_posix(), inherited)
+		walk(parse_script(path), rel, inherited, sink)
+
+	rows = [(path, path.relative_to(root).as_posix()) for path in files(STORE if root == REPO_ROOT else None, root, "interface", "*.gui")]
+	each(sink, root, "gui_text", rows, read_gui)
 
 
 def extract_game_rules(root: Path, sink: KeySink) -> None:
 	"""Game rule titles, groups, and option labels. These fields hold quoted keys."""
-	for path, rel in definition_files(root, "common/game_rules"):
+	def body_17(path: Path, rel: str, sink: KeySink) -> None:
 		for _rule_id, rule, _line in child_blocks(parse_script(path)):
 			for key, _, value, entry_line in rule:
 				if key in ("name", "group", "desc") and isinstance(value, str):
@@ -1245,6 +1332,8 @@ def extract_game_rules(root: Path, sink: KeySink) -> None:
 					for key, _, value, entry_line in option:
 						if key in ("text", "desc") and isinstance(value, str):
 							sink.add("game_rule", REQUIRED, value, rel, entry_line, quoted_is_key=True)
+
+	each(sink, root, "extract_game_rules:17", definition_files(root, "common/game_rules"), body_17)
 
 
 TOOLTIP_FIELD = re.compile(
@@ -1269,13 +1358,8 @@ def extract_tooltip_fields(root: Path, sink: KeySink) -> None:
 	triggers hold most of these references and are large. The `(?<![A-Za-z0-9_])`
 	guard keeps `custom_trigger_tooltip = {` from matching its inner `tooltip`.
 	"""
-	for relative in ("events", "common", "history"):
-		base = root / relative
-		if not base.is_dir():
-			continue
-		for path in sorted(base.rglob("*.txt")):
+	def read_fields(path: Path, rel: str, sink: KeySink) -> None:
 			text = strip_comments(read_text(path))
-			rel = path.relative_to(root).as_posix()
 			in_scripted_localisation = "scripted_localisation" in rel
 			last_offset = 0
 			line = 1
@@ -1298,6 +1382,9 @@ def extract_tooltip_fields(root: Path, sink: KeySink) -> None:
 			for match in COSMETIC_USE.finditer(text):
 				sink.cosmetic_used.add(match.group(1))
 
+	for relative in ("events", "common", "history"):
+		each(sink, root, "tooltip_fields", definition_files(root, relative), read_fields)
+
 
 GETTER_COMMAND = re.compile(r"\[([^\[\]]+)\]")
 SCRIPTED_LOC_NAME = re.compile(r"^\s*name\s*=\s*([A-Za-z0-9_]+)", re.M)
@@ -1310,11 +1397,17 @@ def getter_universe() -> Set[str]:
 	usage in localisation and interface files stands in for the built-in list.
 	"""
 	names: Set[str] = set()
-	scripted_dirs = [REPO_ROOT / "common" / "scripted_localisation", VANILLA_ROOT / "common" / "scripted_localisation"]
-	for directory in scripted_dirs:
-		if directory.is_dir():
-			for path in directory.glob("*.txt"):
-				names.update(SCRIPTED_LOC_NAME.findall(read_text(path)))
+	for path in files(STORE, REPO_ROOT, "common/scripted_localisation", "*.txt", recursive=False):
+		names.update(reading(STORE, "getter_names", path, lambda p: SCRIPTED_LOC_NAME.findall(read_text(p))))
+	return names | kept(STORE, "vanilla_getters", "", vanilla_getters)
+
+
+def vanilla_getters() -> Set[str]:
+	names: Set[str] = set()
+	directory = VANILLA_ROOT / "common" / "scripted_localisation"
+	if directory.is_dir():
+		for path in directory.glob("*.txt"):
+			names.update(SCRIPTED_LOC_NAME.findall(read_text(path)))
 	documentation = VANILLA_ROOT / "documentation"
 	if documentation.is_dir():
 		for path in documentation.glob("*.md"):
@@ -1343,16 +1436,20 @@ def extract_loc_getters(root: Path, sink: KeySink) -> None:
 	if root != REPO_ROOT:
 		return
 	universe = getter_universe()
-	for path in sorted(LOCALISATION_DIR.rglob("*.yml")):
+
+	def read_lines(path: Path, comments: bool) -> List[Tuple[int, str]]:
+		return [(number, text) for number, text in enumerate(read_text(path).splitlines(), 1)
+			if "[" in text and (comments or not text.lstrip().startswith("#"))]
+
+	folder = LOCALISATION_DIR.relative_to(REPO_ROOT).as_posix()
+	for path in files(STORE, REPO_ROOT, folder, "*.yml"):
 		rel = path.relative_to(REPO_ROOT).as_posix()
-		for number, text in enumerate(read_text(path).splitlines(), 1):
-			if "[" in text and not text.lstrip().startswith("#"):
-				check_getters(sink, text, "loc_getter", rel, number, universe)
-	for path in sorted((REPO_ROOT / "interface").rglob("*.gui")):
+		for number, text in reading(STORE, "loc_commands", path, lambda p: read_lines(p, False)):
+			check_getters(sink, text, "loc_getter", rel, number, universe)
+	for path in files(STORE, REPO_ROOT, "interface", "*.gui"):
 		rel = path.relative_to(REPO_ROOT).as_posix()
-		for number, text in enumerate(read_text(path).splitlines(), 1):
-			if "[" in text:
-				check_getters(sink, text, "gui_getter", rel, number, universe)
+		for number, text in reading(STORE, "gui_commands", path, lambda p: read_lines(p, True)):
+			check_getters(sink, text, "gui_getter", rel, number, universe)
 
 
 EXTRACTORS = (
@@ -1379,24 +1476,25 @@ EXTRACTORS = (
 # --- resolution -------------------------------------------------------------
 
 
+def file_keys(path: Path) -> List[str]:
+	return [match.group(1) for match in map(LOC_KEY_LINE.match, read_text(path).splitlines()) if match]
+
+
+def vanilla_localisation_keys() -> Set[str]:
+	keys: Set[str] = set()
+	if VANILLA_LOCALISATION_DIR.is_dir():
+		for path in VANILLA_LOCALISATION_DIR.rglob("*.yml"):
+			keys.update(file_keys(path))
+	return keys
+
+
 def load_known_localisation(definitions: Dict[str, List[Tuple[str, int]]]) -> Tuple[Set[str], Set[str]]:
 	"""Return `(mod_and_replace_keys, vanilla_keys)`; a key in either is defined."""
 	mod_keys: Set[str] = set(definitions)
-	replace_dir = LOCALISATION_DIR / "replace"
-	if replace_dir.is_dir():
-		for path in replace_dir.rglob("*.yml"):
-			for line in read_text(path).splitlines():
-				match = LOC_KEY_LINE.match(line)
-				if match:
-					mod_keys.add(match.group(1))
-	vanilla_keys: Set[str] = set()
-	if VANILLA_LOCALISATION_DIR.is_dir():
-		for path in VANILLA_LOCALISATION_DIR.rglob("*.yml"):
-			for line in read_text(path).splitlines():
-				match = LOC_KEY_LINE.match(line)
-				if match:
-					vanilla_keys.add(match.group(1))
-	return mod_keys, vanilla_keys
+	folder = LOCALISATION_DIR.relative_to(REPO_ROOT).as_posix()
+	for path in files(STORE, REPO_ROOT, f"{folder}/replace", "*.yml"):
+		mod_keys.update(reading(STORE, "replace_keys", path, file_keys))
+	return mod_keys, kept(STORE, "vanilla_keys", "", vanilla_localisation_keys)
 
 
 def dynamic_pattern(text: str) -> Tuple[str, "re.Pattern[str]"]:
@@ -1712,6 +1810,15 @@ def normalised_findings(findings: Findings) -> List[Finding]:
 AUDIT_FINDINGS = Findings()
 
 
+def prepare() -> Optional[int]:
+	"""The exit status when the game is missing, else None after opening the store of this run."""
+	global STORE
+	missing_game = require_game_dir()
+	if missing_game is None:
+		STORE = open_store(REPO_ROOT, "localisation", [__file__], VANILLA_ROOT)
+	return missing_game
+
+
 def main() -> int:
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument("--json", type=Path, help="also write the findings as JSON")
@@ -1732,7 +1839,7 @@ def main() -> int:
 		global REPO_ROOT, LOCALISATION_DIR
 		REPO_ROOT = arguments.root.resolve()
 		LOCALISATION_DIR = REPO_ROOT / "localisation" / "english"
-	missing_game = require_game_dir()
+	missing_game = prepare()
 	if missing_game is not None:
 		return missing_game
 	if arguments.calibrate:
@@ -1740,7 +1847,7 @@ def main() -> int:
 
 	findings = AUDIT_FINDINGS
 	print("indexing script tokens ...", file=sys.stderr)
-	tokens, bracket_refs, token_sources = collect_script_tokens()
+	tokens, bracket_refs = collect_script_tokens()
 	print(f"  {len(tokens)} distinct tokens", file=sys.stderr)
 
 	print("parsing localisation ...", file=sys.stderr)

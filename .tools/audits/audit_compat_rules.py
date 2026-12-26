@@ -61,6 +61,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Sequence, Set, Tupl
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # .tools, for the shared lib package
 from lib import clausewitz
+from lib.modindex import Store, game_version, kept
 from lib.report import Finding, PathFilter, add_arguments, exit_code, merge_json, print_findings, requested_paths
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -123,7 +124,10 @@ Node = clausewitz.Node
 
 
 def shown(root: Path, path: Path) -> str:
-	return path.resolve().relative_to(root.resolve()).as_posix()
+	try:
+		return path.relative_to(root).as_posix()  # without `resolve()`, which opens every file on Windows
+	except ValueError:
+		return path.resolve().relative_to(root.resolve()).as_posix()
 
 
 def read(path: Path) -> str:
@@ -335,15 +339,32 @@ def override_findings(root: Path, game: Path, selector: PathFilter) -> List[Find
 	return findings
 
 
+Reading = Tuple[Dict[str, str], Set[str], Set[str]]  # country names, ideologies, state IDs
+
+
+def definitions_of(root: Path) -> Reading:
+	return country_names(root), ideologies(root), own_states(root)
+
+
+def game_definitions(root: Path, game: Optional[Path]) -> Reading:
+	"""The base game's side of the comparison, read once per game version: its state files alone are about a thousand."""
+	if not game:
+		return {}, set(), set()
+	store = Store(root, "compat-rules", [__file__, Path(__file__).resolve().parents[1] / "lib" / "clausewitz.py"], game_version(game))
+	found = kept(store, "game", str(game), lambda: definitions_of(game))
+	store.save()
+	return found
+
+
 def scan(root: Path, paths: Iterable[str] = (), game: Optional[Path] = None) -> List[Finding]:
 	selector = PathFilter(list(paths))
 	findings: List[Finding] = []
-	names = country_names(game) if game else {}
-	names.update(country_names(root))
+	game_names, game_ideologies, game_states = game_definitions(root, game)
+	names = {**game_names, **country_names(root)}
 	own_tags = country_tags(root)
-	own_ideologies = ideologies(root) - (ideologies(game) if game else set())
-	known_tags = own_tags | (country_tags(game) if game else set())
-	states = own_states(root) - (own_states(game) if game else set())
+	own_ideologies = ideologies(root) - game_ideologies
+	known_tags = own_tags | set(game_names)
+	states = own_states(root) - game_states
 	if game:
 		findings += override_findings(root, game, selector)
 	for path in files(root, SCRIPT_FOLDERS):

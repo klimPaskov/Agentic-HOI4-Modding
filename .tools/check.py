@@ -3,6 +3,7 @@
 
 	python -B .tools/check.py quick                      # changed and untracked paths from git
 	python -B .tools/check.py quick --paths events/x.txt localisation/english/x.yml
+	python -B .tools/check.py changed                    # like quick, plus findings elsewhere that name what you changed
 	python -B .tools/check.py full                       # whole repository
 	python -B .tools/check.py full --json .tmp/checks/full.json
 	python -B .tools/check.py doctor                     # what the checks need on this machine, and how to fix it
@@ -15,6 +16,10 @@
 	python -B .tools/check.py map-guard                  # a map write passes the baseline of a full map inspect (audits/map_guard.py)
 	python -B .tools/check.py tool-writes --record <path>... --tool <name>   # record a write-tool write by hand (clients without hooks)
 	python -B .tools/check.py checkpoint-guard           # no write while a checkpoint reply is unrecorded (audits/checkpoint_guard.py)
+
+One run at a time for a mod, at low priority: a second caller waits, and a check whose files did not change
+since the last run is answered from that run. What a check read out of one file is kept in
+`.hoi4-agent/check-cache/` (`lib/modindex.py`); `HOI4_CHECK_CACHE=0` reads everything again.
 
 `quick` runs only the checks whose inputs the changed paths can affect and reports only
 findings located in those paths. `full` runs every check over the whole repository. Both print
@@ -92,18 +97,27 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import ModuleType
 from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Set, Tuple
 
-from lib import doctor, interpreter, setup
+from lib import doctor, interpreter, modindex, setup
+from lib.checkrun import changed_names, lower_priority, one_run, referring, within
+from lib.game import game_dir
 from lib.report import LEVELS, Finding, format_finding, relative, to_json
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TOOLS = REPO_ROOT / ".tools"
 TEST_TIMEOUT_SECONDS = 600
 AUDIT_TIMEOUT_SECONDS = 900
+# These read the whole mod whatever the paths are, so their whole result is kept and filtered here.
+WHOLE_CHECKS = {"localisation", "asset-wiring"}
+# Their findings depend on the mod's files and the game only, so an unchanged mod gives the same answer.
+REUSABLE_CHECKS = WHOLE_CHECKS | {"script-rules", "load-rules", "compat-rules", "gui-rules", "gfx", "shelf", "lessons"}
+HEAVY_CHECK = threading.Lock()  # one whole-mod reader at a time in a quick run, for the memory
+SNAPSHOT: Dict[str, str] = {}  # the file list of this run, handed to the report tools
 
 # Maintained unittest files; each runs through `unittest discover` in its own folder.
 TEST_PATTERNS = (
@@ -147,7 +161,9 @@ def run_report_tool(name: str, script: str, extra: Sequence[str] = (), optional:
 				command += ["--paths-from", str(listing)]
 			try:
 				completed = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True,
-					encoding="utf-8", errors="replace", timeout=AUDIT_TIMEOUT_SECONDS)
+					encoding="utf-8", errors="replace", timeout=AUDIT_TIMEOUT_SECONDS,
+					# A tool prints the mod's names; through a pipe on Windows that stops it at the first letter outside the code page.
+					env={**os.environ, "PYTHONIOENCODING": "utf-8", **SNAPSHOT})
 			except subprocess.TimeoutExpired:
 				return [], f"{script} timed out after {AUDIT_TIMEOUT_SECONDS} s"
 			if completed.returncode != 0 or not destination.exists():
@@ -435,6 +451,72 @@ def selected_checks(mode: str, paths: Sequence[str], only: Optional[Sequence[str
 	return chosen
 
 
+def run_checks(checks: Sequence[Check], paths: Optional[List[str]], quick: bool) -> Tuple[List[Tuple[List[Finding], Optional[str]]], Dict[str, List[Finding]]]:
+	"""Every check's outcome for `paths`, and the whole result of each check that reads the whole mod."""
+	lower_priority()
+	whole: Dict[str, List[Finding]] = {}
+	with one_run(REPO_ROOT), tempfile.TemporaryDirectory(prefix="hoi4_index_") as folder:
+		results = modindex.Store(REPO_ROOT, "results", [__file__])
+		stamp = ""
+		if any(check.name in REUSABLE_CHECKS for check in checks):
+			listing = Path(folder) / "files.pickle"
+			current = modindex.save_snapshot(REPO_ROOT, listing)
+			SNAPSHOT[modindex.SNAPSHOT_VARIABLE] = str(listing)
+			stamp = modindex.fingerprint(current) + modindex.game_version(game_dir())
+		wanted = None if paths is None else frozenset(paths)
+
+		def run_check(check: Check) -> Tuple[List[Finding], Optional[str]]:
+			unfiltered = check.name in WHOLE_CHECKS
+			asked = None if unfiltered or wanted is None else wanted
+			key = (check.name, "" if asked is None else "\n".join(sorted(asked)))
+			found = None
+			if results.enabled and check.name in REUSABLE_CHECKS:
+				row = results.rows.get(key)
+				if row is not None and row[0] == stamp:
+					found = [Finding(*item) for item in row[1]]
+			if found is None:
+				arguments = None if check.name == "tests" or asked is None and unfiltered else paths
+				try:
+					if quick and unfiltered:
+						with HEAVY_CHECK:
+							found, reason = check.run(arguments)
+					else:
+						found, reason = check.run(arguments)
+				except Exception as error:  # noqa: BLE001 - a crashing check is reported as "could not run" (exit 2)
+					return [], f"{type(error).__name__}: {error}"
+				if reason is not None:
+					return within(REPO_ROOT, found, paths) if unfiltered else found, reason
+				if check.name in REUSABLE_CHECKS:
+					results.rows[key] = (stamp, [tuple(item) for item in found])  # a store holds plain values only
+					results.changed = True
+			if unfiltered:
+				whole[check.name] = found
+			return (within(REPO_ROOT, found, paths) if unfiltered else found), None
+
+		def run_all(group: Sequence[Check]) -> Dict[str, Tuple[List[Finding], Optional[str]]]:
+			with ThreadPoolExecutor(max_workers=min(2 if quick else len(group), len(group)) or 1) as pool:
+				return dict(zip((check.name for check in group), pool.map(run_check, group)))
+
+		try:
+			done = run_all([check for check in checks if check.name in REUSABLE_CHECKS])
+		finally:
+			SNAPSHOT.clear()
+		results.save(prune=False)
+	# Outside the lock: the tests and the other checks that are never reused would only make the next caller wait.
+	done.update(run_all([check for check in checks if check.name not in REUSABLE_CHECKS]))
+	return [done[check.name] for check in checks], whole
+
+
+def add_referring(checks: Sequence[Check], outcomes: List[Tuple[List[Finding], Optional[str]]],
+		whole: Dict[str, List[Finding]], paths: Sequence[str]) -> None:
+	"""`changed`: add the findings elsewhere that name something the changed files hold or held."""
+	names = changed_names(REPO_ROOT, paths)
+	for index, check in enumerate(checks):
+		findings, reason = outcomes[index]
+		elsewhere = [finding for finding in referring(whole.get(check.name, []), names) if finding not in findings]
+		outcomes[index] = (findings + elsewhere, reason)
+
+
 def requested(arguments: argparse.Namespace) -> List[str]:
 	"""Return the paths a quick run checks (given or changed in git); a full run checks everything."""
 	if arguments.mode != "quick":
@@ -501,11 +583,14 @@ def main() -> int:
 		import importlib
 		module = importlib.import_module(f"audits.{module_name}")
 		return int(module.main(sys.argv[2:]))
+	for stream in (sys.stdout, sys.stderr):  # a finding can name a letter the console's code page lacks
+		if hasattr(stream, "reconfigure"):
+			stream.reconfigure(errors="replace")
 	relaunched = setup.relaunch_in_project_venv(REPO_ROOT, sys.argv)
 	if relaunched is not None:
 		return relaunched
 	parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-	parser.add_argument("mode", choices=("quick", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard", "tool-writes", "picture-guard"))
+	parser.add_argument("mode", choices=("quick", "changed", "full", "doctor", "setup", "gate", "plan", "model-ceiling", "map-guard", "game-load", "checkpoint-guard", "tool-writes", "picture-guard"))
 	parser.add_argument("--paths", nargs="+", metavar="PATH", help="quick: check these paths instead of the git changes")
 	parser.add_argument("--only", nargs="+", choices=[check.name for check in CHECKS], help="run only these checks")
 	parser.add_argument("--json", type=Path, help="write every finding, including review candidates, to this file")
@@ -515,6 +600,7 @@ def main() -> int:
 	parser.add_argument("--no-install", action="store_true", help="setup: report missing Python packages instead of installing them")
 	parser.add_argument("--git-hook", action="store_true", help="setup: also write an optional pre-commit check of generated files")
 	arguments = parser.parse_args()
+	changed, arguments.mode = arguments.mode == "changed", arguments.mode.replace("changed", "quick")
 
 	if arguments.mode == "doctor":
 		from audits import mod_gate  # the Agent Tools that really starts, asked for its version (kit-only, not shared)
@@ -536,16 +622,9 @@ def main() -> int:
 		print(f"quick: no check reads the {len(paths)} changed path(s)")
 		return 0
 
-	report_paths = paths or None
-
-	def run_check(check: Check) -> Tuple[List[Finding], Optional[str]]:
-		try:
-			return check.run(None if check.name == "tests" else report_paths)
-		except Exception as error:  # noqa: BLE001 - a crashing check is reported as "could not run" (exit 2)
-			return [], f"{type(error).__name__}: {error}"
-
-	with ThreadPoolExecutor(max_workers=len(checks)) as pool:
-		outcomes = list(pool.map(run_check, checks))
+	outcomes, whole = run_checks(checks, paths or None, arguments.mode == "quick")
+	if changed:
+		add_referring(checks, outcomes, whole, paths)
 
 	all_findings: List[Finding] = []
 	failures: List[str] = []

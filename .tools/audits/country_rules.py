@@ -85,7 +85,10 @@ def folder_files(root: Path, folder: str) -> List[Path]:
 
 
 def shown(root: Path, path: Path) -> str:
-	return path.resolve().relative_to(root.resolve()).as_posix()
+	try:
+		return path.relative_to(root).as_posix()  # without `resolve()`, which opens every file on Windows
+	except ValueError:
+		return path.resolve().relative_to(root.resolve()).as_posix()
 
 
 def game_version(game: Optional[Path]) -> str:
