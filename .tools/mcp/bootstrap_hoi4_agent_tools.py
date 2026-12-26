@@ -26,21 +26,21 @@ import zipfile
 
 
 PACKAGE_NAME = "hoi4-agent-tools"
-PACKAGE_VERSION = "4.24.1"
+PACKAGE_VERSION = "4.25.0"
 PACKAGE_SPEC = f"{PACKAGE_NAME}@{PACKAGE_VERSION}"
 # Reviewed npm registry integrity and clean published installation evidence.
-PACKAGE_INTEGRITY = "sha512-VwNOGt6ZpxsVxIPHhXOEtzLMAf9yKSDiTAVZRaMFMZ3y0E3nYIbMiQOrPZA2UZa5iMVAfNP358D9XE7AVQgUEg=="
-PACKAGE_TREE_SHA256 = "e2c6c12159941c60fcd6cdd5ca8af0a33b6c4054ed6f791a6a80a295b978165e"
-PACKAGE_FILE_COUNT = 5976
-LINUX_PACKAGE_TREE_SHA256 = "0cf1d79ee7f286520ef81bf12d56ed08ef4794e86184298de0055a4e03a68985"
-LINUX_PACKAGE_FILE_COUNT = 5840
+PACKAGE_INTEGRITY = "sha512-QKyX0uM9arUgfQLlo0gq1D8qja1L6HI0esr8z2RoGym5dNc2N3ooz41dqH+M/D9kz1W1KznTxejo+wfoIGOZ5Q=="
+PACKAGE_TREE_SHA256 = "8aab473760a60cac8f7444e9da251bc59d95175e750e138b8eb21165aa603d9a"
+PACKAGE_FILE_COUNT = 5978
+LINUX_PACKAGE_TREE_SHA256 = "7cc95f2b933c5b8e00cfb3e37727f07ce13d6444009964c928f2e2a5777f99b1"
+LINUX_PACKAGE_FILE_COUNT = 5842
 LINUX_PACKAGE_SYMLINKS = {
     "node_modules/.bin/node-which": "../which/bin/node-which",
     "node_modules/.bin/opencollective-postinstall": "../opencollective-postinstall/index.js",
     "node_modules/.bin/semver": "../semver/bin/semver.js",
 }
-MACOS_PACKAGE_TREE_SHA256 = "c6aad0f9a56f6212cbc3b4ab4840945a0795cfb6467a3a385c79501e3bac819e"
-MACOS_PACKAGE_FILE_COUNT = 5829
+MACOS_PACKAGE_TREE_SHA256 = "2605c9cdb77e2fc2232b13743c1348a4ad0a6494f85bc47cab347671de363b41"
+MACOS_PACKAGE_FILE_COUNT = 5831
 MACOS_PACKAGE_SYMLINKS = dict(LINUX_PACKAGE_SYMLINKS)
 # macOS has no reviewed system Node.js location, so the bootstrap installs the official Node.js build into the
 # private prefix. Archive and binary SHA-256 come from https://nodejs.org/dist/v24.22.0/SHASUMS256.txt and the

@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "e76e6e67c6e69b67be46ef6ba8f8fc7e3cbd9555",
+  "generated_for_revision": "67300b4cbeb8ff73b06915b932840d2c2a75e105",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -13605,8 +13605,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "fec3fe4fb544aef8e788bb5e84e3e6a37571d36cbcd5923dde21ba661290518b",
-          "size": 20600
+          "sha256": "ad7dd0bc631b0addef900b5daca2d02541ae9069f9b7c3b8e9735d066921f55e",
+          "size": 20618
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -13710,7 +13710,7 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_agent_tools.py",
-          "sha256": "407c45aee4c87a9ac3e3c9e639acb8f0a18312c934468b94845b61a561d22614",
+          "sha256": "7187b48d2b771915f87136d0319c64dd577c582edaa5620f9f9b90091ea41d6a",
           "size": 45297
         }
       ]
@@ -13757,7 +13757,7 @@
           "id": "hoi4-agent-tools.cmd",
           "required": true,
           "version_policy": "manifest",
-          "version": "4.24.1",
+          "version": "4.25.0",
           "health_checks": [
             "hoi4-agent-tools.cmd resolves",
             "MCP initialize succeeds"
@@ -13776,8 +13776,8 @@
           "target": "hoi4-agent-tools.cmd",
           "parameters": {
             "package_name": "hoi4-agent-tools",
-            "package_version": "4.24.1",
-            "package_integrity": "sha512-VwNOGt6ZpxsVxIPHhXOEtzLMAf9yKSDiTAVZRaMFMZ3y0E3nYIbMiQOrPZA2UZa5iMVAfNP358D9XE7AVQgUEg==",
+            "package_version": "4.25.0",
+            "package_integrity": "sha512-QKyX0uM9arUgfQLlo0gq1D8qja1L6HI0esr8z2RoGym5dNc2N3ooz41dqH+M/D9kz1W1KznTxejo+wfoIGOZ5Q==",
             "runtime_entry": "dist/bin/stdio.js",
             "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
             "runtime_entry_size": 4831,
@@ -13800,8 +13800,8 @@
             "expected_writes": [],
             "privilege": "current_user",
             "rollback_boundary": "The health action performs no writes and starts no tool call.",
-            "package_tree_sha256": "e2c6c12159941c60fcd6cdd5ca8af0a33b6c4054ed6f791a6a80a295b978165e",
-            "package_file_count": 5976,
+            "package_tree_sha256": "8aab473760a60cac8f7444e9da251bc59d95175e750e138b8eb21165aa603d9a",
+            "package_file_count": 5978,
             "platform_targets": {
               "windows": "hoi4-agent-tools.cmd",
               "linux": "hoi4-agent-tools",
@@ -13809,15 +13809,15 @@
             },
             "platform_pins": {
               "windows": {
-                "package_tree_sha256": "e2c6c12159941c60fcd6cdd5ca8af0a33b6c4054ed6f791a6a80a295b978165e",
-                "package_file_count": 5976,
+                "package_tree_sha256": "8aab473760a60cac8f7444e9da251bc59d95175e750e138b8eb21165aa603d9a",
+                "package_file_count": 5978,
                 "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
                 "runtime_entry_size": 4831,
                 "package_symlinks": {}
               },
               "linux": {
-                "package_tree_sha256": "0cf1d79ee7f286520ef81bf12d56ed08ef4794e86184298de0055a4e03a68985",
-                "package_file_count": 5840,
+                "package_tree_sha256": "7cc95f2b933c5b8e00cfb3e37727f07ce13d6444009964c928f2e2a5777f99b1",
+                "package_file_count": 5842,
                 "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
                 "runtime_entry_size": 4831,
                 "package_symlinks": {
@@ -13827,8 +13827,8 @@
                 }
               },
               "macos": {
-                "package_tree_sha256": "c6aad0f9a56f6212cbc3b4ab4840945a0795cfb6467a3a385c79501e3bac819e",
-                "package_file_count": 5829,
+                "package_tree_sha256": "2605c9cdb77e2fc2232b13743c1348a4ad0a6494f85bc47cab347671de363b41",
+                "package_file_count": 5831,
                 "runtime_entry_sha256": "979190337175f89fa5afec289faff8f243cf7128cda0f660e07edd8704b4dba5",
                 "runtime_entry_size": 4831,
                 "package_symlinks": {
@@ -13917,7 +13917,7 @@
       "expected_files": [
         {
           "path": ".tools/mcp/bootstrap_hoi4_live_tools.py",
-          "sha256": "75dc3baf1c34842c14f6c44c4bccce4c305b8015c2b8309ce87061cc7ef92b43",
+          "sha256": "1cf4776f56d6e5d3b57e7f2017c7238e482579925bb4e37d200445a19e2b9fd1",
           "size": 11486
         }
       ]
@@ -13968,7 +13968,7 @@
       "expected_files": [
         {
           "path": "docs/systems/hoi4_agent_tools_mcp_integration.md",
-          "sha256": "c877f57ff73a68ca3629548e441147b9a54df5556daae02532f4aa46e6f4f59f",
+          "sha256": "a6495e8435acec14841e8c3db139cd713a95228169f1d849780342ef2278ae05",
           "size": 33677
         }
       ]
@@ -18690,10 +18690,10 @@
               "--register",
               "none"
             ],
-            "release_version": "1.5.1",
-            "release_url": "https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.1/hoi4-live-tools-1.5.1.zip",
-            "release_sha256": "5a30333678d9394ca2e12b620ebf23ea917185eeb7c1b1f67165ca89ebd59efc",
-            "release_size": 8929614,
+            "release_version": "1.5.2",
+            "release_url": "https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.2/hoi4-live-tools-1.5.2.zip",
+            "release_sha256": "16714e48fd539aef652d691b1ae9736ae7bb57d7386b926934b2ec160fb56444",
+            "release_size": 9025279,
             "network_access": "Required to download the pinned HOI4 Live Tools release archive from https://github.com (checked against the pinned SHA-256 and size) and its Python dependencies (numpy, Pillow, opencv-python-headless) from https://pypi.org.",
             "expected_writes": [
               "%LOCALAPPDATA%/hoi4-live-tools/**"
@@ -18729,8 +18729,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "fec3fe4fb544aef8e788bb5e84e3e6a37571d36cbcd5923dde21ba661290518b",
-          "size": 20600
+          "sha256": "ad7dd0bc631b0addef900b5daca2d02541ae9069f9b7c3b8e9735d066921f55e",
+          "size": 20618
         }
       ],
       "required_tools": [
@@ -27362,8 +27362,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "fec3fe4fb544aef8e788bb5e84e3e6a37571d36cbcd5923dde21ba661290518b",
-          "size": 20600
+          "sha256": "ad7dd0bc631b0addef900b5daca2d02541ae9069f9b7c3b8e9735d066921f55e",
+          "size": 20618
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -32982,8 +32982,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "fec3fe4fb544aef8e788bb5e84e3e6a37571d36cbcd5923dde21ba661290518b",
-          "size": 20600
+          "sha256": "ad7dd0bc631b0addef900b5daca2d02541ae9069f9b7c3b8e9735d066921f55e",
+          "size": 20618
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
@@ -38602,8 +38602,8 @@
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/hoi4-live-tools.md",
-          "sha256": "fec3fe4fb544aef8e788bb5e84e3e6a37571d36cbcd5923dde21ba661290518b",
-          "size": 20600
+          "sha256": "ad7dd0bc631b0addef900b5daca2d02541ae9069f9b7c3b8e9735d066921f55e",
+          "size": 20618
         },
         {
           "path": ".claude/skills/hoi4-live-playtest/references/load-loop.md",
