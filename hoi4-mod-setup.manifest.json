@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "7a3e4393ed7ed3bccd96c76cfb99a519393630e6",
+  "generated_for_revision": "43ef0701c01ce7429bce6e58b967ff78b2ecf089",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -13541,8 +13541,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
-          "size": 8208
+          "sha256": "775fc39dc5315ee7998a1dc50052d69be07902c3e415bc85cc632b5ed7919c51",
+          "size": 8333
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -13551,8 +13551,8 @@
         },
         {
           "path": ".claude/skills/hoi4-script-extender/references/abilities.md",
-          "sha256": "c3406c5ffecee13c403cc94e321ce9ce798158822c8d995eaa7a587ca6a4f518",
-          "size": 8757
+          "sha256": "c98e7525c5afa6bfafa9075438e6d395ec8ad96a41f8f7b7da1e28f87df9e7c7",
+          "size": 9238
         },
         {
           "path": ".claude/skills/hoi4-script-extender/references/insertions.md",
@@ -18800,8 +18800,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
-          "size": 8208
+          "sha256": "775fc39dc5315ee7998a1dc50052d69be07902c3e415bc85cc632b5ed7919c51",
+          "size": 8333
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -18810,8 +18810,8 @@
         },
         {
           "path": ".claude/skills/hoi4-script-extender/references/abilities.md",
-          "sha256": "c3406c5ffecee13c403cc94e321ce9ce798158822c8d995eaa7a587ca6a4f518",
-          "size": 8757
+          "sha256": "c98e7525c5afa6bfafa9075438e6d395ec8ad96a41f8f7b7da1e28f87df9e7c7",
+          "size": 9238
         },
         {
           "path": ".claude/skills/hoi4-script-extender/references/insertions.md",
@@ -27304,8 +27304,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
-          "size": 8208
+          "sha256": "775fc39dc5315ee7998a1dc50052d69be07902c3e415bc85cc632b5ed7919c51",
+          "size": 8333
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -27314,8 +27314,8 @@
         },
         {
           "path": ".claude/skills/hoi4-script-extender/references/abilities.md",
-          "sha256": "c3406c5ffecee13c403cc94e321ce9ce798158822c8d995eaa7a587ca6a4f518",
-          "size": 8757
+          "sha256": "c98e7525c5afa6bfafa9075438e6d395ec8ad96a41f8f7b7da1e28f87df9e7c7",
+          "size": 9238
         },
         {
           "path": ".claude/skills/hoi4-script-extender/references/insertions.md",
@@ -32924,8 +32924,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
-          "size": 8208
+          "sha256": "775fc39dc5315ee7998a1dc50052d69be07902c3e415bc85cc632b5ed7919c51",
+          "size": 8333
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -32934,8 +32934,8 @@
         },
         {
           "path": ".claude/skills/hoi4-script-extender/references/abilities.md",
-          "sha256": "c3406c5ffecee13c403cc94e321ce9ce798158822c8d995eaa7a587ca6a4f518",
-          "size": 8757
+          "sha256": "c98e7525c5afa6bfafa9075438e6d395ec8ad96a41f8f7b7da1e28f87df9e7c7",
+          "size": 9238
         },
         {
           "path": ".claude/skills/hoi4-script-extender/references/insertions.md",
@@ -38544,8 +38544,8 @@
       "expected_files": [
         {
           "path": ".claude/skills/hoi4-script-extender/SKILL.md",
-          "sha256": "49250a53453a730667e5cb769d57e096e482c5473cf8bdb68d983ac3f739024f",
-          "size": 8208
+          "sha256": "775fc39dc5315ee7998a1dc50052d69be07902c3e415bc85cc632b5ed7919c51",
+          "size": 8333
         },
         {
           "path": ".claude/skills/hoi4-script-extender/agents/openai.yaml",
@@ -38554,8 +38554,8 @@
         },
         {
           "path": ".claude/skills/hoi4-script-extender/references/abilities.md",
-          "sha256": "c3406c5ffecee13c403cc94e321ce9ce798158822c8d995eaa7a587ca6a4f518",
-          "size": 8757
+          "sha256": "c98e7525c5afa6bfafa9075438e6d395ec8ad96a41f8f7b7da1e28f87df9e7c7",
+          "size": 9238
         },
         {
           "path": ".claude/skills/hoi4-script-extender/references/insertions.md",
