@@ -161,7 +161,9 @@ def run_report_tool(name: str, script: str, extra: Sequence[str] = (), optional:
 				command += ["--paths-from", str(listing)]
 			try:
 				completed = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True,
-					encoding="utf-8", errors="replace", timeout=AUDIT_TIMEOUT_SECONDS, env={**os.environ, **SNAPSHOT})
+					encoding="utf-8", errors="replace", timeout=AUDIT_TIMEOUT_SECONDS,
+					# A tool prints the mod's names; through a pipe on Windows that stops it at the first letter outside the code page.
+					env={**os.environ, "PYTHONIOENCODING": "utf-8", **SNAPSHOT})
 			except subprocess.TimeoutExpired:
 				return [], f"{script} timed out after {AUDIT_TIMEOUT_SECONDS} s"
 			if completed.returncode != 0 or not destination.exists():
@@ -581,6 +583,9 @@ def main() -> int:
 		import importlib
 		module = importlib.import_module(f"audits.{module_name}")
 		return int(module.main(sys.argv[2:]))
+	for stream in (sys.stdout, sys.stderr):  # a finding can name a letter the console's code page lacks
+		if hasattr(stream, "reconfigure"):
+			stream.reconfigure(errors="replace")
 	relaunched = setup.relaunch_in_project_venv(REPO_ROOT, sys.argv)
 	if relaunched is not None:
 		return relaunched

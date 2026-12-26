@@ -169,6 +169,17 @@ class FastCheck(unittest.TestCase):
 				(expected[0], [], []))
 			self.assertEqual(run[1], expected[1])
 
+	def test_a_name_outside_the_windows_code_page_stops_no_check(self) -> None:
+		path = self.root / "interface" / "accent.gfx"
+		path.parent.mkdir(parents=True, exist_ok=True)
+		path.write_bytes('spriteTypes = { spriteType = { name = GFX_accent texturefile = "gfx/interface/accent_\u0107.dds" } }\n'.encode("utf-8"))
+		environment = dict(os.environ, HOI4_GAME_DIR=str(FIXTURES / "game"), PYTHONIOENCODING="cp1252")
+		environment.pop("HOI4_CHECK_LOCKED", None)
+		completed = subprocess.run([sys.executable, "-B", ".tools/check.py", "full", "--only", "asset-wiring"], cwd=self.root,
+			env=environment, capture_output=True, text=True, encoding="cp1252", errors="replace")
+		self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
+		self.assertIn("accent_?.dds", completed.stdout)
+
 	def plant(self) -> None:
 		for name, text in PLANTED.items():
 			path = self.root / name
