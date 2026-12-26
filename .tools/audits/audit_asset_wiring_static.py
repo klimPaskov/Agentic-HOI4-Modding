@@ -269,11 +269,16 @@ def read_text(path: Path) -> str:
 	return text
 
 
+def walk_order(parts: Sequence[str]) -> List[Tuple[bool, str]]:
+	"""The order the walk below gives on Windows: the first file that registers a name is the one a finding names."""
+	return [(0 < depth < len(parts) - 1, part.upper()) for depth, part in enumerate(parts)]
+
+
 def iter_source_files(root: Path, excluded: Set[str], pattern: str) -> Iterable[Path]:
 	"""Skip excluded top-level trees before descending into their contents."""
 	store = mod_store(root)
 	if store is not None:
-		for path in files(store, root, "", pattern):
+		for path in sorted(files(store, root, "", pattern), key=lambda p: walk_order(p.relative_to(root).parts)):
 			if path.relative_to(root).parts[0] not in excluded:
 				yield path
 		return

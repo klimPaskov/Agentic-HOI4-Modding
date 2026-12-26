@@ -180,6 +180,14 @@ class FastCheck(unittest.TestCase):
 		self.assertEqual(completed.returncode, 1, completed.stdout + completed.stderr)
 		self.assertIn("accent_?.dds", completed.stdout)
 
+	def test_the_same_file_names_a_sprite_registered_twice(self) -> None:
+		for name in ("_twice.gfx", "Twice.gfx"):
+			path = self.root / "interface" / name
+			path.parent.mkdir(parents=True, exist_ok=True)
+			path.write_bytes(b'spriteTypes = { spriteType = { name = GFX_twice texturefile = "gfx/interface/twice.dds" } }\n')
+		rows = [json.loads(row) for row in self.findings(checks=("asset-wiring",))[1]]
+		self.assertEqual([row["path"] for row in rows if row["message"] == "GFX_twice is referenced nowhere"], ["interface/Twice.gfx"])
+
 	def plant(self) -> None:
 		for name, text in PLANTED.items():
 			path = self.root / name
