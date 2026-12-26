@@ -10,6 +10,7 @@ scripted_gui = {
         effects = {
             super_event_close_click = {
                 clr_global_flag = [MOD_PREFIX]_super_event_visible
+                clear_variable = global.[MOD_PREFIX]_super_event_id
             }
         }
 

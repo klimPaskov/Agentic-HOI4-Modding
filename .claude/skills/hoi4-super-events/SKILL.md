@@ -180,12 +180,11 @@ Every registration keeps these surfaces aligned:
 Reserve one integer per super-event and never recycle an established ID for a different moment. The installed runtime exposes a project-adapted helper equivalent to:
 
 ```text
-<mod_prefix>_show_super_event = {
-    SUPER_EVENT_ID = <integer>
-}
+set_variable = { global.<mod_prefix>_super_event_id = <integer> }
+<mod_prefix>_show_super_event = yes
 ```
 
-The helper stores the selected ID in the project visibility state. Every scripted-localisation branch for image, title, description, quote, and remark must read the same integer; the close action clears the state. Add one sprite, one branch to each required `defined_text` block, all localisation keys, the accepted caller, the sourced-audio wiring, and a permanent registry record for every new ID.
+The game takes no arguments for a scripted effect, so the ID is a global variable set before the call, and the helper raises the visibility flag. Every scripted-localisation branch for image, title, description, quote, and remark must read the same integer with `check_variable = { global.<mod_prefix>_super_event_id = <integer> }`; the close action clears flag and variable. A project installed from an earlier package passes the ID in a block and reads it as the flag's value: move its callers and branches to this form together. Add one sprite, one branch to each required `defined_text` block, all localisation keys, the accepted caller, the sourced-audio wiring, and a permanent registry record for every new ID.
 
 The package's hidden `<mod_prefix>_super_event.1` event is smoke-test infrastructure. It should open the default package and close cleanly. Do not repurpose ID `1` without updating the package docs and test.
 
