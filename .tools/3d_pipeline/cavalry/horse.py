@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image
 from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 
 from adapter import quadruped_layout as quad
 from armed.equip import Stop, material, texture
@@ -51,6 +52,26 @@ def surface(doc, blob):
     return p, normals @ basis.T @ PDX, uv, triangles.reshape(-1, 3)[:, [0, 2, 1]]
 
 
+def hanging_limit(lm):
+    return lm["belly_z"] + .06 * lm["height"]
+
+
+def hind_skin(p, faces, lm):
+    """Trace both hind feet up to the top of the hair search, across UV seams."""
+    h = lm["height"]
+    points, weld = np.unique(np.round(p / h, 5), axis=0, return_inverse=True)
+    weld = weld.ravel()
+    low = points[:, 2] < hanging_limit(lm) / h
+    triangles = weld[faces]
+    a, b = triangles.ravel(), np.roll(triangles, 1, axis=1).ravel()
+    keep = low[a] & low[b]
+    graph = coo_matrix((np.ones(keep.sum()), (a[keep], b[keep])), shape=(len(points),) * 2)
+    _, component = connected_components(graph, directed=False)
+    feet = [lm["legs"]["Rear_" + side]["lower"] / h for side in ("Left", "Right")]
+    seeds = [np.linalg.norm(points - foot, axis=1).argmin() for foot in feet]
+    return np.flatnonzero(low[weld] & np.isin(component[weld], component[seeds]))
+
+
 def trace_legs(p, lm):
     """Follow a leg up from its hoof. A low hanging tail can share a slice with a rear leg."""
     h, belly = lm["height"], lm["belly_z"]
@@ -67,7 +88,9 @@ def trace_legs(p, lm):
         leg["top"][:2] = centre + [0, .05 * belly if key.startswith("Rear") else 0]
     if lm.get("tail"):
         # A long tail sometimes reaches forward over the hock. Track its centre independently.
-        tail = p[(p[:, 1] > lm["rear_y"] + .065 * h) & (np.abs(p[:, 0]) < .066 * h)]
+        candidates = (p[:, 1] > lm["rear_y"] + .065 * h) & (np.abs(p[:, 0]) < .066 * h)
+        candidates[lm.get("hind_skin", [])] = False
+        tail = p[candidates]
         if len(tail) > 12:
             end = tail[:, 2].min()
             for joint, level in zip(lm["tail"][1:], np.linspace(lm["tail"][0][2], end, 4)[1:]):
@@ -143,7 +166,9 @@ def weights(p, faces, layout, treads):
     h, saddle = lm["height"], lm["saddle"]
     if lm["tail"]:
         y = lm["tail"][0][1]
-        hair = (p[:, 1] > y - .015 * h) & (np.abs(p[:, 0]) < .074 * h) & (p[:, 2] < lm["belly_z"] + .06 * h)
+        hair = (p[:, 1] > y - .015 * h) & (np.abs(p[:, 0]) < .074 * h) & (p[:, 2] < hanging_limit(lm))
+        # A hoof behind the hip can lie inside the very same box as the tail.
+        hair[lm.get("hind_skin", [])] = False
         w[hair] = 0
         for i in range(3):
             joint = np.array(lm["tail"][i:i + 2]).mean(0)
@@ -261,6 +286,8 @@ def fit(path, doc, blob, armed, scale):
         raise Stop(f"cannot fit the horse: {error}. Use a standing horse with four separate hooves and +Y up") from error
     p, _, _, faces = data
     lm = quad.detect_landmarks(p)
+    if lm.get("tail"):
+        lm["hind_skin"] = hind_skin(p, faces, lm)
     trace_legs(p, lm)
     lm["saddle"] = seat(p, faces, lm)
     treads = irons(p, lm)

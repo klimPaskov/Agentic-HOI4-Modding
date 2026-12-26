@@ -29,6 +29,19 @@ def metadata(path, treads, rifle, irons):
         weapon.write_text(json.dumps(info), encoding="utf-8")
 
 
+def mount_edges(horse, scale):
+    """Use the rider's tear limits on the horse as well, at the horse's own scale."""
+    edges = deform.mesh_edges(horse)
+    a, b = edges.T
+    rest = np.linalg.norm(horse.positions[a] - horse.positions[b], axis=1)
+    return edges, np.maximum(3 * rest, .05 * horse.height) * scale
+
+
+def torn_edges(points, edges, limit):
+    a, b = edges.T
+    return int(np.count_nonzero(np.linalg.norm(points[a] - points[b], axis=1) > limit))
+
+
 class Check(check_unit.Check):
     """Reuse the armed check on the fitted body and compare contacts in the actual game assembly."""
 
@@ -84,8 +97,13 @@ class Check(check_unit.Check):
         self.keep("horse map height", pose.horse.height * pose.hs)
         bind = np.linalg.inv(pose.horse.inverse_bind[pose.horse.bones.index("Saddle_Node")])
         self.keep("saddle map height", bind[1, 3] * pose.hs)
+        edges, limit = mount_edges(pose.horse, pose.hs)
         for k in range(pose.frames):
             h, body, weapon, *shield = pose.points(k)
+            torn = torn_edges(h, edges, limit)
+            self.keep("torn horse edges", torn)
+            if torn > check_unit.LIMIT["torn"]:
+                self.bad(r.name, "torn horse skin, check leg and tail weights, edges", torn, k)
             low = min(p[:, 1].min() for p in (h, body, weapon, *shield)) / H
             self.keep("below ground %", -low * 100)
             if low < -.005:

@@ -20,6 +20,28 @@ from lib import pdx_deform as deform, skin_normals, unit_sounds
 
 
 class Cavalry(unittest.TestCase):
+    def test_tail_mask_excludes_a_hind_hoof_across_a_uv_seam(self):
+        # The hair hangs between the legs. Its tip and the left hoof share x and y.
+        p = np.array([[.05, .40, .01], [.06, .40, .05], [.06, .42, .05],
+                      [.06, .40, .05], [.05, .41, .18], [.06, .42, .22],
+                      [-.12, .20, .04], [-.10, .20, .05], [-.12, .20, .23],
+                      [.05, .40, .13], [.02, .44, .17], [.03, .44, .30],
+                      [.04, .40, .53]])
+        faces = np.array([[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11],
+                          [5, 12, 4], [11, 12, 10]])
+        lm = {"height": 1., "belly_z": .42, "legs": {
+            "Rear_Left": {"lower": p[1]}, "Rear_Right": {"lower": p[6]}}}
+        np.testing.assert_array_equal(horse.hind_skin(p, faces, lm), np.arange(9))
+
+    def test_horse_skin_is_checked_in_map_units(self):
+        p = np.array([[0., 0., 0.], [.01, 0., 0.], [0., .02, 0.]])
+        mesh = SimpleNamespace(positions=p, height=1., triangles=np.array([[0, 1, 2]]))
+        edges, limit = check.mount_edges(mesh, .4)
+        posed = p * .4
+        self.assertEqual(check.torn_edges(posed, edges, limit), 0)
+        posed[2, 0] += .4 * .11
+        self.assertEqual(check.torn_edges(posed, edges, limit), 2)
+
     def test_plate_gap_uses_surfaces_even_when_the_support_has_no_vertex_under_the_sole(self):
         foot = np.array([[[-.025, .004, -.025], [0., .004, .025], [.025, .004, -.025]]])
         plate = np.array([[[-.09, -.003, -.06], [0., -.003, .075], [.09, -.003, -.06]]])
