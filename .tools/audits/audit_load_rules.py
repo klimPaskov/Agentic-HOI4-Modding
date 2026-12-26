@@ -161,7 +161,7 @@ def bom_is_an_error(name: str, path: Path) -> bool:
 	return name.startswith("interface/") and suffix in (".gfx", ".gui")
 
 
-def file_definitions(root: Path, path: Path) -> Tuple[List[str], List[Finding]]:
+def file_definitions(root: Path, path: Path) -> Tuple[List[str], List[tuple]]:
 	names: List[str] = []
 	findings: List[Finding] = []
 	text = path.read_bytes().decode("utf-8-sig", errors="replace")
@@ -173,7 +173,7 @@ def file_definitions(root: Path, path: Path) -> Tuple[List[str], List[Finding]]:
 		for placeholder in PLACEHOLDER.findall(code):
 			findings.append(Finding(CHECK, "LOAD-SCRIPT-ARGUMENTS", "error", shown(root, path), number,
 				f"`{placeholder}` is an argument placeholder, which the game rejects. Read a variable set before the call instead."))
-	return names, findings
+	return names, [tuple(item) for item in findings]  # a store holds plain values only
 
 
 def definitions(root: Path, store: Optional[Store] = None) -> Tuple[Dict[str, str], List[Finding]]:
@@ -186,7 +186,7 @@ def definitions(root: Path, store: Optional[Store] = None) -> Tuple[Dict[str, st
 		defined, found = reading(store, "definitions", path, lambda p: file_definitions(root, p))
 		for name in defined:
 			names.setdefault(name, shown(root, path))
-		findings += found
+		findings += [Finding(*row) for row in found]
 	return names, findings
 
 

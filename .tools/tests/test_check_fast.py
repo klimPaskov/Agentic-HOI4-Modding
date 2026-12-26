@@ -12,6 +12,7 @@ from __future__ import annotations
 import errno
 import json
 import os
+import pickle
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,7 @@ from typing import Dict, List, Tuple
 TOOLS = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "audits"
 CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules")
+STORES = ("results", "localisation", "asset-wiring", "load-rules", "compat-rules")
 sys.path.insert(0, str(TOOLS))
 from lib import checkrun, modindex  # noqa: E402
 
@@ -55,6 +57,13 @@ PLANTED = {
 	"gfx/entities/planted.asset": "entity = { name = planted_entity pdxmesh = planted_mesh }\n",
 	"gfx/entities/planted.gfx": "objectTypes = { pdxmesh = { name = planted_mesh2 file = \"gfx/models/planted.mesh\" } }\n",
 	"localisation/english/planted_l_english.yml": "\ufeffl_english:\n planted_unused_key: \"[GetPlantedGetter] \u00a3planted_text_icon\"\n",
+	# No fault of their own: they make the remaining readings be kept, so the plain-values test sees them.
+	"common/countries/planted_cosmetic.txt": "PLT_planted = { color = rgb { 1 2 3 } }\n",
+	"common/doctrines/grand_doctrines/planted.txt": "planted_doctrine = { }\n",
+	"common/technology_tags/planted.txt": "technology_folders = { planted_tag_folder = { } }\n",
+	"common/scripted_localisation/planted.txt": "defined_text = {\n\tname = GetPlantedName\n\ttext = { localisation_key = \"planted_loc_key\" }\n}\n",
+	"common/scripted_triggers/planted.txt": "planted_trigger = { has_country_flag = planted_trigger_flag }\n",
+	"localisation/english/replace/planted_l_english.yml": "\ufeffl_english:\n planted_replaced_key: \"x\"\n",
 }
 # Names a run without kept readings must report, so no planted fault stands there unnoticed.
 REPORTED = ("planted_focus", "planted_focus_desc", "planted_shared_focus", "planted_events.1.t", "planted_events.1.a",
@@ -137,12 +146,12 @@ class FastCheck(unittest.TestCase):
 		self.assertIn(completed.returncode, (0, 1), completed.stdout + completed.stderr)
 		return sorted(line for line in completed.stdout.splitlines() if ": error " in line or ": warning " in line)
 
-	def findings(self, cache: str = "1") -> Tuple[int, List[str]]:
+	def findings(self, cache: str = "1", checks: Tuple[str, ...] = CHECKS) -> Tuple[int, List[str]]:
 		"""The exit status of a full run and every finding of it, the review candidates too."""
 		report = self.root / ".tmp" / "findings.json"
 		environment: Dict[str, str] = dict(os.environ, HOI4_GAME_DIR=str(FIXTURES / "game"), HOI4_CHECK_CACHE=cache)
 		environment.pop("HOI4_CHECK_LOCKED", None)
-		completed = subprocess.run([sys.executable, "-B", ".tools/check.py", "full", "--json", str(report), "--only", *CHECKS],
+		completed = subprocess.run([sys.executable, "-B", ".tools/check.py", "full", "--json", str(report), "--only", *checks],
 			cwd=self.root, env=environment, capture_output=True, text=True, encoding="utf-8", errors="replace")
 		self.assertIn(completed.returncode, (0, 1), completed.stdout + completed.stderr)
 		rows = json.loads(report.read_text(encoding="utf-8"))["findings"]
@@ -194,6 +203,37 @@ class FastCheck(unittest.TestCase):
 				self.assertEqual([key for key in kept if key not in reused], [])
 				self.assertEqual((status, rows), self.audit(script, "off", cache="0")[:2])
 				self.assertTrue(rows)
+
+	def test_a_kept_file_from_elsewhere_runs_nothing(self) -> None:
+		marker = self.root.parent / "ran"
+
+		class Payload:
+			def __reduce__(self):
+				return (open, (str(marker), "w"))
+
+		folder = self.root / ".hoi4-agent" / "check-cache"
+		folder.mkdir(parents=True)
+		for name in STORES:
+			(folder / f"{name}.pickle").write_bytes(pickle.dumps(Payload()))
+		self.plant()
+		found = self.findings()
+		self.assertFalse(marker.exists())
+		self.assertEqual(found, self.findings(cache="0"))
+
+	def test_every_store_holds_plain_values_only(self) -> None:
+		self.plant()
+		folder = self.root / ".hoi4-agent" / "check-cache"
+		folder.mkdir(parents=True)
+		ended = subprocess.Popen([sys.executable, "-B", "-c", ""])
+		ended.wait()
+		gone, running = folder / f"results.{ended.pid}.tmp", folder / f"results.{os.getpid()}.tmp"
+		gone.write_bytes(b"")
+		running.write_bytes(b"")
+		self.findings(checks=(*CHECKS, "compat-rules", "gui-rules"))
+		for name in STORES:
+			with self.subTest(name), open(folder / f"{name}.pickle", "rb") as handle:
+				self.assertTrue(modindex.load_plain(handle)[1])
+		self.assertEqual((gone.exists(), running.exists()), (False, True))
 
 	def test_changed_finds_what_a_run_without_readings_finds(self) -> None:
 		self.assertEqual([line for line in self.check("full") if ": error " in line], [])

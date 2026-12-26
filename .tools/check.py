@@ -471,7 +471,7 @@ def run_checks(checks: Sequence[Check], paths: Optional[List[str]], quick: bool)
 			if results.enabled and check.name in REUSABLE_CHECKS:
 				row = results.rows.get(key)
 				if row is not None and row[0] == stamp:
-					found = row[1]
+					found = [Finding(*item) for item in row[1]]
 			if found is None:
 				arguments = None if check.name == "tests" or asked is None and unfiltered else paths
 				try:
@@ -485,7 +485,7 @@ def run_checks(checks: Sequence[Check], paths: Optional[List[str]], quick: bool)
 				if reason is not None:
 					return within(REPO_ROOT, found, paths) if unfiltered else found, reason
 				if check.name in REUSABLE_CHECKS:
-					results.rows[key] = (stamp, found)
+					results.rows[key] = (stamp, [tuple(item) for item in found])  # a store holds plain values only
 					results.changed = True
 			if unfiltered:
 				whole[check.name] = found

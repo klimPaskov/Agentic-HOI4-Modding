@@ -10,7 +10,7 @@ run opened and parsed every file again (on Windows each open also wakes the viru
   while the file's size and time are unchanged. A change of the check's own code drops its store. It is
   written during the run too, so a check that is stopped for running too long goes on where it was.
 
-A store holds only what one file says by itself. Everything that compares files is computed again in
+A store holds plain values only (`load_plain`), and only what one file says by itself. Everything that compares files is computed again in
 every run, so the findings are the same with and without the store. `HOI4_CHECK_CACHE=0` turns the
 stores off.
 
@@ -23,21 +23,67 @@ import atexit
 import hashlib
 import os
 import pickle
+import re
 import sys
 import time
 from fnmatch import fnmatchcase
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
+from typing import IO, Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 SNAPSHOT_VARIABLE = "HOI4_CHECK_SNAPSHOT"
 CACHE_VARIABLE = "HOI4_CHECK_CACHE"
 CACHE_FOLDER = Path(".hoi4-agent") / "check-cache"
+LEFTOVER = re.compile(r"\.([1-9]\d{0,8})\.tmp$")  # `<store>.<process>.tmp`
 # Never part of a mod's content, and large.
 SKIPPED_FOLDERS = {".git", "__pycache__", "node_modules", ".venv", "check-cache"}
 FOLD = os.name == "nt"  # Windows names match without regard to case
 SAVE_SECONDS = 30.0  # a store is also written this often during a run, so a run that is cut off keeps its readings
 
 Signature = Tuple[int, int]  # size, modification time in nanoseconds
+
+
+class _PlainValues(pickle.Unpickler):
+	"""The kept files lie inside the mod, so a mod from someone else can bring one along: nothing in it may name code."""
+
+	def find_class(self, module: str, name: str) -> Any:
+		raise pickle.UnpicklingError(f"a kept file may hold plain values only, not {module}.{name}")
+
+
+def load_plain(handle: IO[bytes]) -> Any:
+	"""`pickle.load` for str, numbers, bool, None, bytes, tuple, list, dict and sets; anything else is refused."""
+	return _PlainValues(handle).load()
+
+
+def _running(pid: int) -> bool:
+	if sys.platform == "win32":  # `os.kill` would end the process here, whatever the signal
+		import ctypes
+		kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+		kernel.OpenProcess.restype = ctypes.c_void_p
+		handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+		if not handle:
+			return ctypes.get_last_error() == 5  # access denied: it is there
+		code = ctypes.c_ulong()
+		answered = kernel.GetExitCodeProcess(ctypes.c_void_p(handle), ctypes.byref(code))
+		kernel.CloseHandle(ctypes.c_void_p(handle))
+		return not answered or code.value == 259  # STILL_ACTIVE
+	try:
+		os.kill(pid, 0)
+	except ProcessLookupError:
+		return False
+	except OSError:
+		pass
+	return True
+
+
+def remove_leftovers(folder: Path) -> None:
+	"""Remove the half-written files of processes that are gone."""
+	for path in folder.glob("*.tmp"):
+		match = LEFTOVER.search(path.name)
+		if match and not _running(int(match.group(1))):
+			try:
+				path.unlink()
+			except OSError:
+				pass
 
 
 def _fold(text: str) -> str:
@@ -143,10 +189,10 @@ def tree(root: Path) -> Tree:
 		if snapshot:
 			try:
 				with open(snapshot, "rb") as handle:
-					stored_root, stored = pickle.load(handle)
+					stored_root, stored = load_plain(handle)
 				if _fold(stored_root) == key:
 					files = stored
-			except (OSError, ValueError, pickle.UnpicklingError, EOFError):
+			except Exception:  # noqa: BLE001 - without a usable snapshot the folder is walked
 				pass
 		_TREES[key] = Tree(root, walk(root) if files is None else files)
 	return _TREES[key]
@@ -214,8 +260,8 @@ class Store:
 			return
 		try:
 			with open(self.path, "rb") as handle:
-				version, rows = pickle.load(handle)
-			if version == self.version:
+				version, rows = load_plain(handle)
+			if version == self.version and isinstance(rows, dict):
 				self.rows = rows
 		except Exception:  # noqa: BLE001 - a missing or damaged store only means reading the files again
 			self.rows = {}
@@ -258,6 +304,7 @@ class Store:
 			ignore = self.path.parent / ".gitignore"
 			if not ignore.exists():
 				ignore.write_text("*\n", encoding="utf-8")
+			remove_leftovers(self.path.parent)
 			with open(temporary, "wb") as handle:
 				pickle.dump((self.version, rows), handle, protocol=pickle.HIGHEST_PROTOCOL)
 			os.replace(temporary, self.path)

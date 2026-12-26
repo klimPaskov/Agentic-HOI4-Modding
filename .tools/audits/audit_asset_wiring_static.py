@@ -316,7 +316,7 @@ def scan_registered(root: Path, excluded: Set[str]) -> Dict[str, List[str]]:
 def collect_registered(root: Path, excluded: Set[str]) -> Dict[str, List[str]]:
 	"""Return GFX names registered by `.gfx` files under root."""
 	if root == VANILLA_ROOT and root != REPO_ROOT:
-		return kept(STORE, "game_registrations", "", lambda: scan_registered(root, excluded))
+		return defaultdict(list, kept(STORE, "game_registrations", "", lambda: dict(scan_registered(root, excluded))))
 	return scan_registered(root, excluded)
 
 
@@ -1066,10 +1066,29 @@ def _parse_source(path: Path) -> list:
 		return []
 
 
+def plain_models(registry: ModelRegistry) -> Tuple[Dict, Dict, Dict]:
+	"""The definitions of a registry as plain values, which is all a store holds."""
+	return ({name: tuple(mesh._replace(settings=[tuple(row) for row in mesh.settings])) for name, mesh in registry.pdxmeshes.items()},
+		{name: tuple(row) for name, row in registry.animations.items()},
+		{name: tuple(row) for name, row in registry.entities.items()})
+
+
+def add_models(registry: ModelRegistry, plain: Tuple[Dict, Dict, Dict]) -> ModelRegistry:
+	"""Add the definitions of `plain_models`; a name the registry knows keeps its first definition."""
+	meshes, animations, entities = plain
+	for name, row in meshes.items():
+		registry.pdxmeshes.setdefault(name, PdxMesh(*row[:-1], [MeshSettings(*settings) for settings in row[-1]]))
+	for name, row in animations.items():
+		registry.animations.setdefault(name, ModelAnimation(*row))
+	for name, row in entities.items():
+		registry.entities.setdefault(name, ModelEntity(*row))
+	return registry
+
+
 def file_models(root: Path, path: Path) -> Tuple[Dict, Dict, Dict]:
 	part = ModelRegistry()
 	_collect_model_definitions(_parse_source(path), part, _rel(root, path), path.suffix.lower() == ".asset")
-	return part.pdxmeshes, part.animations, part.entities
+	return plain_models(part)
 
 
 def scan_model_registry(roots: Sequence[Path]) -> ModelRegistry:
@@ -1081,10 +1100,7 @@ def scan_model_registry(roots: Sequence[Path]) -> ModelRegistry:
 			for path in files(store, root, folder):
 				if path.suffix.lower() not in MODEL_SOURCE_SUFFIXES or (store is None and not path.is_file()):
 					continue
-				pdxmeshes, animations, entities = reading(store, "models", path, lambda p, root=root: file_models(root, p))
-				for found, known in ((pdxmeshes, registry.pdxmeshes), (animations, registry.animations), (entities, registry.entities)):
-					for name, definition in found.items():
-						known.setdefault(name, definition)
+				add_models(registry, reading(store, "models", path, lambda p, root=root: file_models(root, p)))
 	return registry
 
 
@@ -1107,7 +1123,7 @@ class ModelLookup:
 		if list(mod_roots) == list(game_roots):
 			self.game = self.mod
 		else:
-			self.game = kept(STORE, "game_models", "", lambda: scan_model_registry(game_roots))
+			self.game = add_models(ModelRegistry(), kept(STORE, "game_models", "", lambda: plain_models(scan_model_registry(game_roots))))
 		self._objects: Dict[Path, Tuple[Optional[List[str]], str]] = {}
 
 	def pdxmesh(self, name: str) -> Optional[PdxMesh]:
