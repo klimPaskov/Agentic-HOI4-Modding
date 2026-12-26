@@ -13,7 +13,7 @@ Record each candidate you show as a `generated` preview (a concept as `concept`)
 
 ## Tools
 * `hoi4.image_status`, `hoi4.image_families` (the catalogue: every family's measured spec, the mod's override, its style sources), `hoi4.image_references`.
-* Six generation tools, one per group, each with a **required** `family` that the schema checks: `hoi4.image_icon`, `hoi4.image_picture`, `hoi4.image_portrait`, `hoi4.image_flag`, `hoi4.image_unit`, `hoi4.image_interface`. Without `approve` they return a free plan. With `approve: true` and an `idempotency_key` they generate.
+* Six generation tools, one per group, each with a **required** `family` that the schema checks: `hoi4.image_icon`, `hoi4.image_picture`, `hoi4.image_portrait`, `hoi4.image_flag`, `hoi4.image_unit`, `hoi4.image_interface`. Without `approve` they return a free plan. With `approve: true`, an `idempotency_key` and `made_by` (your own name) they generate.
 * `hoi4.image_generate`, `hoi4.image_edit`, `hoi4.image_process`, `hoi4.image_validate`, `hoi4.image_preview`, `hoi4.image_review`, `hoi4.image_install`, `hoi4.image_ledger`, `hoi4.image_cancel`.
 * `hoi4.image_audit`: the cross-family reuse audit of the whole mod. Run it before the handoff.
 
@@ -41,7 +41,7 @@ Record each candidate you show as a `generated` preview (a concept as `concept`)
 2. `hoi4.image_families` without `family` lists what this version can make. A kind of picture it does not list cannot be generated here: tell the user, take the hand route of `hoi4-feature-assets`, and never generate it as a nearby family and resize it. Then `hoi4.image_families { family }`. Read the group (it names the tool), the canvas, margin, evidence, review questions, and the style sources with the reason each was chosen. The canvas is the mod's profile (`.tools/gfx/profiles.json`), vanilla by default. A canvas that differs from the vanilla default is a project choice: say so.
 3. References first. Style references come from the mod first (its copy of the asset skill's `assets/` folder and its existing assets of that family) and from the vanilla shelf second, and the tool reports which it used and why. Vanilla references may always be sent to a provider when they help, so no flag is needed. Add approved images with `hoi4.image_references` (role and rights note) and save a style with `style_save`. Roles: `style_anchor`, `subject_anchor`, `geometry_anchor`. Never invent a source: ask the user for references when style matters.
 4. The group tool with a `family`. Without `approve` it is the free plan. Read the estimate, its basis, the warnings and `approvals`, and tell the user the cost before generating. A plan with the same inputs gives the same id. The family is fixed from here on: an idea icon is never a focus or decision icon, and the tool refuses to treat it as one.
-5. Call the group tool again with `approve: true` and an `idempotency_key` (or `hoi4.image_generate { plan_id, idempotency_key }`). One asset per call. Reuse the key when retrying: it replays instead of paying again. After an error with retry class `reconcile_first`, use `hoi4.image_cancel` with `reconcile` and never retry blindly.
+5. Call the group tool again with `approve: true`, an `idempotency_key` and `made_by`, your own name (or `hoi4.image_generate { plan_id, idempotency_key }` for a plan made with `made_by`). `hoi4.image_set` and `hoi4.image_reskin` with `generate`, `hoi4.image_regenerate` and a picks file with a regeneration take `made_by` too: whoever runs the call, never the person who picked. One asset per call. Reuse the key when retrying: it replays instead of paying again. After an error with retry class `reconcile_first`, use `hoi4.image_cancel` with `reconcile` and never retry blindly.
 6. `hoi4.image_process { candidate_id }`. The deterministic fit for the family. If it says `no_transparency_in_source`, the provider returned an opaque picture: regenerate with a model that has native alpha, or use a matte workflow only when the background is one flat colour.
 7. `hoi4.image_validate { targets: [artifact] }`. The artifact's own family and its full check set always apply. Fix errors, then validate again. A pass is geometry only.
 8. `hoi4.image_preview`. Look at the native-size panels first, then compare with the reference panels.
@@ -50,7 +50,7 @@ Record each candidate you show as a `generated` preview (a concept as `concept`)
 11. When the feature is done, `hoi4.image_audit`, and list what it found in the handoff.
 
 Review discipline for the loop:
-* The worker that generated a picture never approves it. A fresh reviewer or the user picks.
+* The worker that generated a picture never approves it, and the tool compares `made_by` with the reviewer's name. A fresh reviewer or the user picks.
 * Do not send an identical request again while the first is still running (generations take two to four minutes). Before a repeat, review the first result and name the candidate the repeat replaces.
 * Edit an approved picture two or three times at most. After that, generate again from the source with the lessons in the brief. Never pass a flawed earlier picture as a reference, because its flaws carry over.
 
