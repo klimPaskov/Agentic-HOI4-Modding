@@ -116,21 +116,21 @@ It is separate from HOI4 Agent Tools (`hoi4_agent_tools`), which works on source
 
 **With HOI4 Agentic Setup.** Select **HOI4 Live Tools** under the optional workflows. The app installs the common skill and this provider reference, then runs the pinned bootstrap with `--register none`, verifies the release SHA-256 and installs the runtime for the current user. The app manages project registrations for the selected clients. The project readiness page shows **ready**, or **incomplete** with the reason.
 
-HOI4 Agentic Setup installs the release this package pins, 1.5.1: on macOS the native runtime (over 200 tools, for HOI4 1.20.3.0, build A7252CC4) and the Python server; on Windows the Python server, which reads HOI4 1.20.3.0 from the screen (unit-tested, not yet confirmed in a live check). The bootstrap puts `"mode": "test"` into `config.json` of the install folder, so every session starts in testing mode. Without it Live Tools starts in play mode and the test tools (`hoi4_fire_event`, `hoi4_eval_effect`, `hoi4_console`) refuse. A mode the user wrote there stays. A campaign is started by its own tools.
+HOI4 Agentic Setup installs the release this package pins, 1.5.2: on macOS the native runtime (over 200 tools, for HOI4 1.20.3.0, build A7252CC4) and the Python server; on Windows the Python server, which reads HOI4 1.20.3.0 from the screen (confirmed in a live check on that build). The bootstrap puts `"mode": "test"` into `config.json` of the install folder, so every session starts in testing mode. Without it Live Tools starts in play mode and the test tools (`hoi4_fire_event`, `hoi4_eval_effect`, `hoi4_console`) refuse. A mode the user wrote there stays. A campaign is started by its own tools.
 
-**By hand.** One line installs 1.5.1:
+**By hand.** One line installs 1.5.2:
 
 ```bash
-curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.1/install.sh | sh
+curl -fsSL https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.2/install.sh | sh
 ```
 
 ```powershell
-irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.1/install.ps1 | iex
+irm https://github.com/hoopsmc/HOI4-Live-Tools/releases/download/v1.5.2/install.ps1 | iex
 ```
 
 Or download `hoi4-live-tools-<version>.zip` from <https://github.com/hoopsmc/HOI4-Live-Tools/releases>, unpack it anywhere and run `python install.py` on Windows or `python3 install.py` on macOS. The release's [Install guide](https://github.com/hoopsmc/HOI4-Live-Tools/blob/master/docs/INSTALL.md) lists the one-time macOS steps (memory access, Accessibility, Screen Recording).
 
-It installs to `%LOCALAPPDATA%\hoi4-live-tools` on Windows or `~/Library/Application Support/hoi4-live-tools` on macOS (`app`, `venv`, `artifacts`, and an optional `config.json` for settings), starts the server once to confirm it lists its tools, and registers it for the user in every client it finds: Claude Code (`~/.claude.json`), Codex (`~/.codex/config.toml`, with a 1800 second tool timeout), Cursor and OpenCode. Options: `--register claude,codex` (or `all`, `none`) and `--prefix <folder>`. `python install.py status` shows what is installed and registered; running it again upgrades in place and keeps the registrations. From 1.5.1 the installer also writes the `hoi4-live` command (`doctor`, `status`, `register`, `update`, `uninstall`) into the install folder and links it into `~/.local/bin` or `%LOCALAPPDATA%\Microsoft\WindowsApps` when that folder is on the `PATH`.
+It installs to `%LOCALAPPDATA%\hoi4-live-tools` on Windows or `~/Library/Application Support/hoi4-live-tools` on macOS (`app`, `venv`, `artifacts`, and an optional `config.json` for settings), starts the server once to confirm it lists its tools, and registers it for the user in every client it finds: Claude Code (`~/.claude.json`), Codex (`~/.codex/config.toml`, with a 1800 second tool timeout), Cursor and OpenCode. Options: `--register claude,codex` (or `all`, `none`) and `--prefix <folder>`. `python install.py status` shows what is installed and registered; running it again upgrades in place and keeps the registrations. From 1.5.2 the installer also writes the `hoi4-live` command (`doctor`, `status`, `register`, `update`, `uninstall`) into the install folder and links it into `~/.local/bin` or `%LOCALAPPDATA%\Microsoft\WindowsApps` when that folder is on the `PATH`.
 
 Then restart the client and check that the server is listed (`/mcp` in Claude Code) and that `hoi4_status` answers. Check the environment without touching the game:
 
@@ -142,7 +142,7 @@ Then restart the client and check that the server is listed (`/mcp` in Claude Co
 "$HOME/Library/Application Support/hoi4-live-tools/app/hoi4-live-tools" selftest
 ```
 
-It finds the game and user folders (Steam libraries and redirected Documents folders are detected), ffmpeg and the text-save setting, and runs one OCR request. From 1.5.1 the check is `hoi4-live doctor` on every system: it also lists the macOS permissions and the memory-access step the native runtime needs, and names the fix for each line that fails.
+It finds the game and user folders (Steam libraries and redirected Documents folders are detected), ffmpeg and the text-save setting, and runs one OCR request. From 1.5.0 the check is `hoi4-live doctor` on every system: it also lists the macOS permissions and the memory-access step the native runtime needs, and names the fix for each line that fails.
 
 ## Register by hand
 
@@ -178,7 +178,7 @@ Codex's default tool timeout (60 seconds) is too short for loading a save or ste
 - Live testing stays user-owned unless the user asks for it; the `hoi4-live-playtest` skill enforces that.
 - All agents on one desktop share a lock (`hoi4_live_desktop.lock` in the system temporary folder). A run holds it with `hoi4_lock`, and every acting tool refuses to type outside the game window.
 - The server writes only `hoi4live_*` saves, never deletes anything, and changes the playset only through `hoi4_telemetry enable|disable|restore`, which backs up `dlc_load.json` first.
-- From 1.5.1 every session is a testing session unless a campaign is started: console commands, events and effects are open, and in a campaign a test tool marks the run instead of being refused. In 1.4.2, `test` mode allows them and `campaign` mode, the default, refuses them.
+- With test mode on, as set up above, every session is a testing session unless a campaign is started: console commands, events and effects are open, and in a campaign a test tool marks the run instead of being refused. In 1.4.2, `test` mode allows them and `campaign` mode, the default, refuses them.
 
 ## Settings
 
@@ -186,7 +186,7 @@ Defaults need no file. To change something (game folder, console key, OCR langua
 
 ## Remove
 
-`hoi4-live uninstall` (1.5.1 and newer) or `python install.py uninstall` (from the release folder or the installed `app/install.py`) removes the program, its environment, the native runtime, the `hoi4-live` command and the registrations it wrote; `--purge` also removes `config.json` and `artifacts\`. `hoi4-live update` moves to a newer release; on a pre-release it keeps the installed version unless the newest release is newer, and `--version X.Y.Z` names one. An entry named `hoi4-live` that belongs to another program is left alone.
+`hoi4-live uninstall` (1.5.0 and newer) or `python install.py uninstall` (from the release folder or the installed `app/install.py`) removes the program, its environment, the native runtime, the `hoi4-live` command and the registrations it wrote; `--purge` also removes `config.json` and `artifacts\`. `hoi4-live update` moves to a newer release; on a pre-release it keeps the installed version unless the newest release is newer, and `--version X.Y.Z` names one. An entry named `hoi4-live` that belongs to another program is left alone.
 
 ## Troubleshooting
 
@@ -195,7 +195,7 @@ Defaults need no file. To change something (game folder, console key, OCR langua
 | The client does not list `hoi4-live` | Restart the client. Run `python install.py status` to see the registrations; `python install.py register` writes them again. |
 | `install.py` stops with exit code 3 | The installed server did not answer. Run `hoi4-live doctor` (1.4.2: `app/hoi4-live-tools.cmd selftest`, macOS `app/hoi4-live-tools selftest`, from the install folder) and read the first line that fails. |
 | `install.py` stops with exit code 4 | The server is installed, but a client entry could not be written or a `hoi4-live` entry of another program exists. The message names the file; fix or remove that entry and run `python install.py register`. |
-| `install.py` stops with exit code 5 (1.5.1 and newer) | The Python server is installed, but the native runtime could not be downloaded, checked against `SHA256SUMS.txt` or started. Run `hoi4-live update` to try again; `hoi4-live doctor` names the cause. |
+| `install.py` stops with exit code 5 (1.5.0 and newer) | The Python server is installed, but the native runtime could not be downloaded, checked against `SHA256SUMS.txt` or started. Run `hoi4-live update` to try again; `hoi4-live doctor` names the cause. |
 | The pip step fails | The machine could not reach PyPI, or a proxy blocks it. Retry on a network that allows `pip install numpy`. |
 | macOS: a tool reports that Screen Recording or Accessibility is unavailable | Grant that permission to the app that starts the server in System Settings, Privacy & Security, then restart that app. |
 | `selftest` reports a failing OCR line | Windows: install the English (United States) language pack with its OCR component, or set `ocr.language` in `config.json` to an installed OCR language. |
