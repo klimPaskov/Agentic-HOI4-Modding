@@ -41,12 +41,19 @@ def _fold(text: str) -> str:
 	return text.lower() if FOLD else text
 
 
+def _is_link(entry: "os.DirEntry[str]") -> bool:
+	"""A symbolic link, or on Windows a junction (a reparse point; `is_junction` needs Python 3.12)."""
+	return entry.is_symlink() or bool(getattr(entry.stat(follow_symlinks=False), "st_file_attributes", 0) & 0x400)
+
+
 def walk(root: Path) -> Dict[str, Signature]:
 	"""Every file below `root` as `{relative POSIX path: (size, mtime_ns)}`."""
 	files: Dict[str, Signature] = {}
-	pending = [("", str(root))]
+	# Each folder to read, with the real paths of itself and the folders above it: a link back to one of them
+	# would never end. Other links to one folder are all listed, as each of their paths can be the mod's own.
+	pending = [("", str(root), (_fold(os.path.realpath(root)),))]
 	while pending:
-		prefix, folder = pending.pop()
+		prefix, folder, above = pending.pop()
 		try:
 			entries = os.scandir(folder)
 		except OSError:
@@ -55,9 +62,11 @@ def walk(root: Path) -> Dict[str, Signature]:
 			for entry in entries:
 				name = prefix + entry.name
 				try:
-					if entry.is_dir(follow_symlinks=False):
+					if entry.is_dir():
 						if entry.name not in SKIPPED_FOLDERS and name != ".claude/worktrees":
-							pending.append((name + "/", entry.path))
+							real = _fold(os.path.realpath(entry.path) if _is_link(entry) else os.path.join(above[-1], entry.name))
+							if real not in above:
+								pending.append((name + "/", entry.path, above + (real,)))
 						continue
 					status = entry.stat()
 				except OSError:

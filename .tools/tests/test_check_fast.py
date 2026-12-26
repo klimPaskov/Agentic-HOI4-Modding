@@ -9,6 +9,7 @@ in another file than the one that changed.
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import shutil
@@ -16,12 +17,15 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 from typing import Dict, List, Tuple
 
 TOOLS = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "audits"
 CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules")
+sys.path.insert(0, str(TOOLS))
+from lib import checkrun, modindex  # noqa: E402
 
 # One fault for every per-file reading whose result is kept, each under a name of its own.
 PLANTED = {
@@ -136,6 +140,45 @@ class FastCheck(unittest.TestCase):
 		self.assertTrue(any("fixture_icon.dds" in line for line in expected), expected)
 		self.assertEqual(self.check("changed"), expected)
 		self.assertEqual(self.check("full"), expected)
+
+
+class RunLock(unittest.TestCase):
+	def test_only_a_held_lock_makes_a_run_wait(self) -> None:
+		with tempfile.TemporaryDirectory() as folder:
+			path = Path(folder) / "run.lock"
+			with open(path, "a+b") as first, open(path, "a+b") as second:
+				self.assertTrue(checkrun._try_lock(first))
+				self.assertFalse(checkrun._try_lock(second))
+			call = "msvcrt.locking" if sys.platform == "win32" else "fcntl.flock"
+			refused = mock.patch(call, side_effect=OSError(errno.ENOLCK, "no locks on this file system"))
+			with refused, mock.patch("time.sleep", side_effect=AssertionError("waited")), checkrun.one_run(Path(folder)):
+				pass
+
+
+class FolderLinks(unittest.TestCase):
+	def link(self, target: Path, link: Path) -> None:
+		try:
+			os.symlink(target, link, target_is_directory=True)
+		except OSError:
+			if sys.platform != "win32":
+				self.skipTest("this system does not allow making links")
+			import _winapi
+			_winapi.CreateJunction(str(target), str(link))  # needs no right, unlike a symbolic link
+
+	def test_links_are_read_through_and_a_loop_ends(self) -> None:
+		with tempfile.TemporaryDirectory() as folder:
+			root, outside = Path(folder) / "mod", Path(folder) / "shared"
+			(root / "common" / "ideas").mkdir(parents=True)
+			(root / "common" / "ideas" / "x.txt").write_bytes(b"")
+			outside.mkdir()
+			(outside / "y.txt").write_bytes(b"")
+			self.link(outside, root / "linked")
+			self.link(root / "common", root / "aa_alias")
+			self.link(root / "common", root / "zz_alias")
+			self.link(root / "common", root / "common" / "ideas" / "back")
+			self.link(root, root / "common" / "top")
+			self.assertEqual(sorted(modindex.walk(root)),
+				["aa_alias/ideas/x.txt", "common/ideas/x.txt", "linked/y.txt", "zz_alias/ideas/x.txt"])
 
 
 if __name__ == "__main__":

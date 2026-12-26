@@ -8,6 +8,7 @@ Standard library only; runs on Python 3.9 or newer.
 
 from __future__ import annotations
 
+import errno
 import os
 import re
 import subprocess
@@ -23,6 +24,7 @@ from lib.report import Finding, relative
 LOCKED_VARIABLE = "HOI4_CHECK_LOCKED"  # the mod whose lock a parent process already holds
 LOCK_WAIT_SECONDS = 1800
 NAME_TOKEN = re.compile(r"[A-Za-z0-9_.\-]{5,}")
+HELD_ERRORS = {errno.EACCES, errno.EAGAIN, errno.EDEADLK}  # what `flock` and `msvcrt.locking` raise for a held lock
 
 
 def lower_priority() -> None:
@@ -40,6 +42,7 @@ def lower_priority() -> None:
 
 
 def _try_lock(handle: IO[bytes]) -> bool:
+	"""False only while another run holds the lock. A file system without locks answers True: run without one."""
 	try:
 		if sys.platform == "win32":
 			import msvcrt
@@ -48,8 +51,8 @@ def _try_lock(handle: IO[bytes]) -> bool:
 		else:
 			import fcntl
 			fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-	except OSError:
-		return False
+	except OSError as error:
+		return error.errno not in HELD_ERRORS
 	return True
 
 
