@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The guide for the HOI4 Script Extender is for version 0.1.1, which works on the open beta 1.20.3.0.bb4c (9926). The division events now also cover surrender, disbanding and scripted removal or creation. After a mod closes or opens a border, the rule changes at once and the drawn line follows with the next redraw.
 - The super-event helper takes its ID from a variable (`set_variable = { global.<mod_prefix>_super_event_id = 2 }`, then `<mod_prefix>_show_super_event = yes`), because the game takes no arguments for a scripted effect. A mod with the earlier package moves its callers and localisation branches together: see [Super Events](docs/super_events/README.md#from-an-earlier-package).
 - Manual setup says where the Agent Tools server gets the game folder (`HOI4_GAME_ROOT`) and which command Linux and macOS register, and the kit's tool tests skip what a manual install does not have.
 - A window built from a picture now looks like the picture. The guides told the agent to take only the mood from it, so it built base-game frames and buttons, and the reviewer compared the result with a base-game window. The reference is now taken apart: a measured list of parts, one texture per part, live texts on top, and reference and render side by side until a fresh reader finds nothing large that differs. New tool `.tools/preview/reference_parts.py` (`measure`, `cut`, `compare`), and `preview.py` gives the reviewer the concept itself.
