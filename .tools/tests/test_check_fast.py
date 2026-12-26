@@ -9,6 +9,7 @@ in another file than the one that changed.
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -16,11 +17,49 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 TOOLS = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "audits"
 CHECKS = ("localisation", "asset-wiring", "script-rules", "load-rules")
+
+# One fault for every per-file reading whose result is kept, each under a name of its own.
+PLANTED = {
+	"common/national_focus/planted.txt": "focus_tree = {\n\tid = planted_tree\n\tfocus = { id = planted_focus icon = GFX_planted_focus"
+		" available = { has_country_flag = planted_asked_flag } }\n}\nshared_focus = { id = planted_shared_focus }\n",
+	"events/planted.txt": "add_namespace = planted_events\ncountry_event = {\n\tid = planted_events.1\n\tis_triggered_only = yes\n"
+		"\tpicture = planted_picture\n\toption = { name = planted_events.1.a }\n}\n",
+	"common/decisions/planted.txt": "planted_category = {\n\tplanted_decision = { icon = planted_decision_icon"
+		" custom_cost_text = planted_cost_text\n\t\tavailable = { check_variable = { planted_variable > 1 } } }\n}\n",
+	"common/decisions/categories/planted.txt": "planted_category = { icon = planted_category_icon }\n",
+	"common/ideas/planted.txt": "ideas = {\n\tcountry = {\n\t\tplanted_idea = { picture = planted_idea_picture }\n\t}\n}\n",
+	"common/opinion_modifiers/planted.txt": "opinion_modifiers = { planted_opinion = { value = 1 } }\n",
+	"common/dynamic_modifiers/planted.txt": "planted_dynamic = { enable = { always = yes } }\n",
+	"common/modifier_definitions/planted.txt": "planted_modifier = { value_type = number }\n",
+	"common/technologies/planted.txt": "technologies = { planted_technology = { folder = { name = planted_folder } } }\n",
+	"common/doctrines/subdoctrines/planted.txt": "planted_subdoctrine = { rewards = { planted_reward = { } } }\n",
+	"common/achievements/planted.txt": "planted_achievement = { possible = { always = yes } happened = { always = yes } }\n",
+	"common/characters/planted.txt": "characters = {\n\tplanted_character = { name = planted_character_name\n"
+		"\t\tportraits = { army = { large = \"gfx/leaders/planted_portrait.dds\" } } }\n}\n",
+	"common/country_tags/planted.txt": "PLT = \"countries/Planted.txt\"\n",
+	"history/countries/PLT - Planted.txt": "capital = 1\n",
+	"common/units/planted.txt": "sub_units = { planted_unit = { sprite = planted_sprite } }\n",
+	"common/game_rules/planted.txt": "planted_rule = { name = planted_rule_name default = { name = a text = planted_rule_text } }\n",
+	"common/scripted_effects/planted.txt": "planted_effect = { custom_effect_tooltip = planted_tooltip add_stability = $PLANTED_ARGUMENT$ }\n",
+	"interface/planted.gui": "guiTypes = { containerWindowType = { name = planted_window instantTextboxType = { name = a text = \"planted_gui_text\" } } }\n",
+	"interface/planted.gfx": "spriteTypes = { spriteType = { name = GFX_planted_sprite texturefile = \"gfx/interface/planted_missing.dds\" } }\n",
+	"gfx/entities/planted.asset": "entity = { name = planted_entity pdxmesh = planted_mesh }\n",
+	"gfx/entities/planted.gfx": "objectTypes = { pdxmesh = { name = planted_mesh2 file = \"gfx/models/planted.mesh\" } }\n",
+	"localisation/english/planted_l_english.yml": "\ufeffl_english:\n planted_unused_key: \"[GetPlantedGetter] \u00a3planted_text_icon\"\n",
+}
+# Names a run without kept readings must report, so no planted fault stands there unnoticed.
+REPORTED = ("planted_focus", "planted_focus_desc", "planted_shared_focus", "planted_events.1.t", "planted_events.1.a",
+	"planted_decision", "planted_cost_text", "planted_category", "planted_idea", "planted_opinion", "planted_dynamic",
+	"planted_modifier", "planted_technology", "planted_folder", "planted_subdoctrine", "planted_achievement_NAME",
+	"planted_character_name", "planted_rule_name", "planted_tooltip", "planted_gui_text", "planted_asked_flag",
+	"planted_variable", "planted_unused_key", "GetPlantedGetter", "planted_idea_picture", "planted_decision_icon",
+	"planted_category_icon", "planted_picture", "planted_portrait", "planted_missing.dds", "planted_sprite",
+	"planted_mesh", "planted_text_icon", "planted_effect", "PLANTED_ARGUMENT", "PLT")
 
 
 def git(root: Path, *arguments: str) -> None:
@@ -54,6 +93,32 @@ class FastCheck(unittest.TestCase):
 			env=environment, capture_output=True, text=True, encoding="utf-8", errors="replace")
 		self.assertIn(completed.returncode, (0, 1), completed.stdout + completed.stderr)
 		return sorted(line for line in completed.stdout.splitlines() if ": error " in line or ": warning " in line)
+
+	def findings(self, cache: str = "1") -> Tuple[int, List[str]]:
+		"""The exit status of a full run and every finding of it, the review candidates too."""
+		report = self.root / ".tmp" / "findings.json"
+		environment: Dict[str, str] = dict(os.environ, HOI4_GAME_DIR=str(FIXTURES / "game"), HOI4_CHECK_CACHE=cache)
+		environment.pop("HOI4_CHECK_LOCKED", None)
+		completed = subprocess.run([sys.executable, "-B", ".tools/check.py", "full", "--json", str(report), "--only", *CHECKS],
+			cwd=self.root, env=environment, capture_output=True, text=True, encoding="utf-8", errors="replace")
+		self.assertIn(completed.returncode, (0, 1), completed.stdout + completed.stderr)
+		rows = json.loads(report.read_text(encoding="utf-8"))["findings"]
+		return completed.returncode, sorted(json.dumps(row, sort_keys=True) for row in rows)
+
+	def test_kept_readings_report_every_kind_of_finding(self) -> None:
+		for name, text in PLANTED.items():
+			path = self.root / name
+			path.parent.mkdir(parents=True, exist_ok=True)
+			path.write_text(text, encoding="utf-8", newline="\n")
+		cold = self.findings()
+		(self.root / "unrelated.md").write_bytes(b"")
+		warm = self.findings()
+		expected = self.findings(cache="0")
+		self.assertEqual([name for name in REPORTED if not any(name in row for row in expected[1])], [])
+		for run in (cold, warm):
+			self.assertEqual((run[0], sorted(set(expected[1]) - set(run[1])), sorted(set(run[1]) - set(expected[1]))),
+				(expected[0], [], []))
+			self.assertEqual(run[1], expected[1])
 
 	def test_changed_finds_what_a_run_without_readings_finds(self) -> None:
 		self.assertEqual([line for line in self.check("full") if ": error " in line], [])

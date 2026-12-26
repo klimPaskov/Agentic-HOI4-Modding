@@ -1044,7 +1044,7 @@ def extract_focuses(root: Path, sink: KeySink) -> None:
 	A focus that sets `text = KEY` takes its title from `KEY` and its description
 	from `KEY_desc`, which vanilla uses to avoid hash collisions between ids.
 	"""
-	def add_focus(focus: list, rel: str, line: int) -> None:
+	def add_focus(sink: KeySink, focus: list, rel: str, line: int) -> None:
 		focus_id = first_value(focus, "id")
 		if focus_id:
 			base = first_value(focus, "text") or focus_id
@@ -1055,9 +1055,9 @@ def extract_focuses(root: Path, sink: KeySink) -> None:
 			if key == "focus_tree":
 				for child_key, child, child_line in child_blocks(block):
 					if child_key in ("focus", "shared_focus", "joint_focus"):
-						add_focus(child, rel, child_line)
+						add_focus(sink, child, rel, child_line)
 			elif key in ("shared_focus", "joint_focus"):
-				add_focus(block, rel, line)
+				add_focus(sink, block, rel, line)
 
 	each(sink, root, "extract_focuses:4", definition_files(root, "common/national_focus"), body_4)
 
@@ -1295,10 +1295,10 @@ def extract_gui_text(root: Path, sink: KeySink) -> None:
 	string that the identically named vanilla `.gui` file also contains is
 	vanilla's own text, so it is not reported.
 	"""
-	def walk(nodes: list, rel: str, inherited: Set[str]) -> None:
+	def walk(nodes: list, rel: str, inherited: Set[str], sink: KeySink) -> None:
 		for key, _, value, line in nodes:
 			if isinstance(value, list):
-				walk(value, rel, inherited)
+				walk(value, rel, inherited, sink)
 			elif key in GUI_TEXT_FIELDS:
 				text, quoted = unquote(value)
 				if text in inherited:
@@ -1309,15 +1309,12 @@ def extract_gui_text(root: Path, sink: KeySink) -> None:
 					else:
 						sink.add("gui_text", REQUIRED, value, rel, line, quoted_is_key=True)
 
-	def read_gui(path: Path, rel: str, sink_of_file: KeySink) -> None:
-		nonlocal sink
+	def read_gui(path: Path, rel: str, sink: KeySink) -> None:
 		twin = VANILLA_ROOT / "interface" / path.name
 		inherited: Set[str] = set()
 		if root != VANILLA_ROOT and twin.is_file():
 			inherited = set(re.findall(r'"([^"\n]*)"', read_text(twin)))
-		outer, sink = sink, sink_of_file
-		walk(parse_script(path), rel, inherited)
-		sink = outer
+		walk(parse_script(path), rel, inherited, sink)
 
 	rows = [(path, path.relative_to(root).as_posix()) for path in files(STORE if root == REPO_ROOT else None, root, "interface", "*.gui")]
 	each(sink, root, "gui_text", rows, read_gui)
