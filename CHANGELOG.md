@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pin HOI4 Agent Tools 4.25.0 (was 4.24.1), measured on Windows, Linux and macOS by the pin workflow. The 47-tool contract is unchanged.
 - Pin HOI4 Live Tools 1.5.2 (was 1.5.1).
 - A 3D setup problem now ends in one plain line that says what to do, the setup no longer waits for free memory, and it switches HOI4 Blender Tools on again when it was off.
 - The 3D setup also installs HOI4 Blender Tools 0.1.0 in your Blender (pinned, checked against its SHA-256). You can open a finished unit, see it at map size, change it and export a copy. A damaged copy is repaired by the next setup run, and a newer version you installed yourself stays.
