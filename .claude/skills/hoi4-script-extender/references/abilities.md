@@ -1,6 +1,6 @@
 # HOI4 Script Extender: abilities
 
-Part of the [hoi4-script-extender](../SKILL.md) skill. Read the row of an ability before you use it. These tables are for extender version 0.1.0 on game build 1.20.3.0.ffbb (02c5), taken from the extender's own [ability list](https://github.com/hoopsmc/hoi4-script-extender/blob/main/docs/ABILITIES.md).
+Part of the [hoi4-script-extender](../SKILL.md) skill. Read the row of an ability before you use it. These tables are for extender version 0.1.1 on game build 1.20.3.0.bb4c (9926), taken from the extender's own [ability list](https://github.com/hoopsmc/hoi4-script-extender/blob/main/docs/ABILITIES.md).
 
 "Seen in the game" means that an earlier run used the ability. It does not cover every combination of mods. "Tested without the game" means that nobody has seen it in a running game yet.
 
