@@ -82,7 +82,7 @@ API-backed image routes use the same package-owned Python adapter. Saved keys st
 
 ## Live testing and 3D
 
-HOI4 Live Tools (Windows and macOS) is not installed as a native Linux route, so live testing on Linux is manual. The Tripo/Blender 3D workflow runs on x64 Linux, installed by HOI4 Agentic Setup's 3D component or by the kit's own commands (see [Set up the 3D workflow](3d-setup.md)). Manual testing registers no live server. See [the live setup guide](../.claude/skills/hoi4-live-playtest/references/setup.md) for bounded tests and capability gates.
+HOI4 Agentic Setup and this kit do not install HOI4 Live Tools on Linux, so live testing on Linux is manual. The Tripo/Blender 3D workflow runs on x64 Linux, installed by HOI4 Agentic Setup's 3D component or by the kit's own commands (see [Set up the 3D workflow](3d-setup.md)). Manual testing registers no live server. See [the live setup guide](../.claude/skills/hoi4-live-playtest/references/setup.md) for bounded tests and capability gates.
 
 ## Manifest compatibility
 
