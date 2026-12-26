@@ -10,6 +10,7 @@ from pathlib import Path
 DOC = Path(__file__).resolve().parents[3] / "docs" / "3d-units.md"
 
 
+@unittest.skipUnless(DOC.is_file(), "an installed mod without the kit's docs")
 class TripoBrowserRules(unittest.TestCase):
     def setUp(self) -> None:
         text = DOC.read_text(encoding="utf-8")
@@ -33,6 +34,7 @@ class TripoBrowserRules(unittest.TestCase):
         self.assertTrue(re.search(r'`"tripo_asset"`', self.section))
 
 
+@unittest.skipUnless(DOC.is_file(), "an installed mod without the kit's docs")
 class RedrawDrift(unittest.TestCase):
     """An armed unit whose empty-hands redraw keeps drifting from the passed art is modelled from that art, and the weapon is taken off in
     Tripo (2026-11-27, four redraws of a total conversion mod's giant each failed review on something new). The card and the docs both say when to stop."""

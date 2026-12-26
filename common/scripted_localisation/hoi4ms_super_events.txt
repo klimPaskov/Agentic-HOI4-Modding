@@ -2,10 +2,7 @@ defined_text = {
     name = Get[MOD_PREFIX]SuperEventImage
     text = {
         trigger = {
-            has_global_flag = {
-                flag = [MOD_PREFIX]_super_event_visible
-                value = 1
-            }
+            check_variable = { global.[MOD_PREFIX]_super_event_id = 1 }
         }
         localization_key = "GFX_[MOD_PREFIX]_super_event_example"
     }
@@ -18,10 +15,7 @@ defined_text = {
     name = Get[MOD_PREFIX]SuperEventTitle
     text = {
         trigger = {
-            has_global_flag = {
-                flag = [MOD_PREFIX]_super_event_visible
-                value = 1
-            }
+            check_variable = { global.[MOD_PREFIX]_super_event_id = 1 }
         }
         localization_key = "[MOD_PREFIX]_super_event_example_title"
     }
@@ -34,10 +28,7 @@ defined_text = {
     name = Get[MOD_PREFIX]SuperEventDesc
     text = {
         trigger = {
-            has_global_flag = {
-                flag = [MOD_PREFIX]_super_event_visible
-                value = 1
-            }
+            check_variable = { global.[MOD_PREFIX]_super_event_id = 1 }
         }
         localization_key = "[MOD_PREFIX]_super_event_example_desc"
     }
@@ -50,10 +41,7 @@ defined_text = {
     name = Get[MOD_PREFIX]SuperEventQuote
     text = {
         trigger = {
-            has_global_flag = {
-                flag = [MOD_PREFIX]_super_event_visible
-                value = 1
-            }
+            check_variable = { global.[MOD_PREFIX]_super_event_id = 1 }
         }
         localization_key = "[MOD_PREFIX]_super_event_example_quote"
     }
@@ -66,10 +54,7 @@ defined_text = {
     name = Get[MOD_PREFIX]SuperEventRemark
     text = {
         trigger = {
-            has_global_flag = {
-                flag = [MOD_PREFIX]_super_event_visible
-                value = 1
-            }
+            check_variable = { global.[MOD_PREFIX]_super_event_id = 1 }
         }
         localization_key = "[MOD_PREFIX]_super_event_example_remark"
     }

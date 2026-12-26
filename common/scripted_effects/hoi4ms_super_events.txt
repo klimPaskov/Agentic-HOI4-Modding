@@ -1,15 +1,14 @@
 # Public registration entry point. Keep every ID unique and add matching
 # image/title/description/quote/remark branches in scripted localisation.
+# The game takes no arguments for a scripted effect, so the caller sets the ID first:
+#   set_variable = { global.[MOD_PREFIX]_super_event_id = 2 }
+#   [MOD_PREFIX]_show_super_event = yes
 [MOD_PREFIX]_show_super_event = {
-    set_global_flag = {
-        flag = [MOD_PREFIX]_super_event_visible
-        value = $SUPER_EVENT_ID$
-    }
+    set_global_flag = [MOD_PREFIX]_super_event_visible
 }
 
 # Stable smoke-test registration installed with the package.
 [MOD_PREFIX]_show_example_super_event = {
-    [MOD_PREFIX]_show_super_event = {
-        SUPER_EVENT_ID = 1
-    }
+    set_variable = { global.[MOD_PREFIX]_super_event_id = 1 }
+    [MOD_PREFIX]_show_super_event = yes
 }

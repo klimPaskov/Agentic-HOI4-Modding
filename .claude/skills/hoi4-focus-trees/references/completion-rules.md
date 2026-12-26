@@ -25,7 +25,7 @@ A focus tree task is complete only when:
 - route architecture is implemented
 - expansion branch exists for large trees
 - political routes actually change politics
-- rewards are varied and concrete
+- every focus answers the focus question, a fresh reader has checked all of them, and the weak ones are repaired
 - fairy-dust reward patterns have been removed, merged, strengthened, or connected to visible mechanics
 - authored gameplay tuning values use round multiples of 5 unless a documented engine, formula, or technical exception applies
 - no route can maintain more than three focus-tree-created national spirits at the same time
@@ -57,7 +57,6 @@ A focus tree task is complete only when:
 - shared trees are adapted per country and do not read or play identically
 - important tuning values are centralized in script constants or documented tuning files
 - one-time reward dumps are not the main branch pattern
-- small modifiers are never the main reward pattern for important branches
 - fairy-dusted values such as `+2%`, `+3%`, `+7%`, `12`, or `18` are absent unless their exact use is documented and justified
 - exploit checks cover unit loops, factory loops, equipment dumps, cores, claims, war goals, advisor stacking, influence farming, bypass abuse, and puppet abuse
 - decision categories avoid showing every possible action at once

@@ -77,7 +77,7 @@ Examples:
 - a military branch can end in a doctrine, special force, command structure, defensive network, or offensive system
 - a diplomacy branch can end in recognition, neutrality, sponsor alignment, balanced sponsorship, faction creation, or anti-puppet protection
 
-A focus should usually unlock new gameplay. Strong focus rewards unlock decisions, missions, units, advisors, leaders, laws, claims, cores, war goals, buildings, events, mechanics, route access, or AI behavior. Flat modifiers should support the main reward.
+Every focus in a branch answers the [focus question](rewards-and-ideas.md#the-focus-question) in one sentence of the plan.
 
 
 ### Cross-branch utility
@@ -108,7 +108,7 @@ A real branch should usually include:
 - at least one interaction with decisions, missions, ideas, leaders, units, buildings, diplomacy, map changes, AI, or events
 - a clear end-state or payoff
 
-Treat one or two generic focuses as a support node.
+Meaning comes before the number of focuses. A requested size is an orientation for large trees and never a goal. When the ideas run out, stop: the smaller tree without filler is the better one.
 
 Large-country branches should not be shallow labels. If a tree says it has a political branch, industry branch, expansion branch, military branch, or diplomacy branch, each of those branches must have enough content to be felt in play.
 
@@ -118,7 +118,7 @@ Do not leave large focus trees full of dead ends. A terminal focus is acceptable
 
 A focus line has failed if it stops after a small modifier, an isolated national spirit, a token equipment grant, a generic stability reward, or a decorative political power payout. Side branches can end, but their final focus must feed back into the country identity, a decision family, a mechanic value, a new unit path, a map change, an advisor set, an expansion route, or another visible route payoff.
 
-Do not create one-focus or two-focus spurs just to fill space. Merge them into a nearby branch, turn them into decisions, make them part of an idea lifecycle, or build them into a real side path with a clear purpose.
+Do not create one-focus or two-focus spurs just to fill space. Merge them into a nearby branch, turn them into decisions, build them into a real side path with a clear purpose, or remove them.
 
 Every major branch should answer what the player does after finishing it. Good answers include a stronger decision category, a new diplomatic stance, a changed army system, postwar integration work, a formable route, a crisis response loop, a new expansion policy, or a late-game convergence path. A finished branch that only leaves the player with passive numbers is not enough.
 

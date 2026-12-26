@@ -20,7 +20,7 @@ Missing, renamed, merged, simplified, fallback, or replaced routes must be repor
 
 Avoid one-time reward dumps as the main design. A focus can give factories, units, equipment, resources, or buildings, but important focuses should often unlock a repeatable decision, timed mission family, production route, advisor, mechanic, route branch, or long-term gameplay system.
 
-A one-time reward is acceptable when it fits the story and balance, but it should not be the main reward pattern of a large tree.
+A one-time reward supports a focus that already answers the [focus question](rewards-and-ideas.md#the-focus-question).
 
 Before claiming completion, review the tree for exploits:
 
@@ -50,6 +50,15 @@ Every patch must write a handoff with changed files, changed focus ids, route be
 ## 16. Documentation and audit
 
 Before the focus audit, run `python -B .tools/check.py quick` on the changed files and fix every error it lists; it checks localisation keys, icon and sprite wiring, script syntax and MCP script validation, not route logic or layout, which stay with `hoi4.focus_inspect` and the auditor.
+
+### Fresh reader
+
+Before the audit list below, one reader who did not write the tree goes through all its focuses, for example `hoi4_focus_tree_auditor` with only this task:
+
+1. The reader opens the tree and what its rewards lead to, without the sentences of the plan, and answers the [focus question](rewards-and-ideas.md#the-focus-question) for each focus.
+2. The reader names every focus without an answer and changes nothing.
+3. The writer gives each named focus its own consequence or choice, joins it with a neighbour or removes it.
+4. The writer renders the tree again and checks the layout, because joined and removed focuses leave gaps.
 
 For large focus-tree work, update documentation.
 
@@ -89,7 +98,7 @@ Before completion, audit:
 - isolated branches that do not interact
 - expansion branch without claims, cores, war goals, diplomacy, leagues, or settlements
 - industry branch without map, construction, logistics, production, or resource effects
-- generic flat rewards
+- focuses the fresh reader named that are not repaired
 - fairy-dust reward patterns made from many tiny bonuses
 - authored gameplay values that are not rounded to multiples of 5 without a documented exception
 - routes that can hold more than three focus-tree-created national spirits at once

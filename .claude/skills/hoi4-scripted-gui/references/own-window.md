@@ -1,10 +1,10 @@
 # A window of its own, from the picture to the working window
 
-Part of the [hoi4-scripted-gui](../SKILL.md) skill. Open this when you build a new window. It is the shape to follow: change names, texts, icons and numbers, keep the structure.
+Part of the [hoi4-scripted-gui](../SKILL.md) skill. Open this when you build a new window. It shows the wiring: script, names, effects, texts. Its base-game frame and buttons stand in only for a window without a reference picture.
 
 ## Look at these in the installed game first
 
-Read only the named block with `hoi4.source_lookup`, and render the window with `hoi4.gui_render` when you copy its look.
+Read only the named block with `hoi4.source_lookup`, and take the wiring from it, not the look.
 
 | File | ID | What it does well, and what to take from it |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ The base game has no window that stands free of the decision screen, only its `_
 
 A button in the decision category opens the window. Each clan has a bar. Supporting one costs political power and weakens the others, and the council sits once in 30 days. At 60 a clan opens its focus branch.
 
-Before the first line of code there was a target picture (one `hoi4-imagegen` concept or a drawing on paper) with these parts: title, one sentence that says what it is about, three equal panels with icon, name, bar, number and one button, a line on the consequence, close.
+Its parts: title, one sentence that says what it is about, three equal panels with icon, name, bar, number and one button, a line on the consequence, close.
 
 `common/scripted_guis/KSM_council.txt`
 

@@ -242,6 +242,7 @@ class Scope(unittest.TestCase):
         self.assertIn('request.get("focus_share", 0.22)', text)
         self.assertIn("if focus is not None:", text, "a request without the key keeps the old framing")
 
+    @unittest.skipUnless((PIPELINE.parents[1] / "docs" / "3d-units.md").is_file(), "an installed mod without the kit's docs")
     def test_the_hands_sheet_is_made_by_hands_and_by_sheet(self):
         text = (PIPELINE / "tripo" / "clip_videos.py").read_text(encoding="utf-8")
         self.assertIn("if args.hands or args.sheet:", text)
@@ -256,6 +257,7 @@ class Scope(unittest.TestCase):
         self.assertLess(request["angles"]["RightHand_side"][0], 0, "a right-hand weapon is seen from the unit's right")
         self.assertEqual(V.weapon_request("LeftHand", 0.05)["extra"]["focus_share"], V.WEAPON_MIN_SHARE, "a short weapon keeps a readable frame")
 
+    @unittest.skipUnless((PIPELINE.parents[1] / "docs" / "3d-units.md").is_file(), "an installed mod without the kit's docs")
     def test_the_weapon_sheet_is_made_by_weapons_and_by_sheet(self):
         text = (PIPELINE / "tripo" / "clip_videos.py").read_text(encoding="utf-8")
         self.assertIn("if args.weapons or args.sheet:", text)
@@ -279,6 +281,7 @@ class Scope(unittest.TestCase):
             self.assertIn("GEOMETRY-ONLY", str(refused.exception))
             filmed.assert_not_called()
 
+    @unittest.skipUnless((PIPELINE.parents[1] / "docs" / "3d-units.md").is_file(), "an installed mod without the kit's docs")
     def test_the_route_names_the_approval_step_and_its_order(self):
         text = (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8")
         self.assertIn("clip_videos.py", text)

@@ -30,6 +30,8 @@ import run_pilot
 import tripo_intake
 from lib import paths
 
+if not (REPO / "docs" / "3d-units.md").is_file():
+    raise unittest.SkipTest("an installed mod without the kit's docs")
 DOC = (REPO / "docs" / "3d-units.md").read_text(encoding="utf-8")
 SIX_ROLES = {"idle", "move", "attack", "defend", "retreat", "death"}
 

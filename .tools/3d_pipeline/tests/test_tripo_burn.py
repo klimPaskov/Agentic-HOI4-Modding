@@ -75,6 +75,7 @@ class Heap(unittest.TestCase):
 
 
 class Rules(unittest.TestCase):
+    @unittest.skipUnless((PIPELINE.parents[1] / "docs" / "3d-units.md").is_file(), "an installed mod without the kit's docs")
     def test_every_burn_rule_is_in_the_docs_table_and_the_module_text(self) -> None:
         source = Path(B.__file__).read_text(encoding="utf-8")
         docs = (PIPELINE.parents[1] / "docs" / "3d-units.md").read_text(encoding="utf-8")

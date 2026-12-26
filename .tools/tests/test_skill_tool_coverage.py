@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if not (ROOT / "scripts" / "refresh_mcp_package_pin.py").is_file():
+	raise unittest.SkipTest("an installed mod without the kit's release scripts")
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import refresh_mcp_package_pin as pin
