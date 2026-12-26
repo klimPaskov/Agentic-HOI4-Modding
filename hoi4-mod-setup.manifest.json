@@ -1,7 +1,7 @@
 {
   "schema_version": "7.0.0",
   "manifest_id": "agentic-hoi4-modding",
-  "generated_for_revision": "67300b4cbeb8ff73b06915b932840d2c2a75e105",
+  "generated_for_revision": "3ebbd4fe5abbdb4e5a3c505450956fae4f2a59fa",
   "repository": {
     "provider": "github",
     "owner": "hoopsmc",
@@ -203,8 +203,8 @@
       "expected_files": [
         {
           "path": ".tools/README.md",
-          "sha256": "479b2089a00c174be7a0a85e35d7878ca61fe78eaf8c2729bfc1498a4017d12f",
-          "size": 35398
+          "sha256": "f51c5755871445e2ace5bfa6741ac4df3edf2e8727fc142027c2bdcf13ae8b9b",
+          "size": 35707
         },
         {
           "path": ".tools/audits/audit_asset_wiring_static.py",
@@ -453,8 +453,8 @@
         },
         {
           "path": ".tools/preview/preview.py",
-          "sha256": "8f2bab5322b3833fc72b586a063b860e170dacfe818e381e2f9939c25011653d",
-          "size": 57831
+          "sha256": "00faeea7851780adc5d8f3d2a6f98b8c92b7604747f44e37e59ed615c97ef7bf",
+          "size": 58544
         },
         {
           "path": ".tools/preview/prototype.py",
@@ -595,6 +595,11 @@
           "path": ".tools/preview/prototype_skin.py",
           "sha256": "04ccd706598982b5754cd93f921feda4215998be117781c0359cf48817b20199",
           "size": 25673
+        },
+        {
+          "path": ".tools/preview/reference_parts.py",
+          "sha256": "9633db8a835b4e3abb7df1f2111500b5c2c2e9f5b267c950734ed8de983136a4",
+          "size": 11470
         },
         {
           "path": ".tools/py.sh",
@@ -933,8 +938,8 @@
         },
         {
           "path": ".tools/tests/test_preview.py",
-          "sha256": "41a2d217fc626d97406ef246d15b89091efb14b8d47e02e8f1eacf50358f4d9a",
-          "size": 36488
+          "sha256": "04b444ee606269143ed196becaac3f93ae69fe754f463c8d6e9eaf3c6c5fc36a",
+          "size": 36862
         },
         {
           "path": ".tools/tests/test_prototype.py",
@@ -985,6 +990,11 @@
           "path": ".tools/tests/test_quality_mypy.py",
           "sha256": "0b48926f3700a28026f7ce8f5feeefeb1f81e7f4bd0a27e72faae23b5506671f",
           "size": 1439
+        },
+        {
+          "path": ".tools/tests/test_reference_parts.py",
+          "sha256": "624ba2b5717116eddfe5f78f126b424b4c33d54b739878574d2ddf1777e21dae",
+          "size": 3601
         },
         {
           "path": ".tools/tests/test_referral_links.py",
@@ -6724,8 +6734,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/generation-and-review.md",
-          "sha256": "b5a0e4008571db041dc7b466935fb0b1d2dc1700bbf2c9b50ff7f1aa931cf123",
-          "size": 9495
+          "sha256": "99611eb8c9a4852857d8bef0be814940e161d08f0ffc58905cb9da98ed2565b2",
+          "size": 9601
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/icon-and-ui-families.md",
@@ -6734,8 +6744,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/interface-formable-and-animation-assets.md",
-          "sha256": "608cba905913e2e5068a8ce0e64795e8543cf1090fa8e952237dd255d24e524c",
-          "size": 7691
+          "sha256": "019595832fc49eb520da5eb731f347ca100ebf06e2a429035c6dc70dc3d2107f",
+          "size": 7677
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/package-manifest-dds-and-gfx-handoff.md",
@@ -7069,8 +7079,8 @@
         },
         {
           "path": ".claude/skills/hoi4-imagegen/SKILL.md",
-          "sha256": "702da7f7b1c6d3397acaf09b29ac8dda04717afc75c04295dd30346b955a8652",
-          "size": 11859
+          "sha256": "0021cc7b15f78b3441ecd79a517f20ce7a2e6a153f8b48212fa173ceb6fa3e15",
+          "size": 11845
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/SKILL.md",
@@ -7259,8 +7269,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/content-integration.md",
-          "sha256": "6b1bf3b09427c237bc5fa863ccab4ec9ac200cc29395d1abd02e3fd5479242e0",
-          "size": 3203
+          "sha256": "e91244e7689c96781e2106be36f7f311cddb4db55c2f544b8d9cce1566249178",
+          "size": 3196
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/git.md",
@@ -7284,8 +7294,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/previews.md",
-          "sha256": "c3208c8a1fec239407e379611a1fe6c558b345fa8ad611c5bbb68ce7939e2977",
-          "size": 16964
+          "sha256": "21d47484d8c18460ead61f0832b330019829095eabb830833b0fa28a0c5480d4",
+          "size": 17099
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/reading-and-references.md",
@@ -7324,8 +7334,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/SKILL.md",
-          "sha256": "e3eed9af20c95c591dafb26fd41132c76666c1f5016428896e63932153438abd",
-          "size": 9326
+          "sha256": "9663e234058dd3dd4a0a5dca87b32b7b96ac008d9b92bc7146dc23e67ca25a64",
+          "size": 10777
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/engine-behaviour.md",
@@ -7334,23 +7344,23 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
-          "sha256": "efdaf62f35062d6630f6372b5e28e3260a33d9605888640e225f30251ba4cee1",
-          "size": 11441
+          "sha256": "01dc599ffdb70a3d2fc17c79bc211468cbad417430217d3200bd8db3d46c71c1",
+          "size": 11352
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
-          "sha256": "b4b23448655efcabb4d2f31b163a878353daa0c57cfa71f278a7b07975cfdd4b",
-          "size": 3583
+          "sha256": "d09480fbcc191630a2a1b56f25fa5a7acf8fd23541569c525bd02c901afc3d13",
+          "size": 3298
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/visual-review.md",
-          "sha256": "7935fdfec88f9c034e8d5dd01a23ce65583405c01e56b678b4812183dd64e16f",
-          "size": 10750
+          "sha256": "3cc0abf014a93dd742f9f3ce05076e4e3b91754c7b9db62fb2012d2a6d005478",
+          "size": 9894
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/window-quality.md",
-          "sha256": "12742bf2886bdf5efad5c96db3d110e579ec52e118f42e5fa208e62cf8056d61",
-          "size": 4229
+          "sha256": "1a20701a0af59ef0883ea1ba9eebc8fb46f9b337266f2f726cfc004e2513ec7a",
+          "size": 3988
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
@@ -12294,8 +12304,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/generation-and-review.md",
-          "sha256": "b5a0e4008571db041dc7b466935fb0b1d2dc1700bbf2c9b50ff7f1aa931cf123",
-          "size": 9495
+          "sha256": "99611eb8c9a4852857d8bef0be814940e161d08f0ffc58905cb9da98ed2565b2",
+          "size": 9601
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/icon-and-ui-families.md",
@@ -12304,8 +12314,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/interface-formable-and-animation-assets.md",
-          "sha256": "608cba905913e2e5068a8ce0e64795e8543cf1090fa8e952237dd255d24e524c",
-          "size": 7691
+          "sha256": "019595832fc49eb520da5eb731f347ca100ebf06e2a429035c6dc70dc3d2107f",
+          "size": 7677
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/package-manifest-dds-and-gfx-handoff.md",
@@ -12639,8 +12649,8 @@
         },
         {
           "path": ".claude/skills/hoi4-imagegen/SKILL.md",
-          "sha256": "702da7f7b1c6d3397acaf09b29ac8dda04717afc75c04295dd30346b955a8652",
-          "size": 11859
+          "sha256": "0021cc7b15f78b3441ecd79a517f20ce7a2e6a153f8b48212fa173ceb6fa3e15",
+          "size": 11845
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/SKILL.md",
@@ -12829,8 +12839,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/content-integration.md",
-          "sha256": "6b1bf3b09427c237bc5fa863ccab4ec9ac200cc29395d1abd02e3fd5479242e0",
-          "size": 3203
+          "sha256": "e91244e7689c96781e2106be36f7f311cddb4db55c2f544b8d9cce1566249178",
+          "size": 3196
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/git.md",
@@ -12854,8 +12864,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/previews.md",
-          "sha256": "c3208c8a1fec239407e379611a1fe6c558b345fa8ad611c5bbb68ce7939e2977",
-          "size": 16964
+          "sha256": "21d47484d8c18460ead61f0832b330019829095eabb830833b0fa28a0c5480d4",
+          "size": 17099
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/reading-and-references.md",
@@ -12894,8 +12904,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/SKILL.md",
-          "sha256": "e3eed9af20c95c591dafb26fd41132c76666c1f5016428896e63932153438abd",
-          "size": 9326
+          "sha256": "9663e234058dd3dd4a0a5dca87b32b7b96ac008d9b92bc7146dc23e67ca25a64",
+          "size": 10777
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/engine-behaviour.md",
@@ -12904,23 +12914,23 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
-          "sha256": "efdaf62f35062d6630f6372b5e28e3260a33d9605888640e225f30251ba4cee1",
-          "size": 11441
+          "sha256": "01dc599ffdb70a3d2fc17c79bc211468cbad417430217d3200bd8db3d46c71c1",
+          "size": 11352
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
-          "sha256": "b4b23448655efcabb4d2f31b163a878353daa0c57cfa71f278a7b07975cfdd4b",
-          "size": 3583
+          "sha256": "d09480fbcc191630a2a1b56f25fa5a7acf8fd23541569c525bd02c901afc3d13",
+          "size": 3298
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/visual-review.md",
-          "sha256": "7935fdfec88f9c034e8d5dd01a23ce65583405c01e56b678b4812183dd64e16f",
-          "size": 10750
+          "sha256": "3cc0abf014a93dd742f9f3ce05076e4e3b91754c7b9db62fb2012d2a6d005478",
+          "size": 9894
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/window-quality.md",
-          "sha256": "12742bf2886bdf5efad5c96db3d110e579ec52e118f42e5fa208e62cf8056d61",
-          "size": 4229
+          "sha256": "1a20701a0af59ef0883ea1ba9eebc8fb46f9b337266f2f726cfc004e2513ec7a",
+          "size": 3988
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
@@ -26191,8 +26201,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/generation-and-review.md",
-          "sha256": "b5a0e4008571db041dc7b466935fb0b1d2dc1700bbf2c9b50ff7f1aa931cf123",
-          "size": 9495
+          "sha256": "99611eb8c9a4852857d8bef0be814940e161d08f0ffc58905cb9da98ed2565b2",
+          "size": 9601
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/icon-and-ui-families.md",
@@ -26201,8 +26211,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/interface-formable-and-animation-assets.md",
-          "sha256": "608cba905913e2e5068a8ce0e64795e8543cf1090fa8e952237dd255d24e524c",
-          "size": 7691
+          "sha256": "019595832fc49eb520da5eb731f347ca100ebf06e2a429035c6dc70dc3d2107f",
+          "size": 7677
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/package-manifest-dds-and-gfx-handoff.md",
@@ -26536,8 +26546,8 @@
         },
         {
           "path": ".claude/skills/hoi4-imagegen/SKILL.md",
-          "sha256": "702da7f7b1c6d3397acaf09b29ac8dda04717afc75c04295dd30346b955a8652",
-          "size": 11859
+          "sha256": "0021cc7b15f78b3441ecd79a517f20ce7a2e6a153f8b48212fa173ceb6fa3e15",
+          "size": 11845
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/SKILL.md",
@@ -26726,8 +26736,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/content-integration.md",
-          "sha256": "6b1bf3b09427c237bc5fa863ccab4ec9ac200cc29395d1abd02e3fd5479242e0",
-          "size": 3203
+          "sha256": "e91244e7689c96781e2106be36f7f311cddb4db55c2f544b8d9cce1566249178",
+          "size": 3196
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/git.md",
@@ -26751,8 +26761,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/previews.md",
-          "sha256": "c3208c8a1fec239407e379611a1fe6c558b345fa8ad611c5bbb68ce7939e2977",
-          "size": 16964
+          "sha256": "21d47484d8c18460ead61f0832b330019829095eabb830833b0fa28a0c5480d4",
+          "size": 17099
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/reading-and-references.md",
@@ -26791,8 +26801,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/SKILL.md",
-          "sha256": "e3eed9af20c95c591dafb26fd41132c76666c1f5016428896e63932153438abd",
-          "size": 9326
+          "sha256": "9663e234058dd3dd4a0a5dca87b32b7b96ac008d9b92bc7146dc23e67ca25a64",
+          "size": 10777
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/engine-behaviour.md",
@@ -26801,23 +26811,23 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
-          "sha256": "efdaf62f35062d6630f6372b5e28e3260a33d9605888640e225f30251ba4cee1",
-          "size": 11441
+          "sha256": "01dc599ffdb70a3d2fc17c79bc211468cbad417430217d3200bd8db3d46c71c1",
+          "size": 11352
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
-          "sha256": "b4b23448655efcabb4d2f31b163a878353daa0c57cfa71f278a7b07975cfdd4b",
-          "size": 3583
+          "sha256": "d09480fbcc191630a2a1b56f25fa5a7acf8fd23541569c525bd02c901afc3d13",
+          "size": 3298
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/visual-review.md",
-          "sha256": "7935fdfec88f9c034e8d5dd01a23ce65583405c01e56b678b4812183dd64e16f",
-          "size": 10750
+          "sha256": "3cc0abf014a93dd742f9f3ce05076e4e3b91754c7b9db62fb2012d2a6d005478",
+          "size": 9894
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/window-quality.md",
-          "sha256": "12742bf2886bdf5efad5c96db3d110e579ec52e118f42e5fa208e62cf8056d61",
-          "size": 4229
+          "sha256": "1a20701a0af59ef0883ea1ba9eebc8fb46f9b337266f2f726cfc004e2513ec7a",
+          "size": 3988
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
@@ -31811,8 +31821,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/generation-and-review.md",
-          "sha256": "b5a0e4008571db041dc7b466935fb0b1d2dc1700bbf2c9b50ff7f1aa931cf123",
-          "size": 9495
+          "sha256": "99611eb8c9a4852857d8bef0be814940e161d08f0ffc58905cb9da98ed2565b2",
+          "size": 9601
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/icon-and-ui-families.md",
@@ -31821,8 +31831,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/interface-formable-and-animation-assets.md",
-          "sha256": "608cba905913e2e5068a8ce0e64795e8543cf1090fa8e952237dd255d24e524c",
-          "size": 7691
+          "sha256": "019595832fc49eb520da5eb731f347ca100ebf06e2a429035c6dc70dc3d2107f",
+          "size": 7677
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/package-manifest-dds-and-gfx-handoff.md",
@@ -32156,8 +32166,8 @@
         },
         {
           "path": ".claude/skills/hoi4-imagegen/SKILL.md",
-          "sha256": "702da7f7b1c6d3397acaf09b29ac8dda04717afc75c04295dd30346b955a8652",
-          "size": 11859
+          "sha256": "0021cc7b15f78b3441ecd79a517f20ce7a2e6a153f8b48212fa173ceb6fa3e15",
+          "size": 11845
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/SKILL.md",
@@ -32346,8 +32356,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/content-integration.md",
-          "sha256": "6b1bf3b09427c237bc5fa863ccab4ec9ac200cc29395d1abd02e3fd5479242e0",
-          "size": 3203
+          "sha256": "e91244e7689c96781e2106be36f7f311cddb4db55c2f544b8d9cce1566249178",
+          "size": 3196
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/git.md",
@@ -32371,8 +32381,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/previews.md",
-          "sha256": "c3208c8a1fec239407e379611a1fe6c558b345fa8ad611c5bbb68ce7939e2977",
-          "size": 16964
+          "sha256": "21d47484d8c18460ead61f0832b330019829095eabb830833b0fa28a0c5480d4",
+          "size": 17099
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/reading-and-references.md",
@@ -32411,8 +32421,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/SKILL.md",
-          "sha256": "e3eed9af20c95c591dafb26fd41132c76666c1f5016428896e63932153438abd",
-          "size": 9326
+          "sha256": "9663e234058dd3dd4a0a5dca87b32b7b96ac008d9b92bc7146dc23e67ca25a64",
+          "size": 10777
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/engine-behaviour.md",
@@ -32421,23 +32431,23 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
-          "sha256": "efdaf62f35062d6630f6372b5e28e3260a33d9605888640e225f30251ba4cee1",
-          "size": 11441
+          "sha256": "01dc599ffdb70a3d2fc17c79bc211468cbad417430217d3200bd8db3d46c71c1",
+          "size": 11352
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
-          "sha256": "b4b23448655efcabb4d2f31b163a878353daa0c57cfa71f278a7b07975cfdd4b",
-          "size": 3583
+          "sha256": "d09480fbcc191630a2a1b56f25fa5a7acf8fd23541569c525bd02c901afc3d13",
+          "size": 3298
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/visual-review.md",
-          "sha256": "7935fdfec88f9c034e8d5dd01a23ce65583405c01e56b678b4812183dd64e16f",
-          "size": 10750
+          "sha256": "3cc0abf014a93dd742f9f3ce05076e4e3b91754c7b9db62fb2012d2a6d005478",
+          "size": 9894
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/window-quality.md",
-          "sha256": "12742bf2886bdf5efad5c96db3d110e579ec52e118f42e5fa208e62cf8056d61",
-          "size": 4229
+          "sha256": "1a20701a0af59ef0883ea1ba9eebc8fb46f9b337266f2f726cfc004e2513ec7a",
+          "size": 3988
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
@@ -37431,8 +37441,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/generation-and-review.md",
-          "sha256": "b5a0e4008571db041dc7b466935fb0b1d2dc1700bbf2c9b50ff7f1aa931cf123",
-          "size": 9495
+          "sha256": "99611eb8c9a4852857d8bef0be814940e161d08f0ffc58905cb9da98ed2565b2",
+          "size": 9601
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/icon-and-ui-families.md",
@@ -37441,8 +37451,8 @@
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/interface-formable-and-animation-assets.md",
-          "sha256": "608cba905913e2e5068a8ce0e64795e8543cf1090fa8e952237dd255d24e524c",
-          "size": 7691
+          "sha256": "019595832fc49eb520da5eb731f347ca100ebf06e2a429035c6dc70dc3d2107f",
+          "size": 7677
         },
         {
           "path": ".claude/skills/hoi4-feature-assets/references/package-manifest-dds-and-gfx-handoff.md",
@@ -37776,8 +37786,8 @@
         },
         {
           "path": ".claude/skills/hoi4-imagegen/SKILL.md",
-          "sha256": "702da7f7b1c6d3397acaf09b29ac8dda04717afc75c04295dd30346b955a8652",
-          "size": 11859
+          "sha256": "0021cc7b15f78b3441ecd79a517f20ce7a2e6a153f8b48212fa173ceb6fa3e15",
+          "size": 11845
         },
         {
           "path": ".claude/skills/hoi4-improvement-loop/SKILL.md",
@@ -37966,8 +37976,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/content-integration.md",
-          "sha256": "6b1bf3b09427c237bc5fa863ccab4ec9ac200cc29395d1abd02e3fd5479242e0",
-          "size": 3203
+          "sha256": "e91244e7689c96781e2106be36f7f311cddb4db55c2f544b8d9cce1566249178",
+          "size": 3196
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/git.md",
@@ -37991,8 +38001,8 @@
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/previews.md",
-          "sha256": "c3208c8a1fec239407e379611a1fe6c558b345fa8ad611c5bbb68ce7939e2977",
-          "size": 16964
+          "sha256": "21d47484d8c18460ead61f0832b330019829095eabb830833b0fa28a0c5480d4",
+          "size": 17099
         },
         {
           "path": ".claude/skills/hoi4-project-rules/references/reading-and-references.md",
@@ -38031,8 +38041,8 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/SKILL.md",
-          "sha256": "e3eed9af20c95c591dafb26fd41132c76666c1f5016428896e63932153438abd",
-          "size": 9326
+          "sha256": "9663e234058dd3dd4a0a5dca87b32b7b96ac008d9b92bc7146dc23e67ca25a64",
+          "size": 10777
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/engine-behaviour.md",
@@ -38041,23 +38051,23 @@
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/own-window.md",
-          "sha256": "efdaf62f35062d6630f6372b5e28e3260a33d9605888640e225f30251ba4cee1",
-          "size": 11441
+          "sha256": "01dc599ffdb70a3d2fc17c79bc211468cbad417430217d3200bd8db3d46c71c1",
+          "size": 11352
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/ui-preview-flow.md",
-          "sha256": "b4b23448655efcabb4d2f31b163a878353daa0c57cfa71f278a7b07975cfdd4b",
-          "size": 3583
+          "sha256": "d09480fbcc191630a2a1b56f25fa5a7acf8fd23541569c525bd02c901afc3d13",
+          "size": 3298
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/visual-review.md",
-          "sha256": "7935fdfec88f9c034e8d5dd01a23ce65583405c01e56b678b4812183dd64e16f",
-          "size": 10750
+          "sha256": "3cc0abf014a93dd742f9f3ce05076e4e3b91754c7b9db62fb2012d2a6d005478",
+          "size": 9894
         },
         {
           "path": ".claude/skills/hoi4-scripted-gui/references/window-quality.md",
-          "sha256": "12742bf2886bdf5efad5c96db3d110e579ec52e118f42e5fa208e62cf8056d61",
-          "size": 4229
+          "sha256": "1a20701a0af59ef0883ea1ba9eebc8fb46f9b337266f2f726cfc004e2513ec7a",
+          "size": 3988
         },
         {
           "path": ".claude/skills/hoi4-scripted-triggers-effects/SKILL.md",
