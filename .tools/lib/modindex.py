@@ -7,7 +7,8 @@ run opened and parsed every file again (on Windows each open also wakes the viru
   saves that snapshot and hands it to the checks it starts (`HOI4_CHECK_SNAPSHOT`), so none of them
   walks again.
 - `Store` keeps what a check read out of one file, under `.hoi4-agent/check-cache/`, and reuses it
-  while the file's size and time are unchanged. A change of the check's own code drops its store.
+  while the file's size and time are unchanged. A change of the check's own code drops its store. It is
+  written during the run too, so a check that is stopped for running too long goes on where it was.
 
 A store holds only what one file says by itself. Everything that compares files is computed again in
 every run, so the findings are the same with and without the store. `HOI4_CHECK_CACHE=0` turns the
@@ -23,6 +24,7 @@ import hashlib
 import os
 import pickle
 import sys
+import time
 from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
@@ -33,6 +35,7 @@ CACHE_FOLDER = Path(".hoi4-agent") / "check-cache"
 # Never part of a mod's content, and large.
 SKIPPED_FOLDERS = {".git", "__pycache__", "node_modules", ".venv", "check-cache"}
 FOLD = os.name == "nt"  # Windows names match without regard to case
+SAVE_SECONDS = 30.0  # a store is also written this often during a run, so a run that is cut off keeps its readings
 
 Signature = Tuple[int, int]  # size, modification time in nanoseconds
 
@@ -206,6 +209,7 @@ class Store:
 		self.rows: Dict[Tuple[str, str], Tuple[Any, Any]] = {}
 		self.used: Set[Tuple[str, str]] = set()
 		self.changed = False
+		self.saved_at = time.monotonic()
 		if not self.enabled:
 			return
 		try:
@@ -237,6 +241,8 @@ class Store:
 		value = build()
 		self.rows[key] = (stamp, value)
 		self.changed = True
+		if time.monotonic() - self.saved_at >= SAVE_SECONDS:
+			self.save(prune=False)  # the readings not asked for yet are still good
 		return value
 
 	def save(self, prune: bool = True) -> None:
@@ -245,6 +251,7 @@ class Store:
 		if not self.enabled or not (self.changed or prune and self.used and len(self.used) != len(self.rows)):
 			return
 		rows = {key: row for key, row in self.rows.items() if key in self.used} if prune else self.rows
+		self.saved_at = time.monotonic()
 		temporary = self.path.with_suffix(f".{os.getpid()}.tmp")
 		try:
 			self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -254,6 +261,7 @@ class Store:
 			with open(temporary, "wb") as handle:
 				pickle.dump((self.version, rows), handle, protocol=pickle.HIGHEST_PROTOCOL)
 			os.replace(temporary, self.path)
+			self.changed = False
 		except OSError:
 			try:
 				temporary.unlink()

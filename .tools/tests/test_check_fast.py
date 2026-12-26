@@ -65,6 +65,45 @@ REPORTED = ("planted_focus", "planted_focus_desc", "planted_shared_focus", "plan
 	"planted_category_icon", "planted_picture", "planted_portrait", "planted_missing.dds", "planted_sprite",
 	"planted_mesh", "planted_text_icon", "planted_effect", "PLANTED_ARGUMENT", "PLT")
 
+# Runs one audit and writes what it saw to the file of its first argument. `cut`: the store is written after every
+# reading and the process ends hard at the fifth write. `count`: the readings that came out of the store.
+WRAPPER = """import json, os, sys
+_mode, _seen = sys.argv[1], sys.argv[2]
+sys.argv = sys.argv[3:]
+sys.path[:0] = [".tools", os.path.join(".tools", "audits")]
+from lib import modindex
+_save, _whole, _keys = modindex.Store.save, modindex.Store.whole, []
+
+def _write(keys):
+	with open(_seen, "w", encoding="utf-8") as handle:
+		json.dump(sorted(keys), handle)
+
+def _cut(self, prune=True):
+	_save(self, prune)
+	_keys.append(1)
+	if len(_keys) == 5:
+		_write("|".join(key) for key in self.rows)
+		os._exit(9)
+
+def _count(self, kind, name, stamp, build):
+	built = []
+	value = _whole(self, kind, name, stamp, lambda: (built.append(1), build())[1])
+	if not built:
+		_keys.append(kind + "|" + name)
+	return value
+
+if _mode == "cut":
+	modindex.SAVE_SECONDS, modindex.Store.save = 0, _cut
+else:
+	modindex.Store.whole = _count
+__file__ = os.path.abspath(sys.argv[0])
+try:
+	exec(compile(open(__file__, encoding="utf-8").read(), __file__, "exec"))
+finally:
+	if _mode == "count":
+		_write(_keys)
+"""
+
 
 def git(root: Path, *arguments: str) -> None:
 	subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.autocrlf=false", *arguments],
@@ -110,10 +149,7 @@ class FastCheck(unittest.TestCase):
 		return completed.returncode, sorted(json.dumps(row, sort_keys=True) for row in rows)
 
 	def test_kept_readings_report_every_kind_of_finding(self) -> None:
-		for name, text in PLANTED.items():
-			path = self.root / name
-			path.parent.mkdir(parents=True, exist_ok=True)
-			path.write_text(text, encoding="utf-8", newline="\n")
+		self.plant()
 		cold = self.findings()
 		(self.root / "unrelated.md").write_bytes(b"")
 		warm = self.findings()
@@ -123,6 +159,41 @@ class FastCheck(unittest.TestCase):
 			self.assertEqual((run[0], sorted(set(expected[1]) - set(run[1])), sorted(set(run[1]) - set(expected[1]))),
 				(expected[0], [], []))
 			self.assertEqual(run[1], expected[1])
+
+	def plant(self) -> None:
+		for name, text in PLANTED.items():
+			path = self.root / name
+			path.parent.mkdir(parents=True, exist_ok=True)
+			path.write_text(text, encoding="utf-8", newline="\n")
+
+	def audit(self, script: str, mode: str, cache: str = "1") -> Tuple[int, List[str], List[str]]:
+		"""One audit through `WRAPPER`: its exit status, its findings and the store keys it saw."""
+		(self.root / ".tmp").mkdir(exist_ok=True)
+		wrapper, seen, report = (self.root / ".tmp" / name for name in ("wrapper.py", "seen.json", "audit.json"))
+		wrapper.write_text(WRAPPER, encoding="utf-8")
+		for old in (seen, report):
+			if old.exists():
+				old.unlink()
+		environment: Dict[str, str] = dict(os.environ, HOI4_GAME_DIR=str(FIXTURES / "game"), HOI4_CHECK_CACHE=cache)
+		completed = subprocess.run([sys.executable, "-B", str(wrapper), mode, str(seen), f".tools/audits/{script}.py",
+			"--json", str(report), "--fail-on", "error"], cwd=self.root, env=environment, capture_output=True, text=True,
+			encoding="utf-8", errors="replace")
+		self.assertIn(completed.returncode, (0, 1, 9), completed.stdout + completed.stderr)
+		rows = json.loads(report.read_text(encoding="utf-8"))["findings"] if report.exists() else []
+		keys = json.loads(seen.read_text(encoding="utf-8")) if seen.exists() else []
+		return completed.returncode, sorted(json.dumps(row, sort_keys=True) for row in rows), keys
+
+	def test_a_run_that_is_killed_keeps_its_readings(self) -> None:
+		self.plant()
+		for script in ("audit_localisation_static", "audit_asset_wiring_static", "audit_load_rules"):
+			with self.subTest(script):
+				status, _, kept = self.audit(script, "cut")
+				self.assertEqual(status, 9)
+				self.assertTrue(kept)
+				status, rows, reused = self.audit(script, "count")
+				self.assertEqual([key for key in kept if key not in reused], [])
+				self.assertEqual((status, rows), self.audit(script, "off", cache="0")[:2])
+				self.assertTrue(rows)
 
 	def test_changed_finds_what_a_run_without_readings_finds(self) -> None:
 		self.assertEqual([line for line in self.check("full") if ": error " in line], [])
